@@ -264,9 +264,19 @@ public static class ElementalVisualsSetup
     private static void EnsureFolder(string folder)
     {
         if (AssetDatabase.IsValidFolder(folder)) return;
+
+        // The folder can exist on disk without Unity knowing it yet (e.g. made with "New Folder" in the
+        // folder picker). CreateFolder would then make a renamed copy ("Folder 1"), so import it instead.
+        if (Directory.Exists(folder))
+        {
+            AssetDatabase.ImportAsset(folder, ImportAssetOptions.ForceSynchronousImport);
+            if (AssetDatabase.IsValidFolder(folder)) return;
+        }
+
         string parent = Path.GetDirectoryName(folder).Replace('\\', '/');
         EnsureFolder(parent);
-        AssetDatabase.CreateFolder(parent, Path.GetFileName(folder));
+        if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(parent, Path.GetFileName(folder))) || !AssetDatabase.IsValidFolder(folder))
+            throw new IOException($"Could not create the folder {folder}.");
     }
 
     private static string BackingField(string propertyName) => $"<{propertyName}>k__BackingField";
