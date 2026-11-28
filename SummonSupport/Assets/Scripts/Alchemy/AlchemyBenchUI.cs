@@ -73,7 +73,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private AbilityModTypes selectedModType = AbilityModTypes.None;
     private StatusEffects selectedStatusEffect = null;
 
-    private List<Button> SpawnedButtons = new();
 
     #region player upgrades
 
@@ -230,10 +229,10 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ClearAllPanels(true);
         ResetVars();
         SetInstructionsText("Manage minions or abilities here at your alchemy station");
-        Button playerManagementButton = AddButtonToPanel("Player", centerPanel, 50, 5);
-        Button abilityManagementOptions = AddButtonToPanel("Abilities", centerPanel, 50, 5);
-        Button minionManagementOptions = AddButtonToPanel("Minions", centerPanel, 50, 5);
-        Button quitButton = AddButtonToPanel("Quit", centerPanel, 50, 5);
+        Button playerManagementButton = CreateButton("Player", centerPanel);
+        Button abilityManagementOptions = CreateButton("Abilities", centerPanel);
+        Button minionManagementOptions = CreateButton("Minions", centerPanel);
+        Button quitButton = CreateButton("Quit", centerPanel);
 
         playerManagementButton.clicked += () => ShowPlayerManagementOptions();
         abilityManagementOptions.clicked += () => ShowAbilityManagementOptions();
@@ -248,10 +247,10 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ResetVars();
 
         SetInstructionsText($"Use skill-points to purchase upgrades. \nYou have {PlayerStats.Instance.SkillPoints} skill-points.");
-        Button backButton = AddButtonToPanel("Back", centerPanel, 50, 5);
+        Button backButton = CreateButton("Back", centerPanel);
 
-        Button confirmButton = AddButtonToPanel("Confirm", topRightPanel, 50, 5);
-        Button clearButton = AddButtonToPanel("Clear Selection", topRightPanel, 50, 5);
+        Button confirmButton = CreateButton("Confirm", topRightPanel);
+        Button clearButton = CreateButton("Clear Selection", topRightPanel);
 
         backButton.clicked += () => ShowDefaultScreen();
         confirmButton.clicked += () => HandleplayerUpgradeAttempt();
@@ -266,7 +265,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         foreach (LevelRewards reward in LevelUpHandler.RewardsCostDict.Keys)
         {
-            Button button = AddButtonToPanel(LevelUpHandler.RewardsDescriptionDict[reward], bottomLeftPanel, 50, 5);
+            Button button = CreateButton(LevelUpHandler.RewardsDescriptionDict[reward], bottomLeftPanel);
             button.clicked += () => TryAddSelectedPlayerUpgrade(reward);
             button.clicked += () => SetPlayerUpgradeInfo();
         }
@@ -326,11 +325,11 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
         SetInstructionsText("Craft, upgrade or recycle minions for parts.");
 
-        Button craftMinionsButton = AddButtonToPanel("Craft", centerPanel, 50, 5);
-        Button minionManagementOptions = AddButtonToPanel("Upgrade", centerPanel, 50, 5);
+        Button craftMinionsButton = CreateButton("Craft", centerPanel);
+        Button minionManagementOptions = CreateButton("Upgrade", centerPanel);
 
-        Button recycleButton = AddButtonToPanel("Recycle", centerPanel, 50, 5);
-        Button backButton = AddButtonToPanel("Back", centerPanel, 50, 5);
+        Button recycleButton = CreateButton("Recycle", centerPanel);
+        Button backButton = CreateButton("Back", centerPanel);
 
 
         craftMinionsButton.clicked += () => ShowCraftingOptions();
@@ -348,10 +347,10 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
         SetInstructionsText("Would you like to concoct new abilities, modify them, or control their use slots?");
 
-        Button craftButton = AddButtonToPanel("Concoct", centerPanel, 50, 5);
-        Button abilityModButton = AddButtonToPanel("Modify", centerPanel, 50, 5);
-        Button abilitySlotButton = AddButtonToPanel("Set Slot", centerPanel, 50, 5);
-        Button backButton = AddButtonToPanel("Back", centerPanel, 50, 5);
+        Button craftButton = CreateButton("Concoct", centerPanel);
+        Button abilityModButton = CreateButton("Modify", centerPanel);
+        Button abilitySlotButton = CreateButton("Set Slot", centerPanel);
+        Button backButton = CreateButton("Back", centerPanel);
 
         craftButton.clicked += () => ShowAbilityCraftingOptions();
         abilitySlotButton.clicked += () => SlotAbilities();
@@ -417,8 +416,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ResetVars();
         ShowUpgradableMinions();
         ShowUpgradeInfo();
-        Button confirmButton = AddButtonToPanel("Confirm", topRightPanel, 50, 5);
-        Button clearButton = AddButtonToPanel("Clear Selection", topRightPanel, 50, 5);
+        Button confirmButton = CreateButton("Confirm", topRightPanel);
+        Button clearButton = CreateButton("Clear Selection", topRightPanel);
         confirmButton.clicked += () => HandleUpgradeMinion(minionToUpgrade);
         clearButton.clicked += () => ClearCraftingSelection();
         clearButton.clicked += () => HandleUpgradeDisplay();
@@ -442,7 +441,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         foreach (MinionStats minion in alchemyHandler.activeMinions)
         {
-            Button minionButton = AddButtonToPanel($"Upgrade {minion.Name}", bottomLeftPanel, 40, 5);
+            Button minionButton = CreateButton($"Upgrade {minion.Name}", bottomLeftPanel);
             minionButton.clicked += () => SetMinionToUpgrade(minion);
         }
     }
@@ -462,8 +461,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ClearAllPanels();
         ResetVars();
 
-        Button confirmButton = AddButtonToPanel("Confirm", topRightPanel, 50, 5);
-        Button clearButton = AddButtonToPanel("Clear Selection", topRightPanel, 50, 5);
+        Button confirmButton = CreateButton("Confirm", topRightPanel);
+        Button clearButton = CreateButton("Clear Selection", topRightPanel);
 
         clearButton.clicked += () => SetSelectedAbility(null);
         confirmButton.clicked += () => AttemptModification(selectedModType);
@@ -479,7 +478,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         foreach (Ability ability in playerAbilityHandler.Instance.Abilities)
         {
             ///Ability potentiallySelectedAbility = ability;
-            Button button = AddButtonToPanel($"{ability.Name}", bottomLeftPanel, 30, 5);
+            Button button = CreateButton($"{ability.Name}", bottomLeftPanel);
             button.clicked += () => SetSelectedAbility(ability);
             button.clicked += () => DisplayAbilityModOptions(ability);
         }
@@ -489,7 +488,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                 foreach (Ability ability in creatureAbilityHandler.Abilities)
                 {
                     Ability potentiallySelectedAbility = ability;
-                    Button button = AddButtonToPanel($"{ability.Name}", bottomLeftPanel, 30, 5);
+                    Button button = CreateButton($"{ability.Name}", bottomLeftPanel);
                     button.clicked += () => SetSelectedAbility(potentiallySelectedAbility);
                     button.clicked += () => DisplayAbilityModOptions(potentiallySelectedAbility);
 
@@ -506,12 +505,12 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
         foreach (AbilityModTypes modableAttribute in ModHandler.GetModableAttributes(ability))
         {
-            Button button = AddButtonToPanel(GeneralFunctions.GetCleanEnumString(modableAttribute), bottomLeftPanel, 30, 5);
+            Button button = CreateButton(GeneralFunctions.GetCleanEnumString(modableAttribute), bottomLeftPanel);
             button.clicked += () => SetSelectedModAttribute(modableAttribute);
             button.clicked += () => SetInstructionsText($"Would you like to improve the {selectedModType} to {selectedAbility.Name}?");
 
         }
-        Button statusEffectButton = AddButtonToPanel(GeneralFunctions.GetCleanEnumString(AbilityModTypes.StatusEffect), bottomLeftPanel, 30, 5);
+        Button statusEffectButton = CreateButton(GeneralFunctions.GetCleanEnumString(AbilityModTypes.StatusEffect), bottomLeftPanel);
         statusEffectButton.clicked += () => ShowStatusEffectOptionScreen();
 
     }
@@ -520,7 +519,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ClearPanel(bottomLeftPanel);
         StatusEffectType releventStatusEffect = StatusEffectsLibrary.GetStatusEffect(selectedAbility); //#TODO and what if the ability has no element?
 
-        Button button = AddButtonToPanel(GeneralFunctions.GetCleanEnumString(releventStatusEffect), bottomLeftPanel, 30, 10);
+        Button button = CreateButton(GeneralFunctions.GetCleanEnumString(releventStatusEffect), bottomLeftPanel);
         button.clicked += () => SetSelectedModAttribute(AbilityModTypes.StatusEffect, releventStatusEffect);
 
     }
@@ -601,9 +600,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             SpawnCraftingPotentialButtons();
             //SpawnIngredientButtons();
             ShowElementToggles(bottomLeftPanel);
-            Button confirmButton = AddButtonToPanel("Confirm", topRightPanel, 50, 5);
+            Button confirmButton = CreateButton("Confirm", topRightPanel);
 
-            Button clearButton = AddButtonToPanel("Clear Selection", topRightPanel, 50, 5);
+            Button clearButton = CreateButton("Clear Selection", topRightPanel);
             // Redraw the whole screen: redrawing only the potential buttons cleared the element toggles in the same panel.
             clearButton.clicked += () => ClearCraftingSelection();
             clearButton.clicked += () => ShowCraftingOptions();
@@ -621,7 +620,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         foreach (SS_Structs.CraftingPotentialDict entry in AlchemyInventory.Local.CraftingPotentials)
         {
             CraftingPotential potential = entry.craftingPotential;
-            Button craftingPotentialButton = AddButtonToPanel($"{GeneralFunctions.GetCleanEnumString(potential)} : {entry.value}", bottomLeftPanel, 40, 5);
+            Button craftingPotentialButton = CreateButton($"{GeneralFunctions.GetCleanEnumString(potential)} : {entry.value}", bottomLeftPanel);
             craftingPotentialButton.clicked += () => UpdateSelectedCraftingPotentialInfo(craftingPotentialButton, potential);
             //craftingPotentialButton.RegisterCallback<ClickEvent>(e => OnCraftingPotentialAdded(craftingPotentialButton, kvp.Key));
 
@@ -729,15 +728,15 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     }
     private void ShowRecyclableMinions()
     {
-        Button confirmButton = AddButtonToPanel("Confirm", topRightPanel, 50, 5);
+        Button confirmButton = CreateButton("Confirm", topRightPanel);
 
-        Button clearButton = AddButtonToPanel("Clear Selection", topRightPanel, 50, 5);
+        Button clearButton = CreateButton("Clear Selection", topRightPanel);
         confirmButton.clicked += () => AlchemyHandler.HandleMinionRecycling(minionToRecycle);
         clearButton.clicked += () => SetMinionToRecycle(null);
         foreach (MinionStats minion in alchemyHandler.activeMinions)
         {
             Debug.Log("Minion should be shown in alchemy inventory panel");
-            Button minionButton = AddButtonToPanel($"Recycle {minion.Name}", bottomLeftPanel, 45, 5);
+            Button minionButton = CreateButton($"Recycle {minion.Name}", bottomLeftPanel);
             minionButton.clicked += () => SetMinionToRecycle(minion);
         }
     }
@@ -759,9 +758,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         SetInstructionsText("Select an ability to learn for which you have sufficient cores.");
         SpawnCraftableAbilityButtons();
 
-        Button confirmButton = AddButtonToPanel("Confirm", topRightPanel, 50, 5);
+        Button confirmButton = CreateButton("Confirm", topRightPanel);
 
-        Button clearButton = AddButtonToPanel("Clear Selection", topRightPanel, 50, 5);
+        Button clearButton = CreateButton("Clear Selection", topRightPanel);
         clearButton.clicked += () => SetInstructionsText("Select an ability to learn for which you have sufficient cores.");
         clearButton.clicked += () => SetSelectedAbility(null);
 
@@ -783,7 +782,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             EventDeclarer.PlayerLearnedAbility?.Invoke(selectedAbility);
             foreach (LivingBeing minion in AlchemyHandler.Instance.activeMinions)
             {
-                if (minion.GetAffinity(selectedMinionAbility.ElementTypes[0]) > 50) // #TODO could potentially have no elements
+                if (selectedMinionAbility != null && selectedMinionAbility.ElementTypes.Count > 0
+                    && minion.GetAffinity(selectedMinionAbility.ElementTypes[0]) > 50)
                 {
                     minion.GetComponent<AbilityHandler>().LearnAbility(selectedMinionAbility);
                 }
@@ -811,7 +811,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             {
                 foreach (Ability ability in category.Abilities)
                 {
-                    Button abilityButton = AddButtonToPanel($"{ability.Name}", bottomLeftPanel, 70, 5);
+                    Button abilityButton = CreateButton($"{ability.Name}", bottomLeftPanel);
                     //Debug.Log("made it this far2");
 
                     abilityButton.clicked += () => SetSelectedMinionAbility(ability);
@@ -826,7 +826,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
         foreach (Ability a in SetupManager.Instance.AllHealAbilities)
         {
-            Button abilityButton = AddButtonToPanel($"{a.Name}", bottomLeftPanel, 10, 5);
+            Button abilityButton = CreateButton($"{a.Name}", bottomLeftPanel);
             //Debug.Log("made it this far2");
 
             abilityButton.clicked += () => SetSelectedAbility(a);
@@ -834,7 +834,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         }
         foreach (Ability ability in AbilityLibrary.abilityLibrary.GetElementalAbilitiesBelowLevel(LevelUpHandler.CraftingPowerScalar, AlchemyInventory.Local.GetHighKnowledges()))
         {
-            Button abilityButton = AddButtonToPanel($"{ability.Name}", bottomLeftPanel, 10, 5);
+            Button abilityButton = CreateButton($"{ability.Name}", bottomLeftPanel);
             //Debug.Log("made it this far2");
 
             abilityButton.clicked += () => SetSelectedAbility(ability);
@@ -880,6 +880,10 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     #endregion
 
     #region Ability slot control
+    private const int PlayerSlotCount = 6;
+    private LivingBeing slottingBeing;
+    private readonly List<Button> slotButtons = new();
+
     private void SlotAbilities()
     {
         ShowUI(topRightPanel);
@@ -887,123 +891,309 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ResetVars();
 
         SetInstructionsText("Select whose abilities you would like to slot.");
-        Button slotPlayerAbilitiesButton = AddButtonToPanel("Player Abilities", bottomLeftPanel, 50, 5);
-        slotPlayerAbilitiesButton.clicked += () => SlotLivingBeingAbilities(PlayerStats.Instance);
+        VisualElement beingRow = CreateButtonRow(bottomLeftPanel);
+        CreateButton("Player Abilities", beingRow, () => SlotLivingBeingAbilities(PlayerStats.Instance));
 
         foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
         {
-            Button button = AddButtonToPanel($"{minion.Name}", bottomLeftPanel, 50, 5);
-            button.clicked += () => SlotLivingBeingAbilities(minion);
+            string label = minion.abilityHandler is CreatureAbilityHandler creatureHandler
+                ? $"{minion.Name} ({creatureHandler.MaxAbilitySlots} slots)"
+                : minion.Name;
+            CreateButton(label, beingRow, () => SlotLivingBeingAbilities(minion));
         }
 
-
-        Button backButton = AddButtonToPanel("Back", topRightPanel, 50, 5);
-        backButton.clicked += () => ShowDefaultScreen();
-
+        CreateButton("Back", topRightPanel, ShowDefaultScreen);
     }
 
-    private void SlotLivingBeingAbilities(LivingBeing livingBeing)
+    private void SlotLivingBeingAbilities(LivingBeing livingBeing, string resultMessage = null)
     {
         ShowUI(topRightPanel);
         ClearAllPanels();
         ResetVars();
-        //selectedAbilitySlotBeing = livingBeing;
+        slottingBeing = livingBeing;
+        abilitySlot = -1;
+
+        bool isPlayer = livingBeing.CharacterTag == CharacterTag.Player;
+        CreatureAbilityHandler creatureHandler = livingBeing.abilityHandler as CreatureAbilityHandler;
 
         SpawnAbilitySlotButtons(livingBeing);
-        SpawnKnownAbilityButtons();
+        SpawnKnownAbilityButtons(livingBeing);
 
-        SetInstructionsText("Select an ability and a slot.");
-        Button confirmButton = AddButtonToPanel("Confirm", topRightPanel, 50, 5);
-
-        Button clearButton = AddButtonToPanel("Clear Selection", topRightPanel, 50, 5);
-
-        clearButton.clicked += () => SetInstructionsText("Select an ability and a slot.");
-        clearButton.clicked += () => SetSelectedAbility(null);
-
-        //Button setAbilitySlot = AddButtonToPanel("Set Ability Slot", confirmClear, 50, 5);
-
-        confirmButton.clicked += () => HandleAbilityandSlotSelected(abilitySlot, selectedAbility, livingBeing);
-
-    }
-    private void HandleAbilityandSlotSelected(int abilitySlot, Ability selectedAbility, LivingBeing livingBeing)
-    {
-        if (selectedAbility == null) return;
-        if (livingBeing == PlayerStats.Instance)
+        CreateButton("Confirm", topRightPanel, () => HandleAbilityandSlotSelected(abilitySlot, selectedAbility, livingBeing));
+        if (!isPlayer && creatureHandler != null)
+            CreateButton("Empty Slot", topRightPanel, () => HandleEmptySlot(creatureHandler));
+        CreateButton("Clear Selection", topRightPanel, () =>
         {
-            if (selectedAbility is DashAbility) PlayerAbilityHandler.SetDashAbility((DashAbility)selectedAbility);
-            else EventDeclarer.SlotChanged?.Invoke(abilitySlot, selectedAbility);
-        }
-        else if (livingBeing.abilityHandler is CreatureAbilityHandler creatureAHandler) creatureAHandler.SlotAbility(selectedAbility, abilitySlot);
+            SetSelectedAbility(null);
+            SetSelectedSlot(-1);
+        });
+        CreateButton("Back", topRightPanel, SlotAbilities);
 
+        SetInstructionsText(resultMessage ?? GetSlotOverviewText(livingBeing));
     }
-    private void SpawnAbilitySlotButtons(LivingBeing livingBeing)
+
+    private string GetSlotOverviewText(LivingBeing livingBeing)
     {
-        int maxSlots = 0;
+        if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler && livingBeing.CharacterTag != CharacterTag.Player)
+        {
+            int power = (int)livingBeing.GetAttribute(AttributeType.MaxPower);
+            return $"{livingBeing.Name} has {power} power and {creatureHandler.MaxAbilitySlots} ability slots " +
+                   $"(one per {CreatureAbilityHandler.PowerPerAbilitySlot} power, next slot in {creatureHandler.PowerUntilNextSlot} power).\n" +
+                   "Select a slot and an ability, then confirm.";
+        }
+        return "Select a slot and an ability, then confirm.";
+    }
+
+    private void HandleAbilityandSlotSelected(int slot, Ability ability, LivingBeing livingBeing)
+    {
+        if (ability == null)
+        {
+            SetInstructionsText("Select an ability first.");
+            return;
+        }
+
         if (livingBeing.CharacterTag == CharacterTag.Player)
         {
-            maxSlots = 6;
-            for (int i = 0; i < maxSlots; i++)
+            if (ability is DashAbility dashAbility)
             {
-                int slotNum = i;
-                Button slotButton = AddButtonToPanel($"Slot: {SlotNames[i]}", bottomLeftPanel, 20, 5);
-                slotButton.clicked += () => SetSelectedSlot(slotNum);
-
+                PlayerAbilityHandler.SetDashAbility(dashAbility);
+                SlotLivingBeingAbilities(livingBeing, $"{ability.Name} will be used when dashing.");
+                return;
             }
+            if (slot < 0)
+            {
+                SetInstructionsText("Select a slot first.");
+                return;
+            }
+            EventDeclarer.SlotChanged?.Invoke(slot, ability);
+            SlotLivingBeingAbilities(livingBeing, $"{ability.Name} slotted in slot {GetSlotName(livingBeing, slot)}.");
         }
-        else foreach (SlottedAbilities slottedAbilities in livingBeing.abilityHandler.SlottedAbilities)
+        else if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler)
         {
-            int slotNum = slottedAbilities.slot;
-            Button slotButton = AddButtonToPanel($"Slot: {SlotNames[slotNum]}", bottomLeftPanel, 20, 5);
-            slotButton.clicked += () => SetSelectedSlot(slotNum);
+            if (slot < 0)
+            {
+                SetInstructionsText("Select a slot first.");
+                return;
+            }
+            string message = creatureHandler.SlotAbility(ability, slot)
+                ? $"{livingBeing.Name} will now use {ability.Name} in slot {GetSlotName(livingBeing, slot)}."
+                : $"{livingBeing.Name} cannot use slot {GetSlotName(livingBeing, slot)}.";
+            SlotLivingBeingAbilities(livingBeing, message);
         }
     }
-    private void SpawnKnownAbilityButtons()
+
+    private void HandleEmptySlot(CreatureAbilityHandler creatureHandler)
     {
-        if (playerAbilityHandler != null)
-            foreach (Ability ability in playerAbilityHandler.Abilities) //null reference 
-            {
-                if (ability != null)
-                {
-                    Button abilityButton = AddButtonToPanel($"{ability.Name}", bottomLeftPanel, 50, 5);
-                    abilityButton.clicked += () => SetSelectedAbility(ability);
-                    abilityButton.clicked += () => SetAbilitySlottingInstructions(ability);
-                }
-
-            }
-        else throw new Exception("The players ability handler variable has not been set properly in the alchmey UI bench, or it does not exist");
-        //SetInstructionsText($"Slot selected: {abilitySlot}. Ability Selected for the slot: {selectedAbility.Name}");
-
+        if (abilitySlot < 0)
+        {
+            SetInstructionsText("Select the slot you would like to empty.");
+            return;
+        }
+        string slotName = GetSlotName(slottingBeing, abilitySlot);
+        string message = creatureHandler.UnslotAbility(abilitySlot)
+            ? $"Slot {slotName} emptied."
+            : $"Slot {slotName} is already empty.";
+        SlotLivingBeingAbilities(slottingBeing, message);
     }
+
+    private int GetSlotCount(LivingBeing livingBeing)
+    {
+        if (livingBeing.CharacterTag == CharacterTag.Player) return PlayerSlotCount;
+        if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler) return creatureHandler.MaxAbilitySlots;
+        return 0;
+    }
+
+    /// <summary> Player slots use their key binding (1, 2, 3, Q, E, F); minion slots are numbered 1..x. </summary>
+    private string GetSlotName(LivingBeing livingBeing, int slot)
+    {
+        if (livingBeing != null && livingBeing.CharacterTag == CharacterTag.Player && slot >= 0 && slot < SlotNames.Count)
+            return SlotNames[slot];
+        return (slot + 1).ToString();
+    }
+
+    private static Ability GetAbilityInSlot(LivingBeing livingBeing, int slot)
+    {
+        foreach (SlottedAbilities slotted in livingBeing.abilityHandler.SlottedAbilities)
+            if (slotted.slot == slot) return slotted.ability;
+        return null;
+    }
+
+    private void SpawnAbilitySlotButtons(LivingBeing livingBeing)
+    {
+        slotButtons.Clear();
+        VisualElement slotRow = CreateButtonRow(bottomLeftPanel, "Slots");
+
+        int slotCount = GetSlotCount(livingBeing);
+        for (int i = 0; i < slotCount; i++)
+        {
+            int slotNum = i;
+            Ability slotted = GetAbilityInSlot(livingBeing, slotNum);
+            string label = $"{GetSlotName(livingBeing, slotNum)}: {(slotted != null ? slotted.Name : "Empty")}";
+            slotButtons.Add(CreateButton(label, slotRow, () => SetSelectedSlot(slotNum), ButtonSize.Small));
+        }
+    }
+
+    private void SpawnKnownAbilityButtons(LivingBeing livingBeing)
+    {
+        List<Ability> knownAbilities;
+        if (livingBeing.CharacterTag == CharacterTag.Player)
+        {
+            if (playerAbilityHandler == null)
+                throw new Exception("The players ability handler variable has not been set properly in the alchmey UI bench, or it does not exist");
+            knownAbilities = playerAbilityHandler.Abilities;
+        }
+        else knownAbilities = livingBeing.abilityHandler.Abilities;
+
+        VisualElement abilityRow = CreateButtonRow(bottomLeftPanel, "Known Abilities");
+        foreach (Ability ability in knownAbilities)
+        {
+            if (ability == null) continue;
+            Button abilityButton = CreateButton(ability.Name, abilityRow, () =>
+            {
+                SetSelectedAbility(ability);
+                SetAbilitySlottingInstructions(ability);
+            });
+            abilityButton.RegisterCallback<PointerEnterEvent>(e => SetInstructionsText(ability.DisplayAbilityInfo()));
+        }
+    }
+
     private void SetAbilitySlottingInstructions(Ability ability)
     {
-        if (ability is DashAbility) SetInstructionsText($"Confirm if you would like {ability.Name} to be used upon dashing.");
-
-        else SetInstructionsText($"Select the slot in which you would like to store the ability {ability.Name}.");
+        if (ability is DashAbility && slottingBeing != null && slottingBeing.CharacterTag == CharacterTag.Player)
+            SetInstructionsText($"Confirm if you would like {ability.Name} to be used upon dashing.");
+        else if (abilitySlot >= 0)
+            SetInstructionsText($"Confirm to place {ability.Name} in slot {GetSlotName(slottingBeing, abilitySlot)}.");
+        else
+            SetInstructionsText($"Select the slot in which you would like to store the ability {ability.Name}.");
     }
+
     private void SetSelectedSlot(int slotIndex)
     {
         abilitySlot = slotIndex;
-        SetInstructionsText($"Slot selected: {abilitySlot}. Ability Selected for the slot: {selectedAbility}");
+        for (int i = 0; i < slotButtons.Count; i++)
+            SetButtonHighlighted(slotButtons[i], i == slotIndex);
+
+        if (slotIndex < 0)
+        {
+            SetInstructionsText(GetSlotOverviewText(slottingBeing));
+            return;
+        }
+        string abilityText = selectedAbility != null ? selectedAbility.Name : "none (select an ability)";
+        SetInstructionsText($"Slot selected: {GetSlotName(slottingBeing, slotIndex)}. Ability selected for the slot: {abilityText}");
     }
     #endregion
 
     #region General UI functions
-    public Button AddButtonToPanel(string buttonText, VisualElement panel, float width, float height)
+    /// <summary> Relative button widths, as a percentage of the parent panel's width. </summary>
+    public enum ButtonSize
+    {
+        Small,  // ~4 per row: slot pickers, compact entries
+        Medium, // ~2 per row: most list entries
+        Wide,   // one per row: long labels
+    }
+
+    private const float MinButtonFontSize = 12f;
+    private const float MaxButtonFontSize = 22f;
+    private const float ButtonFontToPanelWidthRatio = 0.045f;
+
+    private static float GetButtonWidthPercent(ButtonSize size) => size switch
+    {
+        ButtonSize.Small => 22f,
+        ButtonSize.Wide => 92f,
+        _ => 45f,
+    };
+
+    /// <summary>
+    /// Spawns a button from the UI prefab into a panel. Width is a percentage of the panel, height follows the text,
+    /// and the font size scales with the panel's width (clamped), so buttons stay proportional to their container.
+    /// </summary>
+    public Button CreateButton(string buttonText, VisualElement panel, Action onClick = null, ButtonSize size = ButtonSize.Medium)
     {
         TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
         Button button = prefabContainer.Q<Button>("ButtonPrefab");
         button.text = buttonText;
 
+        IStyle style = button.style;
+        style.width = Length.Percent(GetButtonWidthPercent(size));
+        style.maxWidth = Length.Percent(100);
+        style.height = StyleKeyword.Auto;
+        style.minHeight = 24;
+        style.flexShrink = 1;
+        style.flexGrow = 0;
+        style.marginTop = 2;
+        style.marginBottom = 2;
+        style.marginLeft = Length.Percent(1);
+        style.marginRight = Length.Percent(1);
+        style.paddingTop = 2;
+        style.paddingBottom = 2;
+        style.paddingLeft = 4;
+        style.paddingRight = 4;
+        style.whiteSpace = WhiteSpace.Normal;
+        style.overflow = Overflow.Hidden;
+        style.textOverflow = TextOverflow.Ellipsis;
+
+        if (onClick != null) button.clicked += onClick;
+
         panel.Add(button);
-        SpawnedButtons.Add(button);
-        int calculatedWidth = Math.Min(buttonText.Length * (int)width, 50);
-        SetButtonSize(button, calculatedWidth, height);
+        button.RegisterCallback<GeometryChangedEvent>(_ => ScaleButtonFont(button));
         return button;
     }
-    private void SetButtonSize(Button button, float width, float height)
+
+    private static void ScaleButtonFont(Button button)
     {
-        button.style.width = Length.Percent(width);
-        button.style.height = Length.Percent(height);
+        VisualElement parent = button.parent;
+        if (parent == null) return;
+        float panelWidth = parent.resolvedStyle.width;
+        if (float.IsNaN(panelWidth) || panelWidth <= 0) return;
+
+        float fontSize = Mathf.Clamp(panelWidth * ButtonFontToPanelWidthRatio, MinButtonFontSize, MaxButtonFontSize);
+        if (!Mathf.Approximately(button.resolvedStyle.fontSize, fontSize))
+            button.style.fontSize = fontSize;
+    }
+
+    /// <summary>
+    /// Adds a full-width, wrapping row to a panel so buttons inside it flow left-to-right (works inside ScrollViews too).
+    /// </summary>
+    private VisualElement CreateButtonRow(VisualElement panel, string header = null)
+    {
+        if (!string.IsNullOrEmpty(header))
+        {
+            Label headerLabel = new Label(header);
+            headerLabel.style.width = Length.Percent(100);
+            headerLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            headerLabel.style.marginTop = 4;
+            panel.Add(headerLabel);
+        }
+        VisualElement row = new VisualElement();
+        row.style.flexDirection = FlexDirection.Row;
+        row.style.flexWrap = Wrap.Wrap;
+        row.style.width = Length.Percent(100);
+        row.style.flexShrink = 0;
+        panel.Add(row);
+        return row;
+    }
+
+    /// <summary> Visually marks a button as the current selection (e.g. the chosen ability slot). </summary>
+    private static void SetButtonHighlighted(Button button, bool highlighted)
+    {
+        IStyle style = button.style;
+        if (highlighted)
+        {
+            Color border = Color.white;
+            style.backgroundColor = new Color(0.85f, 0.65f, 0.1f);
+            style.borderTopColor = border;
+            style.borderBottomColor = border;
+            style.borderLeftColor = border;
+            style.borderRightColor = border;
+        }
+        else
+        {
+            style.backgroundColor = StyleKeyword.Null;
+            style.borderTopColor = StyleKeyword.Null;
+            style.borderBottomColor = StyleKeyword.Null;
+            style.borderLeftColor = StyleKeyword.Null;
+            style.borderRightColor = StyleKeyword.Null;
+        }
     }
 
     #region Flex /Hide UI

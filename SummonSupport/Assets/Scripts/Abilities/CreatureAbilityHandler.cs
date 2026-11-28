@@ -94,6 +94,9 @@ public class CreatureAbilityHandler : AbilityHandler
 
     public void SetAbilityLists()
     {
+        attackAbilities.Clear();
+        supportAbilities.Clear();
+        synergyAbilities.Clear();
 
         foreach (SlottedAbilities abilityStruct in SlottedAbilities) // make list of support and attack abilities
         {
@@ -110,7 +113,7 @@ public class CreatureAbilityHandler : AbilityHandler
                 supportAbilities.Add(abilityStruct.ability);
             }
         }
-        allSupportAbilities = supportAbilities;
+        allSupportAbilities = new List<Ability>(supportAbilities);
         // NOTE: this used to do `AI_Hostility /= count; AI_Hostility *= count;`, which is not a
         // no-op: integer division truncates, so hostility decayed on every SetAbilityLists() call.
         // Hostility now stays at its base value.
@@ -129,39 +132,6 @@ public class CreatureAbilityHandler : AbilityHandler
 
         return learned;
     }
-    public void SlotAbility(Ability ability, int slot)
-    {
-        bool abilitySlotReplaced = false;
-        if (ability == null || SlottedAbilities.Count < slot - 1) throw new System.Exception($"Cannot slot ability ({ability}) in slot ({slot})");
-        else
-        {
-            for (int i = 0; i < SlottedAbilities.Count; i++) //Replaces slotted ability if slot is used
-            {
-                if (SlottedAbilities[i].slot == slot)
-                {
-                    SlottedAbilities[i] = new()
-                    {
-                        slot = slot,
-                        ability = ability
-                    };
-                    abilitySlotReplaced = true;
-                    break;
-                }
-            }
-            if (abilitySlotReplaced == false) //otherwise adds a new slot
-            {
-                SlottedAbilities.Add(new()
-                {
-                    slot = slot,
-                    ability = ability
-                });
-            }
-            UnityEngine.Debug.Log($"Slotting {ability.Name} in slot {slot}");
-        }
-        AddAbilityCooldownSlot(ability);
-        SetAbilityLists();
-    }
-
     /// <summary>
     /// Replaces what the creature knows and has slotted, for example with a crafted minion's abilities sent by
     /// its crafter (see NetworkEnemy).
@@ -189,27 +159,94 @@ public class CreatureAbilityHandler : AbilityHandler
         SetAbilityLists();
     }
 
+    #region Ability slots
+    /// <summary> Every this much max power grants a creature one additional ability slot. </summary>
+    public const int PowerPerAbilitySlot = 50;
+
+    private LivingBeing Stats => casterStats != null ? casterStats : casterStats = GetComponent<LivingBeing>();
+
+    /// <summary> Number of ability slots this creature can use: one per <see cref="PowerPerAbilitySlot"/> max power (minimum 1). </summary>
+    public int MaxAbilitySlots => Mathf.Max(1, (int)(Stats.GetAttribute(AttributeType.MaxPower) / PowerPerAbilitySlot));
+
+    /// <summary> Max power still required before the next ability slot unlocks. </summary>
+    public int PowerUntilNextSlot
+    {
+        get
+        {
+            int power = (int)Stats.GetAttribute(AttributeType.MaxPower);
+            return PowerPerAbilitySlot - (power % PowerPerAbilitySlot);
+        }
+    }
+
+    public Ability GetAbilityInSlot(int slot)
+    {
+        foreach (SlottedAbilities slotted in SlottedAbilities)
+            if (slotted.slot == slot) return slotted.ability;
+        return null;
+    }
+
+    private int GetFirstFreeSlot()
+    {
+        for (int i = 0; ; i++)
+            if (!SlottedAbilities.Exists(s => s.slot == i)) return i;
+    }
+
+    /// <summary>
+    /// Places an ability in the given slot (0 based), replacing whatever was there.
+    /// If the ability already sits in another slot it is moved, so an ability is never slotted twice.
+    /// Returns false if the slot is outside this creature's slot capacity.
+    /// </summary>
+    public bool SlotAbility(Ability ability, int slot)
+    {
+        if (ability == null || slot < 0 || slot >= MaxAbilitySlots)
+        {
+            UnityEngine.Debug.LogWarning($"Cannot slot ability ({ability}) in slot ({slot}). {name} has {MaxAbilitySlots} slots.");
+            return false;
+        }
+
+        LearnAbility(ability);
+        SlottedAbilities.RemoveAll(s => s.ability == ability || s.slot == slot);
+        SlottedAbilities.Add(new() { slot = slot, ability = ability });
+        SlottedAbilities.Sort((a, b) => a.slot.CompareTo(b.slot));
+
+        AddAbilityCooldownSlot(ability);
+        SetAbilityLists();
+        return true;
+    }
+
+    /// <summary> Empties the given slot. Returns true if something was removed. </summary>
+    public bool UnslotAbility(int slot)
+    {
+        bool removed = SlottedAbilities.RemoveAll(s => s.slot == slot) > 0;
+        if (removed) SetAbilityLists();
+        return removed;
+    }
+
+    /// <summary>
+    /// Slots the ability in the lowest free slot. Minions are limited to <see cref="MaxAbilitySlots"/>.
+    /// </summary>
     public bool AddNextAbilitySlot(Ability ability)
     {
-        if (CheckAbilityAlreadySlotted(ability))
+        if (ability == null || CheckAbilityAlreadySlotted(ability))
         {
             return false;
         }
-        int slotIndex = SlottedAbilities.Count;
-        SlottedAbilities abilitSlot = new()
+        if (Stats != null && Stats.CharacterTag == CharacterTag.Minion && SlottedAbilities.Count >= MaxAbilitySlots)
         {
-            slot = slotIndex,
+            return false;
+        }
+        SlottedAbilities.Add(new()
+        {
+            slot = GetFirstFreeSlot(),
             ability = ability
-        };
-        SlottedAbilities.Add(abilitSlot);
+        });
 
         AddAbilityCooldownSlot(ability);
 
         SetAbilityLists();
         return true;
     }
-
-
+    #endregion
 
 
     public void UseAbility(LivingBeing target, Ability ability)
