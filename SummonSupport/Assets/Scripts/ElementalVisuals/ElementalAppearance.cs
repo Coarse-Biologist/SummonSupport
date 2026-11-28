@@ -134,7 +134,8 @@ public class ElementalAppearance : MonoBehaviour
             Transform baseTransform = baseModel.transform;
             spawnedModel = Instantiate(prefab, modelParent);
             spawnedModel.transform.SetLocalPositionAndRotation(baseTransform.localPosition, baseTransform.localRotation);
-            spawnedModel.transform.localScale = baseTransform.localScale;
+            // Keep the prefab's own scale on top of the base model's, so a tier can be authored bigger or smaller.
+            spawnedModel.transform.localScale = Vector3.Scale(baseTransform.localScale, prefab.transform.localScale);
             spawnedModel.name = prefab.name;
             spawnedFromPrefab = prefab;
             baseModel.gameObject.SetActive(false);
