@@ -84,6 +84,7 @@ public class PauseGameHandler : MonoBehaviour
         // These are static, so a level that was left while paused (quit to menu, restart) would start paused.
         paused = false;
         RecentlyPaused = false;
+        SpawnedButtons.Clear(); // buttons from the previous level's menu, which no longer exists
 
         ui = UI_DocHandler.Instance.ui;
         UIPrefabAssets = UI_DocHandler.Instance.UIPrefabAssets;
@@ -123,8 +124,6 @@ public class PauseGameHandler : MonoBehaviour
 
         InventoryButton.clicked += () => ShowInventory();
 
-        // StatsButton.RegisterCallback<ClickEvent>(e => ClearInfoElement());
-        InventoryButton.clicked += () => ClearInfoElement();
         QuitButton.clicked += () => QuitToMainMenu();
 
 
@@ -249,6 +248,18 @@ public class PauseGameHandler : MonoBehaviour
         ClearSpawnedButtons(PlayerOptions);
         InfoElement.Clear();
     }
+
+    /// <summary>
+    /// Every pause menu option starts here: removes whatever the previous option added (buttons, labels, text)
+    /// and shows the panel and its label again, since some options hide the label.
+    /// </summary>
+    private static void ShowFreshInfoPanel()
+    {
+        ClearInfoElement();
+        InfoElement.text = "";
+        PlayerOptions.style.display = DisplayStyle.Flex;
+        InfoElement.style.display = DisplayStyle.Flex;
+    }
     private static void SetInfoElementText(string words)
     {
         InfoElement.text = words;
@@ -284,10 +295,7 @@ public class PauseGameHandler : MonoBehaviour
 
     private static void ShowNextQuestInfo()
     {
-        ClearInfoElement();
-        // Other options can leave the panel or its label hidden (e.g. the known abilities list hides the label).
-        PlayerOptions.style.display = DisplayStyle.Flex;
-        InfoElement.style.display = DisplayStyle.Flex;
+        ShowFreshInfoPanel();
 
         if (QuestHandler.ActiveQuests.Count == 0)
         {
@@ -408,9 +416,7 @@ public class PauseGameHandler : MonoBehaviour
     }
     private static void ShowStats()
     {
-        InfoElement.style.display = DisplayStyle.Flex;
-        InfoElement.text = "";
-        ClearSpawnedButtons(PlayerOptions);
+        ShowFreshInfoPanel();
 
 
         int minionsNum = AlchemyHandler.Instance.activeMinions.Count;
@@ -468,7 +474,7 @@ public class PauseGameHandler : MonoBehaviour
 
     private static void ShowInventory()
     {
-        PlayerOptions.style.display = DisplayStyle.Flex;
+        ShowFreshInfoPanel();
         string InventoryString = "";
         if (invIndex == 0)
         {
@@ -500,9 +506,7 @@ public class PauseGameHandler : MonoBehaviour
     #region Settings Menu
     private static void ShowSettingsOptions()
     {
-        PlayerOptions.style.display = DisplayStyle.Flex;
-        ClearInfoElement();
-        InfoElement.text = "";
+        ShowFreshInfoPanel();
         Button audioSettingsButton = AddButtons("Audio Settings", InfoElement, 50, 25);
         audioSettingsButton.clicked += () => ShowAudioSettings();
         // Online, saving belongs to the host. Saves are loaded from the start screen, when a game starts.
@@ -517,8 +521,7 @@ public class PauseGameHandler : MonoBehaviour
 
     private static void ShowJoinCode()
     {
-        ClearInfoElement();
-        InfoElement.text = "";
+        ShowFreshInfoPanel();
 
         RelayConnectionManager relay = RelayConnectionManager.Instance;
         string joinCode = relay != null ? relay.ActiveJoinCode : null;
@@ -555,9 +558,7 @@ public class PauseGameHandler : MonoBehaviour
     }
     private static void ShowAudioSettings()
     {
-        PlayerOptions.style.display = DisplayStyle.Flex;
-        ClearInfoElement();
-        InfoElement.text = "";
+        ShowFreshInfoPanel();
         EaseInOpacity(PlayerOptions, 350);
         Button volumeUpButton = AddButtons("Volume Up", InfoElement, 50, 25);
         Button volumeDownButton = AddButtons("Volume Down", InfoElement, 50, 25);
@@ -575,9 +576,7 @@ public class PauseGameHandler : MonoBehaviour
     private static void ShowSaveScreen(string status = null)
     {
         if (NetworkSession.IsClientOnly) return;
-        PlayerOptions.style.display = DisplayStyle.Flex;
-        ClearInfoElement();
-        InfoElement.text = "";
+        ShowFreshInfoPanel();
 
         int activeSlot = GameSession.ActiveSlot;
         AddInfoLabel(status ?? (activeSlot == GameSession.NoSlot ? "Choose a slot to save this game to." : $"This game saves to slot {activeSlot}."), 26);
@@ -624,11 +623,9 @@ public class PauseGameHandler : MonoBehaviour
     }
     private static void ClearSpawnedButtons(VisualElement panel)
     {
-        foreach (Button b in SpawnedButtons)
-        {
-            panel.Remove(b);
-
-        }
+        // RemoveFromHierarchy rather than panel.Remove, which throws for a button that is no longer in the panel
+        // and so stopped the rest of the clearing.
+        foreach (Button b in SpawnedButtons) b.RemoveFromHierarchy();
         SpawnedButtons.Clear();
     }
     #endregion
@@ -637,9 +634,7 @@ public class PauseGameHandler : MonoBehaviour
     private static void ShowHostOptions()
     {
         if (!NetworkSession.IsHost) return;
-        PlayerOptions.style.display = DisplayStyle.Flex;
-        ClearInfoElement();
-        InfoElement.text = "";
+        ShowFreshInfoPanel();
 
         AddInfoLabel($"Difficulty: {GameSession.Difficulty?.ToString() ?? "set by the level"}", 24);
 
