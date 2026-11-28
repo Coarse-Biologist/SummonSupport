@@ -326,7 +326,7 @@ public class NetworkEnemy : NetworkCombatant
         CommandMinion.ApplyCommand(minionStats, command, location, target);
     }
 
-    /// <summary>Crafter side: has the host end this minion after the crafter recycled it.</summary>
+    /// <summary>Crafter side: has the host remove this minion for good after the crafter recycled it.</summary>
     public void RequestRecycle()
     {
         if (IsSpawned) RecycleServerRpc();
@@ -336,7 +336,7 @@ public class NetworkEnemy : NetworkCombatant
     private void RecycleServerRpc(ServerRpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
-        minionStats.Die();
+        minionStats.TrueDeath();
     }
 
     /// <summary>Any player can resurrect a dead minion; the host does it, and everyone sees it.</summary>

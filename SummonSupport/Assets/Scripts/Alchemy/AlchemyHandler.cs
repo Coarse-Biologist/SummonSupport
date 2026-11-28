@@ -188,11 +188,11 @@ public class AlchemyHandler : MonoBehaviour
         AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.EtherDensity, (int)(minionAffinity * RecycleExchangeRate));
         AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.OrganMass, (int)(minionHP * RecycleExchangeRate));
 
-        // Online, the host runs the minion, so it ends it.
+        // Recycled minions are gone for good (not knocked down). Online, the host runs the minion, so it removes it.
         if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && minionStats.TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
             networkEnemy.RequestRecycle();
         else
-            minionStats.Die();
+            minionStats.TrueDeath();
     }
     private static int GetCombinedElementValues(MinionStats stats)
     {

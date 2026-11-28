@@ -604,9 +604,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             Button confirmButton = AddButtonToPanel("Confirm", topRightPanel, 50, 5);
 
             Button clearButton = AddButtonToPanel("Clear Selection", topRightPanel, 50, 5);
+            // Redraw the whole screen: redrawing only the potential buttons cleared the element toggles in the same panel.
             clearButton.clicked += () => ClearCraftingSelection();
-            clearButton.clicked += () => ShowCraftingInfo();
-            clearButton.clicked += () => SpawnCraftingPotentialButtons();
+            clearButton.clicked += () => ShowCraftingOptions();
 
             confirmButton.clicked += () => Craft();
             //confirmButton.RegisterCallback<ClickEvent>(e => ShowCraftingInfo());
@@ -660,11 +660,13 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {
             elementsGenerated = true;
             List<Element> elementsList = Enum.GetValues(typeof(Element)).Cast<Element>().ToList();
+            int shown = 0;
 
             foreach (Element element in elementsList)
             {
                 if (element != Element.None && AlchemyInventory.Local.GetElementalKnowledge(element) >= minKnowledgeForElementToggle)
                 {
+                    shown++;
                     TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
 
                     Toggle elementToggle = prefabContainer.Q<Toggle>("TogglePrefab");
@@ -680,6 +682,12 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                     // ValueChanged also fires when a controller submits the toggle; ClickEvent only fires for the pointer.
                     elementToggle.RegisterValueChangedCallback(e => ToggleSelectedElement(element));
                 }
+            }
+            if (shown == 0)
+            {
+                Label hint = new($"No elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}");
+                hint.style.whiteSpace = WhiteSpace.Normal;
+                panel.Add(hint);
             }
         }
     }
