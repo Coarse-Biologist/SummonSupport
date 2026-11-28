@@ -135,13 +135,7 @@ public static class SaveHandler
 
     private static void SaveAlchemyData(SaveData saveData)
     {
-        foreach (var kvp in AlchemyInventory.knowledgeDict)
-            saveData.alchemy.ElementalKnowledge.Add(new ElementKnowledge { elementType = kvp.Key, value = kvp.Value });
-
-        foreach (var kvp in AlchemyInventory.AvailableCraftingPotential)
-            saveData.alchemy.PlayerCraftingPotential.Add(new CraftingPotentialDict { craftingPotential = kvp.Key, value = kvp.Value });
-
-        saveData.alchemy.KnownTools = new List<AlchemyTool>(AlchemyInventory.KnownTools);
+        PlayerStats.Instance.Alchemy.WriteTo(saveData.alchemy);
     }
 
     private static void SaveMinionData(SaveData saveData)
@@ -264,14 +258,8 @@ public static class SaveHandler
     // The save replaces the alchemy entirely, so nothing from an earlier game in this run is kept.
     private static void SetAlchemyData(AlchemyData data)
     {
-        AlchemyInventory.ResetInventory();
-        if (data == null) return;
-        foreach (ElementKnowledge knowledge in data.ElementalKnowledge)
-            AlchemyInventory.SetElementalKnowledge(knowledge.elementType, knowledge.value);
-        foreach (CraftingPotentialDict potential in data.PlayerCraftingPotential)
-            AlchemyInventory.SetCraftingPotential(potential.craftingPotential, potential.value);
-        foreach (AlchemyTool tool in data.KnownTools)
-            AlchemyInventory.GainTool(tool);
+        if (data == null) return; // nothing saved: the new player keeps its starting alchemy
+        PlayerStats.Instance.Alchemy.LoadFrom(data);
     }
 
     #endregion

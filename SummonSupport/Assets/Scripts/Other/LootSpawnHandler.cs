@@ -87,7 +87,7 @@ public class LootSpawnHandler : MonoBehaviour
     {
         if (value * LootScaler >= Random.Range(0, 100))
         {
-            AlchemyInventory.IncemementElementalKnowledge(strongestElement, KnowledgeGainRate);
+            AlchemyInventory.Local.IncrementElementalKnowledge(strongestElement, KnowledgeGainRate);
             FloatingInfoHandler.Instance.DisplayGoldenLetters($"+{KnowledgeGainRate} {strongestElement} knowledge!", 1.5f);
         }
     }

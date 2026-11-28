@@ -120,6 +120,7 @@ GameObject:
   - component: {fileID: -8268903097701127060}
   - component: {fileID: 3591880783169632947}
   - component: {fileID: 7250088273868879979}
+  - component: {fileID: 7731905316402258614}
   m_Layer: 3
   m_Name: 3DPlayer
   m_TagString: Player
@@ -1154,3 +1155,54 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 4015717825902898466}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7731905316402258614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5097e7aa315aba4488ea7c6a483bec95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AlchemyInventory
+  knowledge:
+  - elementType: 1
+    value: 0
+  - elementType: 2
+    value: 0
+  - elementType: 3
+    value: 0
+  - elementType: 4
+    value: 0
+  - elementType: 5
+    value: 0
+  - elementType: 6
+    value: 0
+  - elementType: 7
+    value: 0
+  - elementType: 8
+    value: 0
+  - elementType: 9
+    value: 0
+  - elementType: 10
+    value: 0
+  - elementType: 11
+    value: 0
+  - elementType: 12
+    value: 0
+  - elementType: 13
+    value: 0
+  - elementType: 14
+    value: 0
+  - elementType: 15
+    value: 0
+  craftingPotential:
+  - craftingPotential: 0
+    value: 10
+  - craftingPotential: 1
+    value: 10
+  - craftingPotential: 2
+    value: 10
+  knownTools: []

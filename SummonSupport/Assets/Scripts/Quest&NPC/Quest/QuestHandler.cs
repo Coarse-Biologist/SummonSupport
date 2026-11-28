@@ -168,12 +168,12 @@ public class QuestHandler : MonoBehaviour
         Debug.Log($"Granting rewards for quest: {quest.QuestName}");
         for (int i = 0; i < quest.BenefittedElements.Count; i++)
         {
-            AlchemyInventory.IncemementElementalKnowledge(quest.BenefittedElements[i], quest.KnowledgeReward);
+            AlchemyInventory.Local.IncrementElementalKnowledge(quest.BenefittedElements[i], quest.KnowledgeReward);
         }
-        if (quest.RewardsTool) AlchemyInventory.GainTool(quest.AlchemyToolReward);
+        if (quest.RewardsTool) AlchemyInventory.Local.GainTool(quest.AlchemyToolReward);
         foreach (AlchemyLoot ingredient in quest.AlchemyLootReward)
         {
-            AlchemyInventory.ConvertIngredientsToPotential(ingredient, quest.AlchemyLootNum);
+            AlchemyInventory.Local.ConvertIngredientsToPotential(ingredient, quest.AlchemyLootNum);
         }
         FloatingInfoHandler.Instance.DisplayXPGain(quest.XP_Reward);
         if (PlayerStats.Instance != null) PlayerStats.Instance.GainXP(quest.XP_Reward);
