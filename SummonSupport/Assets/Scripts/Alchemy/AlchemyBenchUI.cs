@@ -400,7 +400,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         foreach (KeyValuePair<CraftingPotential, int> kvp in selectedCraftingPotential)
         {
             if (kvp.Value > 0)
-                craftingInfo += $"{AlchemyInventory.GetCraftingPotentialString()}: {kvp.Value}. ";
+                craftingInfo += $"{GeneralFunctions.GetCleanEnumString(kvp.Key)}: {kvp.Value}. ";
         }
         SetInstructionsText(craftingInfo, true);
 
@@ -434,7 +434,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         selectedCraftingPotential[CraftingPotential.EtherDensity] = Math.Min(maxEtherUse, selectedCraftingPotential[CraftingPotential.EtherDensity]);
 
         alchemyHandler.UpgradeMinion(minionToUpgrade, selectedCraftingPotential, selectedElements);
-        AlchemyInventory.ExpendCraftingPotential(selectedCraftingPotential);
+        AlchemyInventory.Local.ExpendCraftingPotential(selectedCraftingPotential);
         ClearCraftingSelection();
         HandleUpgradeDisplay();
     }
@@ -533,7 +533,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {
             selectedStatusEffect = AbilityLibrary.GetStatusEffects(selectedAbility.ElementTypes[0], status);
             //Debug.Log($"Selected status effect is being set to {selectedStatusEffect} for ability self");
-            SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {AlchemyInventory.AvailableCraftingPotential[CraftingPotential.CorePower]}");
+            SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}");
 
         }
 
@@ -550,9 +550,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {
             int price = AbilityModHandler.GetModCost(selectedModType);
 
-            if (AlchemyInventory.AvailableCraftingPotential[CraftingPotential.CorePower] >= price)
+            if (AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower) >= price)
             {
-                AlchemyInventory.ExpendCraftingPotential(CraftingPotential.CorePower, price);
+                AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
                 NetworkAbilityMods.ModAttribute(selectedAbility, selectedModType, AbilityModHandler.GetModIncrementValue(selectedModType));
                 if (selectedStatusEffect != null) NetworkAbilityMods.AddStatusEffect(selectedAbility, selectedStatusEffect);
                 SetInstructionsText($"You have modified the {GeneralFunctions.GetCleanEnumString(selectedModType)} of {selectedAbility.Name} by {AbilityModHandler.GetModIncrementValue(selectedModType)} at the cost of {price} core power.");
@@ -561,7 +561,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         else if (selectedStatusEffect != null)
         {
             int thePrice = AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect);
-            if (AlchemyInventory.AvailableCraftingPotential[CraftingPotential.CorePower] >= AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect))
+            if (AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower) >= AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect))
             {
                 NetworkAbilityMods.AddStatusEffect(selectedAbility, selectedStatusEffect);
                 SetInstructionsText($"You have modified the {GeneralFunctions.GetCleanEnumString(selectedModType)} of {selectedAbility.Name} by {AbilityModHandler.GetModIncrementValue(selectedModType)} at the cost of {thePrice} core power.");
@@ -616,24 +616,25 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void SpawnCraftingPotentialButtons() // #TODO // make this flow with the other stuff
     {
         bottomLeftPanel.Clear();
-        if (AlchemyInventory.AvailableCraftingPotential == null) throw new Exception("Crafting potential dict has not been initialized.");
+        if (AlchemyInventory.Local == null) throw new Exception("There is no local player's alchemy inventory to craft with.");
 
-        foreach (KeyValuePair<CraftingPotential, int> kvp in AlchemyInventory.AvailableCraftingPotential)
+        foreach (SS_Structs.CraftingPotentialDict entry in AlchemyInventory.Local.CraftingPotentials)
         {
-            Button craftingPotentialButton = AddButtonToPanel($"{GeneralFunctions.GetCleanEnumString(kvp.Key)} : {kvp.Value}", bottomLeftPanel, 40, 5);
-            craftingPotentialButton.clicked += () => UpdateSelectedCraftingPotentialInfo(craftingPotentialButton, kvp.Key);
+            CraftingPotential potential = entry.craftingPotential;
+            Button craftingPotentialButton = AddButtonToPanel($"{GeneralFunctions.GetCleanEnumString(potential)} : {entry.value}", bottomLeftPanel, 40, 5);
+            craftingPotentialButton.clicked += () => UpdateSelectedCraftingPotentialInfo(craftingPotentialButton, potential);
             //craftingPotentialButton.RegisterCallback<ClickEvent>(e => OnCraftingPotentialAdded(craftingPotentialButton, kvp.Key));
 
         }
     }
     private void UpdateSelectedCraftingPotentialInfo(Button button, CraftingPotential potential)
     {
-        if (selectedCraftingPotential[potential] + 10 > AlchemyInventory.AvailableCraftingPotential[potential]) return; // do nothing if adding 10 would be more than is available
+        if (selectedCraftingPotential[potential] + 10 > AlchemyInventory.Local.GetCraftingPotential(potential)) return; // do nothing if adding 10 would be more than is available
 
         selectedCraftingPotential[potential] += 10;
 
-        int newAvailableCP = AlchemyInventory.AvailableCraftingPotential[potential] - selectedCraftingPotential[potential]; // calc new available
-        AlterButtonText(button, $"{GeneralFunctions.GetCleanEnumString(potential)} : {selectedCraftingPotential[potential]} / {AlchemyInventory.AvailableCraftingPotential[potential]} "); //display new available
+        int newAvailableCP = AlchemyInventory.Local.GetCraftingPotential(potential) - selectedCraftingPotential[potential]; // calc new available
+        AlterButtonText(button, $"{GeneralFunctions.GetCleanEnumString(potential)} : {selectedCraftingPotential[potential]} / {AlchemyInventory.Local.GetCraftingPotential(potential)} "); //display new available
 
         string craftinPotentialInfo = "Currently selected crafting potential:";
         foreach (KeyValuePair<CraftingPotential, int> kvp in selectedCraftingPotential)
@@ -662,7 +663,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
             foreach (Element element in elementsList)
             {
-                if (element != Element.None && AlchemyInventory.GetElementalKnowledge(element) >= minKnowledgeForElementToggle)
+                if (element != Element.None && AlchemyInventory.Local.GetElementalKnowledge(element) >= minKnowledgeForElementToggle)
                 {
                     TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
 
@@ -758,9 +759,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         if (selectedAbility == null) return;
 
         int price = Ability.GetCoreCraftingCost(selectedAbility);
-        if (AlchemyInventory.AvailableCraftingPotential[CraftingPotential.CorePower] >= price)
+        if (AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower) >= price)
         {
-            AlchemyInventory.ExpendCraftingPotential(CraftingPotential.CorePower, price);
+            AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
 
             SetInstructionsText($"You have concocted the ability {selectedAbility.name} with {price} core power!");
             EventDeclarer.PlayerLearnedAbility?.Invoke(selectedAbility);
@@ -815,7 +816,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             abilityButton.clicked += () => SetSelectedAbility(a);
             abilityButton.clicked += () => ShowAbilityCraftingInfo();
         }
-        foreach (Ability ability in AbilityLibrary.abilityLibrary.GetElementalAbilitiesBelowLevel(LevelUpHandler.CraftingPowerScalar, AlchemyInventory.GetHighKnowledges()))
+        foreach (Ability ability in AbilityLibrary.abilityLibrary.GetElementalAbilitiesBelowLevel(LevelUpHandler.CraftingPowerScalar, AlchemyInventory.Local.GetHighKnowledges()))
         {
             Button abilityButton = AddButtonToPanel($"{ability.Name}", bottomLeftPanel, 10, 5);
             //Debug.Log("made it this far2");
@@ -842,12 +843,12 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
 
         if (selectedAbility == null)
-            SetInstructionsText("Select an ability which you would like to concoct. You have a {AlchemyInventory.GetCraftingPotential(CraftingPotential.CorePower)} core power.");
+            SetInstructionsText($"Select an ability which you would like to concoct. You have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)} core power.");
         else if (selectedAbility != null)
         {
             SetInstructionsText($"{selectedAbility.DisplayAbilityInfo()} \n Confirm to concoct {selectedAbility.Name} for {Ability.GetCoreCraftingCost(selectedAbility)} core power.");
         }
-        SetInstructionsText($"You have {AlchemyInventory.GetCraftingPotential(CraftingPotential.CorePower)} core power.", true);
+        SetInstructionsText($"You have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)} core power.", true);
 
     }
 

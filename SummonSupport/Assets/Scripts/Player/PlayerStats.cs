@@ -7,6 +7,8 @@ using UnityEngine.Rendering.PostProcessing;
 public class PlayerStats : LivingBeing
 {
     public static PlayerStats Instance;
+    /// <summary>This player's alchemy inventory. Only the local player's is live (see AlchemyInventory.Local).</summary>
+    public AlchemyInventory Alchemy { get; private set; }
 
     [Header("Experience Info")]
 
@@ -38,6 +40,8 @@ public class PlayerStats : LivingBeing
     protected override void Awake()
     {
         base.Awake();
+        Alchemy = GetComponent<AlchemyInventory>();
+        if (Alchemy == null) Debug.LogError($"{name} has no AlchemyInventory component; add one to the player prefab.", this);
         if (!NetworkSession.IsOnline) Instance = this;
         UiHandler = GetComponent<PlayerUIHandler>();
     }
@@ -171,12 +175,12 @@ public class PlayerStats : LivingBeing
         if (element != Element.None) return element;
 
         int bestKnowledge = 0;
-        foreach (KeyValuePair<Element, int> kvp in AlchemyInventory.knowledgeDict)
+        foreach (SS_Structs.ElementKnowledge entry in Alchemy.Knowledge)
         {
-            if (kvp.Value > bestKnowledge && Affinities.ContainsKey(kvp.Key))
+            if (entry.value > bestKnowledge && Affinities.ContainsKey(entry.elementType))
             {
-                bestKnowledge = kvp.Value;
-                element = kvp.Key;
+                bestKnowledge = entry.value;
+                element = entry.elementType;
             }
         }
         if (element != Element.None) return element;

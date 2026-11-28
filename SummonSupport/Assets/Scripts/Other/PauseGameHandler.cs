@@ -472,17 +472,17 @@ public class PauseGameHandler : MonoBehaviour
         string InventoryString = "";
         if (invIndex == 0)
         {
-            InventoryString = AlchemyInventory.GetCraftingPotentialString();
+            InventoryString = AlchemyInventory.Local != null ? AlchemyInventory.Local.GetCraftingPotentialString() : "";
             InfoElement.text = $"Alchemy Inventory:\n {InventoryString}\n";
         }
         else if (invIndex == 1)
         {
-            InventoryString = AlchemyInventory.GetElementalKnowlegdeString();
+            InventoryString = AlchemyInventory.Local != null ? AlchemyInventory.Local.GetElementalKnowlegdeString() : "";
             InfoElement.text = $"Your Elemental Knowledge:\n {InventoryString}\n";
         }
         else if (invIndex == 2)
         {
-            InventoryString = AlchemyInventory.GetKnownToolsString();
+            InventoryString = AlchemyInventory.Local != null ? AlchemyInventory.Local.GetKnownToolsString() : "";
             InfoElement.text = $"Known Alchemy Tools:\n {InventoryString}\n";
         }
         else if (invIndex == 3)

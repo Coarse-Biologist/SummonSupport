@@ -32,6 +32,7 @@ public static class PlayerNetworkSetup
     {
         GameObject root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
         if (root.GetComponent<NetworkObject>() == null) root.AddComponent<NetworkObject>();
+        if (root.GetComponent<AlchemyInventory>() == null) root.AddComponent<AlchemyInventory>();
 
         NetworkTransform networkTransform = root.GetComponent<NetworkTransform>();
         if (networkTransform == null) networkTransform = root.AddComponent<NetworkTransform>();

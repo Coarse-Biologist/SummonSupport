@@ -6,7 +6,7 @@ public class LootableTool : MonoBehaviour, I_LootInterface
 
     public void Loot()
     {
-        AlchemyInventory.GainTool(tool);
+        AlchemyInventory.Local.GainTool(tool);
         FloatingInfoHandler.Instance.DisplayGoldenLetters($"{tool} learned!", 1f);
 
         Destroy(this.gameObject);

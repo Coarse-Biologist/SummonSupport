@@ -10,14 +10,14 @@ public class LootableAlchemyMaterial : MonoBehaviour, I_LootInterface
 
     public void Loot()
     {
-        AlchemyInventory.ConvertIngredientsToPotential(alchemyMaterial);
+        AlchemyInventory.Local.ConvertIngredientsToPotential(alchemyMaterial);
         FloatingInfoHandler.Instance.DisplayGoldenLetters($"+1 {GeneralFunctions.GetCleanEnumString(alchemyMaterial)}!", 1.5f);
         if (alchemyMaterial.ToString().Contains("Ether"))
         {
             if (AlchemyHandler.AlchemyLootValueDict.TryGetValue(alchemyMaterial, out int num))
             {
                 // Rounding down gave small ether 0 knowledge at the starting gain rate, so every ether gives at least 1.
-                AlchemyInventory.IncemementElementalKnowledge(Element, Mathf.Max(1, Mathf.RoundToInt(num * AlchemyHandler.KnowledgeGainRate)));
+                AlchemyInventory.Local.IncrementElementalKnowledge(Element, Mathf.Max(1, Mathf.RoundToInt(num * AlchemyHandler.KnowledgeGainRate)));
             }
         }
         if (LootedParticleSystem != null)
