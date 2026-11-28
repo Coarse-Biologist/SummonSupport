@@ -277,7 +277,7 @@ public class AlchemyHandler : MonoBehaviour
     private void AddAbilitiesToCraftedMinion(MinionStats minionStats)
     {
         CreatureAbilityHandler abilityHandler = minionStats.GetComponent<CreatureAbilityHandler>();
-        // One slot per CreatureAbilityHandler.PowerPerAbilitySlot max power; only fill the slots that are still empty.
+        // One slot per ManaToAbilityRatio max power (see CreatureAbilityHandler.MaxAbilitySlots); only fill the empty ones.
         int powerInt = abilityHandler.MaxAbilitySlots - abilityHandler.SlottedAbilities.Count;
         Element element = minionStats.GetHighestAffinity(out float dontCare);
         if (element != Element.None)
