@@ -31,7 +31,9 @@ public class ElementalVisualProfile : ScriptableObject
     [field: Header("Color")]
     [field: SerializeField, ColorUsage(false, false)] public Color PrimaryColor { get; private set; } = Color.white;
 
-    [field: Tooltip("Optional. Each tint slot picks a color from this gradient (deterministically), so creatures get some variety.")]
+    [field: Tooltip("If on, each tint slot picks a color from the gradient below (the same on every machine), so creatures get some variety. If off, Primary Color is used.")]
+    [field: SerializeField] public bool UseColorVariation { get; private set; } = false;
+
     [field: SerializeField] public Gradient ColorVariation { get; private set; }
 
     [field: Tooltip("Emission multiplier at the lowest visible affinity.")]
@@ -69,7 +71,7 @@ public class ElementalVisualProfile : ScriptableObject
     /// <summary>Picks one of <paramref name="sampleCount"/> evenly spaced colors from the variation gradient.</summary>
     public Color GetColorSample(int sampleIndex, int sampleCount)
     {
-        if (ColorVariation == null || sampleCount <= 1) return PrimaryColor;
+        if (!UseColorVariation || ColorVariation == null || sampleCount <= 1) return PrimaryColor;
         float t = sampleIndex / (float)(sampleCount - 1);
         return ColorVariation.Evaluate(t);
     }

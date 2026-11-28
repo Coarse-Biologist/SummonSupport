@@ -10,7 +10,25 @@ public static class ColorChanger
     private static ParticleSystem BleedEffect;
     private static GradientLibraryAsset colorGradientLibrary;
     private static bool ready = false;
-    public static Dictionary<Element, Color> ElementToColorDict = new();
+    /// <summary>Each element's color. Also used to fill new ElementalVisualProfiles (Tools > Elemental Visuals).</summary>
+    public static readonly IReadOnlyDictionary<Element, Color> DefaultElementColors = new Dictionary<Element, Color>
+    {
+        { Element.Cold, Color.softBlue },
+        { Element.Water, Color.aquamarine },
+        { Element.Plant, Color.forestGreen },
+        { Element.Bacteria, Color.yellowGreen },
+        { Element.Poison, Color.oliveDrab },
+        { Element.Virus, Color.limeGreen },
+        { Element.Acid, Color.chartreuse },
+        { Element.Heat, Color.orangeRed },
+        { Element.Radiation, Color.orange },
+        { Element.Electricity, Color.yellow },
+        { Element.Psychic, Color.purple },
+        { Element.Earth, Color.saddleBrown },
+        { Element.Fungi, Color.slateGray },
+        { Element.Air, Color.lightGray },
+        { Element.Light, Color.lightGoldenRodYellow },
+    };
     public static Material[] GlowMaterials;
 
 
@@ -20,30 +38,7 @@ public static class ColorChanger
         colorGradientLibrary = cGL;
         GlowMaterials = glowMaterials;
         ready = true;
-        InitializeColorDict();
     }
-
-    private static void InitializeColorDict()
-    {
-        if (ElementToColorDict.TryGetValue(Element.Cold, out Color color)) return;
-        ElementToColorDict.Add(Element.Cold, Color.softBlue);
-        ElementToColorDict.Add(Element.Water, Color.aquamarine);
-        ElementToColorDict.Add(Element.Plant, Color.forestGreen);
-        ElementToColorDict.Add(Element.Bacteria, Color.yellowGreen);
-        ElementToColorDict.Add(Element.Poison, Color.oliveDrab);
-        ElementToColorDict.Add(Element.Virus, Color.limeGreen);
-        ElementToColorDict.Add(Element.Acid, Color.chartreuse);
-        ElementToColorDict.Add(Element.Heat, Color.orangeRed);
-        ElementToColorDict.Add(Element.Radiation, Color.orange);
-        ElementToColorDict.Add(Element.Electricity, Color.yellow);
-        ElementToColorDict.Add(Element.Psychic, Color.purple);
-        ElementToColorDict.Add(Element.Earth, Color.saddleBrown);
-        ElementToColorDict.Add(Element.Fungi, Color.slateGray);
-        ElementToColorDict.Add(Element.Air, Color.lightGray);
-        ElementToColorDict.Add(Element.Light, Color.lightGoldenRodYellow);
-
-    }
-
 
     public static void ChangeParticleSystemColor(LivingBeing livingBeing, ParticleSystem particleSystem)
     {
@@ -71,7 +66,7 @@ public static class ColorChanger
 
     public static Color GetColorFromElementDict(Element element)
     {
-        if (ElementToColorDict.TryGetValue(element, out Color color)) return color;
+        if (DefaultElementColors.TryGetValue(element, out Color color)) return color;
         if (element != Element.None) Debug.LogWarning($"No color registered for element {element}.");
         return Color.white;
     }
@@ -106,17 +101,23 @@ public static class ColorChanger
         originalMaterials = new();
     }
 
+    /// <summary>Which of the four glow materials (SetupManager.GlowMaterials) an element uses.</summary>
+    public static int GetGlowGroup(Element element)
+    {
+        switch (element)
+        {
+            case Element.Light: case Element.Electricity: case Element.Radiation: return 0;
+            case Element.Heat: case Element.Psychic: return 1;
+            case Element.Cold: case Element.Water: case Element.Acid: return 2;
+            default: return 3;
+        }
+    }
+
     private static Material GetGlowTemplate(Element element)
     {
         if (GlowMaterials == null || GlowMaterials.Length != 4)
             throw new Exception("There are no glow materials to be assigned to minions.");
-        switch (element)
-        {
-            case Element.Light: case Element.Electricity: case Element.Radiation: return GlowMaterials[0];
-            case Element.Heat: case Element.Psychic: return GlowMaterials[1];
-            case Element.Cold: case Element.Water: case Element.Acid: return GlowMaterials[2];
-            default: return GlowMaterials[3];
-        }
+        return GlowMaterials[GetGlowGroup(element)];
     }
 
     /// <param name="variant">-1 for the element's base color, 0..3 for a gradient sample.</param>

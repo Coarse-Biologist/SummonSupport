@@ -40,14 +40,26 @@ Assets/Art/Elementals/
     Cold/ ...
 ```
 
-## Setting up a creature prefab
+## Quick setup (one click)
+
+**Tools → Elemental Visuals → Create Minion Library**
+- Creates `MinionVisuals.asset` and 15 element profiles, one subfolder per element (default `Assets/Art/Elementals/Minion`).
+- Fills each profile with the colors, gradients and glow materials ColorChanger already uses.
+- Offers to set up `Minion3D.prefab`. Its variants, including the one the alchemy bench spawns, follow it.
+- Running it again only adds what is missing. Profiles you have edited are never overwritten.
+
+**Tools → Elemental Visuals → Set Up Selected Creature Prefabs** does the prefab part for any prefabs you select.
+To use a different library, select that library together with the prefabs.
+
+Then play, right-click ElementalAppearance and choose **Preview Element** to test any element and affinity.
+
+## Setting up a creature prefab by hand
 
 1. Select the base model child (the FBX instance under `Minion3D`) and add **ElementalModel**.
    Right-click the component header, then:
    - **Auto-Detect Tint Slots**
    - **Collect Animator And Ragdoll Parts**
 2. On the creature root, add **ElementalAppearance** and assign the library.
-3. Play, then right-click ElementalAppearance and choose **Preview Element** to test any element and affinity.
 
 Prefabs without `ElementalAppearance` keep using the old `ColorChanger` path. You can migrate one prefab at a time.
 
