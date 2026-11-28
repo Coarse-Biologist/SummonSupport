@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections;
 using SummonSupportEvents;
 using System;
+using Unity.Netcode;
 
 public class MinionStats : LivingBeing
 {
@@ -98,6 +99,37 @@ public class MinionStats : LivingBeing
         base.RestoreResources();
         // Online, the host's hitpoints and power are the real ones, so it has to fill them too.
         if (NetworkSession.IsOnline && TryGetComponent(out NetworkEnemy networkEnemy)) networkEnemy.RequestRestoreResources();
+    }
+
+    private bool removed;
+
+    /// <summary>
+    /// Removes the minion for good, e.g. when it is recycled. Unlike <see cref="Die"/>, which only knocks it down so
+    /// it can be resurrected, nothing of it is left. Online the host runs minions, so only the host can remove one;
+    /// despawning it removes it on every machine.
+    /// </summary>
+    public void TrueDeath()
+    {
+        if (removed) return;
+        if (NetworkSession.IsOnline && TryGetComponent(out NetworkObject networkObject) && networkObject.IsSpawned)
+        {
+            if (!networkObject.IsServer) return;
+            removed = true;
+            abilityHandler.StopAllToggledAbilities();
+            networkObject.Despawn(true);
+            return;
+        }
+        removed = true;
+        abilityHandler.StopAllToggledAbilities();
+        Destroy(gameObject);
+    }
+
+    // Runs on every machine however the minion goes (removed, despawned by the host, or its scene unloading),
+    // so it never stays in the crafter's minion list or minion count.
+    private void OnDestroy()
+    {
+        if (AlchemyHandler.Instance != null) AlchemyHandler.Instance.RemoveActiveMinion(this);
+        EventDeclarer.minionDied?.Invoke(gameObject);
     }
 
     public override void Die()
