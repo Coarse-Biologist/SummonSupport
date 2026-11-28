@@ -1120,6 +1120,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         style.minHeight = 24;
         style.flexShrink = 1;
         style.flexGrow = 0;
+        // A row panel (e.g. TopRightPanel, 30% of the screen tall) stretches its children to its full height by default.
+        if (IsRowLayout(panel)) style.alignSelf = Align.FlexStart;
         style.marginTop = 2;
         style.marginBottom = 2;
         style.marginLeft = Length.Percent(1);
@@ -1137,6 +1139,14 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         panel.Add(button);
         button.RegisterCallback<GeometryChangedEvent>(_ => ScaleButtonFont(button));
         return button;
+    }
+
+    private static bool IsRowLayout(VisualElement panel)
+    {
+        VisualElement container = panel.contentContainer ?? panel;
+        StyleEnum<FlexDirection> inline = container.style.flexDirection;
+        FlexDirection direction = inline.keyword == StyleKeyword.Undefined ? inline.value : container.resolvedStyle.flexDirection;
+        return direction == FlexDirection.Row || direction == FlexDirection.RowReverse;
     }
 
     private static void ScaleButtonFont(Button button)
