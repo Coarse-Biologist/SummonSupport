@@ -113,7 +113,7 @@ public class MinionStats : LivingBeing
         if (removed) return;
         if (NetworkSession.IsOnline && TryGetComponent(out NetworkObject networkObject) && networkObject.IsSpawned)
         {
-            if (!networkObject.IsServer) return;
+            if (!NetworkSession.IsAuthority) return; // online, only the host may despawn
             removed = true;
             abilityHandler.StopAllToggledAbilities();
             networkObject.Despawn(true);
