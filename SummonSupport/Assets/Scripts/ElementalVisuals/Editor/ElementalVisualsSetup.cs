@@ -14,7 +14,8 @@ public static class ElementalVisualsSetup
 {
     private const string DefaultFolder = "Assets/Art/Elementals/Minion";
     private const string DefaultLibraryName = "MinionVisuals";
-    private const string MinionPrefabPath = "Assets/Prefabs/LivingBeings/Minions/Minion3D.prefab";
+    // The prefab the alchemy bench crafts (AlchemyBench3D.minionPrefab). It replaces Minion3D's dog model with BaseElemental.
+    private const string MinionPrefabPath = "Assets/Prefabs/LivingBeings/Minions/Minion3D Variant.prefab";
     // The glow materials SetupManager uses, in its order. Only used when no SetupManager is in an open scene.
     private static readonly string[] FallbackGlowMaterialNames =
         { "MT Ability Glow High", "MT Ability Glow MediumHigh", "MT Ability Glow Medium", "MT Ability Glow Low" };
@@ -31,7 +32,7 @@ public static class ElementalVisualsSetup
 
         if (AssetDatabase.LoadAssetAtPath<GameObject>(MinionPrefabPath) != null &&
             EditorUtility.DisplayDialog("Elemental Visuals",
-                $"Library created.\n\nAlso set up {Path.GetFileName(MinionPrefabPath)} to use it? Its variants (like the one the alchemy bench spawns) will follow.",
+                $"Library created.\n\nAlso set up {Path.GetFileName(MinionPrefabPath)} (the minion the alchemy bench crafts) to use it?",
                 "Set up minion prefab", "Not now"))
         {
             SetUpPrefab(MinionPrefabPath, library, report);
