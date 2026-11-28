@@ -144,7 +144,7 @@ public class ElementalModel : MonoBehaviour
     private static readonly Regex OrderedSlot = new(@"^Elemental_(\d+)", RegexOptions.IgnoreCase);
 
     [ContextMenu("Auto-Detect Tint Slots")]
-    private void AutoDetectTintSlots()
+    public void AutoDetectTintSlots()
     {
         List<(Renderer r, int index, int order)> ordered = new();
         tintSlots.Clear();
@@ -176,7 +176,7 @@ public class ElementalModel : MonoBehaviour
     }
 
     [ContextMenu("Collect Animator And Ragdoll Parts")]
-    private void CollectParts()
+    public void CollectParts()
     {
         Animator = GetComponentInChildren<Animator>(true);
         ragdollBodies.Clear();
