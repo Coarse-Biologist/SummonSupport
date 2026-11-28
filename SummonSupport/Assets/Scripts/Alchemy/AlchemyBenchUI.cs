@@ -661,7 +661,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             elementsGenerated = true;
             if (AlchemyInventory.Local == null)
             {
-                Debug.LogError("[Bench] No local player's AlchemyInventory, so no elements can be shown. Is the component on the player prefab, and is PlayerStats.Instance set?");
+                Debug.LogError("No local player's AlchemyInventory, so the bench can't show any elements.");
                 return;
             }
             List<Element> elementsList = Enum.GetValues(typeof(Element)).Cast<Element>().ToList();
@@ -675,12 +675,15 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                     TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
 
                     Toggle elementToggle = prefabContainer.Q<Toggle>("TogglePrefab");
-                    Debug.Log($"{elementToggle} found for {element}?");
                     elementToggle.AddToClassList("ElementToggle");
                     elementToggle.focusable = true; // the prefab turns it off, which leaves a controller unable to reach it
                     elementToggle.text = element.ToString();
+                    // A percentage height inside the scroll view is measured against content that sizes itself to its
+                    // children, so it collapsed the toggles to almost nothing. Size them by their text, with a floor.
                     elementToggle.style.width = Length.Percent(20);
-                    elementToggle.style.height = Length.Percent(5);
+                    elementToggle.style.minWidth = 120;
+                    elementToggle.style.height = StyleKeyword.Auto;
+                    elementToggle.style.minHeight = 40;
                     //elementToggle.style.backgroundColor = Color.green;
 
                     panel.Add(elementToggle);
@@ -688,9 +691,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                     elementToggle.RegisterValueChangedCallback(e => ToggleSelectedElement(element));
                 }
             }
-            // Says what the element list was built from, and where it ended up once laid out.
-            Debug.Log($"[Bench] Element toggles: {shown} shown (need {minKnowledgeForElementToggle} knowledge). Player '{PlayerStats.Instance.name}', Cold knowledge {AlchemyInventory.Local.GetElementalKnowledge(Element.Cold)}.");
-            panel.schedule.Execute(() => Debug.Log($"[Bench] Panel '{panel.name}' is {panel.resolvedStyle.display}, {panel.layout.width:0}x{panel.layout.height:0}px, opacity {panel.resolvedStyle.opacity}, {panel.childCount} children; CraftingUI opacity {craftingUI.resolvedStyle.opacity}."));
             if (shown == 0)
             {
                 Label hint = new($"No elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}");
