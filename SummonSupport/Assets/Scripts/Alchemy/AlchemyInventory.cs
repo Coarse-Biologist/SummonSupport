@@ -46,55 +46,6 @@ public class AlchemyInventory : MonoBehaviour
         { AlchemyLoot.PureEther, 20 },
         { AlchemyLoot.IntenseEther, 50 }
     };
-
-    public static Dictionary<AlchemyLoot, int> ingredientValues { get; private set; } = new()
-        {
-            { AlchemyLoot.WretchedOrgans, 1 },
-            { AlchemyLoot.FunctionalOrgans, 2 },
-            { AlchemyLoot.HulkingOrgans, 4 },
-            { AlchemyLoot.WeakCore, 1 },
-            { AlchemyLoot.SolidCore, 2 },
-            { AlchemyLoot.PowerfulCore, 4 },
-            { AlchemyLoot.HulkingCore, 6 },
-            { AlchemyLoot.FaintEther, 1 },
-            { AlchemyLoot.PureEther, 2 },
-            { AlchemyLoot.IntenseEther, 4 }
-            };
-    public static Dictionary<AlchemyLoot, int> AlchemyLootPowerValues { get; private set; } = new()
-        {
-            { AlchemyLoot.WretchedOrgans, 5 },
-            { AlchemyLoot.FunctionalOrgans, 10 },
-            { AlchemyLoot.HulkingOrgans, 20 },
-            { AlchemyLoot.WeakCore, 10 },
-            { AlchemyLoot.SolidCore, 20 },
-            { AlchemyLoot.PowerfulCore, 30 },
-            { AlchemyLoot.HulkingCore, 60 },
-            { AlchemyLoot.FaintEther, 10 },
-            { AlchemyLoot.PureEther, 20 },
-            { AlchemyLoot.IntenseEther, 50 }
-            };
-
-    public static Dictionary<Element, int> knowledgeDict = new()
-            {
-                { Element.Cold, 200 },
-                { Element.Water, 0 },
-                { Element.Earth, 0 },
-                { Element.Heat, 0 },
-                { Element.Air, 0 },
-                { Element.Electricity, 0 },
-                { Element.Poison, 0 },
-                { Element.Acid, 0 },
-                { Element.Bacteria, 0 },
-                { Element.Fungi, 0 },
-                { Element.Plant, 0 },
-                { Element.Virus, 0 },
-                { Element.Radiation, 0 },
-                { Element.Light, 0 },
-                { Element.Psychic, 0 }
-            };
-
-    public static List<AlchemyTool> KnownTools = new();
-
     #endregion
 
     #region Serialized state
