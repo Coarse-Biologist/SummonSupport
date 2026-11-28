@@ -45,7 +45,7 @@ Assets/Art/Elementals/
 **Tools → Elemental Visuals → Create Minion Library**
 - Creates `MinionVisuals.asset` and 15 element profiles, one subfolder per element (default `Assets/Art/Elementals/Minion`).
 - Fills each profile with the colors, gradients and glow materials ColorChanger already uses.
-- Offers to set up `Minion3D.prefab`. Its variants, including the one the alchemy bench spawns, follow it.
+- Offers to set up `Minion3D Variant.prefab`, the minion the alchemy bench crafts (its model is `BaseElemental`).
 - Running it again only adds what is missing. Profiles you have edited are never overwritten.
 
 **Tools → Elemental Visuals → Set Up Selected Creature Prefabs** does the prefab part for any prefabs you select.
