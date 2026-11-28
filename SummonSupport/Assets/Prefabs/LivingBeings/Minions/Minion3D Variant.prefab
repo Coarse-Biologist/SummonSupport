@@ -23,6 +23,21 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 873442700344937298, guid: deb0299c2f7c5ee468cb23755c8d92da,
+        type: 3}
+      propertyPath: baseModel
+      value: 
+      objectReference: {fileID: 4378255084951750648}
+    - target: {fileID: 873442700344937298, guid: deb0299c2f7c5ee468cb23755c8d92da,
+        type: 3}
+      propertyPath: previewElement
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 873442700344937298, guid: deb0299c2f7c5ee468cb23755c8d92da,
+        type: 3}
+      propertyPath: previewAffinity
+      value: 200
+      objectReference: {fileID: 0}
     - target: {fileID: 935145911426341056, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: m_LocalPosition.y
@@ -229,6 +244,10 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 810306928598971056, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
+      insertIndex: 14
+      addedObject: {fileID: 7293771197695039360}
+    - targetCorrespondingSourceObject: {fileID: 810306928598971056, guid: deb0299c2f7c5ee468cb23755c8d92da,
+        type: 3}
       insertIndex: -1
       addedObject: {fileID: 7097166787737714777}
     - targetCorrespondingSourceObject: {fileID: 810306928598971056, guid: deb0299c2f7c5ee468cb23755c8d92da,
@@ -239,10 +258,6 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 8435584403926715407}
-    - targetCorrespondingSourceObject: {fileID: 810306928598971056, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7293771197695039360}
     - targetCorrespondingSourceObject: {fileID: 810306928598971056, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       insertIndex: -1
@@ -264,6 +279,33 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 3087652382596789823}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7293771197695039360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2442994578383176847}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2330348879
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &7097166787737714777
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -328,33 +370,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: f0d18e5bd1236b8448b371a890272d6f, type: 3}
   - {fileID: 8300000, guid: 46553eed86c1fc5478de80c119443f35, type: 3}
   - {fileID: 8300000, guid: dd99d19356b4fbe4f8aa8bbf83903bd0, type: 3}
---- !u!114 &7293771197695039360
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2442994578383176847}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 0
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 1
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!114 &836260529504751813
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -414,6 +429,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkEnemy
   ShowTopMostFoldoutHeaderGroup: 1
+  cooldownTolerance: 0.25
+  powerTolerance: 1
 --- !u!1 &5838535601565866860 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8925903879776759123, guid: deb0299c2f7c5ee468cb23755c8d92da,
@@ -542,6 +559,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 2938220248362913800}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d93a58368d150c54eb0809f562378e03,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4378255084951750648}
     - targetCorrespondingSourceObject: {fileID: -6328444438692186330, guid: d93a58368d150c54eb0809f562378e03,
         type: 3}
       insertIndex: -1
@@ -969,6 +990,56 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &4378255084951750648
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6169667582536246311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e89c57bf1bce1d740aa5e768e6b81681, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ElementalModel
+  <Animator>k__BackingField: {fileID: 2938220248362913800}
+  tintSlots:
+  - renderer: {fileID: 8177015090532479581}
+    materialIndex: 1
+    mode: 0
+    revealAt: 0
+  - renderer: {fileID: 8177015090532479581}
+    materialIndex: 2
+    mode: 0
+    revealAt: 0.25
+  - renderer: {fileID: 8177015090532479581}
+    materialIndex: 3
+    mode: 0
+    revealAt: 0.5
+  - renderer: {fileID: 8177015090532479581}
+    materialIndex: 4
+    mode: 0
+    revealAt: 0.75
+  ragdollBodies:
+  - {fileID: 5920994627944093091}
+  - {fileID: 5529633959512178205}
+  - {fileID: 3832070216857376361}
+  - {fileID: 2503718622376975762}
+  - {fileID: 4581059421212704195}
+  - {fileID: 6448982905728674936}
+  - {fileID: 1638746580544590639}
+  - {fileID: 1479730935161755466}
+  - {fileID: 4359017751698519304}
+  ragdollColliders:
+  - {fileID: 5037232154639944444}
+  - {fileID: 9075175502950854156}
+  - {fileID: 280827777760705073}
+  - {fileID: 6786866168746574773}
+  - {fileID: 2472989774892649315}
+  - {fileID: 3072345204892040774}
+  - {fileID: 8884821067540835096}
+  - {fileID: 3710297908889705061}
+  - {fileID: 8582960059180049285}
 --- !u!1 &6784450502367435431 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 538553864711373777, guid: d93a58368d150c54eb0809f562378e03,
@@ -1139,3 +1210,9 @@ CapsuleCollider:
   m_Height: 3.1615586
   m_Direction: 1
   m_Center: {x: -0.00000007533932, y: 2, z: 0.037870415}
+--- !u!137 &8177015090532479581 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -6330669313247171797, guid: d93a58368d150c54eb0809f562378e03,
+    type: 3}
+  m_PrefabInstance: {fileID: 6439696855199504758}
+  m_PrefabAsset: {fileID: 0}

@@ -53,7 +53,7 @@ public static class AlchemyInventory
 
     public static Dictionary<Element, int> knowledgeDict = new()
             {
-                { Element.Cold, 0 },
+                { Element.Cold, 200 },
                 { Element.Water, 0 },
                 { Element.Earth, 0 },
                 { Element.Heat, 0 },

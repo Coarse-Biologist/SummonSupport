@@ -111,13 +111,13 @@ GameObject:
   - component: {fileID: 2381431553521449507}
   - component: {fileID: 485068674075403870}
   - component: {fileID: 4913614373251763327}
+  - component: {fileID: 4756177816733294257}
   - component: {fileID: 1259026463883460064}
   - component: {fileID: 5094339020759155991}
   - component: {fileID: 8560957201525694217}
   - component: {fileID: 1250799472033989183}
   - component: {fileID: 4870548447758643146}
   - component: {fileID: -8268903097701127060}
-  - component: {fileID: 4756177816733294257}
   - component: {fileID: 3591880783169632947}
   - component: {fileID: 7250088273868879979}
   m_Layer: 3
@@ -344,6 +344,33 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AbilityUI_Handler
   uiDoc: {fileID: 0}
+--- !u!114 &4756177816733294257
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1742900785
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &1259026463883460064
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -356,6 +383,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16bef7c66a308e74cb5949517c590f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimationControllerScript
+  ShowTopMostFoldoutHeaderGroup: 1
   AnimatorStringLine: 
   currentMovementAnimation: 
 --- !u!114 &5094339020759155991
@@ -529,33 +557,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41bb13743c0f48d4b85f73542342d0f2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::I_Resurrector
---- !u!114 &4756177816733294257
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5369172574488311089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 0
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 1
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!114 &3591880783169632947
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -615,6 +616,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkPlayer
   ShowTopMostFoldoutHeaderGroup: 1
+  cooldownTolerance: 0.25
+  powerTolerance: 1
   leftHandPath: WitchDr_Poly_NoHair/Armature/Root_M/Spine1_M/Spine2_M/Chest_M/Scapula_L/Shoulder_L/Elbow_L/Wrist_L/MiddleFinger1_L
   rightHandPath: WitchDr_Poly_NoHair/Armature/Root_M/Spine1_M/Spine2_M/Chest_M/Scapula_R/Shoulder_R/Elbow_R/Wrist_R/MiddleFinger1_R
 --- !u!1 &6400544845381037093

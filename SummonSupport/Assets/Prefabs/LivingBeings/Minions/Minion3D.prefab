@@ -22,13 +22,14 @@ GameObject:
   - component: {fileID: 8380647337846140276}
   - component: {fileID: 4718285679297901150}
   - component: {fileID: 3772547633145272342}
+  - component: {fileID: 122301508836041172}
   - component: {fileID: 6733036572246354634}
   - component: {fileID: -521767270320588812}
   - component: {fileID: -1068025400344585520}
   - component: {fileID: 1621131280296648166}
-  - component: {fileID: 122301508836041172}
   - component: {fileID: 166298996721618159}
   - component: {fileID: 7438587758631687445}
+  - component: {fileID: 873442700344937298}
   m_Layer: 7
   m_Name: Minion3D
   m_TagString: Minion
@@ -179,6 +180,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AIPeacefulState
   playerFollowRadius: 15
+  minionTargetWeight: 1.5
+  proximityFalloff: 8
+  retargetInterval: 5
+  currentTargetStickiness: 3
 --- !u!114 &4245647695092035784
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -298,6 +303,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 901c24896fb42454c876f510561d7957, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MinionInteractionHandler
+--- !u!114 &122301508836041172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 810306928598971056}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 709474568
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &6733036572246354634
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -310,6 +342,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16bef7c66a308e74cb5949517c590f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimationControllerScript
+  ShowTopMostFoldoutHeaderGroup: 1
   AnimatorStringLine: Dog_001_
   currentMovementAnimation: 
 --- !u!114 &-521767270320588812
@@ -354,33 +387,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41bb13743c0f48d4b85f73542342d0f2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::I_Resurrector
---- !u!114 &122301508836041172
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 810306928598971056}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 0
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 1
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!114 &166298996721618159
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -440,6 +446,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkEnemy
   ShowTopMostFoldoutHeaderGroup: 1
+  cooldownTolerance: 0.25
+  powerTolerance: 1
+--- !u!114 &873442700344937298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 810306928598971056}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd53863837361f747b711af105c13a22, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ElementalAppearance
+  library: {fileID: 11400000, guid: 4c6ec5166a289e548b17f314db750bc3, type: 2}
+  baseModel: {fileID: 6547702380518805505}
+  modelParent: {fileID: 0}
+  refreshOnStart: 1
+  previewElement: 4
+  previewAffinity: 100
 --- !u!1 &8925903879776759123
 GameObject:
   m_ObjectHideFlags: 0
@@ -636,7 +662,17 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 6091886108090229724}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ad1af3a7dc2356443b9411851e0174ad,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6547702380518805505}
   m_SourcePrefab: {fileID: 100100000, guid: ad1af3a7dc2356443b9411851e0174ad, type: 3}
+--- !u!137 &3251316131624663200 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2186678636108659990, guid: ad1af3a7dc2356443b9411851e0174ad,
+    type: 3}
+  m_PrefabInstance: {fileID: 3694739955261441462}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &3804665462750470749 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ad1af3a7dc2356443b9411851e0174ad,
@@ -671,3 +707,23 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &6547702380518805505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4577684411859876071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e89c57bf1bce1d740aa5e768e6b81681, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ElementalModel
+  <Animator>k__BackingField: {fileID: 6091886108090229724}
+  tintSlots:
+  - renderer: {fileID: 3251316131624663200}
+    materialIndex: 4
+    mode: 0
+    revealAt: 0
+  ragdollBodies: []
+  ragdollColliders: []

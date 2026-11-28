@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb387b0085e1d6849a34f083db94169b, type: 3}
+  m_Name: Water_Profile
+  m_EditorClassIdentifier: Assembly-CSharp::ElementalVisualProfile
+  <Element>k__BackingField: 2
+  <PrimaryColor>k__BackingField: {r: 0.4980392, g: 1, b: 0.8313726, a: 1}
+  <UseColorVariation>k__BackingField: 1
+  <ColorVariation>k__BackingField:
+    serializedVersion: 2
+    key0: {r: 0.5960735, g: 0.9547169, b: 0.048636444, a: 1}
+    key1: {r: 0.4994068, g: 0.59607846, b: 0.007843143, a: 0.21176471}
+    key2: {r: 0.5379229, g: 0.6150943, b: 0, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 17502
+    ctime1: 38936
+    ctime2: 63916
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 3
+    m_NumAlphaKeys: 2
+  <MinEmission>k__BackingField: 0.25
+  <MaxEmission>k__BackingField: 2
+  <TintMaterial>k__BackingField: {fileID: 2100000, guid: 0a1c03311ed796b4fa3360f0d5a83bd5,
+    type: 2}
+  modelTiers:
+  - label: Elemental
+    minAffinity: 100
+    modelPrefab: {fileID: 0}
+    applyTint: 1
+  - label: Greater Elemental
+    minAffinity: 150
+    modelPrefab: {fileID: 0}
+    applyTint: 1

@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f48c9ec0cd9a55c4d808e7c16b4d2c43, type: 3}
+  m_Name: MinionVisuals
+  m_EditorClassIdentifier: Assembly-CSharp::ElementalVisualLibrary
+  <TintStartAffinity>k__BackingField: 25
+  <TintFullAffinity>k__BackingField: 200
+  <StrengthCurve>k__BackingField:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 1
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  <StrengthSteps>k__BackingField: 8
+  <ColorSamples>k__BackingField: 4
+  profiles:
+  - {fileID: 11400000, guid: 17e1de87f920307459873dfebf39b6ea, type: 2}
+  - {fileID: 11400000, guid: 41e5f89b4d3ba4c478432a87e42cab50, type: 2}
+  - {fileID: 11400000, guid: 32ef06d2b867a3e488fa784b40463159, type: 2}
+  - {fileID: 11400000, guid: d9101fe444bda25499c34500fa3a4ee8, type: 2}
+  - {fileID: 11400000, guid: 70bf72d9fc999ab49872302c43517108, type: 2}
+  - {fileID: 11400000, guid: 9c8d9467005a4a64abb1df04eb35db3e, type: 2}
+  - {fileID: 11400000, guid: 31314e87eaa383b448afd1668360cfc9, type: 2}
+  - {fileID: 11400000, guid: cb91186123821e145a23d944eacc5b60, type: 2}
+  - {fileID: 11400000, guid: 623f4cdf19140ed40a4842b4b17cb688, type: 2}
+  - {fileID: 11400000, guid: d40775482dd478146b9acb0da5d90198, type: 2}
+  - {fileID: 11400000, guid: 79e77d6a419867c4f96a7f01fafb0430, type: 2}
+  - {fileID: 11400000, guid: fbe4232d194603b428e03d436c6339b6, type: 2}
+  - {fileID: 11400000, guid: cdaec6545fb52874288d17c0444d6b9c, type: 2}
+  - {fileID: 11400000, guid: d9d2d016cb4bec14a9cd5a459194d44e, type: 2}
+  - {fileID: 11400000, guid: c81613b2ba05f62428a2e59aed907a2b, type: 2}
