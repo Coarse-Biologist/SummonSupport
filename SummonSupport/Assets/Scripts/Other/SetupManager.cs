@@ -23,7 +23,9 @@ public class SetupManager : MonoBehaviour
     [field: SerializeField] public StatusEffectsLibrary StatusEffectsLibrary { get; private set; }
     [field: SerializeField] public GameObject PlayerPrefab { get; private set; }
     [field: SerializeField] public CharacterCreationProfile_SO CharacterCreationProfile { get; private set; }
+    [field: Tooltip("Testing: while above 0, the player's knowledge of every element is at least this (new and loaded characters; it gets saved).")]
     [field: SerializeField] public int KnowledgeOverride { get; private set; } = 0;
+    [field: Tooltip("Testing: while above 0, each of the player's crafting potentials is at least this (new and loaded characters; it gets saved).")]
     [field: SerializeField] public int CraftingPotentialOverride { get; private set; } = 0;
 
     [field: SerializeField] public bool DebugMode { get; private set; } = false;
@@ -37,10 +39,6 @@ public class SetupManager : MonoBehaviour
     {
         if (Instance != null) Destroy(this);
         else Instance = this;
-        if (CraftingPotentialOverride != 0)
-        {
-            OverrideCraftingPotential();
-        }
         if (colorGradientLibrary != null && BleedEffect != null && GlowMaterials.Count() == 4)
         {
             ColorChanger.Setup(BleedEffect, colorGradientLibrary, GlowMaterials);
@@ -100,13 +98,6 @@ public class SetupManager : MonoBehaviour
         else return Instantiate(PlayerPrefab, spawnLoc, rotation);
     }
 
-    private void OverrideCraftingPotential()
-    {
-        AlchemyInventory.AlterCraftingPotential(CraftingPotential.OrganMass, CraftingPotentialOverride);
-        AlchemyInventory.AlterCraftingPotential(CraftingPotential.EtherDensity, CraftingPotentialOverride);
-        AlchemyInventory.AlterCraftingPotential(CraftingPotential.CorePower, CraftingPotentialOverride);
-
-    }
 
 
 }

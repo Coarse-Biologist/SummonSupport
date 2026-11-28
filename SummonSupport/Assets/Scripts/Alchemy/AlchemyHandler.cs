@@ -89,10 +89,10 @@ public class AlchemyHandler : MonoBehaviour
     {
         string craftingResults = "";
 
-        if (!AlchemyInventory.CanAfford(combinedPotential))
+        if (!AlchemyInventory.Local.CanAfford(combinedPotential))
             return "You do not have enough crafting potential for that combination.";
 
-        AlchemyInventory.ExpendCraftingPotential(combinedPotential);
+        AlchemyInventory.Local.ExpendCraftingPotential(combinedPotential);
 
         if (combinedPotential.Keys.Count > 0)
         {
@@ -109,7 +109,7 @@ public class AlchemyHandler : MonoBehaviour
 
                 AddActiveMinion(minionStats);
 
-                int knowledgeGain = AlchemyInventory.GainKnowledge(elementList, combinedPotential);
+                int knowledgeGain = AlchemyInventory.Local.GainKnowledge(elementList, combinedPotential);
 
                 EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
 
@@ -135,7 +135,7 @@ public class AlchemyHandler : MonoBehaviour
         pendingCrafts[requestId] = (new Dictionary<CraftingPotential, int>(combinedPotential), new List<Element>(elementList));
         requester.RequestCraftMinion(spawnPos, requestId);
 
-        int knowledgeGain = AlchemyInventory.GainKnowledge(elementList, combinedPotential);
+        int knowledgeGain = AlchemyInventory.Local.GainKnowledge(elementList, combinedPotential);
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
         return $"Your minion is taking shape by the bench.\nYou have gained {knowledgeGain} alchemic knowledge.\n";
     }
@@ -184,9 +184,9 @@ public class AlchemyHandler : MonoBehaviour
         float minionHP = minionStats.MaxHP - 100f;
         float minionAffinity = GetCombinedElementValues(minionStats);
 
-        AlchemyInventory.AlterCraftingPotential(CraftingPotential.CorePower, (int)(minionPower * RecycleExchangeRate)); //This should all scale in a more satosfying way
-        AlchemyInventory.AlterCraftingPotential(CraftingPotential.EtherDensity, (int)(minionAffinity * RecycleExchangeRate));
-        AlchemyInventory.AlterCraftingPotential(CraftingPotential.OrganMass, (int)(minionHP * RecycleExchangeRate));
+        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.CorePower, (int)(minionPower * RecycleExchangeRate)); //This should all scale in a more satosfying way
+        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.EtherDensity, (int)(minionAffinity * RecycleExchangeRate));
+        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.OrganMass, (int)(minionHP * RecycleExchangeRate));
 
         // Online, the host runs the minion, so it ends it.
         if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && minionStats.TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
@@ -244,7 +244,7 @@ public class AlchemyHandler : MonoBehaviour
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.EtherDensityUsed, value); // #TODO this ought be elswhere
         foreach (Element element in elementList)
         {
-            int moddedValue = (int)(value * (AlchemyInventory.GetElementalKnowledge(element) / 100f));
+            int moddedValue = (int)(value * (AlchemyInventory.Local.GetElementalKnowledge(element) / 100f));
             stats.ChangeAffinity(element, moddedValue / elementList.Count);
             elementUpgrade += value;
         }
@@ -321,7 +321,7 @@ public class AlchemyHandler : MonoBehaviour
     /// Called by an Alchemy Inventory when a tool is gained.
     /// Modifies crafting scalars based on the number of tools the player has.
     /// </summary>
-    /// <summary>Puts the tool-based crafting scalars back to how they are with no tools (see AlchemyInventory.ResetInventory).</summary>
+    /// <summary>Puts the tool-based crafting scalars back to how they are with no tools (see AlchemyInventory.ApplyToolScaling).</summary>
     public static void ResetToolBasedScaling()
     {
         ManaToAbilityRatio = 100;
