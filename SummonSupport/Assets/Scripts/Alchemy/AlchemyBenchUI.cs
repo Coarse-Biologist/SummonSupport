@@ -659,6 +659,11 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         if (!elementsGenerated)
         {
             elementsGenerated = true;
+            if (AlchemyInventory.Local == null)
+            {
+                Debug.LogError("[Bench] No local player's AlchemyInventory, so no elements can be shown. Is the component on the player prefab, and is PlayerStats.Instance set?");
+                return;
+            }
             List<Element> elementsList = Enum.GetValues(typeof(Element)).Cast<Element>().ToList();
             int shown = 0;
 
@@ -683,6 +688,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                     elementToggle.RegisterValueChangedCallback(e => ToggleSelectedElement(element));
                 }
             }
+            // Says what the element list was built from, and where it ended up once laid out.
+            Debug.Log($"[Bench] Element toggles: {shown} shown (need {minKnowledgeForElementToggle} knowledge). Player '{PlayerStats.Instance.name}', Cold knowledge {AlchemyInventory.Local.GetElementalKnowledge(Element.Cold)}.");
+            panel.schedule.Execute(() => Debug.Log($"[Bench] Panel '{panel.name}' is {panel.resolvedStyle.display}, {panel.layout.width:0}x{panel.layout.height:0}px, opacity {panel.resolvedStyle.opacity}, {panel.childCount} children; CraftingUI opacity {craftingUI.resolvedStyle.opacity}."));
             if (shown == 0)
             {
                 Label hint = new($"No elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}");
