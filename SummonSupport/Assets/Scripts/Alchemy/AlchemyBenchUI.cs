@@ -794,8 +794,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
 
             SetInstructionsText($"You have concocted the ability {selectedAbility.name} with {price} core power!");
-            // Minions don't learn here: on the Slot screen a minion can use any ability of an element it has enough
-            // affinity in (CreatureAbilityHandler.CanSlot).
+            // Minions don't learn here: on the Slot screen a minion can use any ability the player has learned, of an
+            // element it has enough affinity in (CreatureAbilityHandler.CanSlot).
             EventDeclarer.PlayerLearnedAbility?.Invoke(selectedAbility);
         }
         else SetInstructionsText($"You do not have sufficient core resources to concoct {selectedAbility.Name}.");
@@ -1002,8 +1002,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     }
 
     /// <summary>
-    /// The abilities that can go in the being's slots: the player's known abilities, or for a minion what it knows,
-    /// what the player knows and every ability of an element it has enough affinity in (CreatureAbilityHandler.GetSlotCandidates).
+    /// The abilities that can go in the being's slots: the player's known abilities, or for a minion what it knows
+    /// and what the player has learned that it has the affinity for (CreatureAbilityHandler.GetSlotCandidates).
     /// </summary>
     private void SpawnKnownAbilityButtons(LivingBeing livingBeing)
     {
@@ -1019,7 +1019,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         }
         else if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler)
         {
-            knownAbilities = creatureHandler.GetSlotCandidates(playerAbilityHandler.Abilities);
+            knownAbilities = creatureHandler.GetSlotCandidates();
             rowTitle = "Usable Abilities";
         }
         else
