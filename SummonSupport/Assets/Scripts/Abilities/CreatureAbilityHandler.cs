@@ -175,6 +175,7 @@ public class CreatureAbilityHandler : AbilityHandler
 
     /// <summary>
     /// The one rule for which abilities this creature may slot:
+    /// - it must be learned: known by the creature, or by its player (concocted or otherwise learned);
     /// - an ability with elements needs <see cref="AffinityToUseElement"/> base affinity in one of them, unless the
     ///   creature already knows it (it was crafted with it); abilities without an element (physical ones) are open to all;
     /// - its cost (after mods) must fit in the creature's max power, or it could never be cast (see <see cref="UseAbility"/>);
@@ -192,6 +193,11 @@ public class CreatureAbilityHandler : AbilityHandler
         if (ability is DashAbility)
         {
             reason = $"{ability.Name} is a dash; only players dash.";
+            return false;
+        }
+        if (!Abilities.Contains(ability) && !LeaderKnows(ability))
+        {
+            reason = $"{ability.Name} has to be concocted or learned before {Stats.Name} can use it.";
             return false;
         }
         if (!Abilities.Contains(ability) && !HasAffinityFor(ability))
@@ -230,34 +236,29 @@ public class CreatureAbilityHandler : AbilityHandler
         return string.Join(" or ", names);
     }
 
+    /// <summary> The abilities the creature's player knows (NetworkEnemy.LeaderOf), which it may slot if it has the affinity. </summary>
+    private List<Ability> LeaderAbilities
+    {
+        get
+        {
+            PlayerStats leader = NetworkEnemy.LeaderOf(Stats);
+            return leader != null && leader.abilityHandler != null ? leader.abilityHandler.Abilities : null;
+        }
+    }
+
+    private bool LeaderKnows(Ability ability) => LeaderAbilities is List<Ability> known && known.Contains(ability);
+
     /// <summary>
-    /// The abilities to offer when choosing what this creature slots: what it knows, every library ability of an
-    /// element it has enough affinity in, and those of <paramref name="offered"/> (e.g. the abilities its player knows)
-    /// it has the affinity for. Whether each one fits its power is up to <see cref="CanSlot"/>.
+    /// The abilities to offer when choosing what this creature slots: what it knows, and what its player has learned
+    /// that it has the affinity for. Whether each one fits its power is up to <see cref="CanSlot"/>.
     /// </summary>
-    public List<Ability> GetSlotCandidates(IEnumerable<Ability> offered = null)
+    public List<Ability> GetSlotCandidates()
     {
         List<Ability> candidates = new();
         foreach (Ability ability in Abilities) AddCandidate(candidates, ability);
-
-        AbilityLibrary_SO library = AbilityLibrary.abilityLibrary;
-        if (library != null)
-        {
-            if (library.MeleeEntries != null)
-                foreach (AbilityLibrary_SO.MeleeCategories category in library.MeleeEntries)
-                    if (Stats.GetBaseAffinity(category.Element) >= AffinityToUseElement) AddCandidates(candidates, category.Abilities);
-            if (library.ElementalEntries != null)
-                foreach (AbilityLibrary_SO.ElementCategories category in library.ElementalEntries)
-                    if (Stats.GetBaseAffinity(category.Element) >= AffinityToUseElement) AddCandidates(candidates, category.Abilities);
-        }
-        if (offered != null) AddCandidates(candidates, offered);
+        if (LeaderAbilities is List<Ability> leaderAbilities)
+            foreach (Ability ability in leaderAbilities) AddCandidate(candidates, ability);
         return candidates;
-    }
-
-    private void AddCandidates(List<Ability> candidates, IEnumerable<Ability> abilities)
-    {
-        if (abilities == null) return;
-        foreach (Ability ability in abilities) AddCandidate(candidates, ability);
     }
 
     private void AddCandidate(List<Ability> candidates, Ability ability)
