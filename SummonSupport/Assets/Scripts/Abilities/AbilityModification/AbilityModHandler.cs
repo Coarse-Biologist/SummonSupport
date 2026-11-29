@@ -167,12 +167,6 @@ public class AbilityModHandler : MonoBehaviour
         else return 0;
     }
 
-    public static int GetPlayerModValue(Ability ability, AbilityModTypes modType, LivingBeing caster)
-    {
-        if (ability == null || modType == AbilityModTypes.None || Instance == null) return 0;
-        if (caster != null && caster.CharacterTag == CharacterTag.Enemy) return 0;
-        return Instance.GetModAttributeByType(ability, modType);
-    }
 
 
     public List<AbilityModTypes> GetModableAttributes(Ability ability)

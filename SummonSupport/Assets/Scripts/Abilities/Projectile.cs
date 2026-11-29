@@ -13,6 +13,8 @@ public class Projectile : MonoBehaviour
     [field: SerializeField]
     public Collider physicsCollider { private set; get; } = null;
     List<GameObject> ignoreGameObjects = new List<GameObject>();
+    // Beings this projectile (and the one it split from) already hit, so a being with several colliders is hit once.
+    private HashSet<LivingBeing> hitBeings = new();
     public GameObject SpawnEffectOnHit { get; set; }
     private GameObject particleTrailSystem;
 
@@ -26,25 +28,23 @@ public class Projectile : MonoBehaviour
     int ricochet = 0;
     LivingBeing userLivingBeing = null;
     private bool active = false;
-    private bool modsAdded = false;
+    private ResolvedAbility mods;
 
-    public AbilityModHandler modHandler { private set; get; }
-    public Mod_Base projectileMod { private set; get; }
     Rigidbody rb;
     float speed;
 
 
 
-    public void SetActive(ProjectileAbility ab, LivingBeing lb, AbilityModHandler handler = null)
+    /// <param name="castMods">The ability's mods for the caster, resolved once for the cast (see ResolvedAbility).</param>
+    public void SetActive(ProjectileAbility ab, LivingBeing lb, ResolvedAbility castMods)
     {
         ability = ab;
 
         userLivingBeing = lb;
-        modHandler = handler;
-        if (modHandler != null)
-        {
-            projectileMod = modHandler.GetAbilityMod(ability);
-        }
+        mods = castMods;
+        split = mods.MaxSplit;
+        pierce = mods.MaxPierce;
+        ricochet = mods.MaxRicochet;
 
         ignoreGameObjects.Add(lb.gameObject);
         active = true;
@@ -56,11 +56,7 @@ public class Projectile : MonoBehaviour
     {
 
         rb = GetComponent<Rigidbody>();
-        speed = ability.Speed;
-        if (modHandler != null)
-        {
-            speed += modHandler.GetModAttributeByType(ability, AbilityModTypes.Speed);
-        }
+        speed = ability.Speed + mods.Speed;
 
         IgnoreCasterCollider();
 
@@ -140,7 +136,7 @@ public class Projectile : MonoBehaviour
             particleSystem = Instantiate(ability.ProjectileParticleSystem, gameObject.transform.position, Quaternion.identity, gameObject.transform);
             Quaternion rotation = Quaternion.LookRotation(-direction);
             particleSystem.transform.rotation = rotation;
-            int sizeMod = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(ability, AbilityModTypes.Size, userLivingBeing));
+            int sizeMod = mods.SizeBonus;
             if (sizeMod > 0)
             {
                 particleSystem.transform.localScale *= 1 + sizeMod / 2f;
@@ -158,20 +154,22 @@ public class Projectile : MonoBehaviour
             if (other.gameObject.TryGetComponent(out NavMeshObstacle obstacle))
             {
                 //Debug.Log("Box collider entered");
-                AddMods();
                 HandleRicochet();
                 SpawnEffect(transform);
             }
             else if (other.gameObject.TryGetComponent(out Projectile otherProjectileScript) || ignoreGameObjects.Contains(other.gameObject))
                 return;
 
-            else if (!other.TryGetComponent(out LivingBeing otherLivingBeing))
+            else if (!other.TryGetComponent(out LivingBeing _))
             {
+                // Trigger zones that aren't beings (other abilities' areas, interaction zones) don't stop a projectile.
+                if (other.isTrigger) return;
                 Destroy(gameObject);
                 return;
             }
 
-            else if (!userLivingBeing || (!Ability.HasElementalSynergy(ability, otherLivingBeing) && !ability.ThoroughIsUsableOn(userLivingBeing, otherLivingBeing)))
+            // Beings the ability can't affect (allies, the dead) are flown through, and each being is hit once.
+            else if (!Targeting.TryResolveHit(other, userLivingBeing, ability, out LivingBeing otherLivingBeing) || !hitBeings.Add(otherLivingBeing))
                 return;
             else
             {
@@ -183,40 +181,27 @@ public class Projectile : MonoBehaviour
         }
 
     }
-    private void AddMods()
-    {
-        if (!modsAdded && modHandler != null)
-        {
-            split = modHandler.GetModAttributeByType(ability, AbilityModTypes.MaxSplit);
-            pierce = modHandler.GetModAttributeByType(ability, AbilityModTypes.MaxPierce);
-            ricochet = modHandler.GetModAttributeByType(ability, AbilityModTypes.MaxRicochet);
-            modsAdded = true;
-        }
-    }
-
+    // What happens after hitting a being: split into new projectiles (which replace this one), pierce on, ricochet,
+    // or end here.
     void HandleOnHitBehaviour(LivingBeing other, Collision col = null)
     {
-        AddMods();
-
         if (!splitAlready && (ability.PiercingMode == OnHitBehaviour.Split || split > 0))
         {
             SplitProjectile(other, split);
+            Destroy(gameObject);
+            return;
         }
-        else if (piercedAlready < ability.MaxPierce + pierce)
+        if (piercedAlready < ability.MaxPierce + pierce)
         {
             piercedAlready++;
+            return;
         }
-        else if (ability.PiercingMode == OnHitBehaviour.Ricochet || ricochet > 0)
+        if ((ability.PiercingMode == OnHitBehaviour.Ricochet || ricochet > 0) && ricochedAlready < ricochet)
         {
-            if (ricochedAlready < ricochet)
-            {
-                HandleRicochet();
-            }
+            HandleRicochet();
+            return;
         }
-        else
-        {
-            Destroy(gameObject, .1f);
-        }
+        Destroy(gameObject, .1f);
     }
 
 
@@ -249,9 +234,10 @@ public class Projectile : MonoBehaviour
                 ColorChanger.ChangeMatByAffinity(newProjectile.GetComponent<Renderer>(), glowMaterial);
             }
             projectileScript.ignoreGameObjects = new List<GameObject>(ignoreGameObjects) { other.gameObject };
+            projectileScript.hitBeings = new HashSet<LivingBeing>(hitBeings);
 
             projectileScript.splitAlready = this.splitAlready;
-            projectileScript.SetActive(ability, userLivingBeing, modHandler);
+            projectileScript.SetActive(ability, userLivingBeing, mods);
             projectileScript.SetProjectilePhysics(direction);
             projectileScript.SetParticleTrailEffects(direction);
             Destroy(newProjectile, ability.Lifetime);

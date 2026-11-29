@@ -21,13 +21,11 @@ public class ProjectileAbility : Ability
     public override bool Activate(LivingBeing casterStats)
     {
         Transform spawnPoint = casterStats.transform;
-        //Debug.Log($"spawnpoint rotation = {spawnPoint.rotation.y}");
-        int shots = 1 + Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Number, casterStats));
-        int sizeModValue = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Size, casterStats));
-        int durationMod = AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Duration, casterStats);
-        Vector3 sizeMod = new(sizeModValue / 2f, 0f, 0f);
-        float lifetime = Mathf.Max(.1f, Lifetime + durationMod);
-        AbilityModHandler modHandler = casterStats != null && casterStats.CharacterTag != CharacterTag.Enemy ? AbilityModHandler.Instance : null;
+        Vector3 aimDirection = casterStats.abilityHandler.GetAim().Direction;
+        ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
+        int shots = 1 + mods.ExtraCount;
+        Vector3 sizeMod = new(mods.SizeBonus / 2f, 0f, 0f);
+        float lifetime = Mathf.Max(.1f, Lifetime + mods.Duration);
 
         for (int i = 0; i < shots; i += 1)
         {
@@ -43,9 +41,9 @@ public class ProjectileAbility : Ability
 
             float rotY = (float)Math.Sin(45 * i) * (10 + 5 * i);
             Quaternion rotation = Quaternion.Euler(0, rotY, 0);
-            Vector3 newDirection = rotation * spawnPoint.forward;
+            Vector3 newDirection = rotation * aimDirection;
             //Debug.Log($"  user: {user.GetComponent<LivingBeing>().Name} is using the ability {projectileScript.name}");
-            projectileScript.SetActive(this, casterStats, modHandler);
+            projectileScript.SetActive(this, casterStats, mods);
             projectileScript.SetProjectilePhysics(newDirection);
             projectileScript.SetParticleTrailEffects(newDirection);
 

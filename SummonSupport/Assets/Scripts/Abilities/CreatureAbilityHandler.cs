@@ -12,8 +12,6 @@ public class CreatureAbilityHandler : AbilityHandler
     private int AI_Hostility { get; set; } = 50; // percent chance, the higher the number, the more likely AI will use attack abilities if possible.
     private List<Ability> supportAbilities { get; set; } = new();
     private List<Ability> attackAbilities { get; set; } = new();
-    private List<Ability> allSupportAbilities { get; set; } = new();
-    private List<Ability> synergyAbilities { get; set; } = new();
 
 
     private Ability selectedAbility { get; set; } = null;
@@ -30,57 +28,28 @@ public class CreatureAbilityHandler : AbilityHandler
 
     public Ability GetAbilityForTarget(LivingBeing target, bool forSelf = false)
     {
-        Stopwatch stopwatch = Stopwatch.StartNew();
         selectedAbility = null;
-        bool targetIsFriendly = false;
+        if (target == null || casterStats == null) return null;
 
-        if (target == null)
-        {
-            return null;
-        }
-        if (casterStats.SE_Handler.HasStatusEffect(StatusEffectType.Charmed) || casterStats.SE_Handler.HasStatusEffect(StatusEffectType.Madness))
-        {
-            targetIsFriendly = false;
-        }
-        else if (RelationshipHandler.GetRelationshipType(target.CharacterTag, casterStats.CharacterTag) == RelationshipType.Hostile)
-        {
-            targetIsFriendly = false;
-            if (attackAbilities.Count == 0)
-            {
-                return null;
-            }
-        }
-        else if (RelationshipHandler.GetRelationshipType(target.CharacterTag, casterStats.CharacterTag) == RelationshipType.Friendly)
-        {
-
-            targetIsFriendly = true;
-        }
-
-        //Logging.Info($" elapsed time : {stopwatch.ElapsedMilliseconds}");
-
-        return SelectAbility(targetIsFriendly, target, forSelf);
-
-
+        // Friend or foe comes from Relationships, so charm and madness count the same as everywhere else.
+        bool friendlyTarget = Relationships.Between(casterStats, target) != Relation.Hostile;
+        return SelectAbility(friendlyTarget, target, forSelf);
     }
+
     private Ability SelectAbility(bool friendlyTarget, LivingBeing target, bool forSelf = false)
     {
-        foreach (Ability ability in attackAbilities)
-        {
-            if (Ability.HasElementalSynergy(ability, target))
-            {
-                allSupportAbilities.Add(ability);
-                synergyAbilities.Add(ability);
-            }
-        }
+        List<Ability> options;
         if (friendlyTarget)
         {
-            if (allSupportAbilities.Count == 0) return null;
-
-            selectedAbility = allSupportAbilities[Random.Range(0, allSupportAbilities.Count)];
+            // Support abilities, and attacks of an element the target thrives on (they help it).
+            options = new List<Ability>(supportAbilities);
+            foreach (Ability ability in attackAbilities)
+                if (Ability.HasElementalSynergy(ability, target)) options.Add(ability);
         }
-        else selectedAbility = attackAbilities[Random.Range(0, attackAbilities.Count)];
+        else options = attackAbilities;
 
-        foreach (Ability ability in synergyAbilities) { if (allSupportAbilities.Contains(ability)) allSupportAbilities.Remove(ability); }
+        if (options.Count == 0) return null;
+        selectedAbility = options[Random.Range(0, options.Count)];
 
         if (IsOnCoolDown(selectedAbility))
         {
@@ -96,7 +65,6 @@ public class CreatureAbilityHandler : AbilityHandler
     {
         attackAbilities.Clear();
         supportAbilities.Clear();
-        synergyAbilities.Clear();
 
         foreach (SlottedAbilities abilityStruct in SlottedAbilities) // make list of support and attack abilities
         {
@@ -113,7 +81,6 @@ public class CreatureAbilityHandler : AbilityHandler
                 supportAbilities.Add(abilityStruct.ability);
             }
         }
-        allSupportAbilities = new List<Ability>(supportAbilities);
         // NOTE: this used to do `AI_Hostility /= count; AI_Hostility *= count;`, which is not a
         // no-op: integer division truncates, so hostility decayed on every SetAbilityLists() call.
         // Hostility now stays at its base value.
@@ -155,7 +122,6 @@ public class CreatureAbilityHandler : AbilityHandler
 
         supportAbilities = new List<Ability>();
         attackAbilities = new List<Ability>();
-        synergyAbilities = new List<Ability>();
         SetAbilityLists();
     }
 

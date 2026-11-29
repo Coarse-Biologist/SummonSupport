@@ -8,7 +8,7 @@ public class DashAbility : ConjureAbility
         CurrentAuraGroup = null;
         Transform originTransform = casterStats.transform;
         Quaternion rotation = originTransform.rotation;
-        int extraObjects = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Number, casterStats));
+        int extraObjects = ResolvedAbility.For(this, casterStats).ExtraCount;
 
         for (int i = 0; i <= extraObjects; i++)
         {
