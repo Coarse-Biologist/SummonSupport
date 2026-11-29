@@ -208,7 +208,7 @@ public class AIPeacefulState : AIState
             if (ability != null)
             {
                 chaseState.SetAbilityRange(ability.Range);
-                if ((transform.position - targetStats.transform.position).magnitude < chaseState.SelectedAbilityAttackRange)
+                if (stateHandler.DistanceTo(targetStats) < chaseState.SelectedAbilityAttackRange)
                 {
                     stateHandler.abilityHandler.UseAbility(targetStats, ability);
                 }

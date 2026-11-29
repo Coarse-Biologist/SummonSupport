@@ -109,6 +109,25 @@ public class AIStateHandler : MonoBehaviour
         charType = tag;
     }
 
+    /// <summary>
+    /// How far a being is from this creature, measured to the edge of its body rather than its centre. Ability ranges
+    /// and "arrived at the target" use this, so a creature counts as in reach once it touches the side of a large one
+    /// (two bodies can never get closer than the sum of their radii centre to centre).
+    /// </summary>
+    public float DistanceTo(LivingBeing being)
+    {
+        if (being == null) return float.MaxValue;
+        if (being == livingBeing) return 0f;
+
+        Vector3 from = transform.position;
+        Collider body = being.GetComponent<Collider>();
+        if (body == null || !body.enabled) return Vector3.Distance(from, being.transform.position);
+
+        // ClosestPoint only supports primitive and convex mesh colliders.
+        Vector3 closest = body is MeshCollider { convex: false } ? body.bounds.ClosestPoint(from) : body.ClosestPoint(from);
+        return Vector3.Distance(from, closest);
+    }
+
 
     /// <summary>
     /// The agent's speed: the creature's movement speed right now (with slows and other temporary changes), times

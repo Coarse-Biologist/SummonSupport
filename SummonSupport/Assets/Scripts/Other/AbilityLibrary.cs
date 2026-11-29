@@ -121,7 +121,7 @@ public static class AbilityLibrary
         List<Ability> abilities = GetRandomAbilities(element, level - 1);
         foreach (Ability ability in abilities)
         {
-            if (abilityHandler.LearnAbility(ability))
+            if (abilityHandler.TryLearnAbility(ability))
                 abilityHandler.AddNextAbilitySlot(ability);
         }
 
@@ -136,7 +136,7 @@ public static class AbilityLibrary
         List<Ability> abilities = GetRandomAbilities(physical, level - 1);
         foreach (Ability ability in abilities)
         {
-            if (abilityHandler.LearnAbility(ability))
+            if (abilityHandler.TryLearnAbility(ability))
                 abilityHandler.AddNextAbilitySlot(ability);
         }
 

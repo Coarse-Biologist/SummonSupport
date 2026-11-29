@@ -38,7 +38,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private ScrollView bottomLeftPanel;
     #region Ability crafting / slotting
     private Ability selectedAbility;
-    private Ability selectedMinionAbility;
     private DropdownField dropdownField;
 
     private List<string> SlotNames = new List<string>() { "1", "2", "3", "Q", "E", "F" };
@@ -795,15 +794,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
 
             SetInstructionsText($"You have concocted the ability {selectedAbility.name} with {price} core power!");
+            // Minions don't learn here: on the Slot screen a minion can use any ability of an element it has enough
+            // affinity in (CreatureAbilityHandler.CanSlot).
             EventDeclarer.PlayerLearnedAbility?.Invoke(selectedAbility);
-            foreach (LivingBeing minion in AlchemyHandler.Instance.activeMinions)
-            {
-                if (selectedMinionAbility != null && selectedMinionAbility.ElementTypes.Count > 0
-                    && minion.GetBaseAffinity(selectedMinionAbility.ElementTypes[0]) > 50)
-                {
-                    minion.GetComponent<AbilityHandler>().LearnAbility(selectedMinionAbility);
-                }
-            }
         }
         else SetInstructionsText($"You do not have sufficient core resources to concoct {selectedAbility.Name}.");
 
@@ -813,29 +806,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         SpawnCraftablePlayerAbilities();
 
-        List<Element> minionElements = GetListMinionElements();
-
-        SpawnCraftableMinionAbilityButtons(minionElements);
-
         //SetInstructionsText($"Confirm to learn the selected ability if you have sufficient core power. Currently you have {AlchemyInventory.GetCorePowerResource(selectedIngredients)} core power activated."))
-    }
-    private void SpawnCraftableMinionAbilityButtons(List<Element> minionElements)
-    {
-        foreach (AbilityLibrary_SO.ElementCategories category in AbilityLibrary.abilityLibrary.ElementalEntries)
-        {
-            if (minionElements.Contains(category.Element))
-            {
-                foreach (Ability ability in category.Abilities)
-                {
-                    Button abilityButton = CreateButton($"{ability.Name}", bottomLeftPanel);
-                    //Debug.Log("made it this far2");
-
-                    abilityButton.clicked += () => SetSelectedMinionAbility(ability);
-                    abilityButton.clicked += () => ShowAbilityCraftingInfo();
-                    abilityButton.RegisterCallback<PointerEnterEvent>(e => SetInstructionsText(ability.DisplayAbilityInfo()));
-                }
-            }
-        }
     }
     private void SpawnCraftablePlayerAbilities()
     {
@@ -858,19 +829,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
         }
     }
-    private List<Element> GetListMinionElements()
-    {
-        List<Element> minionElements = new();
-        foreach (LivingBeing minion in alchemyHandler.activeMinions)
-        {
-            Element potentialElement = minion.GetHighestAffinity(out float value, 50);
-            if (potentialElement != Element.None && !minionElements.Contains(potentialElement))
-            {
-                minionElements.Add(potentialElement);
-            }
-        }
-        return minionElements;
-    }
     private void ShowAbilityCraftingInfo()
     {
 
@@ -887,10 +845,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void SetSelectedAbility(Ability ability)
     {
         selectedAbility = ability;
-    }
-    private void SetSelectedMinionAbility(Ability ability)
-    {
-        selectedMinionAbility = ability;
     }
 
     #endregion
@@ -991,9 +945,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                 SetInstructionsText("Select a slot first.");
                 return;
             }
-            string message = creatureHandler.SlotAbility(ability, slot)
+            string message = creatureHandler.SlotAbility(ability, slot, out string reason)
                 ? $"{livingBeing.Name} will now use {ability.Name} in slot {GetSlotName(livingBeing, slot)}."
-                : $"{livingBeing.Name} cannot use slot {GetSlotName(livingBeing, slot)}.";
+                : reason;
             SlotLivingBeingAbilities(livingBeing, message);
         }
     }
@@ -1047,18 +1001,34 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         }
     }
 
+    /// <summary>
+    /// The abilities that can go in the being's slots: the player's known abilities, or for a minion what it knows,
+    /// what the player knows and every ability of an element it has enough affinity in (CreatureAbilityHandler.GetSlotCandidates).
+    /// </summary>
     private void SpawnKnownAbilityButtons(LivingBeing livingBeing)
     {
+        if (playerAbilityHandler == null)
+            throw new Exception("The players ability handler variable has not been set properly in the alchmey UI bench, or it does not exist");
+
         List<Ability> knownAbilities;
+        string rowTitle;
         if (livingBeing.CharacterTag == CharacterTag.Player)
         {
-            if (playerAbilityHandler == null)
-                throw new Exception("The players ability handler variable has not been set properly in the alchmey UI bench, or it does not exist");
             knownAbilities = playerAbilityHandler.Abilities;
+            rowTitle = "Known Abilities";
         }
-        else knownAbilities = livingBeing.abilityHandler.Abilities;
+        else if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler)
+        {
+            knownAbilities = creatureHandler.GetSlotCandidates(playerAbilityHandler.Abilities);
+            rowTitle = "Usable Abilities";
+        }
+        else
+        {
+            knownAbilities = livingBeing.abilityHandler.Abilities;
+            rowTitle = "Known Abilities";
+        }
 
-        VisualElement abilityRow = CreateButtonRow(bottomLeftPanel, "Known Abilities");
+        VisualElement abilityRow = CreateButtonRow(bottomLeftPanel, rowTitle);
         foreach (Ability ability in knownAbilities)
         {
             if (ability == null) continue;
@@ -1073,7 +1043,10 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     private void SetAbilitySlottingInstructions(Ability ability)
     {
-        if (ability is DashAbility && slottingBeing != null && slottingBeing.CharacterTag == CharacterTag.Player)
+        if (slottingBeing != null && slottingBeing.CharacterTag != CharacterTag.Player
+            && slottingBeing.abilityHandler is CreatureAbilityHandler creatureHandler && !creatureHandler.CanSlot(ability, out string reason))
+            SetInstructionsText(reason);
+        else if (ability is DashAbility && slottingBeing != null && slottingBeing.CharacterTag == CharacterTag.Player)
             SetInstructionsText($"Confirm if you would like {ability.Name} to be used upon dashing.");
         else if (abilitySlot >= 0)
             SetInstructionsText($"Confirm to place {ability.Name} in slot {GetSlotName(slottingBeing, abilitySlot)}.");

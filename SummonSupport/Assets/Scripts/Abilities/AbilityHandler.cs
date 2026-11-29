@@ -70,12 +70,16 @@ public class AbilityHandler : MonoBehaviour
 
     }
 
-    public void LearnAbility(Ability ability)
+    public void LearnAbility(Ability ability) => TryLearnAbility(ability);
+
+    /// <summary>Adds the ability to the known abilities. Returns false if it is null or already known.</summary>
+    public bool TryLearnAbility(Ability ability)
     {
         //Debug.Log($"Learning ability {ability}");
-        if (ability == null || Abilities.Contains(ability)) return;
+        if (ability == null || Abilities.Contains(ability)) return false;
         Abilities.Add(ability);
         abilitiesOnCooldown.TryAdd(ability, false); // slotting an ability can have added its cooldown entry already
+        return true;
     }
 
     /// <summary>

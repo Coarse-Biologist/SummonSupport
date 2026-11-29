@@ -42,29 +42,41 @@ public class AIObedienceState : AIState
 
     private States ObeyCommand(MinionCommands command)
     {
-        States state = States.Obedience;
         if (command == MinionCommands.GoTo)
         {
-            state = GoToLocation();
-            return state;
+            chaseState.EndAttackRoutine(); // walking somewhere, not fighting
+            return GoToLocation();
         }
 
         if (command == MinionCommands.FocusTarget && commandTarget != null && !commandTarget.Dead)
-        {
-            stateHandler.SetTarget(commandTarget);
-            state = GoToLocation();
-        }
-        else
-        {
-            currentCommand = MinionCommands.None;
-            minionStats.SetCommand(MinionCommands.None);
+            return FocusTarget();
 
-            return States.Peace;
-        }
-        return state;
-
-
+        currentCommand = MinionCommands.None;
+        minionStats.SetCommand(MinionCommands.None);
+        return States.Peace;
     }
+
+    /// <summary>
+    /// Fights the commanded target until it dies. This state only decides who the target is: once the minion can see
+    /// it, the chase state moves to it and attacks with its abilities' ranges. Until then the minion walks to it.
+    /// The command stays active the whole time, so the peaceful and chase states keep this target too.
+    /// </summary>
+    private States FocusTarget()
+    {
+        stateHandler.SetTarget(commandTarget);
+        if (peaceState.FieldOfViewCheck())
+        {
+            chaseState.ChaseVisibleTarget(commandTarget);
+            return States.Chase;
+        }
+
+        chaseState.EndAttackRoutine();
+        commandLoc = commandTarget.transform.position;
+        navMesh.SetDestination(commandLoc);
+        anim.ChangeAnimation("Run", .2f);
+        return States.Obedience;
+    }
+
     public void SetCommandLoc(Vector3 loc)
     {
         //Instantiate(minionStats.locSphere, loc, Quaternion.identity);
@@ -75,11 +87,18 @@ public class AIObedienceState : AIState
         commandTarget = target;
     }
 
+    /// <summary>
+    /// How close counts as having arrived at a commanded location. The agent's stopping distance can be tiny (or 0),
+    /// which the agent never quite reaches, so arriving also allows its own radius and a small margin.
+    /// </summary>
+    private float ArrivalDistance => Mathf.Max(navMesh.stoppingDistance, navMesh.radius + ArrivalMargin);
+    private const float ArrivalMargin = .5f;
+
     private States GoToLocation()
     {
-        if (currentCommand == MinionCommands.FocusTarget) commandLoc = commandTarget.transform.position;
         Vector3 direction = commandLoc - transform.position;
-        if (direction.magnitude > stateHandler.navAgent.stoppingDistance)
+        direction.y = 0f; // the agent's height above the clicked ground doesn't count
+        if (direction.magnitude > ArrivalDistance)
         {
             //Debug.Log($"traveling to commanded loc {commandLoc}. distance to target = {direction.sqrMagnitude}");
             navMesh.SetDestination(commandLoc);
@@ -87,16 +106,12 @@ public class AIObedienceState : AIState
 
             return States.Obedience;
         }
-        else
-        {
-            anim.ChangeAnimation("Idle", .2f);
 
-            navMesh.ResetPath();
-            minionStats.SetCommand(MinionCommands.None);
-            if (currentCommand == MinionCommands.GoTo) stateHandler.SetTarget(null); // is this good?
-            return States.Peace; // Is this good?...
-        }
-
+        anim.ChangeAnimation("Idle", .2f);
+        navMesh.ResetPath();
+        minionStats.SetCommand(MinionCommands.None);
+        stateHandler.SetTarget(null);
+        return States.Peace;
     }
     private enum States
     {
