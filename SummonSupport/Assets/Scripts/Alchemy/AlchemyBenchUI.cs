@@ -474,7 +474,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void DisplayAllModableAbilities()
     {
         ShowUI(bottomLeftPanel);
-        foreach (Ability ability in playerAbilityHandler.Instance.Abilities)
+        foreach (Ability ability in playerAbilityHandler.Abilities)
         {
             ///Ability potentiallySelectedAbility = ability;
             Button button = CreateButton($"{ability.Name}", bottomLeftPanel);
