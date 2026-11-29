@@ -160,16 +160,17 @@ public static class SaveHandler
 
         statData.Name = stats.Name;
         statData.currentHP = (int)stats.GetAttribute(AttributeType.CurrentHitpoints);
-        statData.maxHP = (int)stats.GetAttribute(AttributeType.MaxHitpoints);
+        // Base values throughout: temporary buffs and debuffs are not part of the character.
+        statData.maxHP = (int)stats.GetBaseAttribute(AttributeType.MaxHitpoints);
         statData.hpRegen = (int)stats.HealthRegeneration;
         statData.currentPower = (int)stats.GetAttribute(AttributeType.CurrentPower);
-        statData.maxPower = (int)stats.GetAttribute(AttributeType.MaxPower);
+        statData.maxPower = (int)stats.GetBaseAttribute(AttributeType.MaxPower);
         statData.powerRegen = (int)stats.PowerRegeneration;
         statData.location = stats.transform.position;
         statData.rotation = stats.transform.rotation;
 
         foreach (Element element in Enum.GetValues(typeof(Element)))
-            statData.Affinity.Add(new ElementAffinity { elementType = element, value = stats.GetAffinity(element) });
+            statData.Affinity.Add(new ElementAffinity { elementType = element, value = stats.GetBaseAffinity(element) });
 
         foreach (Ability ability in stats.abilityHandler.Abilities)
         {
@@ -228,8 +229,8 @@ public static class SaveHandler
         if (!string.IsNullOrEmpty(statData.Name)) stats.SetName(statData.Name);
         stats.SetAttribute(AttributeType.MaxHitpoints, statData.maxHP);
         stats.SetAttribute(AttributeType.MaxPower, statData.maxPower);
-        stats.SetRegeneration(AttributeType.CurrentHitpoints, statData.hpRegen);
-        stats.SetRegeneration(AttributeType.CurrentPower, statData.powerRegen);
+        stats.SetBaseRegeneration(AttributeType.CurrentHitpoints, statData.hpRegen);
+        stats.SetBaseRegeneration(AttributeType.CurrentPower, statData.powerRegen);
         foreach (ElementAffinity affinity in statData.Affinity) stats.SetAffinity(affinity.elementType, affinity.value);
 
         stats.SetLevel(data.levelData.level);

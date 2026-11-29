@@ -228,7 +228,8 @@ public class AbilityHandler : MonoBehaviour
 
             beamInstance = beamAbility.ToggleBeam(statsHandler, abilitySpawn.transform);
             toggledAbilitiesDict.TryAdd(beamAbility, beamInstance);
-            statsHandler.ChangeRegeneration(beamAbility.CostType, -GetModifiedCost(beamAbility));
+            // The drain belongs to this beam, so stopping it removes exactly what was added.
+            statsHandler.Modifiers.Add(StatKey.Regeneration(beamAbility.CostType), -GetModifiedCost(beamAbility), beamInstance);
             //AbilityToggledRecently = true;
             return true;
         }
@@ -247,8 +248,12 @@ public class AbilityHandler : MonoBehaviour
         //if (anim != null) anim.SeLayerWeight(1, 0);
         foreach (KeyValuePair<BeamAbility, GameObject> kvp in toggledAbilitiesDict)
         {
-            if (HasCastAuthority && GetComponent<PlayerStats>() != null) PotionHandler.SpawnElementalPotionOnBelt(Abilities.IndexOf(kvp.Key), kvp.Key);
-            statsHandler.ChangeRegeneration(kvp.Key.CostType, GetModifiedCost(kvp.Key));
+            if (HasCastAuthority && GetComponent<PlayerStats>() != null)
+            {
+                int slot = GetSlotOf(kvp.Key);
+                if (slot >= 0) PotionHandler.SpawnElementalPotionOnBelt(slot, kvp.Key);
+            }
+            statsHandler.Modifiers.RemoveSource(kvp.Value);
 
             Destroy(kvp.Value);
         }
@@ -260,10 +265,21 @@ public class AbilityHandler : MonoBehaviour
         {
             anim.SeLayerWeight(1, 0);
         }
-        statsHandler.ChangeRegeneration(beamAbility.CostType, GetModifiedCost(beamAbility));
+        statsHandler.Modifiers.RemoveSource(activeAbility);
         toggledAbilitiesDict.Remove(beamAbility);
         //AbilityToggledRecently = false;
         Destroy(activeAbility);
+    }
+
+    /// <summary>
+    /// Whether this being has the power to use the ability. The one rule for every cast check (the owner's and the
+    /// host's), with the cost after mods. Turning a beam off is always possible.
+    /// </summary>
+    public bool HasPowerFor(Ability ability, float tolerance = 0f)
+    {
+        if (ability == null || statsHandler == null) return false;
+        if (ability is BeamAbility beam && toggledAbilitiesDict.ContainsKey(beam)) return true;
+        return statsHandler.GetAttribute(AttributeType.CurrentPower) + tolerance >= GetModifiedCost(ability);
     }
 
     public float GetModifiedCost(Ability ability)
@@ -298,7 +314,7 @@ public class AbilityHandler : MonoBehaviour
         return ability.Activate(statsHandler);
     }
 
-    bool HandleConjureAbility(ConjureAbility ability, Vector2 targetPosition, Quaternion rotation)
+    bool HandleConjureAbility(ConjureAbility ability, Vector3 targetPosition, Quaternion rotation)
     {
         if (anim != null) anim.ChangeLayerAnimation("HeavyThrow", 1, 3);
 
@@ -324,6 +340,23 @@ public class AbilityHandler : MonoBehaviour
             abilitiesOnCooldown.TryAdd(ability, false);
         }
     }
+    /// <summary>The ability in a slot (by slot number, not position in the list), or null.</summary>
+    public Ability GetAbilityInSlot(int slot)
+    {
+        foreach (SlottedAbilities slotted in SlottedAbilities)
+            if (slotted.slot == slot) return slotted.ability;
+        return null;
+    }
+
+    /// <summary>The slot number an ability is in, or -1.</summary>
+    public int GetSlotOf(Ability ability)
+    {
+        if (ability == null) return -1;
+        foreach (SlottedAbilities slotted in SlottedAbilities)
+            if (slotted.ability == ability) return slotted.slot;
+        return -1;
+    }
+
     public bool CheckAbilityAlreadySlotted(Ability ability)
     {
         bool slotted = false;

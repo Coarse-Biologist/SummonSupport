@@ -94,7 +94,13 @@ public class AIPeacefulState : AIState
         }
 
         bool currentValid = IsValidHostile(hostileTarget, stateHandler.InterestRadius);
-        if (!currentValid) hostileTarget = null;
+        if (!currentValid)
+        {
+            // Stop chasing a target that died, left or stopped being hostile; otherwise the chase state would keep
+            // heading for where it was last seen.
+            if (!ReferenceEquals(hostileTarget, null) && ReferenceEquals(stateHandler.target, hostileTarget)) stateHandler.SetTarget(null);
+            hostileTarget = null;
+        }
         else if (Time.time < nextRetargetTime)
         {
             stateHandler.SetTarget(hostileTarget);
@@ -155,7 +161,7 @@ public class AIPeacefulState : AIState
 
     private static bool IsAlive(LivingBeing being)
     {
-        return being != null && being.GetAttribute(AttributeType.CurrentHitpoints) > 0;
+        return being != null && !being.Dead;
     }
 
     public bool CheckVisionBlocked(LivingBeing target, float angleOffset = 0)
@@ -229,8 +235,10 @@ public class AIPeacefulState : AIState
     {
         //Debug.Log("Going to player function called");
         if (stateHandler.StuckInAbilityAnimation || player == null) return;
-        float distance = (player.transform.position - transform.position).sqrMagnitude;
-        if (distance >= stateHandler.navAgent.stoppingDistance + playerFollowRadius || distance >= chaseState.SelectedAbilityAttackRange)
+        float sqrDistance = (player.transform.position - transform.position).sqrMagnitude;
+        float followDistance = stateHandler.navAgent.stoppingDistance + playerFollowRadius;
+        float abilityRange = chaseState.SelectedAbilityAttackRange;
+        if (sqrDistance >= followDistance * followDistance || sqrDistance >= abilityRange * abilityRange)
         {
             //Debug.Log($"Going to player becuase: Distance = {distance}. stopping distance = {stateHandler.navAgent.stoppingDistance}. chase state selected ability = {chaseState.SelectedAbilityAttackRange}");
 

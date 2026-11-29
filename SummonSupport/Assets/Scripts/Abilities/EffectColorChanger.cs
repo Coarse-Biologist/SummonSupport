@@ -43,7 +43,7 @@ public static class ColorChanger
     public static void ChangeParticleSystemColor(LivingBeing livingBeing, ParticleSystem particleSystem)
     {
         Element strongestElement = livingBeing.GetHighestAffinity(out float value);
-        if (livingBeing.GetAffinity(strongestElement) > 0)
+        if (livingBeing.GetBaseAffinity(strongestElement) > 0)
         {
             var colorGradient = colorGradientLibrary.GetGradientByElement(strongestElement);
             SetparticleSystemGradient(particleSystem, colorGradient);

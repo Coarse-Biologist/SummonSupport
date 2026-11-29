@@ -112,6 +112,9 @@ public class PotionHandler : MonoBehaviour
 
     public static void SpawnElementalPotionOnBelt(int abilitySlot, Ability ability)
     {
+        // The belt has one potion position per ability slot; anything else has no place on it.
+        if (ability == null || PlayerStats.Instance == null || PlayerStats.Instance.AbilityPotionTransformList == null
+            || abilitySlot < 0 || abilitySlot >= PlayerStats.Instance.AbilityPotionTransformList.Count) return;
         ForgetDestroyedPotions();
         RemovePotionFromSlot(abilitySlot);
         RemoveAbilityFromSlot(ability);

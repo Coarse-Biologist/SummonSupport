@@ -169,23 +169,16 @@ public class CreatureAbilityHandler : AbilityHandler
     private LivingBeing Stats => casterStats != null ? casterStats : casterStats = GetComponent<LivingBeing>();
 
     /// <summary> Number of ability slots this creature can use: one per <see cref="PowerPerAbilitySlot"/> max power (minimum 1). </summary>
-    public int MaxAbilitySlots => Mathf.Max(1, (int)(Stats.GetAttribute(AttributeType.MaxPower) / PowerPerAbilitySlot));
+    public int MaxAbilitySlots => Mathf.Max(1, (int)(Stats.GetBaseAttribute(AttributeType.MaxPower) / PowerPerAbilitySlot));
 
     /// <summary> Max power still required before the next ability slot unlocks. </summary>
     public int PowerUntilNextSlot
     {
         get
         {
-            int power = (int)Stats.GetAttribute(AttributeType.MaxPower);
+            int power = (int)Stats.GetBaseAttribute(AttributeType.MaxPower);
             return PowerPerAbilitySlot - (power % PowerPerAbilitySlot);
         }
-    }
-
-    public Ability GetAbilityInSlot(int slot)
-    {
-        foreach (SlottedAbilities slotted in SlottedAbilities)
-            if (slotted.slot == slot) return slotted.ability;
-        return null;
     }
 
     private int GetFirstFreeSlot()

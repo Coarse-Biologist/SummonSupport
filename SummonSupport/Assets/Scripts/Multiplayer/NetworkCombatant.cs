@@ -135,11 +135,10 @@ public abstract class NetworkCombatant : NetworkBehaviour
             return false;
         }
 
-        // Same rule the owner uses before casting (PlayerAbilityHandler.CheckAbilityUsePossible).
-        float power = caster.GetAttribute(AttributeType.CurrentPower);
-        if (power + powerTolerance < ability.Cost)
+        // Same rule the owner uses before casting (AbilityHandler.HasPowerFor), with the cost after mods.
+        if (Handler != null && !Handler.HasPowerFor(ability, powerTolerance))
         {
-            reason = $"it costs {ability.Cost} power and the caster has {power}";
+            reason = $"it costs {Handler.GetModifiedCost(ability)} power and the caster has {caster.GetAttribute(AttributeType.CurrentPower)}";
             return false;
         }
 

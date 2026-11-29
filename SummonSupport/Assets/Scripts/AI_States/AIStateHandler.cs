@@ -31,6 +31,7 @@ public class AIStateHandler : MonoBehaviour
     #endregion
     [SerializeField] public LivingBeing livingBeing { private set; get; }
     public MovementScript movementScript { get; private set; }
+    private StatusEffectHandler statusEffects;
     [SerializeField] public MinionStats minionStats { private set; get; }
     public CreatureAbilityHandler abilityHandler { private set; get; }
     // A minion follows and protects the player who crafted it (see NetworkEnemy.LeaderOf).
@@ -70,14 +71,18 @@ public class AIStateHandler : MonoBehaviour
         chaseState = GetComponent<AIChaseState>();
 
         livingBeing = GetComponent<LivingBeing>();
+        statusEffects = GetComponent<StatusEffectHandler>();
         movementScript = GetComponent<MovementScript>();
+        // The agent's speed set on the prefab is the creature's base movement speed; from here on the agent's speed is
+        // worked out from it (see RefreshMoveSpeed).
         movementScript.SetMovementAttribute(MovementAttributes.MovementSpeed, navAgent.speed);
+        movementScript.MovementChanged += RefreshMoveSpeed;
         minionStats = GetComponent<MinionStats>();
         //ccState = GetComponent<AI_CC_State>();
         abilityHandler = GetComponent<CreatureAbilityHandler>();
 
         SetMasks();
-        SetTargetMask();
+        RefreshTargetMask();
         SetCharType(livingBeing.CharacterTag);
 
         anim = GetComponent<AnimationControllerScript>();
@@ -96,6 +101,11 @@ public class AIStateHandler : MonoBehaviour
         }
 
     }
+    void OnDestroy()
+    {
+        if (movementScript != null) movementScript.MovementChanged -= RefreshMoveSpeed;
+    }
+
     public void SetTarget(LivingBeing newlyAssignedTarget)
     {
         //Debug.Log($"Setting target to {newlyAssignedTarget.Name}");
@@ -113,35 +123,39 @@ public class AIStateHandler : MonoBehaviour
     }
 
 
-    public void SetTargetMask(StatusEffectType statusEffect = StatusEffectType.None)
+    /// <summary>
+    /// Who this creature fights, from the status effects it has right now: madness makes it fight everyone,
+    /// and charm turns it against its own side.
+    /// </summary>
+    public void RefreshTargetMask()
     {
-        bool charmed = statusEffect == StatusEffectType.Charmed;
-        bool mad = statusEffect == StatusEffectType.Madness;
+        bool mad = statusEffects != null && statusEffects.HasStatusEffect(StatusEffectType.Madness);
+        bool charmed = statusEffects != null && statusEffects.HasStatusEffect(StatusEffectType.Charmed);
         if (mad)
         {
-            if (targetMask == belligerantMask) //Debug.Log("mask is belligerant mask");
-                targetMask = belligerantMask;
+            targetMask = belligerantMask;
             return;
         }
         CharacterTag tag = livingBeing.CharacterTag;
         if (tag == CharacterTag.Minion && !charmed || tag == CharacterTag.Enemy && charmed || tag == CharacterTag.Guard && !charmed) targetMask = enemyMask;
         else targetMask = friendlyMask;
-        //if (targetMask == friendlyMask) //Debug.Log("mask is friendly mask");
-        //if (targetMask == enemyMask) //Debug.Log("mask is enemy  mask");
+    }
 
+    /// <summary>
+    /// The agent's speed: the creature's movement speed right now (with slows and other temporary changes), times
+    /// what its status effects allow (chill slows, frozen stops), and 0 while dead.
+    /// </summary>
+    public void RefreshMoveSpeed()
+    {
+        if (navAgent == null || movementScript == null) return;
+        float statusFactor = statusEffects != null ? statusEffects.MovementFactor : 1f;
+        navAgent.speed = Dead ? 0 : movementScript.MovementSpeed * statusFactor;
     }
 
     public void SetDead(bool dead)
     {
         Dead = dead;
-
-        if (dead)
-
-            navAgent.speed = 0;
-
-
-        else
-            navAgent.speed = movementScript.MovementSpeed;
+        RefreshMoveSpeed();
     }
 
     public void SetStateMachineSpeed(int speed)

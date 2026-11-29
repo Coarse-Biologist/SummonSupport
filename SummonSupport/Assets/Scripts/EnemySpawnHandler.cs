@@ -100,7 +100,7 @@ public class EnemySpawnHandler : MonoBehaviour
         else Debug.Log($"The invoked spawn center {spawnInfo} contains no creatures.");
     }
 
-    private void MoveTowardTarget(LivingBeing creature, Vector2 loc)
+    private void MoveTowardTarget(LivingBeing creature, Vector3 loc)
     {
         if (creature.TryGetComponent(out AIStateHandler stateHandler))
         {
@@ -141,11 +141,12 @@ public class EnemySpawnHandler : MonoBehaviour
         PhysicalType physical = SelectCreaturePhysical(spawnInfo);
         if (level > 0)
         {
-            originalCreatureStats.SetAttribute(AttributeType.MaxHitpoints, originalCreatureStats.GetAttribute(AttributeType.MaxHitpoints) * Hp_Scalar * level);
-            originalCreatureStats.SetAttribute(AttributeType.MaxPower, originalCreatureStats.GetAttribute(AttributeType.MaxPower) * Power_Scalar * level);
+            originalCreatureStats.SetAttribute(AttributeType.MaxHitpoints, originalCreatureStats.GetBaseAttribute(AttributeType.MaxHitpoints) * Hp_Scalar * level);
+            originalCreatureStats.SetAttribute(AttributeType.MaxPower, originalCreatureStats.GetBaseAttribute(AttributeType.MaxPower) * Power_Scalar * level);
             originalCreatureStats.RestoreResources();
-            originalCreatureStats.ChangeRegeneration(AttributeType.CurrentHitpoints, spawnInfo.CreaturStrengthScalar * originalCreatureStats.HealthRegeneration * Regen_Scalar * level);
-            originalCreatureStats.ChangeRegeneration(AttributeType.CurrentPower, spawnInfo.CreaturStrengthScalar * originalCreatureStats.PowerRegeneration * Regen_Scalar * level);
+            // The base rates: the creature has just been created, so its Start (which used to reset the totals) hasn't run yet.
+            originalCreatureStats.ChangeHealthRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.HealthRegeneration * Regen_Scalar * level);
+            originalCreatureStats.ChangePowerRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.PowerRegeneration * Regen_Scalar * level);
             originalCreatureStats.ChangePhysicalResistance(physical, spawnInfo.CreaturStrengthScalar * level * Affinity_Scalar);
             originalCreatureStats.ChangeAffinity(element, spawnInfo.CreaturStrengthScalar * level * Affinity_Scalar);
         }

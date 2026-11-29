@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.Splines;
 
 
-public class Aura : MonoBehaviour
+public class Aura : MonoBehaviour, IEffectHolder
 {
     public const string AuraGroupSuffix = " Aura Group";
 
@@ -15,6 +15,9 @@ public class Aura : MonoBehaviour
     private Mod_Base abilityMod;
 
     List<LivingBeing> ignoreTargets = new();
+    // The beings this aura applied its effects to and that are still inside it. Their lasting effects from this aura
+    // don't run out while they stay (see IEffectHolder); once they leave, or the aura is gone, the durations count down.
+    private readonly HashSet<LivingBeing> heldTargets = new();
     [SerializeField] public float ActivationTime { get; private set; } = .5f;
     [field: SerializeField] public float SizeScalar = .1f;
     private bool Active = false;
@@ -88,7 +91,7 @@ public class Aura : MonoBehaviour
         if (splitAlready <= 0)
             CheckTargetsAtSpawnTime();
 
-        CombatStatHandler.HandleEffectPackage(ability, caster, caster, ability.SelfEffects);
+        CombatStatHandler.HandleEffectPackage(ability, caster, caster, ability.SelfEffects, this);
 
 
         Destroy(gameObject, duration);
@@ -134,7 +137,7 @@ public class Aura : MonoBehaviour
         foreach (Collider hitObject in hits)
         {
             if (!hitObject.TryGetComponent(out LivingBeing livingBeing)) continue;
-            if (ignoreTargets.Contains(livingBeing)) continue;
+            if (ignoreTargets.Contains(livingBeing) || heldTargets.Contains(livingBeing)) continue;
             HandleTriggerEntered(livingBeing);
         }
     }
@@ -172,7 +175,8 @@ public class Aura : MonoBehaviour
         {
             if (other.gameObject.TryGetComponent(out LivingBeing otherLivingBeing))
             {
-                if (!ignoreTargets.Contains(otherLivingBeing))
+                // Beings already hit at spawn time are inside, so their trigger entry right after must not hit them again.
+                if (!ignoreTargets.Contains(otherLivingBeing) && !heldTargets.Contains(otherLivingBeing))
                     HandleTriggerEntered(otherLivingBeing);
             }
             //else Debug.Log($"OnTrigger Enter func called but the trigger object {ability} is not a living being");
@@ -182,7 +186,12 @@ public class Aura : MonoBehaviour
     void OnTriggerExit(Collider other)
     {
         if (other.gameObject.TryGetComponent(out LivingBeing otherLivingBeing))
-            otherLivingBeing.AlterAbilityList(ability, false);
+            heldTargets.Remove(otherLivingBeing);
+    }
+
+    public bool IsHolding(LivingBeing being)
+    {
+        return being != null && heldTargets.Contains(being);
     }
     private void SpawnOnHitEffect(LivingBeing targetLivingBeing, GameObject SpawnEffectOnHit)
     {
@@ -205,8 +214,8 @@ public class Aura : MonoBehaviour
             {
                 SpawnOnHitEffect(otherLivingBeing, ability.OnHitEffect);
             }
-            otherLivingBeing.AlterAbilityList(ability, true);
-            CombatStatHandler.HandleEffectPackage(ability, caster, otherLivingBeing, ability.TargetEffects);
+            heldTargets.Add(otherLivingBeing);
+            CombatStatHandler.HandleEffectPackage(ability, caster, otherLivingBeing, ability.TargetEffects, this);
             piercedAlready += 1;
 
             if (splitAlready < maxSplit)

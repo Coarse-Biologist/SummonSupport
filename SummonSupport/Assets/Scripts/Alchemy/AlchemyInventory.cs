@@ -146,11 +146,11 @@ public class AlchemyInventory : MonoBehaviour
     public void ConvertIngredientsToPotential(AlchemyLoot ingredient, int numberOfIngredients = 1)
     {
         // #TODO i hate this conditional business
-        float modifier = 1 + knownTools.Count / 20;
-        if (!ingredientValues.TryGetValue(ingredient, out int value)) return;
+        // Each known tool adds 5% (in floats: as integers, the division stayed 0 below 20 tools).
+        float modifier = 1f + knownTools.Count / 20f;
+        if (!ingredientValues.TryGetValue(ingredient, out int ingredientValue)) return;
 
-        value *= numberOfIngredients;
-        value *= (int)modifier;
+        int value = Mathf.RoundToInt(ingredientValue * numberOfIngredients * modifier);
         RepeatableAccomplishments type = RepeatableAccomplishments.OrgansCollected;
         if (ingredient.ToString().Contains("Organ"))
         {

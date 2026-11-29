@@ -1,41 +1,37 @@
 using Unity.Netcode;
 using UnityEngine;
-using System.Collections;
-using System.Diagnostics;
-using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using SummonSupportEvents;
 using System;
 
+/// <summary>
+/// Applies an ability's effect package to a target: heals, damage, damage and heal over time, status effects
+/// and temporary attribute changes.
+///
+/// Every application gets its own <see cref="EffectContext"/>, so nothing is shared between hits. Anything that lasts
+/// (damage over time, buffs, debuffs) is a modifier on the target (LivingBeing.Modifiers), which ends by itself.
+/// </summary>
 public static class CombatStatHandler
 {
-    //public static CombatStatHandler Instance;
-
     // doesnt use or recognize percentage based damage
-    private static float AffinityDamageScalar = 100f; // relevant caster affinity will be divided by this to modify damage. max affinity doubles elemental damage
-    private static float MinDamageScalar = .4f; //minimum modifier. once 40 affinity is surpassed, affinity scaling will increase.
-    private static float tickRateFloat = 1f;
-    private static WaitForSeconds tickRate = new WaitForSeconds(tickRateFloat);
-    private static AbilityModHandler modHandler;
-    private static Mod_Base mod;
-    private static LivingBeing currentTarget;
-    private static LivingBeing currentCaster;
-    private static Ability currentAbility;
-    private static List<StatusEffects> currentStatusEffects = new();
-    private static float currentDotValue;
-    private static float currentHealOverTimeValue;
-    private static float currentDamageValue;
-    private static float currentHealValue;
-    private static float currentAbilityDuration;
+    private const float AffinityDamageScalar = 100f; // relevant caster affinity will be divided by this to modify damage. max affinity doubles elemental damage
+    private const float MinDamageScalar = .4f; //minimum modifier. once 40 affinity is surpassed, affinity scaling will increase.
 
-
-
-
-
-
-
-
-
+    /// <summary>One application of an effect package, with the values after mods.</summary>
+    private sealed class EffectContext
+    {
+        public Ability Ability;
+        public LivingBeing Caster;
+        public LivingBeing Target;
+        /// <summary>Keeps lasting effects from running out while it holds the target (e.g. the aura that applied them).</summary>
+        public IEffectHolder Holder;
+        public List<StatusEffects> StatusEffects;
+        public float Damage;
+        public float DamageOverTime;
+        public float Heal;
+        public float HealOverTime;
+        public float Duration;
+    }
 
     private static void RecordAttacker(LivingBeing caster, LivingBeing target)
     {
@@ -45,7 +41,8 @@ public static class CombatStatHandler
         else if (caster is MinionStats && caster.TryGetComponent(out NetworkEnemy minion) && minion.IsSpawned) enemy.RecordAttacker(minion.CrafterClientId);
     }
 
-    public static void HandleEffectPackage(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage)
+    /// <param name="holder">Optional: while it holds the target, the package's lasting effects don't count down.</param>
+    public static void HandleEffectPackage(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage, IEffectHolder holder = null)
     {
         // Every machine replays every cast (see NetworkCombatant), but only the host's copy changes networked beings.
         // Clients' copies of the ability are visual only.
@@ -55,258 +52,251 @@ public static class CombatStatHandler
             RecordAttacker(caster, target);
         }
 
-        currentAbility = ability;
-        currentCaster = caster;
-        currentTarget = target;
-        if (caster is not EnemyStats) modHandler = AbilityModHandler.Instance;
-        else modHandler = null;
+        EffectContext context = CreateContext(ability, caster, target, effectPackage, holder);
 
         PlayImpactSound(ability, target);
-        SetCurrentValues(effectPackage);
-        //UnityEngine.Debug.Log($"caster = {caster.Name}, target = {target.Name} mod handler = {modHandler}");
-        AddMods();
 
-        AdjustandApplyHealValue();
+        ApplyHeal(context);
 
-        AdjustAndApplyDOT();
+        ApplyDamageOverTime(context);
 
-        HandleApplyDOT(AttributeType.CurrentHitpoints, currentHealOverTimeValue);
+        ApplyOverTime(context, context.HealOverTime);
 
-        AdjustDamageValue(effectPackage.Damage, effectPackage.SpecialAbilityAttribute);
+        ApplyDamage(context, effectPackage.Damage, effectPackage.SpecialAbilityAttribute);
 
-        HandleApplyStatusEffects();
+        ApplyStatusEffects(context);
 
-        if (effectPackage.AttributeUp.Count > 0)
-        {
-            foreach (TempAttrIncrease_AT tempChange in effectPackage.AttributeUp)
-            {
-                AdjustAndApplyTempChange(tempChange);
-            }
-        }
+        foreach (TempAttrIncrease_AT tempChange in effectPackage.AttributeUp)
+            ApplyTempChange(context, tempChange);
 
-        if (effectPackage.AttributeDown.Count > 0)
-        {
-            foreach (TempAttrDecrease_AT tempChange in effectPackage.AttributeDown)
-            {
-                AdjustAndApplyTempChange(tempChange);
-            }
-        }
-
+        foreach (TempAttrDecrease_AT tempChange in effectPackage.AttributeDown)
+            ApplyTempChange(context, tempChange);
     }
 
-    private static void HandleApplyStatusEffects()
+    private static EffectContext CreateContext(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage, IEffectHolder holder)
     {
-        if (currentStatusEffects.Count > 0)
+        EffectContext context = new()
         {
-            foreach (StatusEffects status in currentStatusEffects)
-            {
-                currentTarget.SE_Handler.AlterStatusEffectList(status, true);
-            }
-        }
-    }
-    private static void SetCurrentValues(EffectPackage currentAbilityEffects)
-    {
-        currentStatusEffects = new List<StatusEffects>(currentAbilityEffects.StatusEffects);
+            Ability = ability,
+            Caster = caster,
+            Target = target,
+            Holder = holder,
+            StatusEffects = new List<StatusEffects>(effectPackage.StatusEffects),
+            Damage = effectPackage.Damage.Value,
+            DamageOverTime = effectPackage.DamageOverTime.Value,
+            Heal = effectPackage.Heal.Value,
+            HealOverTime = effectPackage.HealOverTime.Value,
+            Duration = ability.Duration
+        };
 
-        currentDamageValue = currentAbilityEffects.Damage.Value;
-        currentDotValue = currentAbilityEffects.DamageOverTime.Value;
-        currentHealValue = currentAbilityEffects.Heal.Value;
-        currentHealOverTimeValue = currentAbilityEffects.HealOverTime.Value;
-        currentAbilityDuration = currentAbility.Duration;
-    }
-
-    public static void AddMods()
-    {
+        // Mods are the players' (see AbilityModHandler), so enemies' abilities don't get them.
+        AbilityModHandler modHandler = caster is not EnemyStats ? AbilityModHandler.Instance : null;
         if (modHandler != null)
         {
-            foreach (StatusEffects se in modHandler.GetModStatusEffects(currentAbility))
-            {
-                currentStatusEffects.Add(se);
-            }
+            foreach (StatusEffects se in modHandler.GetModStatusEffects(ability))
+                context.StatusEffects.Add(se);
 
-            currentDamageValue += modHandler.GetModAttributeByType(currentAbility, AbilityModTypes.Damage); // damage increase from mods
-            currentDotValue += modHandler.GetModAttributeByType(currentAbility, AbilityModTypes.DamageOverTime); // DOT increase from mods
-
-            currentHealValue += modHandler.GetModAttributeByType(currentAbility, AbilityModTypes.Heal); // heal increase from mods
-            currentHealOverTimeValue += modHandler.GetModAttributeByType(currentAbility, AbilityModTypes.HealOverTime); // HOT increase from mods
-
-
-            currentAbilityDuration += modHandler.GetModAttributeByType(currentAbility, AbilityModTypes.Duration);
+            context.Damage += modHandler.GetModAttributeByType(ability, AbilityModTypes.Damage); // damage increase from mods
+            context.DamageOverTime += modHandler.GetModAttributeByType(ability, AbilityModTypes.DamageOverTime); // DOT increase from mods
+            context.Heal += modHandler.GetModAttributeByType(ability, AbilityModTypes.Heal); // heal increase from mods
+            context.HealOverTime += modHandler.GetModAttributeByType(ability, AbilityModTypes.HealOverTime); // HOT increase from mods
+            context.Duration += modHandler.GetModAttributeByType(ability, AbilityModTypes.Duration);
         }
+        return context;
     }
 
-
-    #region Adjust and apply damage, heal, temp attributes and damage over times
-    public static float AdjustDamageValue(Damage_AT damage_AT, SpecialAbilityAttribute specialAbilityAttribute = SpecialAbilityAttribute.None)
+    private static void ApplyStatusEffects(EffectContext context)
     {
-        if (currentDamageValue > 0)
+        if (context.StatusEffects.Count == 0 || context.Target.SE_Handler == null) return;
+        foreach (StatusEffects status in context.StatusEffects)
+            context.Target.SE_Handler.AlterStatusEffectList(status, true);
+    }
+
+    #region Damage, heal, temporary attributes and damage over time
+    private static float ApplyDamage(EffectContext context, Damage_AT damage_AT, SpecialAbilityAttribute specialAbilityAttribute = SpecialAbilityAttribute.None)
+    {
+        if (context.Damage <= 0) return 0;
+
+        EventDeclarer.ShakeCamera?.Invoke(1f);
+        float damageValue = GetDamageByType(context, damage_AT);
+        damageValue = ModifyDamageValueByCasterAffinity(context, damageValue);
+
+        foreach (Element element in context.Ability.ElementTypes)
         {
-            EventDeclarer.ShakeCamera?.Invoke(1f);
-            float damageValue = GetDamageByType(damage_AT);
-            damageValue = ModifyDamageValueByCasterAffinity(damageValue);
-
-
-            foreach (Element element in currentAbility.ElementTypes)
-            {
-                if (element != Element.None) damageValue = AdjustBasedOnAffinity(element, damageValue);
-
-            }
-            if (currentAbility.PhysicalType != PhysicalType.None)
-            {
-                damageValue = AdjustBasedOnArmor(currentAbility.PhysicalType, damageValue);
-            }
-            AdjustForOverValue(AttributeType.Overshield, AttributeType.MaxHitpoints, AttributeType.CurrentHitpoints, -damageValue);
-            if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon)
-                AdjustForOverValue(AttributeType.Overshield, AttributeType.MaxHitpoints, AttributeType.CurrentHitpoints, damageValue);
-
-            return damageValue;
+            if (element != Element.None) damageValue = AdjustBasedOnAffinity(context.Target, element, damageValue);
         }
-        else return 0;
-    }
-    private static float GetDamageByType(Damage_AT damage_AT)
-    {
-        if (damage_AT.ValueType == ValueType.Flat) return currentDamageValue;
-        if (damage_AT.ValueType == ValueType.Percentage) return currentDamageValue / 100f * currentTarget.GetAttribute(AttributeType.MaxHitpoints);
-        else return currentDamageValue * currentTarget.GetAttribute(AttributeType.MaxHitpoints) / (currentTarget.GetAttribute(AttributeType.CurrentHitpoints) * 2);
-    }
-    public static float AdjustandApplyHealValue()
-    {
-        if (currentHealValue > 0)
+        if (context.Ability.PhysicalType != PhysicalType.None)
         {
-            float newHP = Mathf.Min(currentHealValue + currentTarget.GetAttribute(AttributeType.CurrentHitpoints), currentTarget.GetAttribute(AttributeType.MaxHitpoints));
-            currentTarget.SetAttribute(AttributeType.CurrentHitpoints, newHP);
-            //UnityEngine.Debug.Log($"healing {target.Name} for {healValue}");
-            return newHP;
+            damageValue = AdjustBasedOnArmor(context.Target, context.Ability.PhysicalType, damageValue);
         }
-        else return 0;
+        AdjustForOverValue(context.Target, AttributeType.Overshield, AttributeType.MaxHitpoints, AttributeType.CurrentHitpoints, -damageValue);
+        if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon)
+            AdjustForOverValue(context.Target, AttributeType.Overshield, AttributeType.MaxHitpoints, AttributeType.CurrentHitpoints, damageValue);
 
+        return damageValue;
     }
-    public static float AdjustAndApplyTempChange(TempAttrChange tempAttr)
+
+    private static float GetDamageByType(EffectContext context, Damage_AT damage_AT)
     {
-        UnityEngine.Debug.Log("Adjusting and applying tempchange");
+        LivingBeing target = context.Target;
+        if (damage_AT.ValueType == ValueType.Flat) return context.Damage;
+        if (damage_AT.ValueType == ValueType.Percentage) return context.Damage / 100f * target.GetAttribute(AttributeType.MaxHitpoints);
+        else return context.Damage * target.GetAttribute(AttributeType.MaxHitpoints) / (target.GetAttribute(AttributeType.CurrentHitpoints) * 2);
+    }
+
+    private static float ApplyHeal(EffectContext context)
+    {
+        if (context.Heal <= 0) return 0;
+
+        LivingBeing target = context.Target;
+        float newHP = Mathf.Min(context.Heal + target.GetAttribute(AttributeType.CurrentHitpoints), target.GetAttribute(AttributeType.MaxHitpoints));
+        target.SetAttribute(AttributeType.CurrentHitpoints, newHP);
+        return newHP;
+    }
+
+    private static float ApplyTempChange(EffectContext context, TempAttrChange tempAttr)
+    {
+        LivingBeing target = context.Target;
         float changeValue = tempAttr.Value;
         if (tempAttr is TempAttrDecrease_AT) changeValue = -changeValue; // set to negative if it decreases
         if (tempAttr.ResourceAttribute == AttributeType.CurrentHitpoints || tempAttr.ResourceAttribute == AttributeType.MaxHitpoints)
         {
-            if (currentAbility.ElementTypes.Count > 0) changeValue = AdjustBasedOnAffinity(currentAbility.ElementTypes[0], changeValue);
-            if (currentAbility.PhysicalType != PhysicalType.None) changeValue = AdjustBasedOnArmor(currentAbility.PhysicalType, changeValue);
+            if (context.Ability.ElementTypes.Count > 0) changeValue = AdjustBasedOnAffinity(target, context.Ability.ElementTypes[0], changeValue);
+            if (context.Ability.PhysicalType != PhysicalType.None) changeValue = AdjustBasedOnArmor(target, context.Ability.PhysicalType, changeValue);
         }
-        UnityEngine.Debug.Log($"the change value = {changeValue}. tempAttr.PhysicalResistance = {tempAttr.ElementalAffinity}");
 
-        if (tempAttr.ResourceAttribute != AttributeType.None) ApplyTempValue(tempAttr.ResourceAttribute, changeValue, currentAbilityDuration);
-        if (tempAttr.PhysicalResistance != PhysicalType.None) ApplyTempValue(tempAttr.PhysicalResistance, changeValue, currentAbilityDuration);
-        if (tempAttr.ElementalAffinity != Element.None) ApplyTempValue(tempAttr.ElementalAffinity, changeValue, currentAbilityDuration);
-        if (tempAttr.MovementAttribute != MovementAttributes.None) ApplyTempValue(tempAttr.MovementAttribute, changeValue, currentAbilityDuration);
-
-        //target.StartCoroutine(ResetTempAttribute(target, tempAttr.AttributeType, -changeValue, duration)); //reset by using opposite
+        if (tempAttr.ResourceAttribute != AttributeType.None) ApplyTempAttribute(context, tempAttr.ResourceAttribute, changeValue);
+        if (tempAttr.PhysicalResistance != PhysicalType.None) AddModifier(context, StatKey.Physical(tempAttr.PhysicalResistance), changeValue);
+        if (tempAttr.ElementalAffinity != Element.None) AddModifier(context, StatKey.Affinity(tempAttr.ElementalAffinity), changeValue);
+        if (tempAttr.MovementAttribute != MovementAttributes.None && target.movementScript != null)
+            AddModifier(context, StatKey.Movement(tempAttr.MovementAttribute), changeValue);
 
         return changeValue;
     }
-    public static float AdjustAndApplyDOT()
+
+    private static void ApplyTempAttribute(EffectContext context, AttributeType attribute, float changeValue)
     {
-        if (currentDotValue == 0) return 0;
-
-        float damageValue = -currentDotValue;
-        //UnityEngine.Debug.Log($"Applying DOT of value {damageValue}");
-        damageValue = ModifyDamageValueByCasterAffinity(damageValue);
-
-        foreach (Element element in currentAbility.ElementTypes)
+        if (attribute == AttributeType.MaxHitpoints || attribute == AttributeType.MaxPower)
         {
-            PhysicalType physical = currentAbility.PhysicalType;
-            if (element != Element.None) damageValue = AdjustBasedOnAffinity(element, damageValue); // damage value is opposite?
-            if (currentAbility.PhysicalType != PhysicalType.None) damageValue = AdjustBasedOnArmor(physical, damageValue);
+            AddModifier(context, StatKey.Attribute(attribute), changeValue);
+            return;
         }
-        HandleApplyDOT(AttributeType.CurrentHitpoints, damageValue);
+
+        // Pools (hitpoints, power, overshield) are spent and refilled, so they can't be a modifier: the change is made
+        // now and what was actually changed is given back when the duration ends, unless the target died meanwhile.
+        LivingBeing target = context.Target;
+        float before = target.GetAttribute(attribute);
+        target.ChangeAttribute(attribute, changeValue);
+        float applied = target.GetAttribute(attribute) - before;
+        if (applied == 0) return;
+        target.Modifiers.Schedule(context.Duration, context.Holder, () =>
+        {
+            if (target != null && !target.Dead) target.ChangeAttribute(attribute, -applied);
+        });
+    }
+
+    private static void AddModifier(EffectContext context, StatKey key, float value)
+    {
+        context.Target.Modifiers.Add(key, value, context.Ability, context.Duration, context.Holder);
+    }
+
+    private static float ApplyDamageOverTime(EffectContext context)
+    {
+        if (context.DamageOverTime == 0) return 0;
+
+        float damageValue = -context.DamageOverTime;
+        damageValue = ModifyDamageValueByCasterAffinity(context, damageValue);
+
+        foreach (Element element in context.Ability.ElementTypes)
+        {
+            PhysicalType physical = context.Ability.PhysicalType;
+            if (element != Element.None) damageValue = AdjustBasedOnAffinity(context.Target, element, damageValue); // damage value is opposite?
+            if (physical != PhysicalType.None) damageValue = AdjustBasedOnArmor(context.Target, physical, damageValue);
+        }
+        ApplyOverTime(context, damageValue);
 
         return damageValue;
+    }
+
+    /// <summary>Damage (negative) or healing (positive) per regeneration tick, for the ability's duration.</summary>
+    private static void ApplyOverTime(EffectContext context, float changeValue)
+    {
+        if (changeValue == 0) return;
+        AddModifier(context, StatKey.Regeneration(AttributeType.CurrentHitpoints), changeValue);
     }
 
     #endregion
 
     #region modify resistable damages
-    private static float AdjustBasedOnAffinity(Element element, float damageValue)
+    private static float AdjustBasedOnAffinity(LivingBeing target, Element element, float damageValue)
     {
-        // change value based on Affinity;
-        //UnityEngine.Debug.Log($"element = {element}, damageValue = {damageValue}, target = {target}");
-
-        float relevantAffinity = currentTarget.Affinities[element].Get();
+        float relevantAffinity = target.GetAffinityValue(element);
         if (relevantAffinity > 0)
         {
             damageValue -= damageValue * relevantAffinity / 100; //new value equals old value, plus old value times relevant affinity converted into percentage
         }
-
-        //Logging.Info($"Based on affinity the damagebvalue has been changed to {damageValue}");
-
         return damageValue;
     }
 
-    private static float AdjustBasedOnArmor(PhysicalType physical, float value)
+    private static float AdjustBasedOnArmor(LivingBeing target, PhysicalType physical, float value)
     {
-        // change value based Physical Resistance;
-
-        float relevantResistance = currentTarget.PhysicalDict[physical].Get();
-        relevantResistance -= currentTarget.SE_Handler.GetStatusEffectValue(StatusEffectType.Dissolving) * 25; // magic number for effect of acid status effect where does it belog?
+        float relevantResistance = target.GetPhysicalResistance(physical);
+        if (target.SE_Handler != null)
+            relevantResistance -= target.SE_Handler.GetStatusEffectValue(StatusEffectType.Dissolving) * 25; // magic number for effect of acid status effect where does it belog?
         if (relevantResistance > 0)
         {
             value -= value * relevantResistance / 100;
             //new value equals old value, plus old value times relevant affinity converted into percentage
         }
-
         return value;
     }
-    private static float ModifyDamageValueByCasterAffinity(float changeValue)
+
+    private static float ModifyDamageValueByCasterAffinity(EffectContext context, float changeValue)
     {
-        if (currentAbility.ElementTypes.Count == 0) return changeValue;
-        else
-        {
-            float damageModifier = Math.Max(MinDamageScalar, currentCaster.GetAffinity(currentAbility.ElementTypes[0]) / AffinityDamageScalar);
-            return changeValue *= damageModifier;
-        }
+        if (context.Ability.ElementTypes.Count == 0) return changeValue;
+        float damageModifier = Math.Max(MinDamageScalar, context.Caster.GetAffinity(context.Ability.ElementTypes[0]) / AffinityDamageScalar);
+        return changeValue * damageModifier;
     }
-    public static void AdjustForOverValue(AttributeType attributeTypeTempMax, AttributeType attributeTypeMax, AttributeType typeCurrentValue, float changeValue)
+
+    private static void AdjustForOverValue(LivingBeing target, AttributeType attributeTypeTempMax, AttributeType attributeTypeMax, AttributeType typeCurrentValue, float changeValue)
     {
-        // skipping until we actually have mechanism to show overhealth.
-
-        float max = currentTarget.GetAttribute(attributeTypeMax);
-        float tempMax = currentTarget.GetAttribute(attributeTypeTempMax);
-        float currentValue = currentTarget.GetAttribute(typeCurrentValue);
-
-        //if (newValue > max) // if the newly calculated value (after recieving heal or damage) is greater than the  characters max
-        //    return max;
+        float max = target.GetAttribute(attributeTypeMax);
+        float tempMax = target.GetAttribute(attributeTypeTempMax);
+        float currentValue = target.GetAttribute(typeCurrentValue);
 
         if (changeValue < 0 && tempMax > 0) // if damage is being calculated and one has overshield
         {
             if (tempMax + changeValue <= 0) // if the damage is more than the shield
             {
-                currentTarget.SetAttribute(AttributeType.CurrentHitpoints, currentValue + changeValue - tempMax);
+                target.SetAttribute(AttributeType.CurrentHitpoints, currentValue + changeValue - tempMax);
 
-                currentTarget.SetAttribute(attributeTypeTempMax, 0); // set overshield to 0
+                target.SetAttribute(attributeTypeTempMax, 0); // set overshield to 0
             }
             else
-                currentTarget.SetAttribute(attributeTypeTempMax, tempMax + changeValue); // otherwise lower overshield value by the damage
+                target.SetAttribute(attributeTypeTempMax, tempMax + changeValue); // otherwise lower overshield value by the damage
         }
         else
         {
             if (changeValue + currentValue >= max)
             {
-                currentTarget.SetAttribute(AttributeType.CurrentHitpoints, max);
+                target.SetAttribute(AttributeType.CurrentHitpoints, max);
             }
-
             else
             {
-                if (changeValue < -10 && currentTarget.audioHandler != null)
+                if (changeValue < -10 && target.audioHandler != null)
                 {
-                    PlayCreatureDamagedSound(changeValue, currentTarget);
+                    PlayCreatureDamagedSound(changeValue, target);
                 }
-                //else UnityEngine.Debug.Log($"Damage less than 30, no sound played. changeValue = {changeValue}");
-                currentTarget.SetAttribute(AttributeType.CurrentHitpoints, currentTarget.GetAttribute(AttributeType.CurrentHitpoints) + changeValue);
+                target.SetAttribute(AttributeType.CurrentHitpoints, target.GetAttribute(AttributeType.CurrentHitpoints) + changeValue);
             }
         }
     }
+    #endregion
+
     #region sound methods
     private static void PlayImpactSound(Ability ability, LivingBeing target)
     {
-        if (ability.Sounds != null && ability.Sounds.ImpactSounds.Length != 0)
+        if (ability.Sounds != null && ability.Sounds.ImpactSounds.Length != 0 && target.audioHandler != null)
         {
             target.audioHandler.PlayAbilityImpactSound(ability);
         }
@@ -316,151 +306,4 @@ public static class CombatStatHandler
         target.StartCoroutine(target.audioHandler.CreatureDamagedSound(DamageValue));
     }
     #endregion
-
-    #endregion
-
-    private static void HandleApplyDOT(AttributeType attributeType, float changeValue)
-    {
-        if (changeValue != 0)
-        {
-            //UnityEngine.Debug.Log($"Applying DOT of value {changeValue}to attribute {attributeType}");
-            currentTarget.ChangeRegeneration(attributeType, changeValue);
-            currentTarget.StartCoroutine(ResetRegeneration(currentAbility, currentTarget, attributeType, changeValue, currentAbilityDuration));
-        }
-    }
-    private static IEnumerator ResetRegeneration(Ability ability, LivingBeing target, AttributeType attributeType, float newValue, float duration)
-    {
-        WaitForSeconds OverTimeReset = new WaitForSeconds(duration);
-        float elapsed = 0f;
-        while (elapsed < duration)
-        {
-            yield return tickRate;
-            if (!target.IsAffectedByAbility(ability))
-            {
-                elapsed += tickRateFloat;
-            }
-        }
-        target.ChangeRegeneration(attributeType, -newValue);
-        target.AlterAbilityList(ability, false);
-
-    }
-
-    #region apply already adjusted values, temporarily, repeatedly.
-    private static void ApplyValue(AttributeType attributeType, float newValue)
-    {
-        //Logging.Info($"{target.name} has had {attributeType} changed by {newValue}");
-        currentTarget.SetAttribute(attributeType, currentTarget.GetAttribute(attributeType) + newValue);
-    }
-    #region multiple temp value overrides
-    public static void ApplyTempValue(AttributeType attributeType, float newValue, float duration)
-    {
-        currentTarget.SetAttribute(attributeType, currentTarget.GetAttribute(attributeType) + newValue);
-        currentTarget.StartCoroutine(ResetTempAttribute(attributeType, -newValue, duration));
-    }
-    #region temp movement change
-
-    public static void ApplyTempValue(MovementAttributes movementAttribute, float tempValue, float duration)
-    {
-        //Logging.Info($"{currentTarget.name} has had {movementAttribute} changed by {tempValue}");
-        if (currentTarget.movementScript != null)
-        {
-            float preChangeValue = currentTarget.movementScript.GetMovementAttribute(movementAttribute);
-            currentTarget.movementScript.StartCoroutine(ResetTempMovementAttribute(currentTarget.movementScript, movementAttribute, preChangeValue, duration));
-            currentTarget.movementScript.SetMovementAttribute(movementAttribute, preChangeValue + tempValue);
-        }
-    }
-
-    private static IEnumerator ResetTempMovementAttribute(MovementScript movementScript, MovementAttributes movementAttribute, float preChangeValue, float duration)
-    {
-        float elapsed = 0f;
-        while (elapsed < duration)// && target.AffectedByAbilities.Contains(ability))
-        {
-            yield return tickRate;
-            if (!currentTarget.IsAffectedByAbility(currentAbility))
-            {
-                elapsed += tickRateFloat;
-            }
-        }
-        movementScript.SetMovementAttribute(movementAttribute, preChangeValue);
-        currentTarget.AlterAbilityList(currentAbility, false);
-    }
-    #endregion
-
-    #region apply temp physical resistance
-
-    public static void ApplyTempValue(PhysicalType physicalType, float newValue, float duration)
-    {
-        //Logging.Info($"{currentTarget.name} has had {physicalType} changed by {newValue}");
-        currentTarget.SetPhysicalResist(physicalType, currentTarget.PhysicalDict[physicalType].Get() + newValue);
-        currentTarget.StartCoroutine(ResetTempPhysicalResist(physicalType, newValue, duration));
-    }
-
-    private static IEnumerator ResetTempPhysicalResist(PhysicalType physicalType, float preChangeValue, float duration)
-    {
-        float elapsed = 0f;
-        while (elapsed < duration)// && target.AffectedByAbilities.Contains(ability))
-        {
-            yield return tickRate;
-            if (!currentTarget.IsAffectedByAbility(currentAbility))
-            {
-                elapsed += tickRateFloat;
-            }
-        }
-        currentTarget.SetPhysicalResist(physicalType, preChangeValue);
-        currentTarget.AlterAbilityList(currentAbility, false);
-    }
-    #endregion
-
-    #region apply temp affinity
-
-    public static void ApplyTempValue(Element affinity, float changeValue, float duration)
-    {
-        //Logging.Info($"{currentTarget.name} has had {affinity} changed by {changeValue}");
-        float preAffinityValue = currentTarget.Affinities[affinity].Get();
-        currentTarget.ChangeAffinity(affinity, changeValue);
-        currentTarget.StartCoroutine(ResetTempAffinity(affinity, preAffinityValue, duration));
-    }
-
-    private static IEnumerator ResetTempAffinity(Element elementalAffinity, float preChangeValue, float duration)
-    {
-        float elapsed = 0f;
-        while (elapsed < duration)// && target.AffectedByAbilities.Contains(ability))
-        {
-            yield return tickRate;
-            if (!currentTarget.IsAffectedByAbility(currentAbility))
-            {
-                elapsed += tickRateFloat;
-            }
-        }
-        //Logging.Info($"{currentTarget.name} has had {elementalAffinity} changed back to {preChangeValue}");
-
-        currentTarget.SetAffinity(elementalAffinity, preChangeValue);
-
-        currentTarget.AlterAbilityList(currentAbility, false);
-    }
-
-    #endregion
-
-
-    private static IEnumerator ResetTempAttribute(AttributeType attributeType, float changeValue, float duration)
-    {
-        float elapsed = 0f;
-        while (elapsed < duration)// && target.AffectedByAbilities.Contains(ability))
-        {
-            yield return tickRate;
-            if (!currentTarget.IsAffectedByAbility(currentAbility))
-            {
-                elapsed += tickRateFloat;
-            }
-        }
-        UnityEngine.Debug.Log($"attribute type {attributeType} is being reset by adding {changeValue}");
-        ApplyValue(attributeType, changeValue); // resets by adding the opposite of what was added before (which may have been negative)
-        currentTarget.AlterAbilityList(currentAbility, false);
-    }
-    #endregion
-
-    #endregion
-
-
 }
-

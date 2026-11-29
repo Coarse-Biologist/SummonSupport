@@ -34,14 +34,19 @@ public class AIChaseState : AIState
 
     public override AIState RunCurrentState()
     {
-        if (stateHandler.minionStats != null && stateHandler.minionStats.CurrentCommand == MinionCommands.FocusTarget) stateHandler.SetTarget(obedienceState.commandTarget.GetComponent<LivingBeing>());
         // if minion and has a command to focus a target, set target to be the commanded target 
+        if (stateHandler.minionStats != null && stateHandler.minionStats.CurrentCommand == MinionCommands.FocusTarget
+            && obedienceState.commandTarget != null && !obedienceState.commandTarget.Dead)
+            stateHandler.SetTarget(obedienceState.commandTarget);
+        // The dead are no longer worth chasing.
+        if (stateHandler.target != null && stateHandler.target.Dead) stateHandler.SetTarget(null);
+
         if (stateHandler.target != null) // still has a target?
         {
             if (peaceState.FieldOfViewCheck() == true) //is target visible?
             {
                 //Debug.Log($"Chasing target because field of view check was true. going to target: {stateHandler.target.Name}");
-                Chase(stateHandler.target.transform.position);
+                Chase(stateHandler.target.transform.position, true);
                 if (!runningAttackLoop)
                     attackCoroutine = StartCoroutine(HandleAttack());
             }
@@ -49,7 +54,7 @@ public class AIChaseState : AIState
             {
                 //Debug.Log($"Chasing because field of view check was false. going to last seen location: {stateHandler.lastSeenLoc}");
                 EndAttackRoutine();
-                Chase(stateHandler.lastSeenLoc);
+                Chase(stateHandler.lastSeenLoc, false);
             }
             return this;
         }
@@ -67,21 +72,23 @@ public class AIChaseState : AIState
             StopCoroutine(attackCoroutine);
     }
 
-    public void Chase(Vector3 targetLoc)
+    /// <param name="targetLoc">Where to go: the target, or where it was last seen.</param>
+    /// <param name="targetVisible">A visible target is only approached until it is within the selected ability's range;
+    /// a last-seen location is walked all the way to, so the target can be found again.</param>
+    public void Chase(Vector3 targetLoc, bool targetVisible)
     {
-        //Debug.Log($"Chasing {stateHandler.target.Name}");
-
         if (!stateHandler.StuckInAbilityAnimation)
         {
-            float distance = (stateHandler.target.transform.position - transform.position).sqrMagnitude;
-            //Debug.Log($"Chasing {stateHandler.target.Name} and the distance is: {distance}");
             if (stateHandler.navAgent.speed == 0) return;
 
-            else if (distance <= SelectedAbilityAttackRange || stateHandler.navAgent.stoppingDistance >= distance * distance) // if distance to target is more than ability range
+            float sqrDistance = (targetLoc - transform.position).sqrMagnitude;
+            float stoppingDistance = stateHandler.navAgent.stoppingDistance;
+            bool inAbilityRange = targetVisible && sqrDistance <= SelectedAbilityAttackRange * SelectedAbilityAttackRange;
+            if (inAbilityRange || sqrDistance <= stoppingDistance * stoppingDistance) // close enough: stop here
             {
                 IdleAndResetPath();
             }
-            else // if distance to target is less than or equal to ability range
+            else // still too far
             {
                 if (stateHandler.livingBeing.SE_Handler.GetStatusEffectValue(StatusEffectType.Slipping) > 3)
                 {
@@ -126,7 +133,7 @@ public class AIChaseState : AIState
 
         while (runningAttackLoop)
         {
-            if (stateHandler.Dead)
+            if (stateHandler.Dead || stateHandler.target == null || stateHandler.target.Dead)
             {
                 runningAttackLoop = false;
                 yield break;
