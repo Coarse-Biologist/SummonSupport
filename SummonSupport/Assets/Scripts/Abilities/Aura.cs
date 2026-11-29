@@ -45,7 +45,13 @@ public class Aura : MonoBehaviour, IEffectHolder
         //Invoke("Activate", ActivationTime);
     }
 
-    public static Transform CreateAuraGroup(LivingBeing caster, Ability ability)
+    /// <summary>
+    /// An empty object that holds the auras of one cast (so splits and the hierarchy keep them together), removed
+    /// once its last aura is gone.
+    /// </summary>
+    /// <param name="followCaster">True for auras that move with their caster (an aura ability); false for objects
+    /// placed in the world (conjured traps, walls, meteors), whose group stays where it is.</param>
+    public static Transform CreateAuraGroup(LivingBeing caster, Ability ability, bool followCaster)
     {
         if (caster == null || ability == null) return null;
 
@@ -54,9 +60,8 @@ public class Aura : MonoBehaviour, IEffectHolder
             abilityName = abilityName.Substring(0, abilityName.Length - 5);
 
         GameObject group = new($"{abilityName}{AuraGroupSuffix}");
-        group.transform.SetParent(caster.transform, false);
-        group.transform.localPosition = Vector3.zero;
-        group.transform.localRotation = Quaternion.identity;
+        if (followCaster) group.transform.SetParent(caster.transform, false);
+        else group.transform.position = caster.transform.position;
         return group.transform;
     }
 

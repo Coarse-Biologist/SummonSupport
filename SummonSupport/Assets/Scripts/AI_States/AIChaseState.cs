@@ -154,7 +154,7 @@ public class AIChaseState : AIState
             Ability ability = stateHandler.abilityHandler.GetAbilityForTarget(stateHandler.target);
             if (ability != null)
             {
-                SetAbilityRange(ability.Range);
+                SetAbilityRange(AIStateHandler.ReachOf(ability));
 
                 if (stateHandler.DistanceTo(stateHandler.target) < SelectedAbilityAttackRange || ability is AuraAbility)
                 {

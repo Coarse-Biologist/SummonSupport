@@ -110,6 +110,18 @@ public class AIStateHandler : MonoBehaviour
     }
 
     /// <summary>
+    /// How close a target has to be for a creature to use the ability on it: the ability's range, except that an
+    /// object conjured at the caster's own feet (range 0, e.g. an on-self trap) is put down once the target is close
+    /// enough to walk into it.
+    /// </summary>
+    public static float ReachOf(Ability ability)
+    {
+        if (ability is ConjureAbility { SpawnsOnTarget: false } && ability.Range < MinConjureReach) return MinConjureReach;
+        return ability.Range;
+    }
+    private const float MinConjureReach = 4f;
+
+    /// <summary>
     /// How far a being is from this creature, measured to the edge of its body rather than its centre. Ability ranges
     /// and "arrived at the target" use this, so a creature counts as in reach once it touches the side of a large one
     /// (two bodies can never get closer than the sum of their radii centre to centre).

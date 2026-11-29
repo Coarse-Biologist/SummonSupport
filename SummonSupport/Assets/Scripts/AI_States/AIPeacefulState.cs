@@ -207,7 +207,7 @@ public class AIPeacefulState : AIState
             ability = stateHandler.abilityHandler.GetAbilityForTarget(targetStats, targetStats == stateHandler.minionStats);
             if (ability != null)
             {
-                chaseState.SetAbilityRange(ability.Range);
+                chaseState.SetAbilityRange(AIStateHandler.ReachOf(ability));
                 if (stateHandler.DistanceTo(targetStats) < chaseState.SelectedAbilityAttackRange)
                 {
                     stateHandler.abilityHandler.UseAbility(targetStats, ability);

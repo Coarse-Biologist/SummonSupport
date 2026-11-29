@@ -16,7 +16,7 @@ public class AuraAbility : Ability
     {
         ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
 
-        Transform auraGroup = Aura.CreateAuraGroup(casterStats, this);
+        Transform auraGroup = Aura.CreateAuraGroup(casterStats, this, followCaster: true);
         Transform auraParent = auraGroup != null ? auraGroup : casterStats.transform;
 
         GameObject auraInstance = Instantiate(AuraObject, casterStats.transform.position, AuraObject.transform.rotation, auraParent);

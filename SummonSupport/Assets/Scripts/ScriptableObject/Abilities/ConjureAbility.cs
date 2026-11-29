@@ -30,7 +30,8 @@ public class ConjureAbility : Ability
     protected Transform GetAuraGroup(LivingBeing casterStats)
     {
         if (ObjectToSpawn == null || ObjectToSpawn.GetComponentInChildren<Aura>() == null) return null;
-        if (CurrentAuraGroup == null) CurrentAuraGroup = Aura.CreateAuraGroup(casterStats, this);
+        // Conjured objects stay where they are placed; they don't move with the caster.
+        if (CurrentAuraGroup == null) CurrentAuraGroup = Aura.CreateAuraGroup(casterStats, this, followCaster: false);
         return CurrentAuraGroup;
     }
 
@@ -85,17 +86,28 @@ public class ConjureAbility : Ability
             auraInChildren.HandleInstantiation(casterStats, target, this);
         }
     }
+    /// <summary>
+    /// How far in front of the caster the object goes: at the aimed point (a creature aims at its target), but no
+    /// further than the ability's range. So a trap lands on the target, or between the caster and it.
+    /// </summary>
+    private float GetSpawnDistance(LivingBeing casterStats, Aim aim, ResolvedAbility mods)
+    {
+        float maxDistance = Range + mods.SpeedBonus * .5f;
+        Vector3 toPoint = Vector3.ProjectOnPlane(aim.Point - casterStats.transform.position, Vector3.up);
+        return Mathf.Min(maxDistance, toPoint.magnitude);
+    }
+
     protected void SpawnConjuredObject(LivingBeing casterStats, Quaternion rotation, int iterator, ResolvedAbility mods)
     {
         Quaternion newRotation = Quaternion.identity;
         if (!LeaveRotation)
             newRotation = rotation * Quaternion.Euler(0, RotationOffset, 0); // turned about the up axis
 
-        float spawnDistance = Range + mods.SpeedBonus * .5f;
-        Vector3 SpawnLoc = casterStats.transform.position + casterStats.abilityHandler.GetAim().Direction * spawnDistance;
+        Aim aim = casterStats.abilityHandler.GetAim();
+        Vector3 SpawnLoc = casterStats.transform.position + aim.Direction * GetSpawnDistance(casterStats, aim, mods);
         // The offset is relative to where the caster faces; each extra object goes one unit further to the caster's right.
         Quaternion facing = Quaternion.Euler(0f, casterStats.transform.eulerAngles.y, 0f);
-        Vector3 newSpawnOffset = facing * (SpawnOffset + Vector3.right * iterator);
+        Vector3 newSpawnOffset = facing * (SpawnOffset + Vector3.right * (iterator - 1));
         Transform auraParent = GetAuraGroup(casterStats);
         GameObject spawnedObject = Instantiate(ObjectToSpawn, SpawnLoc + newSpawnOffset, newRotation, auraParent);
 
