@@ -33,13 +33,14 @@ public struct MinionProfileData : INetworkSerializable, IEquatable<MinionProfile
         CreatureAbilityHandler abilityHandler = minion.GetComponent<CreatureAbilityHandler>();
         return new MinionProfileData
         {
-            maxHitpoints = minion.GetAttribute(AttributeType.MaxHitpoints),
-            maxPower = minion.GetAttribute(AttributeType.MaxPower),
+            // Base values: temporary changes belong to the machine that applied them, not to what the minion is.
+            maxHitpoints = minion.GetBaseAttribute(AttributeType.MaxHitpoints),
+            maxPower = minion.GetBaseAttribute(AttributeType.MaxPower),
             healthRegeneration = minion.HealthRegeneration,
             powerRegeneration = minion.PowerRegeneration,
             bodyScale = minion.BodyScale,
             name = minion.Name ?? "",
-            affinities = ProfileElements.Select(e => (float)minion.GetAffinity(e)).ToArray(),
+            affinities = ProfileElements.Select(e => (float)minion.GetBaseAffinity(e)).ToArray(),
             knownAbilities = abilityHandler.Abilities.Select(AbilityRegistry.IndexOf).Where(i => i >= 0).ToArray(),
             slotNumbers = abilityHandler.SlottedAbilities.Where(s => AbilityRegistry.IndexOf(s.ability) >= 0).Select(s => s.slot).ToArray(),
             slottedAbilities = abilityHandler.SlottedAbilities.Select(s => AbilityRegistry.IndexOf(s.ability)).Where(i => i >= 0).ToArray()
@@ -51,11 +52,9 @@ public struct MinionProfileData : INetworkSerializable, IEquatable<MinionProfile
     {
         minionStats.ApplyReplicatedMaximums(maxHitpoints, maxPower);
 
-        // Change the base rates by the difference, so temporary changes (heal and damage over time) stay in the totals.
-        float healthRegenChange = healthRegeneration - minionStats.HealthRegeneration;
-        if (healthRegenChange != 0) minionStats.ChangeHealthRegeneration(healthRegenChange);
-        float powerRegenChange = powerRegeneration - minionStats.PowerRegeneration;
-        if (powerRegenChange != 0) minionStats.ChangePowerRegeneration(powerRegenChange);
+        // Only the base rates; temporary changes (heal and damage over time) are modifiers and stay as they are.
+        minionStats.SetBaseRegeneration(AttributeType.CurrentHitpoints, healthRegeneration);
+        minionStats.SetBaseRegeneration(AttributeType.CurrentPower, powerRegeneration);
 
         if (affinities != null)
             for (int i = 0; i < affinities.Length && i < ProfileElements.Length; i++)

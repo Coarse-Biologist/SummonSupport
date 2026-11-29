@@ -30,8 +30,10 @@ public abstract class LivingBeing : MonoBehaviour
     [field: SerializeField] public float TickRateRegenerationInSeconds { get; private set; } = .2f;
     [field: SerializeField] public float HealthRegeneration { get; private set; } = 1;
     [field: SerializeField] public float PowerRegeneration { get; private set; } = 1;
-    public float TotalHealthRegeneration { private set; get; } = 0;
-    public float TotalPowerRegeneration { private set; get; } = 0;
+    /// <summary>Health regeneration right now: the base plus temporary changes such as heal or damage over time.</summary>
+    public float TotalHealthRegeneration => HealthRegeneration + Modifiers.Sum(StatKey.Regeneration(AttributeType.CurrentHitpoints));
+    /// <summary>Power regeneration right now: the base plus temporary changes such as a beam's drain.</summary>
+    public float TotalPowerRegeneration => PowerRegeneration + Modifiers.Sum(StatKey.Regeneration(AttributeType.CurrentPower));
 
 
 
@@ -72,8 +74,6 @@ public abstract class LivingBeing : MonoBehaviour
     #region other data
 
     [Header("Other")]
-    [field: SerializeField] public List<Ability> AffectedByAbilities { get; private set; } = new();
-
     [field: SerializeField] public float XP_OnDeath { get; private set; } = 5f;
     public bool Dead { get; protected set; } = false;
 
@@ -86,6 +86,24 @@ public abstract class LivingBeing : MonoBehaviour
     public MovementScript movementScript { protected set; get; }
     public LivingBeingAudioHandler audioHandler { protected set; get; }
     public StatusEffectHandler SE_Handler { protected set; get; }
+
+    private StatModifiers modifiers;
+    /// <summary>
+    /// Temporary changes to this being's stats (see StatModifiers). The stats themselves hold base values;
+    /// GetAttribute, GetAffinity, GetPhysicalResistance, the regeneration totals and MovementScript include these.
+    /// </summary>
+    public StatModifiers Modifiers
+    {
+        get
+        {
+            if (modifiers == null)
+            {
+                modifiers = new StatModifiers(this);
+                modifiers.Changed += OnModifiersChanged;
+            }
+            return modifiers;
+        }
+    }
 
 
     #endregion
@@ -110,7 +128,6 @@ public abstract class LivingBeing : MonoBehaviour
 
     protected virtual void Start()
     {
-        InitializeRegenerationValues();
         StartCoroutine(RegenerateRoutine());
 
         if (TryGetComponent(out StatusEffectHandler se))
@@ -120,10 +137,9 @@ public abstract class LivingBeing : MonoBehaviour
         if (abilityHandler == null) throw new Exception($"{Name} has no ability handler some how");
     }
 
-    private void InitializeRegenerationValues()
+    protected virtual void Update()
     {
-        TotalHealthRegeneration = HealthRegeneration;
-        TotalPowerRegeneration = PowerRegeneration;
+        Modifiers.Tick(Time.deltaTime);
     }
 
 
@@ -163,12 +179,27 @@ public abstract class LivingBeing : MonoBehaviour
             Affinities[element].Set(newAffinity);
         }
     }
+    /// <summary>The affinity right now, including temporary changes. Use <see cref="GetBaseAffinity"/> to save or share it.</summary>
     public int GetAffinity(Element element)
     {
-        if (element == Element.None) return 0;
-        return (int)Affinities[element].Get();
+        return (int)GetAffinityValue(element);
     }
 
+    /// <summary>The affinity right now, including temporary changes, without rounding.</summary>
+    public float GetAffinityValue(Element element)
+    {
+        if (element == Element.None || !Affinities.TryGetValue(element, out (Func<float> Get, Action<float> Set) affinity)) return 0;
+        return Mathf.Min(affinity.Get() + Modifiers.Sum(StatKey.Affinity(element)), 200);
+    }
+
+    /// <summary>The affinity without temporary changes: what the being is, and what is saved and shared.</summary>
+    public int GetBaseAffinity(Element element)
+    {
+        if (element == Element.None || !Affinities.TryGetValue(element, out (Func<float> Get, Action<float> Set) affinity)) return 0;
+        return (int)affinity.Get();
+    }
+
+    /// <summary>The strongest base affinity (temporary changes don't change what element a being is).</summary>
     public Element GetHighestAffinity(out float value, float min = 0)
     {
         Element highestElement = Element.None;
@@ -208,6 +239,13 @@ public abstract class LivingBeing : MonoBehaviour
         }
     }
 
+    /// <summary>The resistance right now, including temporary changes. PhysicalDict holds the base values.</summary>
+    public float GetPhysicalResistance(PhysicalType physicalType)
+    {
+        if (physicalType == PhysicalType.None || !PhysicalDict.TryGetValue(physicalType, out (Func<float> Get, Action<float> Set) resistance)) return 0;
+        return Mathf.Min(resistance.Get() + Modifiers.Sum(StatKey.Physical(physicalType)), 200);
+    }
+
     public void ChangePhysicalResistance(PhysicalType physicalType, float amount)
     {
         if (physicalType == PhysicalType.None) return;
@@ -226,29 +264,52 @@ public abstract class LivingBeing : MonoBehaviour
     {
         Dead = isDead;
     }
+    /// <summary>Changes base health regeneration, which never goes below 0 this way.</summary>
     public void ChangeHealthRegeneration(float Value)
     {
         HealthRegeneration = Math.Max(0, HealthRegeneration + Value);
-        TotalHealthRegeneration += Value;
     }
     public void ChangeHealthRegeneration_Limitless(float Value)
     {
         HealthRegeneration += Value;
     }
+    /// <summary>Changes base power regeneration, which never goes below 0 this way.</summary>
     public void ChangePowerRegeneration(float Value)
     {
         PowerRegeneration = Math.Max(0, PowerRegeneration + Value);
-        TotalPowerRegeneration += Value;
     }
 
+    /// <summary>Sets base regeneration exactly, e.g. from a save or the owner's profile.</summary>
+    /// <param name="resource">CurrentHitpoints for health regeneration, CurrentPower for power regeneration.</param>
+    public void SetBaseRegeneration(AttributeType resource, float value)
+    {
+        if (resource == AttributeType.CurrentHitpoints) HealthRegeneration = value;
+        else if (resource == AttributeType.CurrentPower) PowerRegeneration = value;
+    }
+
+    /// <summary>Maximums are the only attributes temporary changes apply to; the others are pools that are spent and refilled.</summary>
+    private static bool IsModifiable(AttributeType attribute)
+    {
+        return attribute == AttributeType.MaxHitpoints || attribute == AttributeType.MaxPower;
+    }
+
+    /// <summary>The attribute right now; maximums include temporary changes. Use <see cref="GetBaseAttribute"/> to save or share it.</summary>
     public float GetAttribute(AttributeType attribute)
     {
-        if (ResourceAttributesDict != null && ResourceAttributesDict.ContainsKey(attribute))
-            return ResourceAttributesDict[attribute].Get();
-        else
-            throw new Exception("Attribute not found");
+        float value = GetBaseAttribute(attribute);
+        if (IsModifiable(attribute)) value = Math.Max(0, value + Modifiers.Sum(StatKey.Attribute(attribute)));
+        return value;
     }
 
+    /// <summary>The attribute without temporary changes.</summary>
+    public float GetBaseAttribute(AttributeType attribute)
+    {
+        if (ResourceAttributesDict != null && ResourceAttributesDict.TryGetValue(attribute, out (Func<float> Get, Action<float> Set) entry))
+            return entry.Get();
+        throw new Exception("Attribute not found");
+    }
+
+    /// <summary>Sets an attribute's base value. Reaching 0 hitpoints is the one way a being dies.</summary>
     public void SetAttribute(AttributeType attributeType, float value)
     {
         value = (float)Math.Floor(value);
@@ -257,15 +318,16 @@ public abstract class LivingBeing : MonoBehaviour
         if (ResourceAttributesDict != null && ResourceAttributesDict.ContainsKey(attributeType))
             ResourceAttributesDict[attributeType].Set(value);
         HandleUIAttrDisplay(attributeType, value); // make overrides for minions, players and enemies
-        if (GetAttribute(AttributeType.CurrentHitpoints) == 0)
+        if (!Dead && GetAttribute(AttributeType.CurrentHitpoints) <= 0)
             Die();
         else if (attributeType == AttributeType.CurrentPower && value <= 0)
             abilityHandler.HandleNoMana();
     }
 
+    /// <summary>Changes an attribute's base value by <paramref name="value"/> and returns the attribute as it is now.</summary>
     public float ChangeAttribute(AttributeType attributeType, float value)
     {
-        SetAttribute(attributeType, GetAttribute(attributeType) + value);
+        SetAttribute(attributeType, GetBaseAttribute(attributeType) + value);
 
         return GetAttribute(attributeType);
     }
@@ -277,9 +339,6 @@ public abstract class LivingBeing : MonoBehaviour
     {
         float current = GetAttribute(attributeType);
         SetAttribute(attributeType, current + current * percentChange); // 100 + 100 * -1
-
-        if (attributeType == AttributeType.CurrentHitpoints && GetAttribute(AttributeType.CurrentHitpoints) <= 0)
-            Die();
     }
 
     /// <summary>Applies hitpoints sent by the host. Pass a null max to keep this machine's own maximum.</summary>
@@ -315,25 +374,24 @@ public abstract class LivingBeing : MonoBehaviour
 
     public abstract void HandleUIAttrDisplay(AttributeType attributeType, float newValue);
 
-
-    #endregion
-
-    #region Changing list of abilities affecting one
-
-    public void AlterAbilityList(Ability ability, bool Add) // modifies the list of abilities by which one is affected
+    // A temporary change to a maximum shows on the bars, and a maximum that drops takes the current value with it.
+    private void OnModifiersChanged(StatKey key)
     {
-        bool contains = AffectedByAbilities.Contains(ability);
-        //  Debug.Log($"Alter ability func: add = {Add}. Contains = {contains}");
-        if (Add && !contains) AffectedByAbilities.Add(ability);
-        if (!Add && contains) AffectedByAbilities.Remove(ability);
+        if (key.Category == StatCategory.Attribute)
+        {
+            AttributeType maximum = (AttributeType)key.Id;
+            AttributeType current = maximum == AttributeType.MaxHitpoints ? AttributeType.CurrentHitpoints
+                : maximum == AttributeType.MaxPower ? AttributeType.CurrentPower : AttributeType.None;
+            if (current == AttributeType.None) return;
+
+            HandleUIAttrDisplay(maximum, GetAttribute(maximum));
+            if (GetAttribute(current) > GetAttribute(maximum)) SetAttribute(current, GetAttribute(maximum));
+        }
+        else if (key.Category == StatCategory.Movement && movementScript != null)
+        {
+            movementScript.NotifyModifiersChanged();
+        }
     }
-    public bool IsAffectedByAbility(Ability ability)
-    {
-        return AffectedByAbilities.Contains(ability);
-    }
-
-
-
 
     #endregion
 
@@ -342,47 +400,19 @@ public abstract class LivingBeing : MonoBehaviour
     {
         while (true)
         {
-            if (!NetworkSession.IsAuthority)
-            {
-                yield return regenTickRate;
-                continue;
-            }
-            if (CurrentHP <= 0) yield return regenTickRate;
-            float newHP = Mathf.Min(CurrentHP + TotalHealthRegeneration, MaxHP);
+            yield return regenTickRate;
+            // Only the host (or single player) changes hitpoints and power, and the dead don't regenerate.
+            if (!NetworkSession.IsAuthority || Dead) continue;
+
+            float newHP = Mathf.Min(CurrentHP + TotalHealthRegeneration, GetAttribute(AttributeType.MaxHitpoints));
             if (newHP != CurrentHP)
                 SetAttribute(AttributeType.CurrentHitpoints, newHP);
+            if (Dead) continue; // damage over time can kill
 
             // The total includes temporary changes, such as a beam's drain.
-            float newPower = Mathf.Min(CurrentPower + TotalPowerRegeneration, MaxPower);
+            float newPower = Mathf.Min(CurrentPower + TotalPowerRegeneration, GetAttribute(AttributeType.MaxPower));
             if (newPower != CurrentPower)
                 SetAttribute(AttributeType.CurrentPower, newPower);
-            yield return regenTickRate;
-        }
-    }
-
-    public void ChangeRegeneration(AttributeType attributeType, float value)
-    {
-        if (attributeType == AttributeType.CurrentHitpoints)
-        {
-            //Debug.Log($"Changing health regen by {value}");
-            TotalHealthRegeneration += value;
-            //HealthRegenArrows = GetRegenerationIndicatorAmount(MaxHP, TotalHealthRegeneration);
-        }
-        else if (attributeType == AttributeType.CurrentPower)
-        {
-            TotalPowerRegeneration += value;
-            //PowerRegenArrows = GetRegenerationIndicatorAmount(MaxPower, TotalPowerRegeneration);
-        }
-    }
-    public void SetRegeneration(AttributeType attributeType, float value)
-    {
-        if (attributeType == AttributeType.CurrentHitpoints)
-        {
-            TotalHealthRegeneration = value;
-        }
-        else if (attributeType == AttributeType.CurrentPower)
-        {
-            TotalPowerRegeneration = value;
         }
     }
 

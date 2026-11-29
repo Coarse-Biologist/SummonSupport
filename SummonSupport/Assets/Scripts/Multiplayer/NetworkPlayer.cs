@@ -99,7 +99,8 @@ public partial class NetworkPlayer : NetworkCombatant
         PlayerStats stats = GetComponent<PlayerStats>();
         if (!IsServer) PushResourceProfile(stats);
 
-        float[] affinities = Elements.Select(e => (float)stats.GetAffinity(e)).ToArray();
+        // Base values: the host applies its own temporary changes on top, and they must not come back as base values.
+        float[] affinities = Elements.Select(e => (float)stats.GetBaseAffinity(e)).ToArray();
         float[] physicals = PhysicalTypes.Select(p => stats.PhysicalDict.TryGetValue(p, out var entry) ? entry.Get() : 0f).ToArray();
 
         if (lastAffinities != null && affinities.SequenceEqual(lastAffinities) && physicals.SequenceEqual(lastPhysicals)) return;
@@ -228,8 +229,8 @@ public partial class NetworkPlayer : NetworkCombatant
     private static Vector4 ReadResourceProfile(PlayerStats stats)
     {
         return new Vector4(
-            stats.GetAttribute(AttributeType.MaxHitpoints),
-            stats.GetAttribute(AttributeType.MaxPower),
+            stats.GetBaseAttribute(AttributeType.MaxHitpoints),
+            stats.GetBaseAttribute(AttributeType.MaxPower),
             stats.HealthRegeneration,
             stats.PowerRegeneration);
     }
@@ -246,12 +247,10 @@ public partial class NetworkPlayer : NetworkCombatant
         if (profile.x > 0) stats.SetAttribute(AttributeType.MaxHitpoints, profile.x);
         if (profile.y > 0) stats.SetAttribute(AttributeType.MaxPower, profile.y);
 
-        // Change the base rates by the difference, so temporary changes on the host (beam drain, heal and damage
-        // over time) stay in the totals.
-        float healthRegenChange = profile.z - stats.HealthRegeneration;
-        if (healthRegenChange != 0) stats.ChangeHealthRegeneration(healthRegenChange);
-        float powerRegenChange = profile.w - stats.PowerRegeneration;
-        if (powerRegenChange != 0) stats.ChangePowerRegeneration(powerRegenChange);
+        // Only the base rates; temporary changes on the host (beam drain, heal and damage over time) are modifiers
+        // and stay as they are.
+        stats.SetBaseRegeneration(AttributeType.CurrentHitpoints, profile.z);
+        stats.SetBaseRegeneration(AttributeType.CurrentPower, profile.w);
     }
 
     /// <summary>

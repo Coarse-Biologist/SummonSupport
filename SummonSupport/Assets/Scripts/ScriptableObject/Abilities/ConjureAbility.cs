@@ -66,13 +66,14 @@ public class ConjureAbility : Ability
             {
                 SpawnOnTarget(casterStats, target, rotation);
             }
+            // With no one to spawn on, nothing happened, so the cast costs nothing.
+            return targets.Count > 0;
         }
-        else for (int i = targetNum; i > 0; i--)
+
+        for (int i = targetNum; i > 0; i--)
         {
             SpawnConjuredObject(casterStats, rotation, i);
         }
-
-
         return true;
     }
 

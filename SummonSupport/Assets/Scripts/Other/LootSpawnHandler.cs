@@ -107,7 +107,7 @@ public class LootSpawnHandler : MonoBehaviour
         {
             AlchemyLoot organType = GetOrganType(enemyStats.MaxHP);
             if (organType != AlchemyLoot.WeakCore)
-                drops.Add(NewDrop(FirstOrganIndex + Random.Range(0, 2), position, strongestElement, organType, setMaterial: true));
+                drops.Add(NewDrop(FirstOrganIndex + Random.Range(0, OrganPrefabs.Length), position, strongestElement, organType, setMaterial: true)); // int Range excludes the maximum
         }
         if (enemyStats.MaxPower * LootScaler > Random.Range(0, 100))
         {

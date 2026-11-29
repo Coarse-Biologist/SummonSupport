@@ -138,16 +138,22 @@ public class MinionStats : LivingBeing
         Dead = true;
         abilityHandler.StopAllToggledAbilities();
         EventDeclarer.minionDied?.Invoke(gameObject);
-        SetRegeneration(AttributeType.CurrentHitpoints, 0);
+        // No regeneration change needed: the dead don't regenerate (LivingBeing.RegenerateRoutine).
         if (ragdollScript != null) ragdollScript.CauseDestruction(true);
         ToggleDeath(true);
     }
 
+    private bool deathShown;
+
+    // Death and resurrection undo each other exactly, and showing the same one twice does nothing.
     private void ToggleDeath(bool dead)
     {
+        if (deathShown == dead) return;
+        deathShown = dead;
+
         if (dead)
         {
-            gameObject.AddComponent<I_InteractResurrect>();
+            if (!TryGetComponent(out I_InteractResurrect _)) gameObject.AddComponent<I_InteractResurrect>();
             if (TryGetComponent(out BoxCollider collider))
             {
                 collider.isTrigger = true;
@@ -175,12 +181,15 @@ public class MinionStats : LivingBeing
                 //Debug.Log("Setting state handler death to false");
                 //stateHandler.StartCoroutine(stateHandler.RunStateMachine());
             }
+            // Dying took the minion's health bar away (minionDied), so coming back brings it back.
+            if (NetworkEnemy.IsLocalPlayersMinion(this) && PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.AddMinionHP(this);
 
         }
     }
 
     public void Resurrect()
     {
+        if (!Dead) return;
         // Online, the host resurrects the minion and every machine sees it come back (see NetworkEnemy).
         if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
         {

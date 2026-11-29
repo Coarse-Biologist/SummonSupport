@@ -140,11 +140,11 @@ public class PlayerStats : LivingBeing
                     SkillPoints++;
                     break;
                 case LevelRewards.MaximumHealth:
-                    ChangeAttribute(AttributeType.MaxHitpoints, GetAttribute(AttributeType.MaxHitpoints) / 100);
+                    ChangeAttribute(AttributeType.MaxHitpoints, GetBaseAttribute(AttributeType.MaxHitpoints) / 100);
                     RestoreResources();
                     break;
                 case LevelRewards.MaximumPower:
-                    ChangeAttribute(AttributeType.MaxPower, GetAttribute(AttributeType.MaxHitpoints) / 100);
+                    ChangeAttribute(AttributeType.MaxPower, GetBaseAttribute(AttributeType.MaxHitpoints) / 100);
                     RestoreResources();
                     break;
                 case LevelRewards.HealthRegeneration:
@@ -203,11 +203,11 @@ public class PlayerStats : LivingBeing
                         SkillPoints++;
                         break;
                     case LevelRewards.MaximumHealth:
-                        ChangeAttribute(AttributeType.MaxHitpoints, GetAttribute(AttributeType.MaxHitpoints) * reward.Value / 100);
+                        ChangeAttribute(AttributeType.MaxHitpoints, GetBaseAttribute(AttributeType.MaxHitpoints) * reward.Value / 100);
                         RestoreResources();
                         break;
                     case LevelRewards.MaximumPower:
-                        ChangeAttribute(AttributeType.MaxPower, GetAttribute(AttributeType.MaxHitpoints) * reward.Value / 100);
+                        ChangeAttribute(AttributeType.MaxPower, GetBaseAttribute(AttributeType.MaxHitpoints) * reward.Value / 100);
                         RestoreResources();
                         break;
                     case LevelRewards.HealthRegeneration:

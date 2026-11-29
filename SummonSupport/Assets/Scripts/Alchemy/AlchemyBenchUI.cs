@@ -428,7 +428,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         int maxEtherUse = 0;
         foreach (Element element in selectedElements)
         {
-            maxEtherUse += 200 - minionToUpgrade.GetAffinity(element);
+            maxEtherUse += 200 - minionToUpgrade.GetBaseAffinity(element);
         }
         selectedCraftingPotential[CraftingPotential.EtherDensity] = Math.Min(maxEtherUse, selectedCraftingPotential[CraftingPotential.EtherDensity]);
 
@@ -783,7 +783,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             foreach (LivingBeing minion in AlchemyHandler.Instance.activeMinions)
             {
                 if (selectedMinionAbility != null && selectedMinionAbility.ElementTypes.Count > 0
-                    && minion.GetAffinity(selectedMinionAbility.ElementTypes[0]) > 50)
+                    && minion.GetBaseAffinity(selectedMinionAbility.ElementTypes[0]) > 50)
                 {
                     minion.GetComponent<AbilityHandler>().LearnAbility(selectedMinionAbility);
                 }
@@ -936,7 +936,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler && livingBeing.CharacterTag != CharacterTag.Player)
         {
-            int power = (int)livingBeing.GetAttribute(AttributeType.MaxPower);
+            int power = (int)livingBeing.GetBaseAttribute(AttributeType.MaxPower);
             return $"{livingBeing.Name} has {power} power and {creatureHandler.MaxAbilitySlots} ability slots " +
                    $"(one per {CreatureAbilityHandler.PowerPerAbilitySlot} power, next slot in {creatureHandler.PowerUntilNextSlot} power).\n" +
                    "Select a slot and an ability, then confirm.";
@@ -1013,9 +1013,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     private static Ability GetAbilityInSlot(LivingBeing livingBeing, int slot)
     {
-        foreach (SlottedAbilities slotted in livingBeing.abilityHandler.SlottedAbilities)
-            if (slotted.slot == slot) return slotted.ability;
-        return null;
+        return livingBeing.abilityHandler.GetAbilityInSlot(slot);
     }
 
     private void SpawnAbilitySlotButtons(LivingBeing livingBeing)

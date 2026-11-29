@@ -146,7 +146,7 @@ public class DoorHandler : MonoBehaviour, I_Interactable
     private bool HasElementalRequisite(LivingBeing livingBeing)
     {
         if (elementalRequisite == Element.None) return true;
-        if (livingBeing.Affinities[elementalRequisite].Get() > difficulty * 10) return true;
+        if (livingBeing.GetAffinityValue(elementalRequisite) > difficulty * 10) return true;
         else
         {
             //Logging.Info($"{livingBeing.name} did not have the required elemental affinity to open the door");

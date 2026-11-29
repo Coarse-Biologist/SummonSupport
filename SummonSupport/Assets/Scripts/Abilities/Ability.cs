@@ -62,6 +62,10 @@ public abstract class Ability : ScriptableObject
         return abilityInfo;
     }
 
+    /// <summary>
+    /// Uses the ability. Returns true if it did something, which is what makes the cast cost power and start its
+    /// cooldown (see AbilityHandler.CastAbility); return false when nothing happened.
+    /// </summary>
     public abstract bool Activate(LivingBeing Caster);
 
 
@@ -77,7 +81,7 @@ public abstract class Ability : ScriptableObject
         foreach (Element element in ability.ElementTypes)
         {
             if (element == Element.None) continue;
-            if (potentialTarget.Affinities[element].Get() > 100)
+            if (potentialTarget.GetAffinityValue(element) > 100)
                 return true;
         }
         return false;
@@ -120,10 +124,13 @@ public abstract class Ability : ScriptableObject
         return targets;
     }
 
+    /// <summary>Orders hits by how far off the aim direction they are, the most central first.</summary>
     public RaycastHit[] ArrangeByDistanceFromCenter(RaycastHit[] hits, Transform lookRotation, int desiredTargetNum = 1)
     {
         if (hits == null || hits.Count() <= desiredTargetNum) return hits;
-        return hits.OrderBy(g => Vector3.Angle(lookRotation.forward, g.point)).ToArray();
+        // The direction from the caster to each hit collider. (A sphere cast reports a point of zero for colliders it
+        // starts inside, so the collider's position is used rather than the hit point.)
+        return hits.OrderBy(g => Vector3.Angle(lookRotation.forward, g.collider.transform.position - lookRotation.position)).ToArray();
     }
     public TeamType GetTargetPreference(PlayerStats playerStats)
     {

@@ -10,7 +10,6 @@ public class StatusEffectHandler : MonoBehaviour
     private LivingBeing livingBeing;
     private AIStateHandler stateHandler;
     public Rigidbody rigidBody { private set; get; }
-    private float ai_Speed = 5;
     private NetworkCombatant networkCombatant;
     public Dictionary<StatusEffectType, int> SufferedStatusEffects { get; private set; } = new();
 
@@ -28,32 +27,37 @@ public class StatusEffectHandler : MonoBehaviour
         if (gameObject.TryGetComponent(out AIStateHandler ai))
         {
             stateHandler = ai;
-            ai_Speed = stateHandler.navAgent.speed;
         }
         if (gameObject.TryGetComponent(out Rigidbody rb))
         {
             rigidBody = rb;
         }
     }
+    /// <summary>How fast chill lets the creature move and animate: 20% slower per stack, and frozen solid (0) above 4 stacks.</summary>
+    public float MovementFactor
+    {
+        get
+        {
+            int chill = GetStatusEffectValue(StatusEffectType.Chilled);
+            if (chill > 4) return 0f;
+            return Mathf.Max(0f, 1f - .2f * chill);
+        }
+    }
+
     public void HandleStatusEffect(StatusEffects status, bool add)
     {
         //Debug.Log($"Adding {status.EffectType} = {true}");
 
         if (stateHandler == null) return;
+        // One-off reactions when an effect lands.
         if (add)
         {
             switch (status.EffectType)
             {
                 case StatusEffectType.Chilled:
                     {
-                        stateHandler.navAgent.speed -= .2f * ai_Speed;
-                        stateHandler.anim.anim.speed -= .2f;
                         if (GetStatusEffectValue(StatusEffectType.Chilled) > 4)
-                        {
-                            stateHandler.navAgent.speed = 0;
-                            stateHandler.anim.anim.speed = 0;
                             EventDeclarer.FrozenSolid?.Invoke(livingBeing);
-                        }
                         break;
                     }
                 case StatusEffectType.Overheated:
@@ -61,19 +65,9 @@ public class StatusEffectHandler : MonoBehaviour
                         EventDeclarer.Overheating?.Invoke(livingBeing);
                         break;
                     }
-                case StatusEffectType.Charmed:
-                    {
-                        stateHandler.SetTargetMask(StatusEffectType.Charmed);
-                        break;
-                    }
                 case StatusEffectType.KnockBack:
                     {
                         KnockInTheAir();
-                        break;
-                    }
-                case StatusEffectType.Madness:
-                    {
-                        stateHandler.SetTargetMask(StatusEffectType.Madness);
                         break;
                     }
                 case StatusEffectType.Pulled:
@@ -102,35 +96,22 @@ public class StatusEffectHandler : MonoBehaviour
                     }
             }
         }
-        if (!add)
-        {
-            switch (status.EffectType)
-            {
-                case StatusEffectType.Chilled:
-                    {
-                        //Debug.Log($"Increasing speed by {.2f * ai_Speed}");
-                        stateHandler.anim.anim.speed += .2f;
-                        stateHandler.navAgent.speed += .2f * ai_Speed;
-                        break;
-                    }
-                case StatusEffectType.Charmed:
-                    {
-                        stateHandler.SetTargetMask(StatusEffectType.Charmed);
-                        break;
-                    }
-                case StatusEffectType.Madness:
-                    {
-                        stateHandler.SetTargetMask(StatusEffectType.Madness);
-                        break;
-                    }
-                case StatusEffectType.Poisoned:
-                    stateHandler.SetStateMachineSpeed(GetStatusEffectValue(StatusEffectType.Poisoned));
-                    break;
-
-
-            }
-        }
+        RefreshLastingEffects();
     }
+
+    /// <summary>
+    /// What lasting effects do is worked out from the stacks the creature has now, never changed step by step, so
+    /// effects that start and end in any order (or that a joining client only partly saw) always add up.
+    /// </summary>
+    private void RefreshLastingEffects()
+    {
+        if (stateHandler == null) return;
+        stateHandler.RefreshMoveSpeed();
+        if (stateHandler.anim != null && stateHandler.anim.anim != null) stateHandler.anim.anim.speed = MovementFactor;
+        stateHandler.RefreshTargetMask();
+        stateHandler.SetStateMachineSpeed(GetStatusEffectValue(StatusEffectType.Poisoned));
+    }
+
     public void AlterStatusEffectList(StatusEffects status, bool Add) // modifies the list of abilities by which one is affected
     {
         // Online, the host decides the status effects of networked beings and tells every client
@@ -142,7 +123,7 @@ public class StatusEffectHandler : MonoBehaviour
         }
 
         ChangeStatusEffect(status, Add);
-        if (Add) StartCoroutine(RemoveStatusEffect(status, 2 * status.Duration));
+        if (Add) StartCoroutine(RemoveStatusEffect(status, status.Duration));
     }
 
     /// <summary>Applies a status effect change the host sent. The host also says when it ends.</summary>
@@ -178,14 +159,12 @@ public class StatusEffectHandler : MonoBehaviour
     }
     public bool HasStatusEffect(StatusEffectType status)
     {
-        return SufferedStatusEffects[status] > 0;
+        return GetStatusEffectValue(status) > 0;
     }
 
     public int GetStatusEffectValue(StatusEffectType status)
     {
-        int statusValue = SufferedStatusEffects[status];
-
-        return statusValue;// SufferedStatusEffects[status];
+        return SufferedStatusEffects.TryGetValue(status, out int statusValue) ? statusValue : 0;
     }
 
     void InitializeStatusEffectDict()

@@ -52,7 +52,7 @@ public class AIObedienceState : AIState
             return state;
         }
 
-        if (command == MinionCommands.FocusTarget && commandTarget != null)
+        if (command == MinionCommands.FocusTarget && commandTarget != null && !commandTarget.Dead)
         {
             stateHandler.SetTarget(commandTarget);
             state = GoToLocation();
@@ -80,8 +80,8 @@ public class AIObedienceState : AIState
 
     private States GoToLocation()
     {
-        Vector3 direction = commandLoc - transform.position;
         if (currentCommand == MinionCommands.FocusTarget) commandLoc = commandTarget.transform.position;
+        Vector3 direction = commandLoc - transform.position;
         if (direction.magnitude > stateHandler.navAgent.stoppingDistance)
         {
             //Debug.Log($"traveling to commanded loc {commandLoc}. distance to target = {direction.sqrMagnitude}");

@@ -123,7 +123,7 @@ public class Projectile : MonoBehaviour
             Destroy(instance, instance.GetComponent<ParticleSystem>().main.duration);
         }
     }
-    private void SpawnEffect(Vector2 loc)
+    private void SpawnEffect(Vector3 loc)
     {
         GameObject instance;
         if (ability.OnHitEffect != null)
@@ -226,15 +226,19 @@ public class Projectile : MonoBehaviour
     {
         splitAlready = true;
         int maxSplit = ability.MaxSplit + splits + 1;
+        // Splits fan out around the way this projectile is flying, on the ground plane. (transform.forward is turned
+        // 90 degrees from the flight direction, see SetProjectilePhysics.)
+        Vector3 flightDirection = Vector3.ProjectOnPlane(rb != null ? rb.linearVelocity : Vector3.zero, Vector3.up);
+        flightDirection = flightDirection.sqrMagnitude > 0.0001f ? flightDirection.normalized : Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
 
         //int left = -1;
         for (int i = 0; i < maxSplit; i += 1) // i starts at -1, code block is completed as long as i is less than or equal to one. upon completion it goes up by 2. the code block will therefore happen once?
         {
 
             Quaternion rotation;
-            rotation = Quaternion.Euler(0, 0, (float)Math.Sin(45 * i) * (30 + 5 * i));
+            rotation = Quaternion.Euler(0, (float)Math.Sin(45 * i) * (30 + 5 * i), 0);
 
-            Vector3 direction = rotation * transform.forward;
+            Vector3 direction = rotation * flightDirection;
             // Split projectiles stay local: every machine splits its own copy of the projectile when it hits.
             GameObject newProjectile = Instantiate(ability.Projectile, transform.position, Quaternion.identity);
             Projectile projectileScript = newProjectile.GetComponent<Projectile>();

@@ -23,11 +23,14 @@ public class PlayerAbilityHandler : AbilityHandler
     };
 
 
+    /// <summary>The player's ability slots: 1, 2, 3, Q, E and F.</summary>
+    public const int SlotCount = 6;
+
     new void Start()
     {
         base.Start();
-        UpdateAbilities();
         SetAllAbilitySlots();
+        UpdateAbilities();
         //playerStats = GetComponent<LivingBeing>();
         //modHandler = AbilityModHandler.Instance;
         playerStats = PlayerStats.Instance;
@@ -93,59 +96,49 @@ public class PlayerAbilityHandler : AbilityHandler
         Debug.Log("Setting dash ability");
         DashAbility = ability;
     }
+    /// <summary>Shows every slotted ability in its slot on the ability bar.</summary>
     public void UpdateAbilities()
     {
-        int index = 0;
-        foreach (Ability ability in Abilities)
+        foreach (SS_Structs.SlottedAbilities slotted in SlottedAbilities)
         {
-            if (ability == null) continue;
-            EventDeclarer.NewAbilityUI?.Invoke(index, ability);
-            index++;
+            if (slotted.ability == null) continue;
+            EventDeclarer.NewAbilityUI?.Invoke(slotted.slot, slotted.ability);
         }
     }
     private void EquipAllPotions()
     {
-
-        foreach (Ability ability in Abilities)
-            PotionHandler.SpawnElementalPotionOnBelt(Abilities.IndexOf(ability), ability);
-
+        foreach (SS_Structs.SlottedAbilities slotted in SlottedAbilities)
+            if (slotted.ability != null) PotionHandler.SpawnElementalPotionOnBelt(slotted.slot, slotted.ability);
     }
+
+    /// <summary>
+    /// Puts an ability in a slot (by slot number). If the ability was in another slot, that slot is emptied,
+    /// so an ability is never slotted twice.
+    /// </summary>
     public void SlotAbility(int slot, Ability ability)
     {
-        bool abilitySlotReplaced = false;
-        if (ability == null || SlottedAbilities.Count < slot - 1) throw new System.Exception($"Cannot slot ability ({ability}) in slot ({slot})");
-        else
+        if (ability == null || slot < 0 || slot >= SlotCount)
         {
-            for (int i = 0; i < SlottedAbilities.Count; i++) //Replaces slotted ability if slot is used 
-            {
-                if (SlottedAbilities[i].ability == ability) // replaces slot with default if ability is used
-                {
-                    SlottedAbilities[i] = new()
-                    {
-                        slot = i,
-                        ability = null
-                    };
-                }
-                if (SlottedAbilities[i].slot == slot)
-                {
-                    SlottedAbilities[i] = new()
-                    {
-                        slot = slot,
-                        ability = ability
-                    };
-                    abilitySlotReplaced = true;
-                }
+            Debug.LogWarning($"Cannot slot ability ({ability}) in slot ({slot}); the player has slots 0 to {SlotCount - 1}.");
+            return;
+        }
 
-            }
-            if (abilitySlotReplaced == false) //otherwise adds a new slot
+        bool abilitySlotReplaced = false;
+        for (int i = 0; i < SlottedAbilities.Count; i++)
+        {
+            SS_Structs.SlottedAbilities entry = SlottedAbilities[i];
+            if (entry.slot == slot)
             {
-                SlottedAbilities.Add(new()
-                {
-                    slot = slot,
-                    ability = ability
-                });
+                SlottedAbilities[i] = new() { slot = slot, ability = ability };
+                abilitySlotReplaced = true;
+            }
+            else if (entry.ability == ability)
+            {
+                SlottedAbilities[i] = new() { slot = entry.slot, ability = null };
             }
         }
+        if (!abilitySlotReplaced) SlottedAbilities.Add(new() { slot = slot, ability = ability });
+
         abilitiesOnCooldown.TryAdd(ability, false);
     }
     //private void ChangeAbilitySlot(int index, Ability ability)
@@ -178,22 +171,14 @@ public class PlayerAbilityHandler : AbilityHandler
     //        Abilities.Add(null);
     //    Abilities[index] = ability;
     //}
+    // Every slot gets an entry; a slot nothing was put in starts with the known ability of the same number.
     private void SetAllAbilitySlots()
     {
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < SlotCount; i++)
         {
-            if (i < Abilities.Count)
-                SlottedAbilities.Add(new()
-                {
-                    slot = i,
-                    ability = Abilities[i]
-                });
-            else
-                SlottedAbilities.Add(new()
-                {
-                    slot = i,
-                    ability = null
-                });
+            if (SlottedAbilities.Exists(s => s.slot == i)) continue;
+            Ability ability = i < Abilities.Count && GetSlotOf(Abilities[i]) < 0 ? Abilities[i] : null;
+            SlottedAbilities.Add(new() { slot = i, ability = ability });
         }
     }
     private bool CheckAbilityUsePossible(Ability selectedAbility)
@@ -204,7 +189,7 @@ public class PlayerAbilityHandler : AbilityHandler
         if (IsOnCoolDown(selectedAbility)) return false;
         if (PauseGameHandler.RecentlyPaused) return false;
         if (playerStats.Dead) return false;
-        if (playerStats.CurrentPower < selectedAbility.Cost) return false;
+        if (!HasPowerFor(selectedAbility)) return false;
         return true;
     }
     private void OnTogglePauseGame(InputAction.CallbackContext context)
@@ -298,10 +283,9 @@ public class PlayerAbilityHandler : AbilityHandler
 
     #endregion
 
-    private Ability GetAbilityOfIndex(int index)
+    private Ability GetAbilityOfIndex(int slot)
     {
-        if (SlottedAbilities.Count - 1 < index) return null; // index 3 requires count of 4
-        else return SlottedAbilities[index].ability;
+        return GetAbilityInSlot(slot);
     }
 
     private void SetSelectedAbility(Ability ability, int index)

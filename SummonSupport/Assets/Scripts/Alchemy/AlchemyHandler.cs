@@ -199,7 +199,7 @@ public class AlchemyHandler : MonoBehaviour
         int combinedAffinity = 0;
         foreach (Element element in Enum.GetValues(typeof(Element)))
         {
-            combinedAffinity += stats.GetAffinity(element);
+            combinedAffinity += stats.GetBaseAffinity(element);
         }
         return combinedAffinity;
     }
@@ -299,7 +299,7 @@ public class AlchemyHandler : MonoBehaviour
         Debug.Log($"Strongest Element : {strongestElement}, Value : {value}");
 
         bool usesElementalAppearance = ElementalAppearance.TryRefresh(stats);
-        if (strongestElement != Element.None && stats.GetAffinity(strongestElement) > ElementThreshhold)
+        if (strongestElement != Element.None && stats.GetBaseAffinity(strongestElement) > ElementThreshhold)
         {
             if (!usesElementalAppearance) ColorChanger.ChangeAllMatsByAffinity(stats);
             nameModifier = strongestElement.ToString();

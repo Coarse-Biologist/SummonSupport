@@ -37,11 +37,10 @@ public class TargetMouseAbility : Ability
         {
             if (target != null)
             {
-                usedAbility = ActivateAbility(casterStats, target);
-
-                //Debug.Log($"success in activating ability = {usedAbility}");
-                if (usedAbility)
+                // Used if it worked on any target, so a later invalid target doesn't make the cast free.
+                if (ActivateAbility(casterStats, target))
                 {
+                    usedAbility = true;
                     SpawnEffect(target, casterStats);
                     if (casterStats == target)
                     {
