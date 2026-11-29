@@ -28,15 +28,16 @@ public class AI_AttackDecisionHandler : MonoBehaviour
 
         LivingBeing casterStats = casterAbilityHandler.GetComponent<LivingBeing>();
 
-        if (target = null)
+        if (target == null)
             return null;
 
-        if (RelationshipHandler.GetRelationshipType(target.CharacterTag, casterStats.CharacterTag) == RelationshipType.Friendly)
+        Relation relation = Relationships.Between(casterStats, target);
+        if (relation != Relation.Hostile)
         {
             targetIsFriendly = true;
             if (supportAbilities.Count == 0) return null;
         }
-        if (RelationshipHandler.GetRelationshipType(target.CharacterTag, casterStats.CharacterTag) == RelationshipType.Hostile)
+        else
         {
             targetIsFriendly = false;
             if (attackAbilities.Count == 0) return null;
@@ -69,8 +70,7 @@ public class AI_AttackDecisionHandler : MonoBehaviour
             else if (ability.AbilityTypeTag == AbilityTypeTag.BuffsTarget)
                 supportAbilities.Add(ability);
         }
-        AI_Hostility /= attackAbilities.Count;
-        AI_Hostility *= attackAbilities.Count;
+        // (This used to divide by the number of attack abilities, which throws for a creature that has none.)
     }
 }
 

@@ -121,7 +121,7 @@ public class AIPeacefulState : AIState
     private LivingBeing ChooseWeightedTarget(LivingBeing current)
     {
         candidates.Clear();
-        Collider[] rangeChecks = Physics.OverlapSphere(transform.position, stateHandler.DetectionRadius, stateHandler.targetMask);
+        Collider[] rangeChecks = Physics.OverlapSphere(transform.position, stateHandler.DetectionRadius, Targeting.LivingBeingMask);
         foreach (Collider collider in rangeChecks)
         {
             // A creature can have several colliders (e.g. the resurrect trigger), so each counts once.
@@ -155,7 +155,8 @@ public class AIPeacefulState : AIState
     private bool IsValidHostile(LivingBeing being, float range)
     {
         if (!IsAlive(being) || being == stateHandler.livingBeing) return false;
-        if ((stateHandler.targetMask.value & (1 << being.gameObject.layer)) == 0) return false; // e.g. charm or madness ended
+        // Who is hostile comes from Relationships, so charm and madness starting or ending is picked up straight away.
+        if (Relationships.Between(stateHandler.livingBeing, being) != Relation.Hostile) return false;
         return (being.transform.position - transform.position).sqrMagnitude <= range * range;
     }
 

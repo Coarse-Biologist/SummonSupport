@@ -28,7 +28,6 @@ public class AbilityUI_Handler : MonoBehaviour
     private ProgressBar ProgressBarL5;
     private ProgressBar ProgressBarL6;
 
-    private AbilityModHandler modHandler;
     #endregion
 
     private bool isSetUp;
@@ -47,7 +46,6 @@ public class AbilityUI_Handler : MonoBehaviour
     }
     void Start()
     {
-        modHandler = AbilityModHandler.Instance;
         if (!EnsureSetUp()) Debug.LogWarning("AbilityUI_Handler has no UIDocument yet; the ability bar will be set up when one exists.");
     }
 
@@ -173,8 +171,10 @@ public class AbilityUI_Handler : MonoBehaviour
         abilityIntProgressBarDict.TryGetValue(index, out Ability ability);
         if (abilityProgressBar == null) return;
         if (ability == null) return;
-        if (modHandler == null) modHandler = AbilityModHandler.Instance;
-        float cooldown = ability.Cooldown + modHandler.GetModAttributeByType(ability, AbilityModTypes.Cooldown);
+        // The cooldown the local player's cast actually started (mods and lethargy included).
+        float cooldown = PlayerStats.Instance != null && PlayerStats.Instance.abilityHandler != null
+            ? PlayerStats.Instance.abilityHandler.GetCooldownDuration(ability)
+            : ability.Cooldown;
         //Logging.Info($"Ability {ability.name} with cooldown {cooldown} has been used.");
 
         abilityProgressBar.highValue = cooldown;

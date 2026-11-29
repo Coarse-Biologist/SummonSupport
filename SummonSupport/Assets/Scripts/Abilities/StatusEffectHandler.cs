@@ -108,7 +108,6 @@ public class StatusEffectHandler : MonoBehaviour
         if (stateHandler == null) return;
         stateHandler.RefreshMoveSpeed();
         if (stateHandler.anim != null && stateHandler.anim.anim != null) stateHandler.anim.anim.speed = MovementFactor;
-        stateHandler.RefreshTargetMask();
         stateHandler.SetStateMachineSpeed(GetStatusEffectValue(StatusEffectType.Poisoned));
     }
 

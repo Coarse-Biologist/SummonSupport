@@ -18,22 +18,11 @@ public class TeleportAbility : Ability
 
     public bool Activate(LivingBeing casterStats, Vector3 targetLocation)
     {
-        TeamType desiredTargetType = GetTargetPreference(casterStats);
-
-        int desiredTargetNum = 1;
-        float castRadius = BaseCastRadius;
-        if (casterStats != null && casterStats.CharacterTag != CharacterTag.Enemy && AbilityModHandler.Instance != null)
-        {
-            desiredTargetNum += AbilityModHandler.Instance.GetModAttributeByType(this, AbilityModTypes.Number);
-            castRadius += AbilityModHandler.Instance.GetModAttributeByType(this, AbilityModTypes.Size) * .5f;
-        }
-
-        List<LivingBeing> targets = GetTargetfromSphereCast(casterStats, casterStats.abilityHandler.abilitySpawn.transform, desiredTargetNum, desiredTargetType, castRadius);
+        ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
+        TargetQuery query = TargetQuery.Line(casterStats.abilityHandler.GetAim(), Range, BaseCastRadius + mods.SizeBonus * .5f, 1 + mods.ExtraCount);
+        query.Shared = true;
         List<LivingBeing> validTargets = new();
-        foreach (LivingBeing target in targets)
-        {
-            if (ThoroughIsUsableOn(casterStats, target)) validTargets.Add(target);
-        }
+        Targeting.Find(casterStats, this, query, validTargets);
         if (validTargets.Count == 0) return false;
 
         if (ActivateOnUse != null) ActivateOnUse.Activate(casterStats);
@@ -68,11 +57,7 @@ public class TeleportAbility : Ability
     private float GetActivationDelay(LivingBeing casterStats)
     {
         float delay = ActivationSpeed;
-        if (casterStats != null && casterStats.CharacterTag != CharacterTag.Enemy && AbilityModHandler.Instance != null)
-        {
-            int speedMod = AbilityModHandler.Instance.GetModAttributeByType(this, AbilityModTypes.Speed);
-            delay -= speedMod * SpeedDelayReductionPerMod;
-        }
+        delay -= ResolvedAbility.For(this, casterStats).Speed * SpeedDelayReductionPerMod;
         return Mathf.Max(.05f, delay);
     }
 

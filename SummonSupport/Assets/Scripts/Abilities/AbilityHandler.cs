@@ -21,6 +21,13 @@ public class AbilityHandler : MonoBehaviour
     private NetworkCombatant networkCombatant;
     //private bool AbilityToggledRecently = false;
 
+    // While a cast runs: where it is aimed (see GetAim).
+    private bool casting;
+    private Aim castAim;
+    // The targets this machine's cast picked, to share; and the targets a replayed cast was sent.
+    private readonly List<LivingBeing> chosenTargets = new();
+    private readonly List<LivingBeing> replayTargets = new();
+
     /// <summary>True on the machine that decides when this being casts: always offline, and the owner online.</summary>
     protected bool HasCastAuthority => networkCombatant == null || networkCombatant.HasCastAuthority;
 
@@ -74,7 +81,7 @@ public class AbilityHandler : MonoBehaviour
         if (PauseGameHandler.paused) return false;
         if (!HasCastAuthority) return false; // this copy only replays casts sent by its owner
 
-        bool usedAbility = PerformCast(ability, targetPosition, rotation);
+        bool usedAbility = PerformCast(ability, targetPosition, rotation, null, chosenTargets, out bool targetsChosen);
         float cost = usedAbility ? GetModifiedCost(ability) : 0f;
 
         if (networkCombatant != null)
@@ -84,7 +91,7 @@ public class AbilityHandler : MonoBehaviour
             if (ability is BeamAbility beam)
                 networkCombatant.ShareCast(ability, targetPosition, rotation, AbilityCastKind.Cast, toggledAbilitiesDict.ContainsKey(beam), cost);
             else if (usedAbility)
-                networkCombatant.ShareCast(ability, targetPosition, rotation, AbilityCastKind.Cast, false, cost);
+                networkCombatant.ShareCast(ability, targetPosition, rotation, AbilityCastKind.Cast, false, cost, targetsChosen ? chosenTargets : null);
         }
 
         if (!usedAbility)
@@ -123,7 +130,25 @@ public class AbilityHandler : MonoBehaviour
         // Beams carry their state instead of a toggle, so a copy that missed a cast cannot end up inverted.
         if (ability is BeamAbility beam && toggledAbilitiesDict.ContainsKey(beam) == cast.toggledOn) return false;
 
-        return PerformCast(ability, cast.targetPosition, cast.aimRotation);
+        // Abilities that pick particular targets use the ones the owner picked.
+        List<LivingBeing> pinned = null;
+        if (cast.hasTargets)
+        {
+            cast.GetTargets(replayTargets);
+            pinned = replayTargets;
+        }
+        return PerformCast(ability, cast.targetPosition, cast.aimRotation, pinned, null, out _);
+    }
+
+    /// <summary>
+    /// Where an ability is aimed: during a cast, the cast's aim (the same on every machine, see AbilityCastData);
+    /// otherwise (e.g. an ability set off by another one later) from the ability spawn point in the facing direction.
+    /// </summary>
+    public Aim GetAim()
+    {
+        if (casting) return castAim;
+        Transform spawn = abilitySpawn != null ? abilitySpawn.transform : transform;
+        return new Aim(spawn.position, transform.forward, spawn.position + transform.forward * 10f);
     }
 
     /// <summary>True while a beam is switched on.</summary>
@@ -146,16 +171,35 @@ public class AbilityHandler : MonoBehaviour
     }
 
     /// <summary>The part of a cast that every machine runs: ability objects, animation and sound.</summary>
-    private bool PerformCast(Ability ability, Vector3 targetPosition, Quaternion rotation)
+    /// <param name="pinnedTargets">The targets the owner picked (a replay), or null to pick them here.</param>
+    /// <param name="recordTargets">Receives the targets picked here, or null.</param>
+    /// <param name="targetsPicked">Whether the ability picked particular targets (see TargetQuery.Shared).</param>
+    private bool PerformCast(Ability ability, Vector3 targetPosition, Quaternion rotation, List<LivingBeing> pinnedTargets, List<LivingBeing> recordTargets, out bool targetsPicked)
     {
-        //when casting a beam which is already toggled on, toggle beam off.
-        if (ability is not BeamAbility) StopAllToggledAbilities();
-        bool usedAbility = HandleAbilityType(ability, targetPosition, rotation);
+        targetsPicked = false;
+        Transform spawn = abilitySpawn != null ? abilitySpawn.transform : transform;
+        Aim previousAim = castAim;
+        bool wasCasting = casting;
+        castAim = new Aim(spawn.position, rotation * Vector3.forward, targetPosition);
+        casting = true;
+        Targeting.BeginCast(pinnedTargets, recordTargets);
+        try
+        {
+            //when casting a beam which is already toggled on, toggle beam off.
+            if (ability is not BeamAbility) StopAllToggledAbilities();
+            bool usedAbility = HandleAbilityType(ability, targetPosition, rotation);
 
-        PlayCastSound(ability);
+            PlayCastSound(ability);
 
-        if (usedAbility && NetworkSession.IsAuthority) ApplyIonization();
-        return usedAbility;
+            if (usedAbility && NetworkSession.IsAuthority) ApplyIonization();
+            return usedAbility;
+        }
+        finally
+        {
+            targetsPicked = Targeting.EndCast();
+            casting = wasCasting;
+            castAim = previousAim;
+        }
     }
 
     private void ApplyIonization()
@@ -285,9 +329,7 @@ public class AbilityHandler : MonoBehaviour
     public float GetModifiedCost(Ability ability)
     {
         if (ability == null) return 0f;
-        if (modHandler == null) modHandler = AbilityModHandler.Instance;
-        if (modHandler == null) return ability.Cost;
-        return Mathf.Max(0f, ability.Cost + modHandler.GetModAttributeByType(ability, AbilityModTypes.Cost));
+        return Mathf.Max(0f, ability.Cost + ResolvedAbility.For(ability, statsHandler).Cost);
     }
 
     public void HandleNoMana()
@@ -389,8 +431,7 @@ public class AbilityHandler : MonoBehaviour
     /// <summary>The ability's cooldown, plus its mods and the caster's lethargy.</summary>
     public float GetCooldownDuration(Ability ability)
     {
-        if (modHandler == null) modHandler = AbilityModHandler.Instance;
-        float modCooldown = modHandler != null ? modHandler.GetModAttributeByType(ability, AbilityModTypes.Cooldown) : 0f;
+        float modCooldown = ResolvedAbility.For(ability, statsHandler).Cooldown;
         float lethargy = statsHandler != null && statsHandler.SE_Handler != null ? statsHandler.SE_Handler.GetStatusEffectValue(StatusEffectType.Lethargic) : 0f;
         return ability.Cooldown + modCooldown + lethargy;
     }

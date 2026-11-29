@@ -35,9 +35,7 @@ public class BeamAbility : Ability //#TODO logic of toggle abilities is not supp
 
     private int GetExtraBeamCount(LivingBeing casterStats)
     {
-        if (casterStats == null || casterStats.CharacterTag == CharacterTag.Enemy || AbilityModHandler.Instance == null)
-            return 0;
-        return Mathf.Max(0, AbilityModHandler.Instance.GetModAttributeByType(this, AbilityModTypes.Number));
+        return casterStats == null ? 0 : ResolvedAbility.For(this, casterStats).ExtraCount;
     }
 
     private void ConfigureBeam(Beam beamScript, LivingBeing casterStats, Transform abilityDirection)

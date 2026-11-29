@@ -89,19 +89,14 @@ public static class CombatStatHandler
             Duration = ability.Duration
         };
 
-        // Mods are the players' (see AbilityModHandler), so enemies' abilities don't get them.
-        AbilityModHandler modHandler = caster is not EnemyStats ? AbilityModHandler.Instance : null;
-        if (modHandler != null)
-        {
-            foreach (StatusEffects se in modHandler.GetModStatusEffects(ability))
-                context.StatusEffects.Add(se);
-
-            context.Damage += modHandler.GetModAttributeByType(ability, AbilityModTypes.Damage); // damage increase from mods
-            context.DamageOverTime += modHandler.GetModAttributeByType(ability, AbilityModTypes.DamageOverTime); // DOT increase from mods
-            context.Heal += modHandler.GetModAttributeByType(ability, AbilityModTypes.Heal); // heal increase from mods
-            context.HealOverTime += modHandler.GetModAttributeByType(ability, AbilityModTypes.HealOverTime); // HOT increase from mods
-            context.Duration += modHandler.GetModAttributeByType(ability, AbilityModTypes.Duration);
-        }
+        // Mods are the players' (see ResolvedAbility), so enemies' abilities don't get them.
+        ResolvedAbility mods = ResolvedAbility.For(ability, caster);
+        context.StatusEffects.AddRange(ResolvedAbility.StatusEffectsFor(ability, caster));
+        context.Damage += mods.Damage;
+        context.DamageOverTime += mods.DamageOverTime;
+        context.Heal += mods.Heal;
+        context.HealOverTime += mods.HealOverTime;
+        context.Duration += mods.Duration;
         return context;
     }
 
