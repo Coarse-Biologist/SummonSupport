@@ -45,7 +45,7 @@ public static class GameSession
         QuestHandler.ResetProgress(); // quests belong to one game, so the next one starts without them
         // The next game's player (from its save, or new) brings its own alchemy inventory; only the
         // crafting scalars its tools changed are shared, so put those back.
-        AlchemyHandler.ResetToolBasedScaling();
+        AlchemyHandler.ApplyToolScaling(0);
     }
 
     public static void SetActiveSlot(int slot)

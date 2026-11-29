@@ -1,10 +1,14 @@
-
-using UnityEngine;
 using System.Collections.Generic;
-using System.Linq;
-using SummonSupportEvents;
-using UnityEngine.InputSystem.Interactions;
+using UnityEngine;
 
+/// <summary>
+/// One player's potion belt. Each slotted ability has a potion on the belt; casting the ability moves its potion to
+/// the player's right hand, and the reload animation puts it back (FootStepSoundInvoker.TriggerPotionReturnToBelt).
+///
+/// It sits on the player and only listens to that player's own ability handler, so one player's casts and reloads
+/// never move another player's potions. The belt is built from the player's slots, which only the owner fills,
+/// so the copies of other players on this machine carry no potions.
+/// </summary>
 public class PotionHandler : MonoBehaviour
 {
     #region potions
@@ -25,6 +29,8 @@ public class PotionHandler : MonoBehaviour
 
     [field: SerializeField] public GameObject ElectricityPotion { private set; get; }
 
+    [field: SerializeField] public GameObject PoisonPotion { private set; get; }
+
     [field: SerializeField] public GameObject RadiationPotion { private set; get; }
 
     [field: SerializeField] public GameObject PsychicPotion { private set; get; }
@@ -37,176 +43,121 @@ public class PotionHandler : MonoBehaviour
 
     [field: SerializeField] public GameObject WaterPotion { private set; get; }
     #endregion
-    #region Foams
 
-    [Header("Foams")]
-    [field: SerializeField] public GameObject AcidFoam { private set; get; }
+    [Header("Hand")]
+    [Tooltip("Position of the potion relative to the right hand bone (NetworkPlayer's right hand path).")]
+    [SerializeField] private Vector3 handOffset = Vector3.zero;
+    [Tooltip("Rotation of the potion relative to the right hand bone, in degrees.")]
+    [SerializeField] private Vector3 handRotation = Vector3.zero;
 
-    [field: SerializeField] public GameObject BacterialFoam { private set; get; }
+    private Dictionary<Element, GameObject> elementToPotion;
+    private readonly Dictionary<int, BeltPotion> belt = new();
+    private int slotInHand = -1;
 
-    [field: SerializeField] public GameObject ViralFoam { private set; get; }
+    private PlayerStats stats;
+    private PlayerAbilityHandler abilityHandler;
+    private Transform hand;
 
-    [field: SerializeField] public GameObject FungalFoam { private set; get; }
-
-    [field: SerializeField] public GameObject PlantFoam { private set; get; }
-
-    [field: SerializeField] public GameObject HeatFoam { private set; get; }
-
-    [field: SerializeField] public GameObject ColdFoam { private set; get; }
-
-    [field: SerializeField] public GameObject ElectricityFoam { private set; get; }
-
-    [field: SerializeField] public GameObject PoisonFoam { private set; get; }
-
-
-    [field: SerializeField] public GameObject RadiationFoam { private set; get; }
-
-    [field: SerializeField] public GameObject PsychicFoam { private set; get; }
-
-    [field: SerializeField] public GameObject LightFoam { private set; get; }
-
-    [field: SerializeField] public GameObject EarthFoam { private set; get; }
-
-    [field: SerializeField] public GameObject AirFoam { private set; get; }
-
-    [field: SerializeField] public GameObject WaterFoam { private set; get; }
-    #endregion
-    #region Dictionaories for lookup
-    public static Dictionary<Element, GameObject> ElementToPotion { private set; get; }
-
-    public static Dictionary<int, GameObject> AbilitySlotToPotion { private set; get; } = new();
-    public static Dictionary<Ability, GameObject> AbilityToPotion { private set; get; } = new();
-
-    #endregion
-    private static bool potionInHand = false;
-    private static GameObject PotionInHand = null;
-    private static int SlotOfPotionInHand = -1;
-
+    private struct BeltPotion
+    {
+        public Ability ability;
+        public GameObject potion;
+    }
 
     void Awake()
     {
-        ElementToPotion = ElementDict.GetElementDict(
-            new GameObject[] { ColdPotion, WaterPotion, EarthPotion, HeatPotion, AirPotion, ElectricityPotion, PoisonFoam, AcidPotion, BacterialPotion, FungalPotion, PlantPotion, ViralPotion, RadiationPotion, LightPotion, PsychicPotion }
+        stats = GetComponent<PlayerStats>();
+        abilityHandler = GetComponent<PlayerAbilityHandler>();
+        NetworkPlayer networkPlayer = GetComponent<NetworkPlayer>();
+        if (networkPlayer != null) hand = networkPlayer.RightHand;
+        if (hand == null) Debug.LogWarning($"{name} has no right hand bone (NetworkPlayer's right hand path), so potions stay on the belt when casting.");
+
+        elementToPotion = ElementDict.GetElementDict(
+            new GameObject[] { ColdPotion, WaterPotion, EarthPotion, HeatPotion, AirPotion, ElectricityPotion, PoisonPotion, AcidPotion, BacterialPotion, FungalPotion, PlantPotion, ViralPotion, RadiationPotion, LightPotion, PsychicPotion }
             );
     }
+
     void OnEnable()
     {
-        EventDeclarer.AbilityUsed?.AddListener(MovePotionToHand);
-        EventDeclarer.SlotChanged.AddListener(SpawnElementalPotionOnBelt);
+        if (abilityHandler == null) return;
+        abilityHandler.SlotsChanged += SyncBelt;
+        abilityHandler.CastPerformed += MovePotionToHand;
+        abilityHandler.ToggledAbilitiesStopped += ReturnPotionToBelt;
     }
+
     void OnDisable()
     {
-        EventDeclarer.AbilityUsed?.RemoveListener(MovePotionToHand);
-
-        EventDeclarer.SlotChanged.RemoveListener(SpawnElementalPotionOnBelt);
+        if (abilityHandler == null) return;
+        abilityHandler.SlotsChanged -= SyncBelt;
+        abilityHandler.CastPerformed -= MovePotionToHand;
+        abilityHandler.ToggledAbilitiesStopped -= ReturnPotionToBelt;
     }
 
-    // #TODO somewhere have a Dictionary with positions for all potions
-
-    //#TODO make a function that spawns potions on toolbelt depending on equipped abilities.
-
-    // #TODO make a function that moves the potions from the tool belt to the hand for the ability / crafting reloading animation
-
-    //#TODO make a function that moves potion back to belt after reload animation. 
-    // This can be called whenever an ability is used which should replace the one currently in hand
-
-    public static void SpawnElementalPotionOnBelt(int abilitySlot, Ability ability)
+    /// <summary>
+    /// Makes the belt match the player's slots: a slot keeps its potion while it holds the same ability,
+    /// gets a new one when its ability changed and loses it when it was emptied.
+    /// </summary>
+    private void SyncBelt()
     {
-        // The belt has one potion position per ability slot; anything else has no place on it.
-        if (ability == null || PlayerStats.Instance == null || PlayerStats.Instance.AbilityPotionTransformList == null
-            || abilitySlot < 0 || abilitySlot >= PlayerStats.Instance.AbilityPotionTransformList.Count) return;
-        ForgetDestroyedPotions();
-        RemovePotionFromSlot(abilitySlot);
-        RemoveAbilityFromSlot(ability);
+        List<Transform> sockets = stats.AbilityPotionTransformList;
+        if (sockets == null) return;
 
-        Element element = Element.None;
-        if (ability.ElementTypes.Count > 0) element = ability.ElementTypes[0]; // for now just take the first element, eventually we can have a way to show multiple elements on the potion
-        if (ElementToPotion.TryGetValue(element, out GameObject obj))
+        for (int slot = 0; slot < sockets.Count; slot++)
         {
-            Transform spawnLoc = PlayerStats.Instance.AbilityPotionTransformList[abilitySlot];
-            GameObject instance = Instantiate(obj, spawnLoc.position, Quaternion.identity, spawnLoc);
-            AddValuesToDict(abilitySlot, ability, instance);
+            Ability ability = abilityHandler.GetAbilityInSlot(slot);
+            bool hasPotion = belt.TryGetValue(slot, out BeltPotion current) && current.potion != null;
+            if (hasPotion && current.ability == ability) continue;
 
-        }
+            if (hasPotion) Destroy(current.potion);
+            if (slotInHand == slot) slotInHand = -1;
+            belt.Remove(slot);
 
-        else
-        {
-            Transform spawnLoc = PlayerStats.Instance.AbilityPotionTransformList[abilitySlot];
-            GameObject instance = Instantiate(ElementToPotion[Element.Plant], spawnLoc.position, Quaternion.identity, spawnLoc);
+            if (ability == null || sockets[slot] == null) continue;
+            GameObject prefab = PotionFor(ability);
+            if (prefab == null) continue;
 
-            AddValuesToDict(abilitySlot, ability, instance);
-
-            //#TODO find more thorough and thoughtful solution// currently spawn plant potion if  the ability has no element. what should the true fix be later?
-        }
-    }
-    // Overwrite: the slot's or ability's previous potion was just destroyed, and keeping it would leave a dead reference.
-    private static void AddValuesToDict(int abilitySlot, Ability ability, GameObject instance)
-    {
-        AbilitySlotToPotion[abilitySlot] = instance;
-        AbilityToPotion[ability] = instance;
-    }
-
-    private static void RemovePotionFromSlot(int abilitySlot)
-    {
-        if (AbilitySlotToPotion.TryGetValue(abilitySlot, out GameObject PreviouslyEquipped)) DestroyPotion(PreviouslyEquipped);
-    }
-    private static void RemoveAbilityFromSlot(Ability ability)
-    {
-        if (AbilityToPotion.TryGetValue(ability, out GameObject PreviouslyEquipped)) DestroyPotion(PreviouslyEquipped);
-    }
-
-    // A potion is listed under its slot and its ability; drop both entries along with it.
-    private static void DestroyPotion(GameObject potion)
-    {
-        if (potion != null) Destroy(potion);
-        foreach (int slot in AbilitySlotToPotion.Where(kvp => kvp.Value == potion).Select(kvp => kvp.Key).ToList()) AbilitySlotToPotion.Remove(slot);
-        foreach (Ability ability in AbilityToPotion.Where(kvp => kvp.Value == potion).Select(kvp => kvp.Key).ToList()) AbilityToPotion.Remove(ability);
-        if (PotionInHand == potion) ClearPotionInHand();
-    }
-
-    // The lookups are static, so they outlive the scene: potions from a level that was left (restart, quit, next level) are destroyed.
-    private static void ForgetDestroyedPotions()
-    {
-        foreach (int slot in AbilitySlotToPotion.Where(kvp => kvp.Value == null).Select(kvp => kvp.Key).ToList()) AbilitySlotToPotion.Remove(slot);
-        foreach (Ability ability in AbilityToPotion.Where(kvp => kvp.Value == null).Select(kvp => kvp.Key).ToList()) AbilityToPotion.Remove(ability);
-        if (PotionInHand == null) ClearPotionInHand();
-    }
-
-    private static void ClearPotionInHand()
-    {
-        potionInHand = false;
-        PotionInHand = null;
-        SlotOfPotionInHand = -1;
-    }
-
-    public static void MovePotionToHand(int abilitySlot)
-    {
-        ForgetDestroyedPotions();
-        if (potionInHand)
-        {
-            ReturnPotionToBelt();
-        }
-        potionInHand = true;
-        if (AbilitySlotToPotion.TryGetValue(abilitySlot, out GameObject abilityPotion))
-        {
-            abilityPotion.transform.position = PlayerStats.Instance.HandTransform.position;
-            abilityPotion.transform.SetParent(PlayerStats.Instance.HandTransform);
-
-            if (abilityPotion.GetComponentInChildren<ParticleSystem>() is ParticleSystem ps) ps.Play(); // stop particle system so it doesn't look weird when the potion moves to the hand.
-
-            //else if (abilityPotion.GetComponentInChildren<ParticleSystem>() is ParticleSystem ps) ps.Stop();
-            PotionInHand = abilityPotion;
-            SlotOfPotionInHand = abilitySlot;
+            GameObject potion = Instantiate(prefab, sockets[slot]);
+            PlaceOnSocket(potion.transform, sockets[slot], Vector3.zero, Quaternion.identity);
+            belt[slot] = new BeltPotion { ability = ability, potion = potion };
         }
     }
 
-    public static void ReturnPotionToBelt()
+    // The potion of the ability's first element. Abilities without an element (purely physical ones) use the plant potion.
+    private GameObject PotionFor(Ability ability)
     {
-        if (SlotOfPotionInHand == -1 || PotionInHand == null) return;
-        if (PlayerStats.Instance == null) return;
-        PotionInHand.transform.position = PlayerStats.Instance.AbilityPotionTransformList[SlotOfPotionInHand].position;
-        PotionInHand.transform.SetParent(PlayerStats.Instance.AbilityPotionTransformList[SlotOfPotionInHand]);
-        potionInHand = false;
+        Element element = ability.ElementTypes.Count > 0 ? ability.ElementTypes[0] : Element.None;
+        if (element != Element.None && elementToPotion.TryGetValue(element, out GameObject potion) && potion != null) return potion;
+        return PlantPotion;
     }
 
+    /// <summary>Moves the cast ability's potion to the hand (and any potion still in the hand back to the belt).</summary>
+    private void MovePotionToHand(Ability ability)
+    {
+        int slot = abilityHandler.GetSlotOf(ability);
+        if (hand == null || slot < 0 || !belt.TryGetValue(slot, out BeltPotion entry) || entry.potion == null) return;
+
+        ReturnPotionToBelt();
+        PlaceOnSocket(entry.potion.transform, hand, handOffset, Quaternion.Euler(handRotation));
+        slotInHand = slot;
+
+        if (entry.potion.GetComponentInChildren<ParticleSystem>() is ParticleSystem foam) foam.Play();
+    }
+
+    /// <summary>Puts the potion in the hand back on its belt position. Called by the reload animation and when beams stop.</summary>
+    public void ReturnPotionToBelt()
+    {
+        if (slotInHand < 0) return;
+        int slot = slotInHand;
+        slotInHand = -1;
+        if (!belt.TryGetValue(slot, out BeltPotion entry) || entry.potion == null) return;
+        PlaceOnSocket(entry.potion.transform, stats.AbilityPotionTransformList[slot], Vector3.zero, Quaternion.identity);
+    }
+
+    // Parents the potion to the socket and puts it at the given local pose; its world scale stays as it is.
+    private static void PlaceOnSocket(Transform potion, Transform socket, Vector3 localPosition, Quaternion localRotation)
+    {
+        potion.SetParent(socket, true);
+        potion.localPosition = localPosition;
+        potion.localRotation = localRotation;
+    }
 }

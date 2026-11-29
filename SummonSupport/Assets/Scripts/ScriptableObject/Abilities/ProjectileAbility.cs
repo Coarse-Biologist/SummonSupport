@@ -18,19 +18,21 @@ public class ProjectileAbility : Ability
 
 
 
+    private const float ShotSpreadDegrees = 10f;
+
     public override bool Activate(LivingBeing casterStats)
     {
         Transform spawnPoint = casterStats.transform;
         Vector3 aimDirection = casterStats.abilityHandler.GetAim().Direction;
         ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
         int shots = 1 + mods.ExtraCount;
-        Vector3 sizeMod = new(mods.SizeBonus / 2f, 0f, 0f);
+        float sizeScale = 1f + mods.SizeBonus / 2f;
         float lifetime = Mathf.Max(.1f, Lifetime + mods.Duration);
 
         for (int i = 0; i < shots; i += 1)
         {
             GameObject projectile = Instantiate(Projectile, spawnPoint.position, Quaternion.identity);
-            projectile.transform.localScale += sizeMod;
+            projectile.transform.localScale *= sizeScale; // the whole projectile grows, not one axis
             Projectile projectileScript = projectile.GetComponent<Projectile>();
 
             if (ElementTypes.Count != 0)
@@ -39,8 +41,7 @@ public class ProjectileAbility : Ability
                 ColorChanger.ChangeMatByAffinity(projectile.GetComponent<Renderer>(), glowMaterial);
             }
 
-            float rotY = (float)Math.Sin(45 * i) * (10 + 5 * i);
-            Quaternion rotation = Quaternion.Euler(0, rotY, 0);
+            Quaternion rotation = Quaternion.Euler(0, GeneralFunctions.FanAngle(i, shots, ShotSpreadDegrees), 0);
             Vector3 newDirection = rotation * aimDirection;
             //Debug.Log($"  user: {user.GetComponent<LivingBeing>().Name} is using the ability {projectileScript.name}");
             projectileScript.SetActive(this, casterStats, mods);

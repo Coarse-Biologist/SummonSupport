@@ -45,118 +45,64 @@ public static class AbilityLibrary
         if (library != null) StatusEffectsLibrary = library;
         else throw new System.Exception("No status effect library asset set by the asset manager.");
     }
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="element"></param>
-    /// <param name="number"></param>
-    /// <returns> One elemental ability or more if specified </returns>
+    /// <summary>Up to <paramref name="number"/> different abilities of the element, picked at random. Never null.</summary>
     public static List<Ability> GetRandomAbilities(Element element, int number = 1)
     {
-        //Debug.Log($"will be attempting to retrieve {number} abilities available for {element}");
-        List<Ability> abilitiesList = new();
-        if (number <= 0) return abilitiesList;
-
-        Ability randomAbility = null;
-        int maxAttempts = 10;
-        if (abilityLibrary != null)
-        {
-            foreach (ElementCategories elementCategory in abilityLibrary.ElementalEntries)
-            {
-                if (elementCategory.Element == element)
-                {
-                    number = Math.Min(number, elementCategory.Abilities.Count);
-                    //Debug.Log($"will be attempting to retrieve {number} abilities. {elementCategory.Abilities.Count} are available for {element}");
-                    for (int i = number; i > 0; i--)
-                    {
-                        maxAttempts--;
-                        randomAbility = elementCategory.Abilities[UnityEngine.Random.Range(0, elementCategory.Abilities.Count)];
-                        if (!abilitiesList.Contains(randomAbility))
-                        {
-                            //Debug.Log($"Adding {randomAbility}");
-                            abilitiesList.Add(randomAbility);
-                        }
-                        if (maxAttempts == 0 || abilitiesList.Count == number)
-                        {
-                            //Debug.Log($"breaking because max attempts reached");
-                            break;
-                        }
-                    }
-                    //Debug.Log("returning abilities list");
-
-                    return abilitiesList;
-                }
-            }
-            return null;
-        }
-        else
-        {
-            Debug.Log($"ability handler scriptable object is not placed in the Ability library.");
-            return null;
-        }
+        if (!HasLibrary()) return new List<Ability>();
+        foreach (ElementCategories elementCategory in abilityLibrary.ElementalEntries)
+            if (elementCategory.Element == element) return PickDistinct(elementCategory.Abilities, number);
+        return new List<Ability>();
     }
 
+    /// <summary>Up to <paramref name="number"/> different abilities of the physical type, picked at random; the default attack if there are none. Never null.</summary>
     public static List<Ability> GetRandomAbilities(PhysicalType physical, int number = 1)
     {
-        //Debug.Log($"will be attempting to retrieve {number} abilities available for {physical}");
-
-        List<Ability> abilitiesList = new();
-        Ability randomAbility = null;
-        int maxAttempts = 10;
-        if (abilityLibrary != null)
+        List<Ability> abilities = new();
+        if (!HasLibrary()) return abilities;
+        foreach (PhysicalCategories physicalCategories in abilityLibrary.PhysicalEntries)
         {
-            foreach (PhysicalCategories physicalCategories in abilityLibrary.PhysicalEntries)
-            {
-                if (physicalCategories.PhysicalType == physical)
-                {
-                    number = Math.Min(number, physicalCategories.Abilities.Count);
-                    //Debug.Log($"will be attempting to retrieve {number} abilities. {physicalCategories.Abilities.Count} are available for {physical}");
-                    for (int i = number; i > 0; i--)
-                    {
-                        maxAttempts--;
-                        randomAbility = physicalCategories.Abilities[UnityEngine.Random.Range(0, physicalCategories.Abilities.Count)];
-                        if (!abilitiesList.Contains(randomAbility))
-                        {
-                            ///Debug.Log($"Adding {randomAbility}");
-                            abilitiesList.Add(randomAbility);
-                        }
-                        if (maxAttempts == 0 || abilitiesList.Count == number)
-                        {
-                            ///Debug.Log($"breaking because max attempts reached or because all possible abilities are added");
-                            break;
-                        }
-                    }
-                    //Debug.Log("returning abilities list");
-                    if (abilitiesList.Count == 0) abilitiesList.Add(abilityLibrary.defaultAttack);
-                    return abilitiesList;
-                }
-            }
-            return null;
+            if (physicalCategories.PhysicalType != physical) continue;
+            abilities = PickDistinct(physicalCategories.Abilities, number);
+            break;
         }
-        else
-        {
-            throw new System.Exception($"ability handler scriptable object is not placed in the Ability library.");
-        }
+        if (abilities.Count == 0 && number > 0 && abilityLibrary.defaultAttack != null) abilities.Add(abilityLibrary.defaultAttack);
+        return abilities;
     }
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="element"></param>
-    /// <returns>A single elemental melee ability</returns>
+
+    // Takes the first `number` of a shuffled copy, so the picks are different without retrying.
+    private static List<Ability> PickDistinct(List<Ability> pool, int number)
+    {
+        List<Ability> candidates = new();
+        if (pool == null || number <= 0) return candidates;
+        foreach (Ability ability in pool)
+            if (ability != null && !candidates.Contains(ability)) candidates.Add(ability);
+
+        for (int i = candidates.Count - 1; i > 0; i--)
+        {
+            int j = UnityEngine.Random.Range(0, i + 1);
+            (candidates[i], candidates[j]) = (candidates[j], candidates[i]);
+        }
+        if (candidates.Count > number) candidates.RemoveRange(number, candidates.Count - number);
+        return candidates;
+    }
+
+    private static bool HasLibrary()
+    {
+        if (abilityLibrary != null) return true;
+        Debug.LogWarning("The ability library scriptable object has not been set (AbilityLibrary.SetAbilityLibrary).");
+        return false;
+    }
+
+    /// <returns>The element's melee ability, or null if the element has none.</returns>
     public static Ability GetElementalMeleeAbility(Element element)
     {
-        Ability meleeAbility = null;
+        if (!HasLibrary()) return null;
         foreach (MeleeCategories meleeCategory in abilityLibrary.MeleeEntries)
         {
-            if (meleeCategory.Element == element)
-            {
-                meleeAbility = meleeCategory.Abilities[0];
-                break;
-            }
+            if (meleeCategory.Element == element && meleeCategory.Abilities != null && meleeCategory.Abilities.Count > 0)
+                return meleeCategory.Abilities[0];
         }
-
-        Debug.Log($"Returning {meleeAbility.Name} in the get Elemental Melee ability function");
-        return meleeAbility;
+        return null;
     }
 
 
@@ -164,8 +110,12 @@ public static class AbilityLibrary
     {
         CreatureAbilityHandler abilityHandler = (CreatureAbilityHandler)livingBeing.abilityHandler;
         Ability meleeAbility = GetElementalMeleeAbility(element);
-        abilityHandler.LearnAbility(meleeAbility);
-        abilityHandler.AddNextAbilitySlot(meleeAbility);
+        if (meleeAbility == null && abilityLibrary != null) meleeAbility = abilityLibrary.defaultAttack; // elements without a melee ability fight with the default attack
+        if (meleeAbility != null)
+        {
+            abilityHandler.LearnAbility(meleeAbility);
+            abilityHandler.AddNextAbilitySlot(meleeAbility);
+        }
 
         //Ability elementalAbility = SetupManager.Instance.ElementToAbilityLibrary_SO.GetAbilityOfElementType(element);
         List<Ability> abilities = GetRandomAbilities(element, level - 1);

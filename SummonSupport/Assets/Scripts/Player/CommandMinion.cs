@@ -45,27 +45,30 @@ public static class CommandMinion
     }
 
 
+    // The local player's minions, without any that were destroyed.
+    private static List<MinionStats> LiveMinions()
+    {
+        List<MinionStats> minions = AlchemyHandler.Instance.activeMinions;
+        minions.RemoveAll(minion => minion == null);
+        return minions;
+    }
+
     private static void SendMinionToInteract(Vector3 loc)
     {
-        if (AlchemyHandler.Instance.activeMinions.Count > 0)
+        List<MinionStats> minions = LiveMinions();
+        if (minions.Count > 0)
         {
-            MinionStats minion = AlchemyHandler.Instance.activeMinions[0];
+            MinionStats minion = minions[0];
             {
-                if (minion != null) IssueCommand(minion, MinionCommands.Interact, loc, null);
-                else AlchemyHandler.Instance.activeMinions.Remove(minion);
+                IssueCommand(minion, MinionCommands.Interact, loc, null);
             }
 
         }
     }
     public static void CommandMinionToGoToLoc(Vector3 loc)
     {
-        foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
+        foreach (MinionStats minion in LiveMinions())
         {
-            if (minion == null)
-            {
-                AlchemyHandler.Instance.RemoveActiveMinion(minion);
-                return;
-            }
             IssueCommand(minion, MinionCommands.GoTo, loc, null);
             //Logging.Info($"{stats.Name} is going to location {obedienceState.commandLoc}");
         }
@@ -73,8 +76,9 @@ public static class CommandMinion
 
     public static void CommandMinionToAttack(LivingBeing enemy)
     {
-        enemy.resourceBarInterface.HighlightHealthbar(5f);
-        foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
+        if (enemy == null) return;
+        enemy.resourceBarInterface?.HighlightHealthbar(5f);
+        foreach (MinionStats minion in LiveMinions())
         {
             IssueCommand(minion, MinionCommands.FocusTarget, enemy.transform.position, enemy);
             //Logging.Info($"{stats.Name} is seeking {obedienceState.commandTarget} at location {obedienceState.commandLoc}");

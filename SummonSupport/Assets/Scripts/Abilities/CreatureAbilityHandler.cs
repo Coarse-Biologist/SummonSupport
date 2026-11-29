@@ -128,7 +128,7 @@ public class CreatureAbilityHandler : AbilityHandler
     #region Ability slots
     /// <summary>
     /// Every this much max power grants a creature one ability slot. Comes from the alchemy crafting scalars,
-    /// so owning more alchemy tools lowers it (see AlchemyHandler.ModifyToolBasedScaling).
+    /// so owning more alchemy tools lowers it (see AlchemyHandler.ApplyToolScaling).
     /// </summary>
     public static int PowerPerAbilitySlot => Mathf.Max(1, AlchemyHandler.ManaToAbilityRatio);
 

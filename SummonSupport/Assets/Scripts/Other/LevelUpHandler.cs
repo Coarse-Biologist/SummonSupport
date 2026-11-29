@@ -12,7 +12,7 @@ public static class LevelUpHandler
         {4, new(){LevelRewards.SkillPoint, LevelRewards.MaximumPower}},
         {5, new(){LevelRewards.SkillPoint, LevelRewards.TotalControlllableMinions, LevelRewards.HealthRegeneration}},
         {6, new(){LevelRewards.SkillPoint, LevelRewards.PowerRegeneration}},
-        {7, new(){LevelRewards.SkillPoint, LevelRewards.AbilitySlot}},
+        {7, new(){LevelRewards.SkillPoint, LevelRewards.ElementalAffinity}},
 
     };
 
@@ -35,20 +35,18 @@ public static class LevelUpHandler
     {LevelRewards.HealthRegeneration, 1},
     {LevelRewards.PowerRegeneration, 1},
     {LevelRewards.ElementalAffinity, 1},
-    {LevelRewards.AbilitySlot, 5},
     {LevelRewards.TotalControlllableMinions, 10},
     };
 
 
 
+    // Every level up gives at least a skill point; levels past the table give just that.
+    private static readonly List<LevelRewards> DefaultLevelRewards = new() { LevelRewards.SkillPoint };
+
+    /// <summary>The rewards for reaching the level. Never null.</summary>
     public static List<LevelRewards> GetLevelRewards(int level)
     {
-        if (!LevelRewardsDict.TryGetValue(level, out List<LevelRewards> rewards))
-        {
-            Debug.LogWarning($"There are no rewards for level {level}, yet you are trying to access them in the LevelUpHandler");
-            return null;
-        }
-        else return rewards;
+        return LevelRewardsDict.TryGetValue(level, out List<LevelRewards> rewards) ? rewards : DefaultLevelRewards;
     }
 
     public static List<string> GetLevelRewardString(int level)

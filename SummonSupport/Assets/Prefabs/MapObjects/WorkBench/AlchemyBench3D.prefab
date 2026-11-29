@@ -47,7 +47,6 @@ GameObject:
   - component: {fileID: 2008125540972618016}
   - component: {fileID: 3093637593682660254}
   - component: {fileID: 4779541210934257891}
-  - component: {fileID: 5904956324780420183}
   m_Layer: 0
   m_Name: AlchemyBench3D
   m_TagString: AlchemyBench
@@ -193,46 +192,6 @@ MonoBehaviour:
   playerHand_R: {fileID: 0}
   potion1: {fileID: 8055080315141433536, guid: 3fc2c04a0c29a894abd1944807386496, type: 3}
   potion2: {fileID: 2512611444116814812, guid: 5d59e2c30f7f58244bcb0c584810e889, type: 3}
---- !u!114 &5904956324780420183
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7643038678776894386}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e4c5cd7f1861058429683b4af3183510, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PotionHandler
-  <AcidPotion>k__BackingField: {fileID: 7264058093341479990, guid: 15be6ce916e8d3b43a27fdd5521e2b39,
-    type: 3}
-  <BacterialPotion>k__BackingField: {fileID: 1717208552849205427, guid: d0ebc784b4ea2f84c99f5a993b41447a,
-    type: 3}
-  <ViralPotion>k__BackingField: {fileID: 6849236681074200539, guid: cb1fdc494287b114f98ff875ff3fa550,
-    type: 3}
-  <FungalPotion>k__BackingField: {fileID: 4350391748599948870, guid: 001797df0b73c09418f915500d65eac4,
-    type: 3}
-  <PlantPotion>k__BackingField: {fileID: 4119208185959305146, guid: f92c9522c24be794998aa7bd681e2a5b,
-    type: 3}
-  <HeatPotion>k__BackingField: {fileID: 3081118233400107247, guid: ffeff53f80d2136449bb9fda3fbe6429,
-    type: 3}
-  <ColdPotion>k__BackingField: {fileID: 5203119101449702303, guid: bced4e6d326c3264bba8e74a3ff619ee,
-    type: 3}
-  <ElectricityPotion>k__BackingField: {fileID: 5561629532188774656, guid: fdab89a07fecb9149a0f9dd060cf32fc,
-    type: 3}
-  <RadiationPotion>k__BackingField: {fileID: 8640957726701082581, guid: ac27ba7066fb46a4595596027c8a98d7,
-    type: 3}
-  <PsychicPotion>k__BackingField: {fileID: 5561629532188774656, guid: cfdf8fa34a972214ba64e5b9d8a19fd9,
-    type: 3}
-  <LightPotion>k__BackingField: {fileID: 2811173133903936694, guid: 76415fbc60327dc439efc1319c27898f,
-    type: 3}
-  <EarthPotion>k__BackingField: {fileID: 7437927204070209880, guid: 6da2b39bdb1a7cc4989dcf063e783856,
-    type: 3}
-  <AirPotion>k__BackingField: {fileID: 1873963469003159732, guid: 05e7a33d5eac11e479be3ba9bcacdd78,
-    type: 3}
-  <WaterPotion>k__BackingField: {fileID: 6664230830242153438, guid: c405ed455d2ac8146be5465207cda194,
-    type: 3}
 --- !u!1001 &6974485082803193574
 PrefabInstance:
   m_ObjectHideFlags: 0

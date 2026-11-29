@@ -104,7 +104,7 @@ public static class CombatStatHandler
     {
         if (context.StatusEffects.Count == 0 || context.Target.SE_Handler == null) return;
         foreach (StatusEffects status in context.StatusEffects)
-            context.Target.SE_Handler.AlterStatusEffectList(status, true);
+            context.Target.SE_Handler.AlterStatusEffectList(status, true, context.Caster != null ? context.Caster.transform.position : (Vector3?)null);
     }
 
     #region Damage, heal, temporary attributes and damage over time
@@ -113,40 +113,31 @@ public static class CombatStatHandler
         if (context.Damage <= 0) return 0;
 
         EventDeclarer.ShakeCamera?.Invoke(1f);
-        float damageValue = GetDamageByType(context, damage_AT);
-        damageValue = ModifyDamageValueByCasterAffinity(context, damageValue);
+        float harm = ModifyDamageValueByCasterAffinity(context, GetDamageByType(context, damage_AT));
+        harm = Mitigate(context.Target, context.Ability, harm);
 
-        foreach (Element element in context.Ability.ElementTypes)
-        {
-            if (element != Element.None) damageValue = AdjustBasedOnAffinity(context.Target, element, damageValue);
-        }
-        if (context.Ability.PhysicalType != PhysicalType.None)
-        {
-            damageValue = AdjustBasedOnArmor(context.Target, context.Ability.PhysicalType, damageValue);
-        }
-        AdjustForOverValue(context.Target, AttributeType.Overshield, AttributeType.MaxHitpoints, AttributeType.CurrentHitpoints, -damageValue);
-        if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon)
-            AdjustForOverValue(context.Target, AttributeType.Overshield, AttributeType.MaxHitpoints, AttributeType.CurrentHitpoints, damageValue);
+        float dealt = TakeDamage(context.Target, harm);
+        // Syphon gives the caster what was actually taken from the target.
+        if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon && context.Caster != null && !context.Caster.Dead)
+            RestoreHitpoints(context.Caster, dealt);
 
-        return damageValue;
+        return harm;
     }
 
     private static float GetDamageByType(EffectContext context, Damage_AT damage_AT)
     {
         LivingBeing target = context.Target;
+        float max = target.GetAttribute(AttributeType.MaxHitpoints);
         if (damage_AT.ValueType == ValueType.Flat) return context.Damage;
-        if (damage_AT.ValueType == ValueType.Percentage) return context.Damage / 100f * target.GetAttribute(AttributeType.MaxHitpoints);
-        else return context.Damage * target.GetAttribute(AttributeType.MaxHitpoints) / (target.GetAttribute(AttributeType.CurrentHitpoints) * 2);
+        if (damage_AT.ValueType == ValueType.Percentage) return context.Damage / 100f * max;
+        // Hits harder the more hurt the target is; at least 1 hitpoint left, so a dying target doesn't divide by zero.
+        return context.Damage * max / (Mathf.Max(1f, target.GetAttribute(AttributeType.CurrentHitpoints)) * 2);
     }
 
     private static float ApplyHeal(EffectContext context)
     {
         if (context.Heal <= 0) return 0;
-
-        LivingBeing target = context.Target;
-        float newHP = Mathf.Min(context.Heal + target.GetAttribute(AttributeType.CurrentHitpoints), target.GetAttribute(AttributeType.MaxHitpoints));
-        target.SetAttribute(AttributeType.CurrentHitpoints, newHP);
-        return newHP;
+        return RestoreHitpoints(context.Target, context.Heal);
     }
 
     private static float ApplyTempChange(EffectContext context, TempAttrChange tempAttr)
@@ -154,11 +145,9 @@ public static class CombatStatHandler
         LivingBeing target = context.Target;
         float changeValue = tempAttr.Value;
         if (tempAttr is TempAttrDecrease_AT) changeValue = -changeValue; // set to negative if it decreases
-        if (tempAttr.ResourceAttribute == AttributeType.CurrentHitpoints || tempAttr.ResourceAttribute == AttributeType.MaxHitpoints)
-        {
-            if (context.Ability.ElementTypes.Count > 0) changeValue = AdjustBasedOnAffinity(target, context.Ability.ElementTypes[0], changeValue);
-            if (context.Ability.PhysicalType != PhysicalType.None) changeValue = AdjustBasedOnArmor(target, context.Ability.PhysicalType, changeValue);
-        }
+        // Affinity and armor protect against lowered hitpoints; they never weaken a buff.
+        bool hitpoints = tempAttr.ResourceAttribute == AttributeType.CurrentHitpoints || tempAttr.ResourceAttribute == AttributeType.MaxHitpoints;
+        if (hitpoints && changeValue < 0) changeValue = -Mitigate(target, context.Ability, -changeValue);
 
         if (tempAttr.ResourceAttribute != AttributeType.None) ApplyTempAttribute(context, tempAttr.ResourceAttribute, changeValue);
         if (tempAttr.PhysicalResistance != PhysicalType.None) AddModifier(context, StatKey.Physical(tempAttr.PhysicalResistance), changeValue);
@@ -197,20 +186,13 @@ public static class CombatStatHandler
 
     private static float ApplyDamageOverTime(EffectContext context)
     {
-        if (context.DamageOverTime == 0) return 0;
+        if (context.DamageOverTime <= 0) return 0;
 
-        float damageValue = -context.DamageOverTime;
-        damageValue = ModifyDamageValueByCasterAffinity(context, damageValue);
+        float harm = ModifyDamageValueByCasterAffinity(context, context.DamageOverTime);
+        float damagePerTick = -Mitigate(context.Target, context.Ability, harm);
+        ApplyOverTime(context, damagePerTick);
 
-        foreach (Element element in context.Ability.ElementTypes)
-        {
-            PhysicalType physical = context.Ability.PhysicalType;
-            if (element != Element.None) damageValue = AdjustBasedOnAffinity(context.Target, element, damageValue); // damage value is opposite?
-            if (physical != PhysicalType.None) damageValue = AdjustBasedOnArmor(context.Target, physical, damageValue);
-        }
-        ApplyOverTime(context, damageValue);
-
-        return damageValue;
+        return damagePerTick;
     }
 
     /// <summary>Damage (negative) or healing (positive) per regeneration tick, for the ability's duration.</summary>
@@ -223,12 +205,28 @@ public static class CombatStatHandler
     #endregion
 
     #region modify resistable damages
+    /// <summary>
+    /// The one rule for how much of a harmful amount (damage, damage over time, lowered hitpoints) gets through:
+    /// each of the ability's elements is reduced by the target's affinity to it, then its physical type by the target's armor.
+    /// </summary>
+    /// <param name="harm">The amount of harm, as a positive number.</param>
+    private static float Mitigate(LivingBeing target, Ability ability, float harm)
+    {
+        if (harm <= 0 || ability == null) return harm;
+        foreach (Element element in ability.ElementTypes)
+        {
+            if (element != Element.None) harm = AdjustBasedOnAffinity(target, element, harm);
+        }
+        if (ability.PhysicalType != PhysicalType.None) harm = AdjustBasedOnArmor(target, ability.PhysicalType, harm);
+        return harm;
+    }
+
     private static float AdjustBasedOnAffinity(LivingBeing target, Element element, float damageValue)
     {
         float relevantAffinity = target.GetAffinityValue(element);
         if (relevantAffinity > 0)
         {
-            damageValue -= damageValue * relevantAffinity / 100; //new value equals old value, plus old value times relevant affinity converted into percentage
+            damageValue -= damageValue * relevantAffinity / 100; // each point of affinity takes away one percent
         }
         return damageValue;
     }
@@ -240,51 +238,44 @@ public static class CombatStatHandler
             relevantResistance -= target.SE_Handler.GetStatusEffectValue(StatusEffectType.Dissolving) * 25; // magic number for effect of acid status effect where does it belog?
         if (relevantResistance > 0)
         {
-            value -= value * relevantResistance / 100;
-            //new value equals old value, plus old value times relevant affinity converted into percentage
+            value -= value * relevantResistance / 100; // each point of resistance takes away one percent
         }
         return value;
     }
 
     private static float ModifyDamageValueByCasterAffinity(EffectContext context, float changeValue)
     {
-        if (context.Ability.ElementTypes.Count == 0) return changeValue;
+        if (context.Caster == null || context.Ability.ElementTypes.Count == 0) return changeValue;
         float damageModifier = Math.Max(MinDamageScalar, context.Caster.GetAffinity(context.Ability.ElementTypes[0]) / AffinityDamageScalar);
         return changeValue * damageModifier;
     }
 
-    private static void AdjustForOverValue(LivingBeing target, AttributeType attributeTypeTempMax, AttributeType attributeTypeMax, AttributeType typeCurrentValue, float changeValue)
+    /// <summary>Takes damage from the overshield first, then from the hitpoints. Returns how much was taken in total.</summary>
+    private static float TakeDamage(LivingBeing target, float damage)
     {
-        float max = target.GetAttribute(attributeTypeMax);
-        float tempMax = target.GetAttribute(attributeTypeTempMax);
-        float currentValue = target.GetAttribute(typeCurrentValue);
+        if (damage <= 0) return 0;
+        float shield = target.GetAttribute(AttributeType.Overshield);
+        float current = target.GetAttribute(AttributeType.CurrentHitpoints);
 
-        if (changeValue < 0 && tempMax > 0) // if damage is being calculated and one has overshield
+        float fromShield = Mathf.Min(shield, damage);
+        float fromHitpoints = Mathf.Min(current, damage - fromShield);
+        if (fromShield > 0) target.SetAttribute(AttributeType.Overshield, shield - fromShield);
+        if (fromHitpoints > 0)
         {
-            if (tempMax + changeValue <= 0) // if the damage is more than the shield
-            {
-                target.SetAttribute(AttributeType.CurrentHitpoints, currentValue + changeValue - tempMax);
+            if (fromHitpoints > 10 && target.audioHandler != null) PlayCreatureDamagedSound(-fromHitpoints, target);
+            target.SetAttribute(AttributeType.CurrentHitpoints, current - fromHitpoints);
+        }
+        return fromShield + fromHitpoints;
+    }
 
-                target.SetAttribute(attributeTypeTempMax, 0); // set overshield to 0
-            }
-            else
-                target.SetAttribute(attributeTypeTempMax, tempMax + changeValue); // otherwise lower overshield value by the damage
-        }
-        else
-        {
-            if (changeValue + currentValue >= max)
-            {
-                target.SetAttribute(AttributeType.CurrentHitpoints, max);
-            }
-            else
-            {
-                if (changeValue < -10 && target.audioHandler != null)
-                {
-                    PlayCreatureDamagedSound(changeValue, target);
-                }
-                target.SetAttribute(AttributeType.CurrentHitpoints, target.GetAttribute(AttributeType.CurrentHitpoints) + changeValue);
-            }
-        }
+    /// <summary>Heals up to the maximum hitpoints. Returns how much was healed.</summary>
+    private static float RestoreHitpoints(LivingBeing target, float amount)
+    {
+        if (amount <= 0) return 0;
+        float current = target.GetAttribute(AttributeType.CurrentHitpoints);
+        float healed = Mathf.Min(amount, Mathf.Max(0f, target.GetAttribute(AttributeType.MaxHitpoints) - current));
+        if (healed > 0) target.SetAttribute(AttributeType.CurrentHitpoints, current + healed);
+        return healed;
     }
     #endregion
 

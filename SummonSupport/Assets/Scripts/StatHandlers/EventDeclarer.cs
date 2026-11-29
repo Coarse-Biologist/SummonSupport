@@ -13,6 +13,8 @@ namespace SummonSupportEvents
         public static UnityEvent<Quest_SO> QuestStarted = new();
         public static UnityEvent<Quest_SO> QuestCompleted = new();
         public static UnityEvent<RepeatableAccomplishments, int> RepeatableQuestCompleted = new UnityEvent<RepeatableAccomplishments, int>();
+        /// <summary>A one-time accomplishment happened (e.g. finishing a level). Invoke it where it happens.</summary>
+        public static UnityEvent<BoolAccomplishments> BoolQuestCompleted = new();
         public static UnityEvent<EnemyStats> EnemyDefeated = new();
 
         #endregion
@@ -47,7 +49,8 @@ namespace SummonSupportEvents
         public static UnityEvent UnpauseGame = new();
         public static UnityEvent ShowPauseScreen = new();
         public static UnityEvent HidePauseScreen = new();
-        public static UnityEvent UsingUI = new();
+        /// <summary>The local player started (true) or stopped (false) using a menu such as the alchemy bench.</summary>
+        public static UnityEvent<bool> UsingUI = new();
 
 
         public static UnityEvent<float> ShakeCamera = new();

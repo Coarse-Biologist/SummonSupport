@@ -22,7 +22,7 @@ MonoBehaviour:
   <Cost>k__BackingField: 40
   <Range>k__BackingField: 3
   <Duration>k__BackingField: 8
-  <AbilityTypeTag>k__BackingField: 1
+  <AbilityTypeTag>k__BackingField: 0
   <ListUsableOn>k__BackingField: 00000000
   <TargetEffects>k__BackingField:
     <EffectDescription>k__BackingField: 

@@ -88,6 +88,8 @@ public class ChargeAbilityMono : MonoBehaviour
         }
     }
 
+    // Intended: the on-hit ability goes off on whatever the charge runs into (not only beings), and the charge
+    // keeps going through, so pierce barely limits it. Don't narrow this to TryResolveHit without asking.
     void OnTriggerEnter(Collider collision)
     {
         //if (collision is BoxCollider wall) EndCharge();

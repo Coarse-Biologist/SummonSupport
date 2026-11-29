@@ -49,13 +49,12 @@ public class Mod_Base
 
     //public List<AbilityModTypes> AquiredBool_Mods { get; protected set; } = new();
 
-    public void Mod_AddStatusEffect(StatusEffects status)
+    /// <summary>Adds the status effect to the ability. False if the ability already has it (nothing changes).</summary>
+    public bool Mod_AddStatusEffect(StatusEffects status)
     {
-        if (!StatusEffects_Mod.Contains(status))
-        {
-            StatusEffects_Mod.Add(status);
-        }
-        else throw new System.Exception("You are trying to mod an ability to gain a mod it already has.");
+        if (status == null || StatusEffects_Mod.Contains(status)) return false;
+        StatusEffects_Mod.Add(status);
+        return true;
     }
 
     public List<StatusEffects> GetStatusEffects()
@@ -70,7 +69,7 @@ public class Mod_Base
         if (Base_Mods.TryGetValue(modType, out var func))
         {
             //Debug.Log($"Changing  {modType} by {changeValue}");
-            func.Set(changeValue + GetModdedAttribute(modType));
+            func.Set(changeValue + func.Get()); // the stored value, not the rounded one, so fractions add up
         }
         else throw new System.Exception("You are trying to modify an an attribute which cannot be changed");
     }

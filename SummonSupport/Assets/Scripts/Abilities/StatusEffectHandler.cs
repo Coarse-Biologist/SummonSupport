@@ -111,23 +111,26 @@ public class StatusEffectHandler : MonoBehaviour
         stateHandler.SetStateMachineSpeed(GetStatusEffectValue(StatusEffectType.Poisoned));
     }
 
-    public void AlterStatusEffectList(StatusEffects status, bool Add) // modifies the list of abilities by which one is affected
+    /// <param name="source">Where the effect came from (the caster), for effects with a direction such as knockback.</param>
+    public void AlterStatusEffectList(StatusEffects status, bool Add, Vector3? source = null) // modifies the list of abilities by which one is affected
     {
         // Online, the host decides the status effects of networked beings and tells every client
         // (see NetworkCombatant.ShareStatusEffect), which applies them with ApplyReplicatedStatusEffect.
         if (networkCombatant != null && networkCombatant.IsSpawned)
         {
             if (!networkCombatant.IsServer) return;
-            networkCombatant.ShareStatusEffect(status, Add);
+            networkCombatant.ShareStatusEffect(status, Add, source);
         }
 
+        effectSource = source;
         ChangeStatusEffect(status, Add);
         if (Add) StartCoroutine(RemoveStatusEffect(status, status.Duration));
     }
 
     /// <summary>Applies a status effect change the host sent. The host also says when it ends.</summary>
-    public void ApplyReplicatedStatusEffect(StatusEffects status, bool add)
+    public void ApplyReplicatedStatusEffect(StatusEffects status, bool add, Vector3? source = null)
     {
+        effectSource = source;
         ChangeStatusEffect(status, add);
     }
 
@@ -175,12 +178,16 @@ public class StatusEffectHandler : MonoBehaviour
             SufferedStatusEffects[effect] = 0;
         }
     }
+    // Where the effect being applied came from (see AlterStatusEffectList).
+    private Vector3? effectSource;
+
+    // Pushes the being away from whatever knocked it back, along the ground. Without a known source, backwards.
     private void KnockInTheAir()
     {
-        Debug.Log($"knocking in the air");
-
         if (rigidBody == null) return;
-        rigidBody.AddForce(-transform.forward * GetStatusEffectValue(StatusEffectType.KnockBack) * 20, ForceMode.Impulse);
+        Vector3 away = effectSource.HasValue ? Vector3.ProjectOnPlane(transform.position - effectSource.Value, Vector3.up) : Vector3.zero;
+        Vector3 direction = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
+        rigidBody.AddForce(direction * GetStatusEffectValue(StatusEffectType.KnockBack) * 20, ForceMode.Impulse);
     }
 
 

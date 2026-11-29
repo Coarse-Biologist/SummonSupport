@@ -16,14 +16,24 @@ public class AlchemyHandler : MonoBehaviour
     private GameObject craftedMinion;
     public GameObject minionPrefab;
     //[field: Tooltip("The amount of minion HP per new extra ability they can use.")]
-    [field: SerializeField] public static int ManaToRegenRatio { get; private set; } = 100;
+    // Crafting scalars with no tools. Each tool known improves the tool-based ones by ToolBonusPerTool (see ApplyToolScaling).
+    private const int BaseManaToAbilityRatio = 100;
+    private const int MinManaToAbilityRatio = 25;
+    private const float BaseRecycleExchangeRate = .2f;
+    private const float BaseKnowledgeGainRate = .03f;
+    private const float BaseHealthScalar = 1f;
+    private const float ToolBonusPerTool = .05f;
 
-    [field: SerializeField] public static int ManaToAbilityRatio { get; private set; } = 100;
-    [field: SerializeField] public static float RecycleExchangeRate { get; private set; } = .2f;
-    [field: SerializeField] public static float KnowledgeGainRate { get; private set; } = .03f;
-    [field: SerializeField] public static float HealthScalar { get; private set; } = 2f;
-    [field: SerializeField] public static int ElementThreshhold { get; private set; } = 50;
-    [field: SerializeField] public static float AffinityToColorScalar { private set; get; } = .01f; // likelihood per affinity that a portion of the elemental will show affinity in their material.
+    // Static, so not serialized: these are rules, not per-scene settings.
+    public static int ManaToRegenRatio { get; private set; } = 100;
+
+    public static int ManaToAbilityRatio { get; private set; } = BaseManaToAbilityRatio;
+    public static float RecycleExchangeRate { get; private set; } = BaseRecycleExchangeRate;
+    public static float KnowledgeGainRate { get; private set; } = BaseKnowledgeGainRate;
+    /// <summary>Max hitpoints a crafted minion gains per point of organ mass.</summary>
+    public static float HealthScalar { get; private set; } = BaseHealthScalar;
+    public static int ElementThreshhold { get; private set; } = 50;
+    public static float AffinityToColorScalar { private set; get; } = .01f; // likelihood per affinity that a portion of the elemental will show affinity in their material.
 
 
 
@@ -178,11 +188,11 @@ public class AlchemyHandler : MonoBehaviour
         if (minionStats == null) throw new SystemException("Minionstats is null when trying to recycle a minion");
         EventDeclarer.minionRecycled?.Invoke(minionStats.gameObject);
 
-        //#TODO examine closely and maybe make this all better
-
-        float minionPower = minionStats.MaxHP - 100f;
-        float minionHP = minionStats.MaxHP - 100f;
-        float minionAffinity = GetCombinedElementValues(minionStats);
+        // What crafting added on top of a fresh minion is what recycling gives back (a share of it).
+        MinionStats fresh = Instance != null && Instance.minionPrefab != null ? Instance.minionPrefab.GetComponent<MinionStats>() : null;
+        float minionPower = Mathf.Max(0f, minionStats.MaxPower - (fresh != null ? fresh.MaxPower : 100f));
+        float minionHP = Mathf.Max(0f, minionStats.MaxHP - (fresh != null ? fresh.MaxHP : 100f));
+        float minionAffinity = Mathf.Max(0, GetCombinedElementValues(minionStats));
 
         AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.CorePower, (int)(minionPower * RecycleExchangeRate)); //This should all scale in a more satosfying way
         AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.EtherDensity, (int)(minionAffinity * RecycleExchangeRate));
@@ -208,8 +218,8 @@ public class AlchemyHandler : MonoBehaviour
         int healthUpgrade = 0;
 
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.OrganMassUsed, value);
-        stats.ChangeAttribute(AttributeType.MaxHitpoints, value);
-        healthUpgrade += (int)(value * HealthScalar);
+        healthUpgrade += Mathf.RoundToInt(value * HealthScalar);
+        stats.ChangeAttribute(AttributeType.MaxHitpoints, healthUpgrade);
         AlterSizeByOrganNum(stats, value);
 
         return healthUpgrade;
@@ -230,7 +240,7 @@ public class AlchemyHandler : MonoBehaviour
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.CorePowerUsed, value); //#TODO this should be elswehere
 
         stats.ChangeAttribute(AttributeType.MaxPower, value);
-        stats.ChangeHealthRegeneration(value / ManaToRegenRatio);
+        stats.ChangeHealthRegeneration(value / (float)ManaToRegenRatio);
         powerUpgrade += value;
 
         return powerUpgrade;
@@ -244,9 +254,9 @@ public class AlchemyHandler : MonoBehaviour
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.EtherDensityUsed, value); // #TODO this ought be elswhere
         foreach (Element element in elementList)
         {
-            int moddedValue = (int)(value * (AlchemyInventory.Local.GetElementalKnowledge(element) / 100f));
-            stats.ChangeAffinity(element, moddedValue / elementList.Count);
-            elementUpgrade += value;
+            int moddedValue = (int)(value * (AlchemyInventory.Local.GetElementalKnowledge(element) / 100f)) / elementList.Count;
+            stats.ChangeAffinity(element, moddedValue);
+            elementUpgrade += moddedValue;
         }
 
         return elementUpgrade;
@@ -317,21 +327,17 @@ public class AlchemyHandler : MonoBehaviour
     /// Called by an Alchemy Inventory when a tool is gained.
     /// Modifies crafting scalars based on the number of tools the player has.
     /// </summary>
-    /// <summary>Puts the tool-based crafting scalars back to how they are with no tools (see AlchemyInventory.ApplyToolScaling).</summary>
-    public static void ResetToolBasedScaling()
+    /// <summary>
+    /// Sets the tool-based crafting scalars from the number of tools the local player knows: each tool improves each
+    /// of them by about 5 %, the same for the first tool as for the tenth. Gives the same result however often it runs.
+    /// </summary>
+    public static void ApplyToolScaling(int toolsKnown)
     {
-        ManaToAbilityRatio = 100;
-        RecycleExchangeRate = .2f;
-        KnowledgeGainRate = .03f;
-        HealthScalar = 2f;
-    }
-
-    public static void ModifyToolBasedScaling(int numOfToolsKnown)
-    {
-        ManaToAbilityRatio -= numOfToolsKnown * 3;
-        RecycleExchangeRate += (float)(numOfToolsKnown * .04);
-        KnowledgeGainRate += (float)(numOfToolsKnown * .01);
-        HealthScalar += (float)(numOfToolsKnown * .01);
+        float bonus = 1f + ToolBonusPerTool * Mathf.Max(0, toolsKnown);
+        ManaToAbilityRatio = Mathf.Max(MinManaToAbilityRatio, Mathf.RoundToInt(BaseManaToAbilityRatio / bonus));
+        RecycleExchangeRate = BaseRecycleExchangeRate * bonus;
+        KnowledgeGainRate = BaseKnowledgeGainRate * bonus;
+        HealthScalar = BaseHealthScalar * bonus;
     }
     public GameObject SpawnMinion(Vector3 location, Quaternion rotation)
     {

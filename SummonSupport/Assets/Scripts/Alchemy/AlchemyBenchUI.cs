@@ -83,7 +83,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {LevelRewards.HealthRegeneration, 0},
         {LevelRewards.PowerRegeneration, 0},
         {LevelRewards.ElementalAffinity, 0},
-        {LevelRewards.AbilitySlot, 0},
         {LevelRewards.TotalControlllableMinions, 0},
         };
     private int selectedUpgradeCost = 0;
@@ -167,7 +166,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     #region Begin and end workbench use
     private void TogglePlayerUsingUI(bool isUsing, AnimationControllerScript anim = null)
     {
-        EventDeclarer.UsingUI?.Invoke();
+        EventDeclarer.UsingUI?.Invoke(isUsing);
 
         if (isUsing)
         {
@@ -517,7 +516,12 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void ShowStatusEffectOptionScreen()
     {
         ClearPanel(bottomLeftPanel);
-        StatusEffectType releventStatusEffect = StatusEffectsLibrary.GetStatusEffect(selectedAbility); //#TODO and what if the ability has no element?
+        StatusEffectType releventStatusEffect = StatusEffectsLibrary.GetStatusEffect(selectedAbility);
+        if (releventStatusEffect == StatusEffectType.None)
+        {
+            SetInstructionsText($"{selectedAbility.Name} has no element, so it has no status effect to add.");
+            return;
+        }
 
         Button button = CreateButton(GeneralFunctions.GetCleanEnumString(releventStatusEffect), bottomLeftPanel);
         button.clicked += () => SetSelectedModAttribute(AbilityModTypes.StatusEffect, releventStatusEffect);
@@ -530,7 +534,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         selectedModType = modType;
         if (status != StatusEffectType.None)
         {
-            selectedStatusEffect = AbilityLibrary.GetStatusEffects(selectedAbility.ElementTypes[0], status);
+            Element element = selectedAbility.ElementTypes.Count > 0 ? selectedAbility.ElementTypes[0] : Element.None;
+            selectedStatusEffect = AbilityLibrary.GetStatusEffects(element, status);
+            if (selectedStatusEffect == null) return;
             //Debug.Log($"Selected status effect is being set to {selectedStatusEffect} for ability self");
             SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}");
 
@@ -545,27 +551,37 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         if (selectedModType == AbilityModTypes.None && selectedStatusEffect == null) return;
         // Debug.Log($"selected mod = {selectedModType}. selected status effect = {selectedStatusEffect}");
 
-        if (selectedModType != AbilityModTypes.None)
+        // A status effect is its own kind of mod: it is checked, then paid for, then added, so nothing is paid for a mod that cannot be made.
+        if (selectedModType == AbilityModTypes.StatusEffect || selectedModType == AbilityModTypes.None)
         {
-            int price = AbilityModHandler.GetModCost(selectedModType);
+            if (selectedStatusEffect == null) return;
+            if (ModHandler.HasStatusEffect(selectedAbility, selectedStatusEffect))
+            {
+                SetInstructionsText($"{selectedAbility.Name} already causes {selectedStatusEffect.name}.");
+                return;
+            }
+            int statusPrice = AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect);
+            if (!TryPayCorePower(statusPrice)) return;
+            NetworkAbilityMods.AddStatusEffect(selectedAbility, selectedStatusEffect);
+            SetInstructionsText($"{selectedAbility.Name} now causes {selectedStatusEffect.name}, at the cost of {statusPrice} core power.");
+            return;
+        }
 
-            if (AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower) >= price)
-            {
-                AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
-                NetworkAbilityMods.ModAttribute(selectedAbility, selectedModType, AbilityModHandler.GetModIncrementValue(selectedModType));
-                if (selectedStatusEffect != null) NetworkAbilityMods.AddStatusEffect(selectedAbility, selectedStatusEffect);
-                SetInstructionsText($"You have modified the {GeneralFunctions.GetCleanEnumString(selectedModType)} of {selectedAbility.Name} by {AbilityModHandler.GetModIncrementValue(selectedModType)} at the cost of {price} core power.");
-            }
-        }
-        else if (selectedStatusEffect != null)
+        int price = AbilityModHandler.GetModCost(selectedModType);
+        if (!TryPayCorePower(price)) return;
+        NetworkAbilityMods.ModAttribute(selectedAbility, selectedModType, AbilityModHandler.GetModIncrementValue(selectedModType));
+        SetInstructionsText($"You have modified the {GeneralFunctions.GetCleanEnumString(selectedModType)} of {selectedAbility.Name} by {AbilityModHandler.GetModIncrementValue(selectedModType)} at the cost of {price} core power.");
+    }
+
+    private bool TryPayCorePower(int price)
+    {
+        if (AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower) < price)
         {
-            int thePrice = AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect);
-            if (AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower) >= AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect))
-            {
-                NetworkAbilityMods.AddStatusEffect(selectedAbility, selectedStatusEffect);
-                SetInstructionsText($"You have modified the {GeneralFunctions.GetCleanEnumString(selectedModType)} of {selectedAbility.Name} by {AbilityModHandler.GetModIncrementValue(selectedModType)} at the cost of {thePrice} core power.");
-            }
+            SetInstructionsText($"That costs {price} core power. You have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}.");
+            return false;
         }
+        AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
+        return true;
     }
 
     #endregion
@@ -590,7 +606,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         ClearAllPanels();
         ResetVars();
-        if (AlchemyHandler.Instance.activeMinions.Count() == PlayerStats.Instance.TotalControlllableMinions)
+        if (AlchemyHandler.Instance.activeMinions.Count() >= PlayerStats.Instance.TotalControlllableMinions)
         {
             SetInstructionsText("You already have your maximum number of minions. Upgrade your current minions, recycle and replace them, or acquire more minion slots.");
         }

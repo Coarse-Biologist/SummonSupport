@@ -48,6 +48,8 @@ public class QuestHandler : MonoBehaviour
         {RepeatableAccomplishments.EtherDensityUsed, 0},
 
     };
+    // The counts when each active quest started, so a quest only counts what was done while it was active.
+    private static readonly Dictionary<Quest_SO, Dictionary<RepeatableAccomplishments, int>> questBaselines = new();
     // Quests from a save or the host that aren't loaded here (e.g. another level's), kept so saving doesn't lose them.
     private static readonly List<string> unknownActiveQuests = new();
     private static readonly List<string> unknownCompletedQuests = new();
@@ -73,6 +75,7 @@ public class QuestHandler : MonoBehaviour
     void OnEnable()
     {
         EventDeclarer.RepeatableQuestCompleted.AddListener(IncrementIntQuest);
+        EventDeclarer.BoolQuestCompleted?.AddListener(CompleteBoolQuest);
         EventDeclarer.EnemyDefeated?.AddListener(IncrementEnemyDefeated);
         EventDeclarer.QuestStarted?.AddListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.AddListener(HandleQuestCompleted);
@@ -82,6 +85,7 @@ public class QuestHandler : MonoBehaviour
     void OnDisable()
     {
         EventDeclarer.RepeatableQuestCompleted?.RemoveListener(IncrementIntQuest);
+        EventDeclarer.BoolQuestCompleted?.RemoveListener(CompleteBoolQuest);
         EventDeclarer.EnemyDefeated?.RemoveListener(IncrementEnemyDefeated);
         EventDeclarer.QuestStarted?.RemoveListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.RemoveListener(HandleQuestCompleted);
@@ -114,7 +118,7 @@ public class QuestHandler : MonoBehaviour
         if (activeQuest.IntQuestReqs.Count == 0 && activeQuest.BoolQuestReqs.Count == 0) return false;
         foreach (RepeatableQuestDict intQuest in activeQuest.IntQuestReqs)
         {
-            if (QuestRepTracker.TryGetValue(intQuest.quest, out int reps) && reps >= intQuest.reps)
+            if (GetQuestProgress(activeQuest, intQuest.quest) >= intQuest.reps)
             {
                 continue;
             }
@@ -144,6 +148,7 @@ public class QuestHandler : MonoBehaviour
         if (!ActiveQuests.Contains(quest))
         {
             ActiveQuests.Add(quest);
+            RecordBaseline(quest);
             if (NetworkSession.IsHost) NetworkPlayer.BroadcastQuestStarted(quest);
         }
         if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowQuestInfo(quest);
@@ -155,6 +160,7 @@ public class QuestHandler : MonoBehaviour
         {
             Debug.Log($"This quest was completeded: {quest}");
             ActiveQuests.Remove(quest);
+            questBaselines.Remove(quest);
             if (!CompletedQuests.Contains(quest)) CompletedQuests.Add(quest);
             if (NetworkSession.IsHost) NetworkPlayer.BroadcastQuestCompleted(quest);
             if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowCompletedQuestInfo(quest);
@@ -256,7 +262,7 @@ public class QuestHandler : MonoBehaviour
         info += $"{quest.PresentationString}\n";
         foreach (var req in quest.IntQuestReqs)
         {
-            info += $"{GeneralFunctions.GetCleanEnumString<RepeatableAccomplishments>(req.quest)}: {QuestRepTracker[req.quest]}/{req.reps}\n";
+            info += $"{GeneralFunctions.GetCleanEnumString<RepeatableAccomplishments>(req.quest)}: {GetQuestProgress(quest, req.quest)}/{req.reps}\n";
         }
         foreach (var req in quest.BoolQuestReqs)
         {
@@ -276,10 +282,41 @@ public class QuestHandler : MonoBehaviour
         ActiveQuests.Clear();
         CompletedQuests.Clear();
         CompletedBoolQuests.Clear();
+        questBaselines.Clear();
         unknownActiveQuests.Clear();
         unknownCompletedQuests.Clear();
         foreach (RepeatableAccomplishments accomplishment in QuestRepTracker.Keys.ToList())
             QuestRepTracker[accomplishment] = 0;
+    }
+
+    private static void RecordBaseline(Quest_SO quest)
+    {
+        questBaselines[quest] = new Dictionary<RepeatableAccomplishments, int>(QuestRepTracker);
+    }
+
+    /// <summary>How many times the accomplishment happened since the quest started.</summary>
+    public static int GetQuestProgress(Quest_SO quest, RepeatableAccomplishments accomplishment)
+    {
+        QuestRepTracker.TryGetValue(accomplishment, out int total);
+        int baseline = 0;
+        if (questBaselines.TryGetValue(quest, out Dictionary<RepeatableAccomplishments, int> counts)) counts.TryGetValue(accomplishment, out baseline);
+        return Mathf.Max(0, total - baseline);
+    }
+
+    /// <summary>Host side (or offline): a one-time accomplishment happened. Everyone is told, and active quests needing it may complete.</summary>
+    public void CompleteBoolQuest(BoolAccomplishments accomplishment)
+    {
+        if (!NetworkSession.IsAuthority || CompletedBoolQuests.Contains(accomplishment)) return;
+        CompletedBoolQuests.Add(accomplishment);
+        if (NetworkSession.IsHost) NetworkPlayer.BroadcastQuestProgress();
+        foreach (Quest_SO activeQuest in ActiveQuests.ToList())
+        {
+            if (!activeQuest.BoolQuestReqs.Contains(accomplishment)) continue;
+            if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowQuestInfo(activeQuest);
+            if (!CheckQuestCompletion(activeQuest)) continue;
+            EventDeclarer.QuestCompleted?.Invoke(activeQuest);
+            CheckForNextQuest(activeQuest);
+        }
     }
 
     public static QuestProgressData BuildProgress()
@@ -292,6 +329,12 @@ public class QuestHandler : MonoBehaviour
         progress.completedBoolQuests.AddRange(CompletedBoolQuests);
         foreach (KeyValuePair<RepeatableAccomplishments, int> kvp in QuestRepTracker)
             progress.counts.Add(new QuestCount { accomplishment = kvp.Key, count = kvp.Value });
+        foreach (KeyValuePair<Quest_SO, Dictionary<RepeatableAccomplishments, int>> quest in questBaselines)
+        {
+            if (quest.Key == null || !ActiveQuests.Contains(quest.Key)) continue;
+            foreach (KeyValuePair<RepeatableAccomplishments, int> count in quest.Value)
+                progress.baselines.Add(new QuestBaseline { quest = quest.Key.name, accomplishment = count.Key, count = count.Value });
+        }
         return progress;
     }
 
@@ -320,6 +363,17 @@ public class QuestHandler : MonoBehaviour
             if (!CompletedBoolQuests.Contains(accomplishment)) CompletedBoolQuests.Add(accomplishment);
         foreach (QuestCount count in progress.counts)
             QuestRepTracker[count.accomplishment] = count.count;
+        if (progress.baselines != null)
+        {
+            foreach (QuestBaseline baseline in progress.baselines)
+            {
+                Quest_SO quest = FindQuest(baseline.quest);
+                if (quest == null) continue;
+                if (!questBaselines.TryGetValue(quest, out Dictionary<RepeatableAccomplishments, int> counts))
+                    questBaselines[quest] = counts = new Dictionary<RepeatableAccomplishments, int>();
+                counts[baseline.accomplishment] = baseline.count;
+            }
+        }
 
         foreach (Quest_SO quest in CompletedQuests.ToList()) EventDeclarer.QuestCompleted?.Invoke(quest);
         foreach (Quest_SO quest in ActiveQuests.ToList()) EventDeclarer.QuestStarted?.Invoke(quest);
@@ -331,7 +385,11 @@ public class QuestHandler : MonoBehaviour
         Quest_SO quest = FindQuest(questName);
         if (quest == null) return;
         if (Instance != null) EventDeclarer.QuestStarted?.Invoke(quest);
-        else if (!ActiveQuests.Contains(quest)) ActiveQuests.Add(quest);
+        else if (!ActiveQuests.Contains(quest))
+        {
+            ActiveQuests.Add(quest);
+            RecordBaseline(quest);
+        }
     }
 
     /// <summary>Client side: the host completed a quest. Its rewards go to this machine's player.</summary>
@@ -343,6 +401,7 @@ public class QuestHandler : MonoBehaviour
         else
         {
             ActiveQuests.Remove(quest);
+            questBaselines.Remove(quest);
             if (!CompletedQuests.Contains(quest)) CompletedQuests.Add(quest);
         }
     }

@@ -150,11 +150,16 @@ public class AbilityModHandler : MonoBehaviour
         ModdedAbilities.Clear();
     }
 
-    public void AddStatusEffectToAbility(Ability ability, StatusEffects effectType)
+    /// <summary>Adds a status effect to the ability. False if it already has it, or it cannot be modded.</summary>
+    public bool AddStatusEffectToAbility(Ability ability, StatusEffects effectType)
     {
-        Debug.Log($"Modding to add {effectType} to {ability}!@#$%^&*()!");
         Mod_Base mod = TryAddNewAbilityMod(ability);
-        mod.Mod_AddStatusEffect(effectType);
+        return mod != null && mod.Mod_AddStatusEffect(effectType);
+    }
+
+    public bool HasStatusEffect(Ability ability, StatusEffects effectType)
+    {
+        return effectType != null && GetModStatusEffects(ability).Contains(effectType);
     }
 
 

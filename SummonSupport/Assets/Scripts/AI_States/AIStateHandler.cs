@@ -60,7 +60,8 @@ public class AIStateHandler : MonoBehaviour
     {
         navAgent = GetComponent<NavMeshAgent>();
 
-        currentState = GetComponentInChildren<AIPeacefulState>();
+        peaceState = GetComponentInChildren<AIPeacefulState>();
+        currentState = peaceState;
         obedienceState = GetComponent<AIObedienceState>();
         chaseState = GetComponent<AIChaseState>();
 
@@ -161,34 +162,39 @@ public class AIStateHandler : MonoBehaviour
             {
                 yield return currentMachineSpeed;
 
-                if (minionStats == null || minionStats.CurrentCommand == MinionCommands.None)
-                {
-                    AIState nextState = currentState?.RunCurrentState();
-                    if (nextState != null)
-                    {
-                        SwitchToNextState(nextState);
-                    }
-                    else throw new System.Exception("nextState state was null");
-                }
-                else
-                {
-                    if (charType == CharacterTag.Minion)
-                    {
-                        //Debug.Log("I will run yee old obedience state");
-                        AIState nextState = obedienceState.RunCurrentState();
-                        SwitchToNextState(nextState);
-                    }
-                    else
-                    {
-                        AIState nextState = peaceState.RunCurrentState();
-                        SwitchToNextState(nextState);
-                    }
-                    //else Debug.Log("next state was null");
-
-                }
+                AIState stateToRun;
+                if (minionStats == null || minionStats.CurrentCommand == MinionCommands.None) stateToRun = currentState;
+                else stateToRun = charType == CharacterTag.Minion ? obedienceState : peaceState;
+                RunState(stateToRun);
             }
         }
     }
+
+    // Runs one tick of a state. A state that fails or names no next state leaves the creature in the state it is in
+    // (or back at peace), so one bad tick never stops the state machine for good.
+    private void RunState(AIState state)
+    {
+        if (state == null) state = peaceState;
+        if (state == null) return;
+
+        AIState nextState = null;
+        try
+        {
+            nextState = state.RunCurrentState();
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception, this);
+        }
+
+        if (nextState != null) SwitchToNextState(nextState);
+        else if (!reportedMissingState)
+        {
+            reportedMissingState = true;
+            Debug.LogWarning($"{name}: {state.GetType().Name} gave no next state; staying in {currentState?.GetType().Name}.", this);
+        }
+    }
+    private bool reportedMissingState;
 
     private void SwitchToNextState(AIState nextState)
     {

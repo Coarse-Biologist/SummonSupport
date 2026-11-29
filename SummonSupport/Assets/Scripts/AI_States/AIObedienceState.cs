@@ -30,10 +30,7 @@ public class AIObedienceState : AIState
 
     public override AIState RunCurrentState()
     {
-        if (stateHandler.minionStats != null) { Debug.Log($"{stateHandler.minionStats.Name} is obeying"); }
-
         currentCommand = minionStats.CurrentCommand;
-        Debug.Log($"current command  is {currentCommand}");
         States state = ObeyCommand(currentCommand);
 
         if (state == States.Obedience) return this;
@@ -94,7 +91,6 @@ public class AIObedienceState : AIState
         {
             anim.ChangeAnimation("Idle", .2f);
 
-            Debug.Log($"no longer setting destination to the commanded loc because sufficiently close {direction.magnitude}");
             navMesh.ResetPath();
             minionStats.SetCommand(MinionCommands.None);
             if (currentCommand == MinionCommands.GoTo) stateHandler.SetTarget(null); // is this good?

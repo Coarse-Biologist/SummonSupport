@@ -116,7 +116,7 @@ public class Projectile : MonoBehaviour
             {
                 instance = Instantiate(ability.OnHitEffect, targetTransform.position, Quaternion.identity, targetTransform);
             }
-            Destroy(instance, instance.GetComponent<ParticleSystem>().main.duration);
+            Destroy(instance, GeneralFunctions.EffectLifetime(instance));
         }
     }
     private void SpawnEffect(Vector3 loc)
@@ -125,7 +125,7 @@ public class Projectile : MonoBehaviour
         if (ability.OnHitEffect != null)
         {
             instance = Instantiate(ability.OnHitEffect, loc, Quaternion.identity);
-            Destroy(instance, instance.GetComponent<ParticleSystem>().main.duration);
+            Destroy(instance, GeneralFunctions.EffectLifetime(instance));
         }
     }
     public GameObject SetParticleTrailEffects(Vector3 direction) // -user.transform.right
@@ -207,6 +207,8 @@ public class Projectile : MonoBehaviour
 
 
 
+    private const float SplitSpreadDegrees = 30f;
+
     void SplitProjectile(LivingBeing other, int splits)
     {
         splitAlready = true;
@@ -221,7 +223,7 @@ public class Projectile : MonoBehaviour
         {
 
             Quaternion rotation;
-            rotation = Quaternion.Euler(0, (float)Math.Sin(45 * i) * (30 + 5 * i), 0);
+            rotation = Quaternion.Euler(0, GeneralFunctions.FanAngle(i, maxSplit, SplitSpreadDegrees), 0);
 
             Vector3 direction = rotation * flightDirection;
             // Split projectiles stay local: every machine splits its own copy of the projectile when it hits.

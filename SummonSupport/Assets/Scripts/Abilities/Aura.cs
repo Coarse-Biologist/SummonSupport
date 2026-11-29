@@ -203,7 +203,7 @@ public class Aura : MonoBehaviour, IEffectHolder
         if (SpawnEffectOnHit != null)
         {
             instance = Instantiate(SpawnEffectOnHit, targetLivingBeing.transform.position, Quaternion.identity, targetLivingBeing.transform.transform);
-            Destroy(instance, instance.GetComponent<ParticleSystem>().main.duration);
+            Destroy(instance, GeneralFunctions.EffectLifetime(instance));
         }
     }
 

@@ -129,6 +129,13 @@ public abstract class NetworkCombatant : NetworkBehaviour
         // Triggered abilities (the movement dash) are free and have their own timing,
         // and turning a beam off must always go through so no copy is left with it on.
         if (cast.kind == AbilityCastKind.Trigger) return true;
+
+        if (!KnowsAbility(ability))
+        {
+            reason = "the caster has not learned it";
+            return false;
+        }
+
         if (ability is BeamAbility beam && (!cast.toggledOn || (Handler != null && Handler.IsToggledOn(beam)))) return true;
 
         if (serverCooldownEnds.TryGetValue(cast.abilityIndex, out float readyAt) && Time.time < readyAt - cooldownTolerance)
@@ -146,6 +153,9 @@ public abstract class NetworkCombatant : NetworkBehaviour
 
         return true;
     }
+
+    /// <summary>Host side: whether this being may cast the ability at all. Players override it with what they have learned.</summary>
+    protected virtual bool KnowsAbility(Ability ability) => true;
 
     [ServerRpc]
     private void RequestCastServerRpc(AbilityCastData cast)
@@ -197,7 +207,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
     }
 
     /// <summary>Host side: tells every client that a status effect started or ended on this being.</summary>
-    public void ShareStatusEffect(StatusEffects effect, bool add)
+    public void ShareStatusEffect(StatusEffects effect, bool add, Vector3? source = null)
     {
         if (!IsSpawned || !IsServer) return;
 
@@ -207,17 +217,17 @@ public abstract class NetworkCombatant : NetworkBehaviour
             Debug.LogWarning($"{effect.name} on {name} is not in the status effect library, so clients will not see it.");
             return;
         }
-        StatusEffectChangedClientRpc(effectIndex, add);
+        StatusEffectChangedClientRpc(effectIndex, add, source.HasValue, source ?? Vector3.zero);
     }
 
     [ClientRpc]
-    private void StatusEffectChangedClientRpc(int effectIndex, bool add)
+    private void StatusEffectChangedClientRpc(int effectIndex, bool add, bool hasSource, Vector3 source)
     {
         if (IsServer) return;
 
         StatusEffects effect = AbilityRegistry.StatusEffectAt(effectIndex);
         if (effect != null && TryGetComponent(out StatusEffectHandler statusEffectHandler))
-            statusEffectHandler.ApplyReplicatedStatusEffect(effect, add);
+            statusEffectHandler.ApplyReplicatedStatusEffect(effect, add, hasSource ? source : (Vector3?)null);
     }
 
     [ServerRpc(RequireOwnership = false)]

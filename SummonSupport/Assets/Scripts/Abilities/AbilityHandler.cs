@@ -31,6 +31,14 @@ public class AbilityHandler : MonoBehaviour
     /// <summary>True on the machine that decides when this being casts: always offline, and the owner online.</summary>
     protected bool HasCastAuthority => networkCombatant == null || networkCombatant.HasCastAuthority;
 
+    /// <summary>
+    /// Raised when this being used an ability: its own cast and, on other machines, the replay of it.
+    /// Belongs to this being, so listeners (e.g. its potion belt) only hear their own being's casts.
+    /// </summary>
+    public event System.Action<Ability> CastPerformed;
+    /// <summary>Raised when this being's beams were all switched off at once (another cast, or no power left).</summary>
+    public event System.Action ToggledAbilitiesStopped;
+
 
     protected virtual void Awake()
     {
@@ -65,11 +73,9 @@ public class AbilityHandler : MonoBehaviour
     public void LearnAbility(Ability ability)
     {
         //Debug.Log($"Learning ability {ability}");
-        if (!Abilities.Contains(ability) && ability != null)
-        {
-            Abilities.Add(ability);
-            abilitiesOnCooldown.Add(ability, false);
-        }
+        if (ability == null || Abilities.Contains(ability)) return;
+        Abilities.Add(ability);
+        abilitiesOnCooldown.TryAdd(ability, false); // slotting an ability can have added its cooldown entry already
     }
 
     /// <summary>
@@ -192,6 +198,7 @@ public class AbilityHandler : MonoBehaviour
             PlayCastSound(ability);
 
             if (usedAbility && NetworkSession.IsAuthority) ApplyIonization();
+            if (usedAbility) CastPerformed?.Invoke(ability);
             return usedAbility;
         }
         finally
@@ -289,19 +296,14 @@ public class AbilityHandler : MonoBehaviour
     }
     public void StopAllToggledAbilities()
     {
-        //if (anim != null) anim.SeLayerWeight(1, 0);
+        if (toggledAbilitiesDict.Count == 0) return;
         foreach (KeyValuePair<BeamAbility, GameObject> kvp in toggledAbilitiesDict)
         {
-            if (HasCastAuthority && GetComponent<PlayerStats>() != null)
-            {
-                int slot = GetSlotOf(kvp.Key);
-                if (slot >= 0) PotionHandler.SpawnElementalPotionOnBelt(slot, kvp.Key);
-            }
             statsHandler.Modifiers.RemoveSource(kvp.Value);
-
             Destroy(kvp.Value);
         }
         toggledAbilitiesDict.Clear();
+        ToggledAbilitiesStopped?.Invoke();
     }
     private void StopToggledAbility(BeamAbility beamAbility, GameObject activeAbility)
     {
@@ -344,21 +346,21 @@ public class AbilityHandler : MonoBehaviour
     bool HandleProjectile(ProjectileAbility ability)
     {
         //Debug.Log("Time to see the heavy throw animation");
-        if (anim != null) anim.ChangeLayerAnimation("OneArmedThrow", 1, 3f);
+        if (anim != null) anim.ChangeLayerAnimation("OneArmedThrow", 1, 3f, true);
 
         return ability.Activate(statsHandler);
     }
 
     bool HandlePointAndClick(TargetMouseAbility ability)
     {
-        if (anim != null) anim.ChangeLayerAnimation("Buff", 1, 3f);
+        if (anim != null) anim.ChangeLayerAnimation("Buff", 1, 3f, true);
 
         return ability.Activate(statsHandler);
     }
 
     bool HandleConjureAbility(ConjureAbility ability, Vector3 targetPosition, Quaternion rotation)
     {
-        if (anim != null) anim.ChangeLayerAnimation("HeavyThrow", 1, 3);
+        if (anim != null) anim.ChangeLayerAnimation("HeavyThrow", 1, 3f, true);
 
         return ability.Activate(statsHandler, rotation);
     }
@@ -370,7 +372,7 @@ public class AbilityHandler : MonoBehaviour
     }
     bool HandleAuraAbility(AuraAbility auraAbility)
     {
-        if (anim != null) anim.ChangeLayerAnimation("Buff", 1, 3f);
+        if (anim != null) anim.ChangeLayerAnimation("Buff", 1, 3f, true);
 
         return auraAbility.Activate(statsHandler);
     }

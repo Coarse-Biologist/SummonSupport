@@ -72,7 +72,7 @@ public class ConjureAbility : Ability
     {
         Quaternion newRotation = Quaternion.identity;
         if (!LeaveRotation)
-            newRotation = rotation * Quaternion.Euler(0, 0, RotationOffset);
+            newRotation = rotation * Quaternion.Euler(0, RotationOffset, 0); // turned about the up axis
 
         Vector3 SpawnLoc = target.transform.position + SpawnOffset;
 
@@ -89,11 +89,13 @@ public class ConjureAbility : Ability
     {
         Quaternion newRotation = Quaternion.identity;
         if (!LeaveRotation)
-            newRotation = rotation * Quaternion.Euler(0, 0, RotationOffset);
+            newRotation = rotation * Quaternion.Euler(0, RotationOffset, 0); // turned about the up axis
 
         float spawnDistance = Range + mods.SpeedBonus * .5f;
         Vector3 SpawnLoc = casterStats.transform.position + casterStats.abilityHandler.GetAim().Direction * spawnDistance;
-        Vector3 newSpawnOffset = new Vector3(SpawnOffset.x, SpawnOffset.y, SpawnOffset.z + iterator);
+        // The offset is relative to where the caster faces; each extra object goes one unit further to the caster's right.
+        Quaternion facing = Quaternion.Euler(0f, casterStats.transform.eulerAngles.y, 0f);
+        Vector3 newSpawnOffset = facing * (SpawnOffset + Vector3.right * iterator);
         Transform auraParent = GetAuraGroup(casterStats);
         GameObject spawnedObject = Instantiate(ObjectToSpawn, SpawnLoc + newSpawnOffset, newRotation, auraParent);
 
