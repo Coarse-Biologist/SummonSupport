@@ -5,26 +5,17 @@ using SummonSupportEvents;
 
 public class PlayerAbilityHandler : AbilityHandler
 {
-    public PlayerAbilityHandler Instance { private set; get; }
     PlayerInputActions inputActions;
     public static Ability DashAbility { private set; get; }
     public Ability selectedAbility { private set; get; }
     private LivingBeing playerStats;
     public string currentAnimation;
     private int currentAbilityIndex;
-    private Dictionary<string, int> inputActionToIndex = new()
-    {
-        { "Ability1", 0 },
-        { "Ability2", 1 },
-        { "Ability3", 2 },
-        { "Ability4", 3 },
-        { "Ability5", 4 },
-        { "Ability6", 5 },
-    };
-
-
     /// <summary>The player's ability slots: 1, 2, 3, Q, E and F.</summary>
     public const int SlotCount = 6;
+
+    /// <summary>Raised when what is in this player's slots changed (e.g. so its potion belt can follow).</summary>
+    public event System.Action SlotsChanged;
 
     new void Start()
     {
@@ -33,13 +24,8 @@ public class PlayerAbilityHandler : AbilityHandler
         UpdateAbilities();
         //playerStats = GetComponent<LivingBeing>();
         //modHandler = AbilityModHandler.Instance;
-        playerStats = PlayerStats.Instance;
-        EquipAllPotions();
-        //audioHandler = GetComponent<LivingBeingAudioHandler>();
-        //Debug.Log($"{audioHandler} = audioHandler");
-        if (Instance != null) Destroy(this);
-        else Instance = this;
-
+        playerStats = GetComponent<PlayerStats>();
+        SlotsChanged?.Invoke();
     }
 
 
@@ -105,11 +91,6 @@ public class PlayerAbilityHandler : AbilityHandler
             EventDeclarer.NewAbilityUI?.Invoke(slotted.slot, slotted.ability);
         }
     }
-    private void EquipAllPotions()
-    {
-        foreach (SS_Structs.SlottedAbilities slotted in SlottedAbilities)
-            if (slotted.ability != null) PotionHandler.SpawnElementalPotionOnBelt(slotted.slot, slotted.ability);
-    }
 
     /// <summary>
     /// Puts an ability in a slot (by slot number). If the ability was in another slot, that slot is emptied,
@@ -140,6 +121,7 @@ public class PlayerAbilityHandler : AbilityHandler
         if (!abilitySlotReplaced) SlottedAbilities.Add(new() { slot = slot, ability = ability });
 
         abilitiesOnCooldown.TryAdd(ability, false);
+        SlotsChanged?.Invoke();
     }
     //private void ChangeAbilitySlot(int index, Ability ability)
     //{
@@ -183,7 +165,7 @@ public class PlayerAbilityHandler : AbilityHandler
     }
     private bool CheckAbilityUsePossible(Ability selectedAbility)
     {
-        if (playerStats == null) playerStats = PlayerStats.Instance;
+        if (playerStats == null) playerStats = GetComponent<PlayerStats>();
         if (playerStats == null) return false;
         if (selectedAbility == null) return false;
         if (IsOnCoolDown(selectedAbility)) return false;
@@ -198,76 +180,22 @@ public class PlayerAbilityHandler : AbilityHandler
     }
 
     #region ability used
-    public void OnAbility1(InputAction.CallbackContext context)
+    public void OnAbility1(InputAction.CallbackContext context) => OnSlot(0);
+    public void OnAbility2(InputAction.CallbackContext context) => OnSlot(1);
+    public void OnAbility3(InputAction.CallbackContext context) => OnSlot(2);
+    public void OnAbilityQ(InputAction.CallbackContext context) => OnSlot(3);
+    public void OnAbilityE(InputAction.CallbackContext context) => OnSlot(4);
+    public void OnAbilityF(InputAction.CallbackContext context) => OnSlot(5);
+
+    // Every slot key works the same: the slot's ability becomes the selected one, then it is used if it can be.
+    private void OnSlot(int slot)
     {
-        Ability ability = GetAbilityOfIndex(0);
-
+        Ability ability = GetAbilityInSlot(slot);
+        SetSelectedAbility(ability, slot);
         if (!CheckAbilityUsePossible(ability)) return;
-
-        SetSelectedAbility(ability, 0);
-
-        OnAbility(ability, 0);
-
+        OnAbility(ability, slot);
     }
-    public void OnAbility2(InputAction.CallbackContext context)
-    {
 
-        Ability ability = GetAbilityOfIndex(1);
-
-        if (!CheckAbilityUsePossible(ability)) return;
-
-        SetSelectedAbility(ability, 1);
-        OnAbility(ability, 1);
-
-    }
-    public void OnAbility3(InputAction.CallbackContext context)
-    {
-
-        Ability ability = GetAbilityOfIndex(2);
-
-        if (!CheckAbilityUsePossible(ability)) return;
-
-        SetSelectedAbility(ability, 2);
-
-
-        OnAbility(ability, 2);
-
-    }
-    public void OnAbilityQ(InputAction.CallbackContext context)
-    {
-
-        Ability ability = GetAbilityOfIndex(3);
-        SetSelectedAbility(ability, 3);
-
-        if (!CheckAbilityUsePossible(ability)) return;
-
-        OnAbility(ability, 3);
-
-    }
-    public void OnAbilityE(InputAction.CallbackContext context)
-    {
-
-        Ability ability = GetAbilityOfIndex(4);
-
-        SetSelectedAbility(ability, 4);
-
-        if (!CheckAbilityUsePossible(ability)) return;
-
-        OnAbility(ability, 4);
-
-    }
-    public void OnAbilityF(InputAction.CallbackContext context)
-    {
-
-        Ability ability = GetAbilityOfIndex(5);
-
-        SetSelectedAbility(ability, 5);
-        if (!CheckAbilityUsePossible(ability)) return;
-
-        OnAbility(ability, 5);
-
-
-    }
     public void OnSelectedAbility(InputAction.CallbackContext context)
     {
         if (!CheckAbilityUsePossible(selectedAbility)) return;
@@ -277,16 +205,12 @@ public class PlayerAbilityHandler : AbilityHandler
 
     private void OnAbility(Ability ability, int index)
     {
-        CastAbility(ability, GetCenterOfScreen(100f), transform.rotation);
-        EventDeclarer.AbilityUsed?.Invoke(index);
+        // Only a cast that happened starts the cooldown shown on the ability bar.
+        if (CastAbility(ability, GetCenterOfScreen(100f), transform.rotation))
+            EventDeclarer.AbilityUsed?.Invoke(index);
     }
 
     #endregion
-
-    private Ability GetAbilityOfIndex(int slot)
-    {
-        return GetAbilityInSlot(slot);
-    }
 
     private void SetSelectedAbility(Ability ability, int index)
     {

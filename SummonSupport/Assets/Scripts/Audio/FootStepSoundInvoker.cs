@@ -6,8 +6,10 @@ public class FootStepSoundInvoker : MonoBehaviour
     [field: SerializeField] public AudioClip[] PlayerFootSteps { private set; get; } = new AudioClip[5];
     private AudioSource audioSource;
     private AnimationControllerScript anim;
+    private PotionHandler potionHandler;
     private void Start()
     {
+        potionHandler = GetComponentInParent<PotionHandler>();
         anim = gameObject.transform.parent.GetComponent<AnimationControllerScript>();
         audioSource = gameObject.transform.parent.GetComponent<AudioSource>();
         if (audioSource == null || PlayerFootSteps.Length == 0)
@@ -26,10 +28,10 @@ public class FootStepSoundInvoker : MonoBehaviour
         audioSource.PlayOneShot(PlayerFootSteps[Random.Range(0, PlayerFootSteps.Length)], AudioHandler.Instance.FootstepVolume * AudioHandler.Instance.GeneralGameVolume);
     }
 
+    // Animation event of the reload animation: returns this player's own potion, whichever player's model plays it.
     public void TriggerPotionReturnToBelt()
     {
-        if (NetworkSession.IsOnline && transform.root.GetComponent<PlayerStats>() != PlayerStats.Instance) return;
-        PotionHandler.ReturnPotionToBelt();
+        if (potionHandler != null) potionHandler.ReturnPotionToBelt();
     }
 
     public void ResetAnimLayerWeight()

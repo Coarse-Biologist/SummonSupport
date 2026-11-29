@@ -171,6 +171,8 @@ public static class SaveHandler
 
         foreach (Element element in Enum.GetValues(typeof(Element)))
             statData.Affinity.Add(new ElementAffinity { elementType = element, value = stats.GetBaseAffinity(element) });
+        foreach (var physical in stats.PhysicalDict)
+            statData.Physical.Add(new PhysicalResistanceData { physicalType = physical.Key, value = physical.Value.Get() });
 
         foreach (Ability ability in stats.abilityHandler.Abilities)
         {
@@ -187,6 +189,7 @@ public static class SaveHandler
         saveData.player.levelData.currentXp = (int)stats.CurrentXP;
         saveData.player.levelData.maxXp = (int)stats.MaxXP;
         saveData.player.levelData.skillPoints = stats.SkillPoints;
+        saveData.player.levelData.controllableMinions = stats.TotalControlllableMinions;
     }
 
     #endregion
@@ -232,11 +235,14 @@ public static class SaveHandler
         stats.SetBaseRegeneration(AttributeType.CurrentHitpoints, statData.hpRegen);
         stats.SetBaseRegeneration(AttributeType.CurrentPower, statData.powerRegen);
         foreach (ElementAffinity affinity in statData.Affinity) stats.SetAffinity(affinity.elementType, affinity.value);
+        if (statData.Physical != null)
+            foreach (PhysicalResistanceData physical in statData.Physical) stats.SetPhysicalResist(physical.physicalType, physical.value);
 
         stats.SetLevel(data.levelData.level);
         stats.SetMaxXp(data.levelData.maxXp);
         stats.SetXp(data.levelData.currentXp);
         stats.SetSkillPoints(data.levelData.skillPoints);
+        if (data.levelData.controllableMinions >= 0) stats.SetControllableMinions(data.levelData.controllableMinions);
 
         foreach (int index in data.abilityData.knownAbilities)
             if (AbilityRegistry.AbilityAt(index) is Ability ability) stats.abilityHandler.LearnAbility(ability);

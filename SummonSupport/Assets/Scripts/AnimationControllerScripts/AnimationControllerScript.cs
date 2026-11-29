@@ -9,6 +9,7 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
     public Animator anim { get; private set; }
     [field: SerializeField] string AnimatorStringLine;
     public string currentMovementAnimation;
+    private Coroutine layerRoutine;
 
     private readonly NetworkVariable<FixedString64Bytes> networkMovement = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
     private readonly NetworkVariable<LayerAnimation> networkLayer = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
@@ -129,7 +130,9 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
 
     private void PlayLayerLocal(string animationName, int layerIndex, float animationDuration, bool holdPose)
     {
-        StartCoroutine(ChangeLayerRoutine(layerIndex, animationName, animationDuration, holdPose));
+        // A new layer animation replaces the old one, so the old one's timer must not lower the layer weight under it.
+        if (layerRoutine != null) StopCoroutine(layerRoutine);
+        layerRoutine = StartCoroutine(ChangeLayerRoutine(layerIndex, animationName, animationDuration, holdPose));
     }
 
     private IEnumerator ChangeLayerRoutine(int layerIndex, string animationName, float duration, bool holdPose = false)

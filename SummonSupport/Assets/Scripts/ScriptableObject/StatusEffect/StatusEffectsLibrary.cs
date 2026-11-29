@@ -50,11 +50,9 @@ public class StatusEffectsLibrary : ScriptableObject
 
     public static StatusEffectType GetStatusEffect(Ability ability)
     {
-        if (ability.ElementTypes.Count != 0)
-        {
-            return ElementToEffectDict[ability.ElementTypes[0]];
-        }
-        else return StatusEffectType.None;
+        if (ability.ElementTypes.Count != 0 && ElementToEffectDict.TryGetValue(ability.ElementTypes[0], out StatusEffectType type))
+            return type;
+        return StatusEffectType.None;
     }
 }
 

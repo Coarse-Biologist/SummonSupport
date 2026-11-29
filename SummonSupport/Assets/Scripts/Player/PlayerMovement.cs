@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using SummonSupportEvents;
 using System;
+using System.Collections.Generic;
 
 
 public class PlayerMovement : MovementScript
@@ -54,7 +55,7 @@ public class PlayerMovement : MovementScript
     #region Enable and Disable event subscriptions
     private void OnEnable()
     {
-        EventDeclarer.UsingUI?.AddListener(ToggleUsingUI);
+        EventDeclarer.UsingUI?.AddListener(SetUsingUI);
 
         EventDeclarer.UnpauseGame?.AddListener(UnpauseGame);
         EventDeclarer.PauseGame?.AddListener(PauseGame);
@@ -73,7 +74,7 @@ public class PlayerMovement : MovementScript
 
     private void OnDisable()
     {
-        EventDeclarer.UsingUI?.RemoveListener(ToggleUsingUI);
+        EventDeclarer.UsingUI?.RemoveListener(SetUsingUI);
 
         EventDeclarer.UnpauseGame?.RemoveListener(UnpauseGame);
         EventDeclarer.PauseGame.RemoveListener(PauseGame);
@@ -137,9 +138,11 @@ public class PlayerMovement : MovementScript
     }
 
 
+    // The player animates with game time: frozen while paused, normal when playing. (The alchemy bench switches to
+    // unscaled time itself, after pausing, so the crafting animation plays while the game is paused.)
     public void UnpauseGame()
     {
-        anim.SetUpdateMode(AnimatorUpdateMode.UnscaledTime);
+        anim.SetUpdateMode(AnimatorUpdateMode.Normal);
         paused = false;
     }
     public void PauseGame()
@@ -148,9 +151,10 @@ public class PlayerMovement : MovementScript
         paused = true;
     }
 
-    public void ToggleUsingUI()
+    // Set from the state, not flipped, so a missed or repeated event can't leave it the wrong way round.
+    public void SetUsingUI(bool isUsing)
     {
-        usingUI = !usingUI;
+        usingUI = isUsing;
     }
     #endregion
 
@@ -200,15 +204,25 @@ public class PlayerMovement : MovementScript
 
     #endregion
 
+    private const float CommandRange = 20f;
+    private readonly List<LivingBeing> commandCandidates = new();
+
     private void SendMinionCommandContext(InputAction.CallbackContext context)
     {
         if (playerStats.Dead || paused) return;
         Vector3 cameraForward = Camera.main.transform.forward;
         Vector3 adjustedForward = new Vector3(cameraForward.x, cameraForward.y + .15f, cameraForward.z);
 
-        RaycastHit[] hits = Physics.SphereCastAll(playerStats.transform.position, 2f, playerStats.abilityHandler.abilitySpawn.transform.forward, 20f, LayerMask.NameToLayer("Enemy"));
-        if (hits.Length != 0)
-            CommandMinion.HandleCommand(hits[0]);
+        // The nearest hostile being in a 2 m wide line ahead, found the same way abilities find targets.
+        Transform spawn = playerStats.abilityHandler.abilitySpawn.transform;
+        TargetQuery query = TargetQuery.Line(new Aim(playerStats.transform.position, spawn.forward, spawn.position + spawn.forward * CommandRange), CommandRange, 2f, 0);
+        query.Order = TargetOrder.Nearest;
+        Targeting.Find(playerStats, null, query, commandCandidates);
+        LivingBeing target = commandCandidates.Find(being => Relationships.Between(playerStats, being) == Relation.Hostile);
+        commandCandidates.Clear();
+
+        if (target != null)
+            CommandMinion.CommandMinionToAttack(target);
 
         else if (Physics.Raycast(new Ray(Camera.main.transform.position, adjustedForward), out RaycastHit hit, 300))
         {

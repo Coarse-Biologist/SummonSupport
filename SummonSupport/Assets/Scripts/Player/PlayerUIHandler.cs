@@ -126,10 +126,7 @@ public class PlayerUIHandler : MonoBehaviour
         if (HPDict.TryAdd(livingBeing, minionHP))
         {
             if (minionHP == null) minionHP = new ProgressBar();
-            float hp = livingBeing.GetAttribute(AttributeType.CurrentHitpoints);
-            minionHP.title = $"{livingBeing.Name} HP: {hp}";
-            minionHP.highValue = hp;
-            minionHP.value = hp;
+            ShowMinionHitpoints(minionHP, livingBeing);
             if (minionHPBars == null) Debug.Log("Error: minion HP visual element doesnt exist");
             minionHPBars.Add(minionHP);
             minionHP.RegisterCallback<ClickEvent>(evt => OnMinionSelect(minionHP));
@@ -139,7 +136,7 @@ public class PlayerUIHandler : MonoBehaviour
     private void SetMinionName(LivingBeing minionStats)
     {
         if (HPDict.TryGetValue(minionStats, out ProgressBar minionHP))
-            minionHP.title = $"{minionStats.Name} HP: {minionStats.GetAttribute(AttributeType.CurrentHitpoints)}";
+            ShowMinionHitpoints(minionHP, minionStats);
 
     }
 
@@ -218,13 +215,17 @@ public class PlayerUIHandler : MonoBehaviour
     private void SetMinionHealthBar(LivingBeing livingBeing)
     {
         ProgressBar hpBar = GetLivingBeingHPBar(livingBeing);
-        if (hpBar != null)
-        {
-            float hp = livingBeing.GetAttribute(AttributeType.CurrentHitpoints); // Math.Max(0, 
-            hpBar.value = livingBeing.CurrentHP;
-            hpBar.title = $"{livingBeing.Name} HP: {hp}";
-        }
-        //else Logging.Info($"There was no hp bar for the living being {livingBeing.name}");
+        if (hpBar != null) ShowMinionHitpoints(hpBar, livingBeing);
+    }
+
+    // The bar's maximum is the minion's maximum hitpoints (temporary changes included), set every time, so it
+    // matches the bar above the minion's head however its hitpoints or maximum changed since the bar was made.
+    private static void ShowMinionHitpoints(ProgressBar hpBar, LivingBeing minion)
+    {
+        float hp = minion.GetAttribute(AttributeType.CurrentHitpoints);
+        hpBar.highValue = Mathf.Max(1f, minion.GetAttribute(AttributeType.MaxHitpoints));
+        hpBar.value = hp;
+        hpBar.title = $"{minion.Name} HP: {hp}";
     }
 
     private void SetPlayerAttribute(AttributeType attributeType)

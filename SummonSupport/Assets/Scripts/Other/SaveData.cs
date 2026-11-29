@@ -58,6 +58,8 @@ public class LivingBeingData
     public int maxPower;
     public int currentPower;
     public List<SS_Structs.ElementAffinity> Affinity = new();
+    /// <summary>Base physical resistances. Empty in saves made before they were saved: then the prefab's values stay.</summary>
+    public List<PhysicalResistanceData> Physical = new();
     public Vector3 location;
     public Quaternion rotation;
 }
@@ -69,6 +71,15 @@ public class PlayerLevelData
     public int maxXp;
     public int level;
     public int skillPoints;
+    /// <summary>How many minions the player may control. -1 in saves made before it was saved: then the prefab's value stays.</summary>
+    public int controllableMinions = -1;
+}
+
+[Serializable]
+public struct PhysicalResistanceData
+{
+    public PhysicalType physicalType;
+    public float value;
 }
 
 /// <summary>Abilities are stored as ability registry indices (SetupManager.AllAbilities), which stay valid between runs.</summary>
@@ -114,6 +125,16 @@ public class QuestProgressData
     public List<string> completedQuests = new();
     public List<BoolAccomplishments> completedBoolQuests = new();
     public List<QuestCount> counts = new();
+    /// <summary>The counts when each active quest started; a quest's progress is the count since then. Empty in older saves (progress then counts from 0).</summary>
+    public List<QuestBaseline> baselines = new();
+}
+
+[Serializable]
+public struct QuestBaseline
+{
+    public string quest;
+    public RepeatableAccomplishments accomplishment;
+    public int count;
 }
 
 [Serializable]

@@ -30,8 +30,8 @@ public class EnemyStats : LivingBeing
             abilityHandler.StopAllToggledAbilities();
             Dead = true;
 
-            EventDeclarer.EnemyDefeated.Invoke(this);
-            if (SE_Handler.GetStatusEffectValue(StatusEffectType.Overheated) > 1) EventDeclarer.ViciousDeath?.Invoke(this);
+            EventDeclarer.EnemyDefeated?.Invoke(this);
+            if (SE_Handler != null && SE_Handler.GetStatusEffectValue(StatusEffectType.Overheated) > 1) EventDeclarer.ViciousDeath?.Invoke(this);
 
             if (gameObject.TryGetComponent(out AIStateHandler stateHandler))
             {

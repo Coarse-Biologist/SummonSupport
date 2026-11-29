@@ -30,7 +30,6 @@ public class PlayerStats : LivingBeing
     public PlayerUIHandler UiHandler { private set; get; }
 
     #region player speciic transforms;
-    [field: SerializeField] public Transform HandTransform { private set; get; }
     [field: SerializeField] public List<Transform> AbilityPotionTransformList { private set; get; }
 
 
@@ -64,10 +63,13 @@ public class PlayerStats : LivingBeing
         if (NetworkSession.IsOnline && TryGetComponent(out NetworkPlayer networkPlayer)) networkPlayer.RequestRestoreResources();
     }
 
-        public void AddControllableMinions(int changeValue)
+    public void AddControllableMinions(int changeValue)
     {
-        TotalControlllableMinions = Math.Max(0, TotalControlllableMinions + changeValue);
-        Debug.Log($"Changing total controllable minion number"); //#TODO check  to see if this is being implimented at the crafting station
+        SetControllableMinions(TotalControlllableMinions + changeValue);
+    }
+    public void SetControllableMinions(int value)
+    {
+        TotalControlllableMinions = Math.Max(0, value);
     }
 
     #region xp and level 
@@ -113,9 +115,9 @@ public class PlayerStats : LivingBeing
         CurrentLevel += 1;
         CurrentXP = 0;
         MaxXP *= 2;
-        SkillPoints++;
+        // The skill point of a level up is one of its rewards (see LevelUpHandler.GetLevelRewards).
+        GainLevelRewards(LevelUpHandler.GetLevelRewards(CurrentLevel));
         EventDeclarer.PlayerLevelUp?.Invoke(LevelUpHandler.GetLevelRewardString(CurrentLevel));
-        LevelUpHandler.GetLevelRewards(CurrentLevel);
     }
     public void SetLevel(int level)
     {
@@ -130,40 +132,14 @@ public class PlayerStats : LivingBeing
         SkillPoints -= value;
     }
 
+    /// <summary>Grants each reward in the list once (a reward listed twice is granted twice).</summary>
     public void GainLevelRewards(List<LevelRewards> rewards)
     {
+        if (rewards == null) return;
+        Dictionary<LevelRewards, int> counts = new();
         foreach (LevelRewards reward in rewards)
-        {
-            switch (reward)
-            {
-                case LevelRewards.SkillPoint:
-                    SkillPoints++;
-                    break;
-                case LevelRewards.MaximumHealth:
-                    ChangeAttribute(AttributeType.MaxHitpoints, GetBaseAttribute(AttributeType.MaxHitpoints) / 100);
-                    RestoreResources();
-                    break;
-                case LevelRewards.MaximumPower:
-                    ChangeAttribute(AttributeType.MaxPower, GetBaseAttribute(AttributeType.MaxHitpoints) / 100);
-                    RestoreResources();
-                    break;
-                case LevelRewards.HealthRegeneration:
-                    ChangeHealthRegeneration(1);
-                    break;
-                case LevelRewards.PowerRegeneration:
-                    ChangePowerRegeneration(1);
-                    break;
-                case LevelRewards.TotalControlllableMinions:
-                    AddControllableMinions(1);
-                    break;
-                case LevelRewards.ElementalAffinity:
-                    ChangeAffinity(GetAffinityRewardElement(), 10);
-                    break;
-                default:
-                    Debug.LogWarning($"There is no behavior implimented for the level up reward {reward}");
-                    break;
-            }
-        }
+            counts[reward] = counts.TryGetValue(reward, out int count) ? count + 1 : 1;
+        GainLevelRewards(counts);
     }
     /// <summary>
     /// The element the affinity level-up reward goes to: the player's strongest affinity, or with no affinity yet,
@@ -191,41 +167,42 @@ public class PlayerStats : LivingBeing
         return elements.Count > 0 ? elements[UnityEngine.Random.Range(0, elements.Count)] : Element.None;
     }
 
+    /// <summary>Grants each reward the given number of times. The one place level-up and bench rewards are applied.</summary>
     public void GainLevelRewards(Dictionary<LevelRewards, int> rewards)
     {
-        foreach (var reward in rewards)
+        if (rewards == null) return;
+        foreach (KeyValuePair<LevelRewards, int> reward in rewards)
         {
-            if (rewards[reward.Key] != 0)
+            int times = reward.Value;
+            if (times <= 0) continue;
+            switch (reward.Key)
             {
-                switch (reward.Key)
-                {
-                    case LevelRewards.SkillPoint:
-                        SkillPoints++;
-                        break;
-                    case LevelRewards.MaximumHealth:
-                        ChangeAttribute(AttributeType.MaxHitpoints, GetBaseAttribute(AttributeType.MaxHitpoints) * reward.Value / 100);
-                        RestoreResources();
-                        break;
-                    case LevelRewards.MaximumPower:
-                        ChangeAttribute(AttributeType.MaxPower, GetBaseAttribute(AttributeType.MaxHitpoints) * reward.Value / 100);
-                        RestoreResources();
-                        break;
-                    case LevelRewards.HealthRegeneration:
-                        ChangeHealthRegeneration(1 * reward.Value);
-                        break;
-                    case LevelRewards.PowerRegeneration:
-                        ChangePowerRegeneration(1 * reward.Value);
-                        break;
-                    case LevelRewards.TotalControlllableMinions:
-                        AddControllableMinions(1 * reward.Value);
-                        break;
-                    case LevelRewards.ElementalAffinity:
-                        ChangeAffinity(GetAffinityRewardElement(), 10 * reward.Value);
-                        break;
-                    default:
-                        Debug.LogWarning($"There is no behavior implimented for the level up reward {reward}");
-                        break;
-                }
+                case LevelRewards.SkillPoint:
+                    SkillPoints += times;
+                    break;
+                case LevelRewards.MaximumHealth:
+                    ChangeAttribute(AttributeType.MaxHitpoints, GetBaseAttribute(AttributeType.MaxHitpoints) * times / 100f);
+                    RestoreResources();
+                    break;
+                case LevelRewards.MaximumPower:
+                    ChangeAttribute(AttributeType.MaxPower, GetBaseAttribute(AttributeType.MaxPower) * times / 100f);
+                    RestoreResources();
+                    break;
+                case LevelRewards.HealthRegeneration:
+                    ChangeHealthRegeneration(times);
+                    break;
+                case LevelRewards.PowerRegeneration:
+                    ChangePowerRegeneration(times);
+                    break;
+                case LevelRewards.TotalControlllableMinions:
+                    AddControllableMinions(times);
+                    break;
+                case LevelRewards.ElementalAffinity:
+                    ChangeAffinity(GetAffinityRewardElement(), 10 * times);
+                    break;
+                default:
+                    Debug.LogWarning($"There is no behavior implimented for the level up reward {reward.Key}");
+                    break;
             }
         }
     }

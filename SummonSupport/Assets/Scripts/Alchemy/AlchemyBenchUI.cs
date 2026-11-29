@@ -38,7 +38,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private ScrollView bottomLeftPanel;
     #region Ability crafting / slotting
     private Ability selectedAbility;
-    private Ability selectedMinionAbility;
     private DropdownField dropdownField;
 
     private List<string> SlotNames = new List<string>() { "1", "2", "3", "Q", "E", "F" };
@@ -83,7 +82,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {LevelRewards.HealthRegeneration, 0},
         {LevelRewards.PowerRegeneration, 0},
         {LevelRewards.ElementalAffinity, 0},
-        {LevelRewards.AbilitySlot, 0},
         {LevelRewards.TotalControlllableMinions, 0},
         };
     private int selectedUpgradeCost = 0;
@@ -167,7 +165,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     #region Begin and end workbench use
     private void TogglePlayerUsingUI(bool isUsing, AnimationControllerScript anim = null)
     {
-        EventDeclarer.UsingUI?.Invoke();
+        EventDeclarer.UsingUI?.Invoke(isUsing);
 
         if (isUsing)
         {
@@ -475,7 +473,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void DisplayAllModableAbilities()
     {
         ShowUI(bottomLeftPanel);
-        foreach (Ability ability in playerAbilityHandler.Instance.Abilities)
+        foreach (Ability ability in playerAbilityHandler.Abilities)
         {
             ///Ability potentiallySelectedAbility = ability;
             Button button = CreateButton($"{ability.Name}", bottomLeftPanel);
@@ -517,7 +515,12 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void ShowStatusEffectOptionScreen()
     {
         ClearPanel(bottomLeftPanel);
-        StatusEffectType releventStatusEffect = StatusEffectsLibrary.GetStatusEffect(selectedAbility); //#TODO and what if the ability has no element?
+        StatusEffectType releventStatusEffect = StatusEffectsLibrary.GetStatusEffect(selectedAbility);
+        if (releventStatusEffect == StatusEffectType.None)
+        {
+            SetInstructionsText($"{selectedAbility.Name} has no element, so it has no status effect to add.");
+            return;
+        }
 
         Button button = CreateButton(GeneralFunctions.GetCleanEnumString(releventStatusEffect), bottomLeftPanel);
         button.clicked += () => SetSelectedModAttribute(AbilityModTypes.StatusEffect, releventStatusEffect);
@@ -530,7 +533,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         selectedModType = modType;
         if (status != StatusEffectType.None)
         {
-            selectedStatusEffect = AbilityLibrary.GetStatusEffects(selectedAbility.ElementTypes[0], status);
+            Element element = selectedAbility.ElementTypes.Count > 0 ? selectedAbility.ElementTypes[0] : Element.None;
+            selectedStatusEffect = AbilityLibrary.GetStatusEffects(element, status);
+            if (selectedStatusEffect == null) return;
             //Debug.Log($"Selected status effect is being set to {selectedStatusEffect} for ability self");
             SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}");
 
@@ -545,27 +550,37 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         if (selectedModType == AbilityModTypes.None && selectedStatusEffect == null) return;
         // Debug.Log($"selected mod = {selectedModType}. selected status effect = {selectedStatusEffect}");
 
-        if (selectedModType != AbilityModTypes.None)
+        // A status effect is its own kind of mod: it is checked, then paid for, then added, so nothing is paid for a mod that cannot be made.
+        if (selectedModType == AbilityModTypes.StatusEffect || selectedModType == AbilityModTypes.None)
         {
-            int price = AbilityModHandler.GetModCost(selectedModType);
+            if (selectedStatusEffect == null) return;
+            if (ModHandler.HasStatusEffect(selectedAbility, selectedStatusEffect))
+            {
+                SetInstructionsText($"{selectedAbility.Name} already causes {selectedStatusEffect.name}.");
+                return;
+            }
+            int statusPrice = AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect);
+            if (!TryPayCorePower(statusPrice)) return;
+            NetworkAbilityMods.AddStatusEffect(selectedAbility, selectedStatusEffect);
+            SetInstructionsText($"{selectedAbility.Name} now causes {selectedStatusEffect.name}, at the cost of {statusPrice} core power.");
+            return;
+        }
 
-            if (AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower) >= price)
-            {
-                AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
-                NetworkAbilityMods.ModAttribute(selectedAbility, selectedModType, AbilityModHandler.GetModIncrementValue(selectedModType));
-                if (selectedStatusEffect != null) NetworkAbilityMods.AddStatusEffect(selectedAbility, selectedStatusEffect);
-                SetInstructionsText($"You have modified the {GeneralFunctions.GetCleanEnumString(selectedModType)} of {selectedAbility.Name} by {AbilityModHandler.GetModIncrementValue(selectedModType)} at the cost of {price} core power.");
-            }
-        }
-        else if (selectedStatusEffect != null)
+        int price = AbilityModHandler.GetModCost(selectedModType);
+        if (!TryPayCorePower(price)) return;
+        NetworkAbilityMods.ModAttribute(selectedAbility, selectedModType, AbilityModHandler.GetModIncrementValue(selectedModType));
+        SetInstructionsText($"You have modified the {GeneralFunctions.GetCleanEnumString(selectedModType)} of {selectedAbility.Name} by {AbilityModHandler.GetModIncrementValue(selectedModType)} at the cost of {price} core power.");
+    }
+
+    private bool TryPayCorePower(int price)
+    {
+        if (AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower) < price)
         {
-            int thePrice = AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect);
-            if (AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower) >= AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect))
-            {
-                NetworkAbilityMods.AddStatusEffect(selectedAbility, selectedStatusEffect);
-                SetInstructionsText($"You have modified the {GeneralFunctions.GetCleanEnumString(selectedModType)} of {selectedAbility.Name} by {AbilityModHandler.GetModIncrementValue(selectedModType)} at the cost of {thePrice} core power.");
-            }
+            SetInstructionsText($"That costs {price} core power. You have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}.");
+            return false;
         }
+        AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
+        return true;
     }
 
     #endregion
@@ -590,7 +605,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         ClearAllPanels();
         ResetVars();
-        if (AlchemyHandler.Instance.activeMinions.Count() == PlayerStats.Instance.TotalControlllableMinions)
+        if (AlchemyHandler.Instance.activeMinions.Count() >= PlayerStats.Instance.TotalControlllableMinions)
         {
             SetInstructionsText("You already have your maximum number of minions. Upgrade your current minions, recycle and replace them, or acquire more minion slots.");
         }
@@ -779,15 +794,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
 
             SetInstructionsText($"You have concocted the ability {selectedAbility.name} with {price} core power!");
+            // Minions don't learn here: on the Slot screen a minion can use any ability of an element it has enough
+            // affinity in (CreatureAbilityHandler.CanSlot).
             EventDeclarer.PlayerLearnedAbility?.Invoke(selectedAbility);
-            foreach (LivingBeing minion in AlchemyHandler.Instance.activeMinions)
-            {
-                if (selectedMinionAbility != null && selectedMinionAbility.ElementTypes.Count > 0
-                    && minion.GetBaseAffinity(selectedMinionAbility.ElementTypes[0]) > 50)
-                {
-                    minion.GetComponent<AbilityHandler>().LearnAbility(selectedMinionAbility);
-                }
-            }
         }
         else SetInstructionsText($"You do not have sufficient core resources to concoct {selectedAbility.Name}.");
 
@@ -797,29 +806,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         SpawnCraftablePlayerAbilities();
 
-        List<Element> minionElements = GetListMinionElements();
-
-        SpawnCraftableMinionAbilityButtons(minionElements);
-
         //SetInstructionsText($"Confirm to learn the selected ability if you have sufficient core power. Currently you have {AlchemyInventory.GetCorePowerResource(selectedIngredients)} core power activated."))
-    }
-    private void SpawnCraftableMinionAbilityButtons(List<Element> minionElements)
-    {
-        foreach (AbilityLibrary_SO.ElementCategories category in AbilityLibrary.abilityLibrary.ElementalEntries)
-        {
-            if (minionElements.Contains(category.Element))
-            {
-                foreach (Ability ability in category.Abilities)
-                {
-                    Button abilityButton = CreateButton($"{ability.Name}", bottomLeftPanel);
-                    //Debug.Log("made it this far2");
-
-                    abilityButton.clicked += () => SetSelectedMinionAbility(ability);
-                    abilityButton.clicked += () => ShowAbilityCraftingInfo();
-                    abilityButton.RegisterCallback<PointerEnterEvent>(e => SetInstructionsText(ability.DisplayAbilityInfo()));
-                }
-            }
-        }
     }
     private void SpawnCraftablePlayerAbilities()
     {
@@ -842,19 +829,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
         }
     }
-    private List<Element> GetListMinionElements()
-    {
-        List<Element> minionElements = new();
-        foreach (LivingBeing minion in alchemyHandler.activeMinions)
-        {
-            Element potentialElement = minion.GetHighestAffinity(out float value, 50);
-            if (potentialElement != Element.None && !minionElements.Contains(potentialElement))
-            {
-                minionElements.Add(potentialElement);
-            }
-        }
-        return minionElements;
-    }
     private void ShowAbilityCraftingInfo()
     {
 
@@ -871,10 +845,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void SetSelectedAbility(Ability ability)
     {
         selectedAbility = ability;
-    }
-    private void SetSelectedMinionAbility(Ability ability)
-    {
-        selectedMinionAbility = ability;
     }
 
     #endregion
@@ -975,9 +945,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                 SetInstructionsText("Select a slot first.");
                 return;
             }
-            string message = creatureHandler.SlotAbility(ability, slot)
+            string message = creatureHandler.SlotAbility(ability, slot, out string reason)
                 ? $"{livingBeing.Name} will now use {ability.Name} in slot {GetSlotName(livingBeing, slot)}."
-                : $"{livingBeing.Name} cannot use slot {GetSlotName(livingBeing, slot)}.";
+                : reason;
             SlotLivingBeingAbilities(livingBeing, message);
         }
     }
@@ -1031,18 +1001,34 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         }
     }
 
+    /// <summary>
+    /// The abilities that can go in the being's slots: the player's known abilities, or for a minion what it knows,
+    /// what the player knows and every ability of an element it has enough affinity in (CreatureAbilityHandler.GetSlotCandidates).
+    /// </summary>
     private void SpawnKnownAbilityButtons(LivingBeing livingBeing)
     {
+        if (playerAbilityHandler == null)
+            throw new Exception("The players ability handler variable has not been set properly in the alchmey UI bench, or it does not exist");
+
         List<Ability> knownAbilities;
+        string rowTitle;
         if (livingBeing.CharacterTag == CharacterTag.Player)
         {
-            if (playerAbilityHandler == null)
-                throw new Exception("The players ability handler variable has not been set properly in the alchmey UI bench, or it does not exist");
             knownAbilities = playerAbilityHandler.Abilities;
+            rowTitle = "Known Abilities";
         }
-        else knownAbilities = livingBeing.abilityHandler.Abilities;
+        else if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler)
+        {
+            knownAbilities = creatureHandler.GetSlotCandidates(playerAbilityHandler.Abilities);
+            rowTitle = "Usable Abilities";
+        }
+        else
+        {
+            knownAbilities = livingBeing.abilityHandler.Abilities;
+            rowTitle = "Known Abilities";
+        }
 
-        VisualElement abilityRow = CreateButtonRow(bottomLeftPanel, "Known Abilities");
+        VisualElement abilityRow = CreateButtonRow(bottomLeftPanel, rowTitle);
         foreach (Ability ability in knownAbilities)
         {
             if (ability == null) continue;
@@ -1057,7 +1043,10 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     private void SetAbilitySlottingInstructions(Ability ability)
     {
-        if (ability is DashAbility && slottingBeing != null && slottingBeing.CharacterTag == CharacterTag.Player)
+        if (slottingBeing != null && slottingBeing.CharacterTag != CharacterTag.Player
+            && slottingBeing.abilityHandler is CreatureAbilityHandler creatureHandler && !creatureHandler.CanSlot(ability, out string reason))
+            SetInstructionsText(reason);
+        else if (ability is DashAbility && slottingBeing != null && slottingBeing.CharacterTag == CharacterTag.Player)
             SetInstructionsText($"Confirm if you would like {ability.Name} to be used upon dashing.");
         else if (abilitySlot >= 0)
             SetInstructionsText($"Confirm to place {ability.Name} in slot {GetSlotName(slottingBeing, abilitySlot)}.");

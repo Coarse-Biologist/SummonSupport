@@ -14,12 +14,6 @@ public class AIStateHandler : MonoBehaviour
     [field: SerializeField] public bool Dead = false; // is creature dead?
 
     public bool StuckInAbilityAnimation { private set; get; } = false;
-    #region masks
-    public LayerMask targetMask { private set; get; }
-    public LayerMask enemyMask { private set; get; }
-    public LayerMask friendlyMask { private set; get; }
-    public LayerMask belligerantMask { private set; get; }
-    #endregion    \
     public NavMeshAgent navAgent { private set; get; }
 
     #region states
@@ -66,7 +60,8 @@ public class AIStateHandler : MonoBehaviour
     {
         navAgent = GetComponent<NavMeshAgent>();
 
-        currentState = GetComponentInChildren<AIPeacefulState>();
+        peaceState = GetComponentInChildren<AIPeacefulState>();
+        currentState = peaceState;
         obedienceState = GetComponent<AIObedienceState>();
         chaseState = GetComponent<AIChaseState>();
 
@@ -81,8 +76,6 @@ public class AIStateHandler : MonoBehaviour
         //ccState = GetComponent<AI_CC_State>();
         abilityHandler = GetComponent<CreatureAbilityHandler>();
 
-        SetMasks();
-        RefreshTargetMask();
         SetCharType(livingBeing.CharacterTag);
 
         anim = GetComponent<AnimationControllerScript>();
@@ -111,35 +104,30 @@ public class AIStateHandler : MonoBehaviour
         //Debug.Log($"Setting target to {newlyAssignedTarget.Name}");
         target = newlyAssignedTarget;
     }
-    private void SetMasks()
-    {
-        belligerantMask = LayerMask.GetMask("Enemy", "Player", "Minion", "Guard");      // used for madness
-        enemyMask = LayerMask.GetMask("Enemy");                                         // used by allies or charmed enemies
-        friendlyMask = LayerMask.GetMask("Player", "Minion");                           // used by enemies
-    }
     private void SetCharType(CharacterTag tag)
     {
         charType = tag;
     }
 
-
     /// <summary>
-    /// Who this creature fights, from the status effects it has right now: madness makes it fight everyone,
-    /// and charm turns it against its own side.
+    /// How far a being is from this creature, measured to the edge of its body rather than its centre. Ability ranges
+    /// and "arrived at the target" use this, so a creature counts as in reach once it touches the side of a large one
+    /// (two bodies can never get closer than the sum of their radii centre to centre).
     /// </summary>
-    public void RefreshTargetMask()
+    public float DistanceTo(LivingBeing being)
     {
-        bool mad = statusEffects != null && statusEffects.HasStatusEffect(StatusEffectType.Madness);
-        bool charmed = statusEffects != null && statusEffects.HasStatusEffect(StatusEffectType.Charmed);
-        if (mad)
-        {
-            targetMask = belligerantMask;
-            return;
-        }
-        CharacterTag tag = livingBeing.CharacterTag;
-        if (tag == CharacterTag.Minion && !charmed || tag == CharacterTag.Enemy && charmed || tag == CharacterTag.Guard && !charmed) targetMask = enemyMask;
-        else targetMask = friendlyMask;
+        if (being == null) return float.MaxValue;
+        if (being == livingBeing) return 0f;
+
+        Vector3 from = transform.position;
+        Collider body = being.GetComponent<Collider>();
+        if (body == null || !body.enabled) return Vector3.Distance(from, being.transform.position);
+
+        // ClosestPoint only supports primitive and convex mesh colliders.
+        Vector3 closest = body is MeshCollider { convex: false } ? body.bounds.ClosestPoint(from) : body.ClosestPoint(from);
+        return Vector3.Distance(from, closest);
     }
+
 
     /// <summary>
     /// The agent's speed: the creature's movement speed right now (with slows and other temporary changes), times
@@ -193,34 +181,39 @@ public class AIStateHandler : MonoBehaviour
             {
                 yield return currentMachineSpeed;
 
-                if (minionStats == null || minionStats.CurrentCommand == MinionCommands.None)
-                {
-                    AIState nextState = currentState?.RunCurrentState();
-                    if (nextState != null)
-                    {
-                        SwitchToNextState(nextState);
-                    }
-                    else throw new System.Exception("nextState state was null");
-                }
-                else
-                {
-                    if (charType == CharacterTag.Minion)
-                    {
-                        //Debug.Log("I will run yee old obedience state");
-                        AIState nextState = obedienceState.RunCurrentState();
-                        SwitchToNextState(nextState);
-                    }
-                    else
-                    {
-                        AIState nextState = peaceState.RunCurrentState();
-                        SwitchToNextState(nextState);
-                    }
-                    //else Debug.Log("next state was null");
-
-                }
+                AIState stateToRun;
+                if (minionStats == null || minionStats.CurrentCommand == MinionCommands.None) stateToRun = currentState;
+                else stateToRun = charType == CharacterTag.Minion ? obedienceState : peaceState;
+                RunState(stateToRun);
             }
         }
     }
+
+    // Runs one tick of a state. A state that fails or names no next state leaves the creature in the state it is in
+    // (or back at peace), so one bad tick never stops the state machine for good.
+    private void RunState(AIState state)
+    {
+        if (state == null) state = peaceState;
+        if (state == null) return;
+
+        AIState nextState = null;
+        try
+        {
+            nextState = state.RunCurrentState();
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception, this);
+        }
+
+        if (nextState != null) SwitchToNextState(nextState);
+        else if (!reportedMissingState)
+        {
+            reportedMissingState = true;
+            Debug.LogWarning($"{name}: {state.GetType().Name} gave no next state; staying in {currentState?.GetType().Name}.", this);
+        }
+    }
+    private bool reportedMissingState;
 
     private void SwitchToNextState(AIState nextState)
     {

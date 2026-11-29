@@ -12,8 +12,6 @@ public class CreatureAbilityHandler : AbilityHandler
     private int AI_Hostility { get; set; } = 50; // percent chance, the higher the number, the more likely AI will use attack abilities if possible.
     private List<Ability> supportAbilities { get; set; } = new();
     private List<Ability> attackAbilities { get; set; } = new();
-    private List<Ability> allSupportAbilities { get; set; } = new();
-    private List<Ability> synergyAbilities { get; set; } = new();
 
 
     private Ability selectedAbility { get; set; } = null;
@@ -30,73 +28,48 @@ public class CreatureAbilityHandler : AbilityHandler
 
     public Ability GetAbilityForTarget(LivingBeing target, bool forSelf = false)
     {
-        Stopwatch stopwatch = Stopwatch.StartNew();
         selectedAbility = null;
-        bool targetIsFriendly = false;
+        if (target == null || casterStats == null) return null;
 
-        if (target == null)
-        {
-            return null;
-        }
-        if (casterStats.SE_Handler.HasStatusEffect(StatusEffectType.Charmed) || casterStats.SE_Handler.HasStatusEffect(StatusEffectType.Madness))
-        {
-            targetIsFriendly = false;
-        }
-        else if (RelationshipHandler.GetRelationshipType(target.CharacterTag, casterStats.CharacterTag) == RelationshipType.Hostile)
-        {
-            targetIsFriendly = false;
-            if (attackAbilities.Count == 0)
-            {
-                return null;
-            }
-        }
-        else if (RelationshipHandler.GetRelationshipType(target.CharacterTag, casterStats.CharacterTag) == RelationshipType.Friendly)
-        {
-
-            targetIsFriendly = true;
-        }
-
-        //Logging.Info($" elapsed time : {stopwatch.ElapsedMilliseconds}");
-
-        return SelectAbility(targetIsFriendly, target, forSelf);
-
-
+        // Friend or foe comes from Relationships, so charm and madness count the same as everywhere else.
+        bool friendlyTarget = Relationships.Between(casterStats, target) != Relation.Hostile;
+        return SelectAbility(friendlyTarget, target, forSelf);
     }
+
+    /// <summary>
+    /// Picks at random among the abilities for this kind of target that can be cast right now: off cooldown and
+    /// affordable (creatures pay power like players do, see <see cref="UseAbility"/>).
+    /// </summary>
     private Ability SelectAbility(bool friendlyTarget, LivingBeing target, bool forSelf = false)
     {
-        foreach (Ability ability in attackAbilities)
-        {
-            if (Ability.HasElementalSynergy(ability, target))
-            {
-                allSupportAbilities.Add(ability);
-                synergyAbilities.Add(ability);
-            }
-        }
+        selectionOptions.Clear();
         if (friendlyTarget)
         {
-            if (allSupportAbilities.Count == 0) return null;
-
-            selectedAbility = allSupportAbilities[Random.Range(0, allSupportAbilities.Count)];
+            // Support abilities, and attacks of an element the target thrives on (they help it).
+            foreach (Ability ability in supportAbilities) AddIfCastable(ability, forSelf);
+            foreach (Ability ability in attackAbilities)
+                if (Ability.HasElementalSynergy(ability, target)) AddIfCastable(ability, forSelf);
         }
-        else selectedAbility = attackAbilities[Random.Range(0, attackAbilities.Count)];
+        else foreach (Ability ability in attackAbilities) AddIfCastable(ability, forSelf);
 
-        foreach (Ability ability in synergyAbilities) { if (allSupportAbilities.Contains(ability)) allSupportAbilities.Remove(ability); }
+        if (selectionOptions.Count == 0) return null;
+        selectedAbility = selectionOptions[Random.Range(0, selectionOptions.Count)];
+        selectionOptions.Clear();
+        return selectedAbility;
+    }
+    private readonly List<Ability> selectionOptions = new();
 
-        if (IsOnCoolDown(selectedAbility))
-        {
-            return null;
-        }
-        if (forSelf && selectedAbility is ProjectileAbility)
-            return null;
-        else
-            return selectedAbility;
+    private void AddIfCastable(Ability ability, bool forSelf)
+    {
+        if (forSelf && ability is ProjectileAbility) return; // a projectile can't be aimed at its own caster
+        if (IsOnCoolDown(ability) || !HasPowerFor(ability)) return;
+        selectionOptions.Add(ability);
     }
 
     public void SetAbilityLists()
     {
         attackAbilities.Clear();
         supportAbilities.Clear();
-        synergyAbilities.Clear();
 
         foreach (SlottedAbilities abilityStruct in SlottedAbilities) // make list of support and attack abilities
         {
@@ -113,24 +86,9 @@ public class CreatureAbilityHandler : AbilityHandler
                 supportAbilities.Add(abilityStruct.ability);
             }
         }
-        allSupportAbilities = new List<Ability>(supportAbilities);
         // NOTE: this used to do `AI_Hostility /= count; AI_Hostility *= count;`, which is not a
         // no-op: integer division truncates, so hostility decayed on every SetAbilityLists() call.
         // Hostility now stays at its base value.
-    }
-    public new bool LearnAbility(Ability ability)
-    {
-        bool learned = false;
-        if (!Abilities.Contains(ability) && ability != null)
-        {
-
-            learned = true;
-            Abilities.Add(ability);
-            abilitiesOnCooldown.Add(ability, false);
-        }
-        UnityEngine.Debug.Log($"Creature trying to learned {ability.Name}? {learned}");
-
-        return learned;
     }
     /// <summary>
     /// Replaces what the creature knows and has slotted, for example with a crafted minion's abilities sent by
@@ -155,14 +113,13 @@ public class CreatureAbilityHandler : AbilityHandler
 
         supportAbilities = new List<Ability>();
         attackAbilities = new List<Ability>();
-        synergyAbilities = new List<Ability>();
         SetAbilityLists();
     }
 
     #region Ability slots
     /// <summary>
     /// Every this much max power grants a creature one ability slot. Comes from the alchemy crafting scalars,
-    /// so owning more alchemy tools lowers it (see AlchemyHandler.ModifyToolBasedScaling).
+    /// so owning more alchemy tools lowers it (see AlchemyHandler.ApplyToolScaling).
     /// </summary>
     public static int PowerPerAbilitySlot => Mathf.Max(1, AlchemyHandler.ManaToAbilityRatio);
 
@@ -190,15 +147,18 @@ public class CreatureAbilityHandler : AbilityHandler
     /// <summary>
     /// Places an ability in the given slot (0 based), replacing whatever was there.
     /// If the ability already sits in another slot it is moved, so an ability is never slotted twice.
-    /// Returns false if the slot is outside this creature's slot capacity.
+    /// Returns false if the slot is outside this creature's slot capacity or the creature may not use the ability
+    /// (see <see cref="CanSlot"/>).
     /// </summary>
-    public bool SlotAbility(Ability ability, int slot)
+    /// <param name="reason">Why it could not be slotted (for the player), or null.</param>
+    public bool SlotAbility(Ability ability, int slot, out string reason)
     {
-        if (ability == null || slot < 0 || slot >= MaxAbilitySlots)
+        if (slot < 0 || slot >= MaxAbilitySlots)
         {
-            UnityEngine.Debug.LogWarning($"Cannot slot ability ({ability}) in slot ({slot}). {name} has {MaxAbilitySlots} slots.");
+            reason = $"{Stats.Name} cannot use slot {slot + 1}; it has {MaxAbilitySlots} slots.";
             return false;
         }
+        if (!CanSlot(ability, out reason)) return false;
 
         LearnAbility(ability);
         SlottedAbilities.RemoveAll(s => s.ability == ability || s.slot == slot);
@@ -208,6 +168,103 @@ public class CreatureAbilityHandler : AbilityHandler
         AddAbilityCooldownSlot(ability);
         SetAbilityLists();
         return true;
+    }
+
+    /// <summary> Base affinity a creature needs in one of an ability's elements to use (slot) it. </summary>
+    public const int AffinityToUseElement = 50;
+
+    /// <summary>
+    /// The one rule for which abilities this creature may slot:
+    /// - an ability with elements needs <see cref="AffinityToUseElement"/> base affinity in one of them, unless the
+    ///   creature already knows it (it was crafted with it); abilities without an element (physical ones) are open to all;
+    /// - its cost (after mods) must fit in the creature's max power, or it could never be cast (see <see cref="UseAbility"/>);
+    /// - dashes are movement for players, not something the AI casts.
+    /// </summary>
+    /// <param name="reason">Why not (for the player), or null.</param>
+    public bool CanSlot(Ability ability, out string reason)
+    {
+        reason = null;
+        if (ability == null)
+        {
+            reason = "Select an ability first.";
+            return false;
+        }
+        if (ability is DashAbility)
+        {
+            reason = $"{ability.Name} is a dash; only players dash.";
+            return false;
+        }
+        if (!Abilities.Contains(ability) && !HasAffinityFor(ability))
+        {
+            reason = $"{Stats.Name} needs at least {AffinityToUseElement} affinity in {ElementList(ability)} to use {ability.Name}.";
+            return false;
+        }
+        float cost = GetModifiedCost(ability);
+        float maxPower = Stats.GetBaseAttribute(AttributeType.MaxPower);
+        if (maxPower < cost)
+        {
+            reason = $"{ability.Name} costs {cost} power, more than {Stats.Name}'s {maxPower} max power.";
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary> Whether the creature has enough base affinity to use the ability's element (true for abilities without one). </summary>
+    public bool HasAffinityFor(Ability ability)
+    {
+        bool hasElement = false;
+        foreach (Element element in ability.ElementTypes)
+        {
+            if (element == Element.None) continue;
+            hasElement = true;
+            if (Stats.GetBaseAffinity(element) >= AffinityToUseElement) return true;
+        }
+        return !hasElement;
+    }
+
+    private static string ElementList(Ability ability)
+    {
+        List<string> names = new();
+        foreach (Element element in ability.ElementTypes)
+            if (element != Element.None) names.Add(GeneralFunctions.GetCleanEnumString(element));
+        return string.Join(" or ", names);
+    }
+
+    /// <summary>
+    /// The abilities to offer when choosing what this creature slots: what it knows, every library ability of an
+    /// element it has enough affinity in, and those of <paramref name="offered"/> (e.g. the abilities its player knows)
+    /// it has the affinity for. Whether each one fits its power is up to <see cref="CanSlot"/>.
+    /// </summary>
+    public List<Ability> GetSlotCandidates(IEnumerable<Ability> offered = null)
+    {
+        List<Ability> candidates = new();
+        foreach (Ability ability in Abilities) AddCandidate(candidates, ability);
+
+        AbilityLibrary_SO library = AbilityLibrary.abilityLibrary;
+        if (library != null)
+        {
+            if (library.MeleeEntries != null)
+                foreach (AbilityLibrary_SO.MeleeCategories category in library.MeleeEntries)
+                    if (Stats.GetBaseAffinity(category.Element) >= AffinityToUseElement) AddCandidates(candidates, category.Abilities);
+            if (library.ElementalEntries != null)
+                foreach (AbilityLibrary_SO.ElementCategories category in library.ElementalEntries)
+                    if (Stats.GetBaseAffinity(category.Element) >= AffinityToUseElement) AddCandidates(candidates, category.Abilities);
+        }
+        if (offered != null) AddCandidates(candidates, offered);
+        return candidates;
+    }
+
+    private void AddCandidates(List<Ability> candidates, IEnumerable<Ability> abilities)
+    {
+        if (abilities == null) return;
+        foreach (Ability ability in abilities) AddCandidate(candidates, ability);
+    }
+
+    private void AddCandidate(List<Ability> candidates, Ability ability)
+    {
+        if (ability == null || ability is DashAbility || candidates.Contains(ability)) return;
+        if (!Abilities.Contains(ability) && !HasAffinityFor(ability)) return;
+        candidates.Add(ability);
     }
 
     /// <summary> Empties the given slot. Returns true if something was removed. </summary>
@@ -249,7 +306,8 @@ public class CreatureAbilityHandler : AbilityHandler
     {
         //UnityEngine.Debug.Log($"Target is {target.Name} in use ability func");
 
-        if (ability != null)
+        // Creatures pay power for their abilities like players do; the same check as a player's cast.
+        if (ability != null && HasPowerFor(ability))
         {
             if (!casterStats.SE_Handler.HasStatusEffect(StatusEffectType.Blinded)) //if not blinded, rotate to face player
             {

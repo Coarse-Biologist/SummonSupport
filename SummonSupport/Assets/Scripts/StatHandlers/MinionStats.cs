@@ -18,7 +18,8 @@ public class MinionStats : LivingBeing
 
     public override void HandleUIAttrDisplay(AttributeType attributeType, float newValue)
     {
-        PlayerStats.Instance.UiHandler.UpdateResourceBar(this, attributeType);
+        // The minion bars live in the local player's UI; there is none before the local player exists.
+        if (PlayerStats.Instance != null && PlayerStats.Instance.UiHandler != null) PlayerStats.Instance.UiHandler.UpdateResourceBar(this, attributeType);
         switch (attributeType)
         {
             case AttributeType.MaxHitpoints:
@@ -129,7 +130,7 @@ public class MinionStats : LivingBeing
     private void OnDestroy()
     {
         if (AlchemyHandler.Instance != null) AlchemyHandler.Instance.RemoveActiveMinion(this);
-        EventDeclarer.minionDied?.Invoke(gameObject);
+        if (!Dead) EventDeclarer.minionDied?.Invoke(gameObject); // a minion that died already said so in Die
     }
 
     public override void Die()

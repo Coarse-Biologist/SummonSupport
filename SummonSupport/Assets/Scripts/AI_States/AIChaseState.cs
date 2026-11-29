@@ -46,15 +46,13 @@ public class AIChaseState : AIState
             if (peaceState.FieldOfViewCheck() == true) //is target visible?
             {
                 //Debug.Log($"Chasing target because field of view check was true. going to target: {stateHandler.target.Name}");
-                Chase(stateHandler.target.transform.position, true);
-                if (!runningAttackLoop)
-                    attackCoroutine = StartCoroutine(HandleAttack());
+                ChaseVisibleTarget(stateHandler.target);
             }
             else
             {
                 //Debug.Log($"Chasing because field of view check was false. going to last seen location: {stateHandler.lastSeenLoc}");
                 EndAttackRoutine();
-                Chase(stateHandler.lastSeenLoc, false);
+                Chase(stateHandler.lastSeenLoc, null);
             }
             return this;
         }
@@ -65,7 +63,18 @@ public class AIChaseState : AIState
         }
     }
 
-    private void EndAttackRoutine()
+    /// <summary>
+    /// Moves towards a target that is in sight until it is within the selected ability's range, and keeps the attack
+    /// loop running. The obedience state uses this too once a commanded target is in sight.
+    /// </summary>
+    public void ChaseVisibleTarget(LivingBeing target)
+    {
+        Chase(target.transform.position, stateHandler.DistanceTo(target));
+        if (!runningAttackLoop)
+            attackCoroutine = StartCoroutine(HandleAttack());
+    }
+
+    public void EndAttackRoutine()
     {
         runningAttackLoop = false;
         if (attackCoroutine != null)
@@ -73,9 +82,10 @@ public class AIChaseState : AIState
     }
 
     /// <param name="targetLoc">Where to go: the target, or where it was last seen.</param>
-    /// <param name="targetVisible">A visible target is only approached until it is within the selected ability's range;
-    /// a last-seen location is walked all the way to, so the target can be found again.</param>
-    public void Chase(Vector3 targetLoc, bool targetVisible)
+    /// <param name="distanceToVisibleTarget">For a visible target, the distance to the edge of its body
+    /// (AIStateHandler.DistanceTo): it is only approached until it is within the selected ability's range.
+    /// Null for a last-seen location, which is walked all the way to, so the target can be found again.</param>
+    private void Chase(Vector3 targetLoc, float? distanceToVisibleTarget)
     {
         if (!stateHandler.StuckInAbilityAnimation)
         {
@@ -83,7 +93,7 @@ public class AIChaseState : AIState
 
             float sqrDistance = (targetLoc - transform.position).sqrMagnitude;
             float stoppingDistance = stateHandler.navAgent.stoppingDistance;
-            bool inAbilityRange = targetVisible && sqrDistance <= SelectedAbilityAttackRange * SelectedAbilityAttackRange;
+            bool inAbilityRange = distanceToVisibleTarget.HasValue && distanceToVisibleTarget.Value <= SelectedAbilityAttackRange;
             if (inAbilityRange || sqrDistance <= stoppingDistance * stoppingDistance) // close enough: stop here
             {
                 IdleAndResetPath();
@@ -146,8 +156,7 @@ public class AIChaseState : AIState
             {
                 SetAbilityRange(ability.Range);
 
-                if ((transform.position - stateHandler.target.transform.position).sqrMagnitude <
-                    SelectedAbilityAttackRange * SelectedAbilityAttackRange || ability is AuraAbility)
+                if (stateHandler.DistanceTo(stateHandler.target) < SelectedAbilityAttackRange || ability is AuraAbility)
                 {
 
                     if (ability is MeleeAbility) stateHandler.anim.ChangeAnimation("Melee");

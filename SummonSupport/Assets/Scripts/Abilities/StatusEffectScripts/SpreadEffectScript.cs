@@ -21,9 +21,13 @@ public class SpreadEffectScript : MonoBehaviour
     public void SetandEffectBeing(LivingBeing b)
     {
         thisBeing = b;
+        // Drains one hitpoint per regeneration tick for as long as this infection is on the being.
+        thisBeing.Modifiers.Add(StatKey.Regeneration(AttributeType.CurrentHitpoints), -1f, this);
+    }
 
-        thisBeing.ChangeHealthRegeneration_Limitless(-1);
-
+    void OnDestroy()
+    {
+        if (thisBeing != null) thisBeing.Modifiers.RemoveSource(this);
     }
     void InfectArea()
     {

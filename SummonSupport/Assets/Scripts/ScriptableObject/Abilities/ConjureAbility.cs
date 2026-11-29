@@ -44,24 +44,15 @@ public class ConjureAbility : Ability
     {
         CurrentAuraGroup = null;
 
-        int targetNum = 1;
-        int sizeMod = 0;
-        int speedMod = 0;
-
-        if (casterStats != null && casterStats.CharacterTag != CharacterTag.Enemy)
-        {
-            targetNum += Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Number, casterStats));
-            sizeMod = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Size, casterStats));
-            speedMod = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Speed, casterStats));
-        }
-        float castRadius = 4f + sizeMod * .5f;
-        float castRange = Range + speedMod * .5f;
+        ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
+        int targetNum = 1 + mods.ExtraCount;
 
         if (SpawnsOnTarget)
         {
-            TeamType desiredTargetType = this.GetTargetPreference(casterStats);
-
-            List<LivingBeing> targets = GetTargetfromSphereCast(casterStats, casterStats.abilityHandler.abilitySpawn.transform, targetNum, desiredTargetType, castRadius, castRange);
+            TargetQuery query = TargetQuery.Line(casterStats.abilityHandler.GetAim(), Range + mods.SpeedBonus * .5f, 4f + mods.SizeBonus * .5f, targetNum);
+            query.Shared = true;
+            List<LivingBeing> targets = new();
+            Targeting.Find(casterStats, this, query, targets);
             foreach (LivingBeing target in targets)
             {
                 SpawnOnTarget(casterStats, target, rotation);
@@ -72,7 +63,7 @@ public class ConjureAbility : Ability
 
         for (int i = targetNum; i > 0; i--)
         {
-            SpawnConjuredObject(casterStats, rotation, i);
+            SpawnConjuredObject(casterStats, rotation, i, mods);
         }
         return true;
     }
@@ -81,7 +72,7 @@ public class ConjureAbility : Ability
     {
         Quaternion newRotation = Quaternion.identity;
         if (!LeaveRotation)
-            newRotation = rotation * Quaternion.Euler(0, 0, RotationOffset);
+            newRotation = rotation * Quaternion.Euler(0, RotationOffset, 0); // turned about the up axis
 
         Vector3 SpawnLoc = target.transform.position + SpawnOffset;
 
@@ -94,15 +85,17 @@ public class ConjureAbility : Ability
             auraInChildren.HandleInstantiation(casterStats, target, this);
         }
     }
-    protected void SpawnConjuredObject(LivingBeing casterStats, Quaternion rotation, int iterator)
+    protected void SpawnConjuredObject(LivingBeing casterStats, Quaternion rotation, int iterator, ResolvedAbility mods)
     {
         Quaternion newRotation = Quaternion.identity;
         if (!LeaveRotation)
-            newRotation = rotation * Quaternion.Euler(0, 0, RotationOffset);
+            newRotation = rotation * Quaternion.Euler(0, RotationOffset, 0); // turned about the up axis
 
-        float spawnDistance = Range + Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Speed, casterStats)) * .5f;
-        Vector3 SpawnLoc = casterStats.transform.position + casterStats.transform.forward * spawnDistance;
-        Vector3 newSpawnOffset = new Vector3(SpawnOffset.x, SpawnOffset.y, SpawnOffset.z + iterator);
+        float spawnDistance = Range + mods.SpeedBonus * .5f;
+        Vector3 SpawnLoc = casterStats.transform.position + casterStats.abilityHandler.GetAim().Direction * spawnDistance;
+        // The offset is relative to where the caster faces; each extra object goes one unit further to the caster's right.
+        Quaternion facing = Quaternion.Euler(0f, casterStats.transform.eulerAngles.y, 0f);
+        Vector3 newSpawnOffset = facing * (SpawnOffset + Vector3.right * iterator);
         Transform auraParent = GetAuraGroup(casterStats);
         GameObject spawnedObject = Instantiate(ObjectToSpawn, SpawnLoc + newSpawnOffset, newRotation, auraParent);
 

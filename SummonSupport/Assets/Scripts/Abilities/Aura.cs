@@ -67,7 +67,8 @@ public class Aura : MonoBehaviour, IEffectHolder
             Destroy(parent.gameObject, .1f);
     }
 
-    public void HandleInstantiation(LivingBeing caster, LivingBeing target, Ability ability)
+    /// <param name="applySelfEffects">False for extra auras of the same cast, so the caster gets its own effects once.</param>
+    public void HandleInstantiation(LivingBeing caster, LivingBeing target, Ability ability, bool applySelfEffects = true)
     {
 
         SetAuraStats(caster, target, ability);
@@ -91,7 +92,9 @@ public class Aura : MonoBehaviour, IEffectHolder
         if (splitAlready <= 0)
             CheckTargetsAtSpawnTime();
 
-        CombatStatHandler.HandleEffectPackage(ability, caster, caster, ability.SelfEffects, this);
+        // Splits are part of the same cast, so only the first aura gives the caster its own effects.
+        if (applySelfEffects && splitAlready <= 0)
+            CombatStatHandler.HandleEffectPackage(ability, caster, caster, ability.SelfEffects, this);
 
 
         Destroy(gameObject, duration);
@@ -136,7 +139,7 @@ public class Aura : MonoBehaviour, IEffectHolder
         Collider[] hits = Physics.OverlapCapsule(position + Vector3.up, position - Vector3.up, radius);
         foreach (Collider hitObject in hits)
         {
-            if (!hitObject.TryGetComponent(out LivingBeing livingBeing)) continue;
+            if (!Targeting.TryResolveHit(hitObject, caster, ability, out LivingBeing livingBeing, allowSelf: true)) continue;
             if (ignoreTargets.Contains(livingBeing) || heldTargets.Contains(livingBeing)) continue;
             HandleTriggerEntered(livingBeing);
         }
@@ -144,12 +147,13 @@ public class Aura : MonoBehaviour, IEffectHolder
 
     private void AddMods()
     {
-        duration += AbilityModHandler.GetPlayerModValue(ability, AbilityModTypes.Duration, caster);
-        radius += AbilityModHandler.GetPlayerModValue(ability, AbilityModTypes.Size, caster);
-        speed += AbilityModHandler.GetPlayerModValue(ability, AbilityModTypes.Speed, caster);
-        pierceMod = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(ability, AbilityModTypes.MaxPierce, caster));
+        ResolvedAbility mods = ResolvedAbility.For(ability, caster);
+        duration += mods.Duration;
+        radius += mods.Size;
+        speed += mods.Speed;
+        pierceMod = Mathf.Max(0, mods.MaxPierce);
         maxPierce += pierceMod;
-        maxSplit = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(ability, AbilityModTypes.MaxSplit, caster));
+        maxSplit = Mathf.Max(0, mods.MaxSplit);
         //Debug.Log($"max split = {maxSplit}");
     }
 
@@ -173,7 +177,7 @@ public class Aura : MonoBehaviour, IEffectHolder
     {
         if (Active)
         {
-            if (other.gameObject.TryGetComponent(out LivingBeing otherLivingBeing))
+            if (Targeting.TryResolveHit(other, caster, ability, out LivingBeing otherLivingBeing, allowSelf: true))
             {
                 // Beings already hit at spawn time are inside, so their trigger entry right after must not hit them again.
                 if (!ignoreTargets.Contains(otherLivingBeing) && !heldTargets.Contains(otherLivingBeing))
@@ -199,34 +203,31 @@ public class Aura : MonoBehaviour, IEffectHolder
         if (SpawnEffectOnHit != null)
         {
             instance = Instantiate(SpawnEffectOnHit, targetLivingBeing.transform.position, Quaternion.identity, targetLivingBeing.transform.transform);
-            Destroy(instance, instance.GetComponent<ParticleSystem>().main.duration);
+            Destroy(instance, GeneralFunctions.EffectLifetime(instance));
         }
     }
 
 
 
+    // Only for beings the ability can affect (see Targeting.TryResolveHit).
     private void HandleTriggerEntered(LivingBeing otherLivingBeing)
     {
-
-        if (ability.ThoroughIsUsableOn(caster, otherLivingBeing))
+        if (ability.OnHitEffect != null)
         {
-            if (ability.OnHitEffect != null)
-            {
-                SpawnOnHitEffect(otherLivingBeing, ability.OnHitEffect);
-            }
-            heldTargets.Add(otherLivingBeing);
-            CombatStatHandler.HandleEffectPackage(ability, caster, otherLivingBeing, ability.TargetEffects, this);
-            piercedAlready += 1;
+            SpawnOnHitEffect(otherLivingBeing, ability.OnHitEffect);
+        }
+        heldTargets.Add(otherLivingBeing);
+        CombatStatHandler.HandleEffectPackage(ability, caster, otherLivingBeing, ability.TargetEffects, this);
+        piercedAlready += 1;
 
-            if (splitAlready < maxSplit)
-            {
-                SplitAura(otherLivingBeing);
-            }
-            if (piercedAlready >= effectiveMaxPierce)
-            {
-                Active = false;
-                Destroy(gameObject, .2f);
-            }
+        if (splitAlready < maxSplit)
+        {
+            SplitAura(otherLivingBeing);
+        }
+        if (piercedAlready >= effectiveMaxPierce)
+        {
+            Active = false;
+            Destroy(gameObject, .2f);
         }
     }
     private LivingBeing FindSplitTarget(LivingBeing justHit, int splitIndex)
@@ -239,28 +240,13 @@ public class Aura : MonoBehaviour, IEffectHolder
         else if (ability is AuraAbility auraAbility && auraAbility.SplitSearchRadius > 0)
             searchRadius = auraAbility.SplitSearchRadius;
 
-        TeamType desiredTeam = ability.GetTargetPreference(caster);
-        List<CharacterTag> validTags = CrewsRelationshipHandler.TargetTypeToCharTab(desiredTeam);
-
-        Collider[] hits = Physics.OverlapSphere(transform.position, searchRadius);
+        // Nearest first.
         List<LivingBeing> candidates = new();
-        foreach (Collider hit in hits)
-        {
-            if (!hit.TryGetComponent(out LivingBeing candidate)) continue;
-            if (candidate == caster || candidate == justHit) continue;
-            if (ignoreTargets.Contains(candidate) || candidates.Contains(candidate)) continue;
-            if (!validTags.Contains(candidate.CharacterTag)) continue;
-            if (!ability.ThoroughIsUsableOn(caster, candidate)) continue;
-            candidates.Add(candidate);
-        }
-
+        Targeting.Find(caster, ability, TargetQuery.Sphere(transform.position, searchRadius), candidates);
+        candidates.RemoveAll(candidate => candidate == justHit || ignoreTargets.Contains(candidate));
         if (candidates.Count == 0) return null;
 
         // Spread successive splits across nearby targets instead of stacking them on one being.
-        Vector3 origin = transform.position;
-        candidates.Sort((a, b) =>
-            (a.transform.position - origin).sqrMagnitude.CompareTo((b.transform.position - origin).sqrMagnitude));
-
         return candidates[(Mathf.Max(1, splitIndex) - 1) % candidates.Count];
     }
 

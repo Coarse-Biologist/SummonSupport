@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -25,4 +26,71 @@ public struct AbilityCastData : INetworkSerializeByMemcpy
     public bool toggledOn;
     /// <summary>Counts up with each cast its owner sends, so the owner can tell which casts the host has handled.</summary>
     public uint sequence;
+
+    /// <summary>
+    /// Whether the caster's owner picked particular targets (a point-and-click, teleport, conjure-on-target or extra
+    /// aura cast; see TargetQuery.Shared). Then the other machines use those targets instead of looking for their own,
+    /// whose positions lag behind.
+    /// </summary>
+    public bool hasTargets;
+    public byte targetCount;
+    // The targets' NetworkObjectIds. Fixed fields, because this struct is copied as raw memory.
+    public ulong target0, target1, target2, target3, target4, target5, target6, target7;
+    public const int MaxTargets = 8;
+
+    /// <summary>Owner side: stores the chosen targets (only networked ones can be shared, at most MaxTargets).</summary>
+    public void SetTargets(IReadOnlyList<LivingBeing> targets)
+    {
+        hasTargets = true;
+        targetCount = 0;
+        foreach (LivingBeing being in targets)
+        {
+            if (targetCount >= MaxTargets) break;
+            if (being == null || !being.TryGetComponent(out NetworkObject networkObject) || !networkObject.IsSpawned) continue;
+            SetTarget(targetCount, networkObject.NetworkObjectId);
+            targetCount++;
+        }
+    }
+
+    /// <summary>Replaying side: the chosen targets that still exist on this machine.</summary>
+    public void GetTargets(List<LivingBeing> results)
+    {
+        results.Clear();
+        NetworkManager networkManager = NetworkManager.Singleton;
+        if (networkManager == null || networkManager.SpawnManager == null) return;
+        for (int i = 0; i < targetCount && i < MaxTargets; i++)
+        {
+            if (networkManager.SpawnManager.SpawnedObjects.TryGetValue(GetTarget(i), out NetworkObject networkObject)
+                && networkObject.TryGetComponent(out LivingBeing being))
+                results.Add(being);
+        }
+    }
+
+    private void SetTarget(int index, ulong id)
+    {
+        switch (index)
+        {
+            case 0: target0 = id; break;
+            case 1: target1 = id; break;
+            case 2: target2 = id; break;
+            case 3: target3 = id; break;
+            case 4: target4 = id; break;
+            case 5: target5 = id; break;
+            case 6: target6 = id; break;
+            case 7: target7 = id; break;
+        }
+    }
+
+    private ulong GetTarget(int index) => index switch
+    {
+        0 => target0,
+        1 => target1,
+        2 => target2,
+        3 => target3,
+        4 => target4,
+        5 => target5,
+        6 => target6,
+        7 => target7,
+        _ => 0
+    };
 }

@@ -43,9 +43,10 @@ public class ChargeAbilityMono : MonoBehaviour
     private void SetAndApplyMods()
     {
         Ability onHitAbility = chargeAbility.ActivateOnHit;
-        maxPierce = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(onHitAbility, AbilityModTypes.MaxPierce, caster));
-        range += Mathf.Max(0, AbilityModHandler.GetPlayerModValue(onHitAbility, AbilityModTypes.Size, caster));
-        SpeedBoost += Mathf.Max(0, AbilityModHandler.GetPlayerModValue(chargeAbility, AbilityModTypes.Speed, caster));
+        ResolvedAbility onHitMods = ResolvedAbility.For(onHitAbility, caster);
+        maxPierce = Mathf.Max(0, onHitMods.MaxPierce);
+        range += onHitMods.SizeBonus;
+        SpeedBoost += ResolvedAbility.For(chargeAbility, caster).SpeedBonus;
 
         if (caster.gameObject.TryGetComponent(out MovementScript movementScript))
         {
@@ -87,6 +88,8 @@ public class ChargeAbilityMono : MonoBehaviour
         }
     }
 
+    // Intended: the on-hit ability goes off on whatever the charge runs into (not only beings), and the charge
+    // keeps going through, so pierce barely limits it. Don't narrow this to TryResolveHit without asking.
     void OnTriggerEnter(Collider collision)
     {
         //if (collision is BoxCollider wall) EndCharge();

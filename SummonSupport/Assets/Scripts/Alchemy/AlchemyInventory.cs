@@ -200,13 +200,11 @@ public class AlchemyInventory : MonoBehaviour
 
     /// <summary>
     /// The crafting scalars in AlchemyHandler belong to the local player's tools. Rebuilt from the tool count, so it
-    /// gives the same result however often it runs (each tool adds its scaling on top of the ones before it).
+    /// gives the same result however often it runs.
     /// </summary>
     private void ApplyToolScaling()
     {
-        AlchemyHandler.ResetToolBasedScaling();
-        for (int count = 1; count <= knownTools.Count; count++)
-            AlchemyHandler.ModifyToolBasedScaling(count);
+        AlchemyHandler.ApplyToolScaling(knownTools.Count);
     }
     #endregion
 

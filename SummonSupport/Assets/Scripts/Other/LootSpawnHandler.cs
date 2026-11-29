@@ -85,6 +85,7 @@ public class LootSpawnHandler : MonoBehaviour
 
     private void RollKnowledge(Element strongestElement, float value)
     {
+        if (strongestElement == Element.None) return; // an enemy without an element teaches nothing
         if (value * LootScaler >= Random.Range(0, 100))
         {
             AlchemyInventory.Local.IncrementElementalKnowledge(strongestElement, KnowledgeGainRate);

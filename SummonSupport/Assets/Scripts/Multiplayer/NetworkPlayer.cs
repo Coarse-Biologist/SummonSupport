@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Unity.Cinemachine;
 using Unity.Netcode;
@@ -16,12 +17,20 @@ public partial class NetworkPlayer : NetworkCombatant
     [SerializeField] private string leftHandPath;
     [SerializeField] private string rightHandPath;
 
+    /// <summary>The model's hand bones (the paths above), used for everything the player holds.</summary>
+    public Transform LeftHand => FindBone(leftHandPath);
+    public Transform RightHand => FindBone(rightHandPath);
+    private Transform FindBone(string path) => string.IsNullOrEmpty(path) ? null : transform.Find(path);
+
     private static readonly Element[] Elements = (Element[])Enum.GetValues(typeof(Element));
     private static readonly PhysicalType[] PhysicalTypes = (PhysicalType[])Enum.GetValues(typeof(PhysicalType));
     private const float CombatProfilePushInterval = 0.5f;
     private float pushTimer;
     private float[] lastAffinities;
     private float[] lastPhysicals;
+    // Owner side: the known abilities last sent to the host. Host side: whether the owner has sent them yet.
+    private int[] lastKnownAbilities;
+    private bool knownAbilitiesReceived;
     private Vector4? lastResourceProfile;
 
     // Host side: the pause menu is shared, so the host keeps whether it is open for everyone.
@@ -33,14 +42,20 @@ public partial class NetworkPlayer : NetworkCombatant
     // so the owner sends them to the host (SubmitResourceProfileServerRpc) instead of taking them from it.
     private readonly NetworkVariable<NetworkVitals> vitals = new();
     private readonly NetworkVariable<NetworkPower> power = new();
+    // Temporary changes are made on the host; the owner mirrors their totals (see ApplyModifierTotals).
+    private readonly NetworkVariable<NetworkModifierTotals> modifierTotals = new();
+    // The owner's mirrored modifiers, one source per stat so each can be replaced on its own.
+    private readonly Dictionary<StatKey, object> mirroredModifierSources = new();
 
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
         vitals.OnValueChanged += OnVitalsChanged;
         power.OnValueChanged += OnPowerChanged;
+        modifierTotals.OnValueChanged += OnModifierTotalsChanged;
         if (!IsServer)
         {
+            ApplyModifierTotals(modifierTotals.Value);
             ApplyVitals(vitals.Value);
             ApplyPower(power.Value);
         }
@@ -79,6 +94,7 @@ public partial class NetworkPlayer : NetworkCombatant
     {
         vitals.OnValueChanged -= OnVitalsChanged;
         power.OnValueChanged -= OnPowerChanged;
+        modifierTotals.OnValueChanged -= OnModifierTotalsChanged;
         StopCharacterName();
         // If the one player still standing leaves, everyone left is down.
         if (IsServer && !IsOwner) CheckAllPlayersDown(this);
@@ -97,7 +113,11 @@ public partial class NetworkPlayer : NetworkCombatant
         pushTimer = CombatProfilePushInterval;
 
         PlayerStats stats = GetComponent<PlayerStats>();
-        if (!IsServer) PushResourceProfile(stats);
+        if (!IsServer)
+        {
+            PushResourceProfile(stats);
+            PushKnownAbilities(stats);
+        }
 
         // Base values: the host applies its own temporary changes on top, and they must not come back as base values.
         float[] affinities = Elements.Select(e => (float)stats.GetBaseAffinity(e)).ToArray();
@@ -128,6 +148,42 @@ public partial class NetworkPlayer : NetworkCombatant
             lastHandledCastSequence = LastHandledCastSequence
         };
         if (!currentPower.SameAs(power.Value)) power.Value = currentPower;
+
+        // The host's own player has its modifiers already; a client's player needs to be told.
+        if (!IsOwner)
+        {
+            NetworkModifierTotals totals = NetworkModifierTotals.Read(stats.Modifiers);
+            if (!totals.SameAs(modifierTotals.Value)) modifierTotals.Value = totals;
+        }
+    }
+
+    private void OnModifierTotalsChanged(NetworkModifierTotals previous, NetworkModifierTotals next)
+    {
+        if (!IsServer) ApplyModifierTotals(next);
+    }
+
+    /// <summary>
+    /// Owner side: shows the host's temporary changes to this player's maximums and movement (e.g. a max hitpoint
+    /// buff or a slow). They are mirrored as modifiers, so base values (saved, and sent to the host) stay untouched.
+    /// Only the owner needs them: it moves its own player and shows its own bars; other machines take the maximums from the vitals.
+    /// </summary>
+    private void ApplyModifierTotals(NetworkModifierTotals totals)
+    {
+        if (!IsOwner) return;
+        StatModifiers modifiers = GetComponent<PlayerStats>().Modifiers;
+        SetMirroredModifier(modifiers, StatKey.Attribute(AttributeType.MaxHitpoints), totals.maxHitpoints);
+        SetMirroredModifier(modifiers, StatKey.Attribute(AttributeType.MaxPower), totals.maxPower);
+        foreach (MovementAttributes attribute in NetworkModifierTotals.Movement)
+            SetMirroredModifier(modifiers, StatKey.Movement(attribute), totals.GetMovement(attribute));
+    }
+
+    private void SetMirroredModifier(StatModifiers modifiers, StatKey key, float value)
+    {
+        if (!mirroredModifierSources.TryGetValue(key, out object source))
+            mirroredModifierSources[key] = source = new object();
+        if (modifiers.Sum(key) == value) return;
+        modifiers.RemoveSource(source);
+        modifiers.Add(key, value, source);
     }
 
     private void OnVitalsChanged(NetworkVitals previous, NetworkVitals next)
@@ -270,6 +326,32 @@ public partial class NetworkPlayer : NetworkCombatant
     {
         ApplyResourceProfile(profile);
         GetComponent<PlayerStats>().RestoreResources();
+    }
+
+    // The host checks a client's casts against the abilities it has learned (KnowsAbility), so it is told what they are.
+    private void PushKnownAbilities(PlayerStats stats)
+    {
+        int[] known = stats.abilityHandler.Abilities.Select(ability => AbilityRegistry.IndexOf(ability)).Where(index => index >= 0).OrderBy(index => index).ToArray();
+        if (lastKnownAbilities != null && known.SequenceEqual(lastKnownAbilities)) return;
+        lastKnownAbilities = known;
+        SubmitKnownAbilitiesServerRpc(known);
+    }
+
+    [ServerRpc]
+    private void SubmitKnownAbilitiesServerRpc(int[] abilityIndices)
+    {
+        AbilityHandler handler = GetComponent<PlayerStats>().abilityHandler;
+        foreach (int index in abilityIndices)
+            if (AbilityRegistry.AbilityAt(index) is Ability ability) handler.LearnAbility(ability);
+        knownAbilitiesReceived = true;
+    }
+
+    /// <summary>Host side: a client's player may cast what it has learned. Until it has said what that is (just after joining), it is trusted.</summary>
+    protected override bool KnowsAbility(Ability ability)
+    {
+        if (!knownAbilitiesReceived) return true;
+        AbilityHandler handler = GetComponent<PlayerStats>().abilityHandler;
+        return handler == null || handler.Abilities.Contains(ability) || ability is DashAbility;
     }
 
     [ServerRpc]
@@ -485,8 +567,8 @@ public partial class NetworkPlayer : NetworkCombatant
         UniversalAdditionalCameraData cameraData = Camera.main != null ? Camera.main.GetComponent<UniversalAdditionalCameraData>() : null;
         if (cameraData != null) cameraData.volumeTrigger = transform;
 
-        Transform left = string.IsNullOrEmpty(leftHandPath) ? null : transform.Find(leftHandPath);
-        Transform right = string.IsNullOrEmpty(rightHandPath) ? null : transform.Find(rightHandPath);
+        Transform left = LeftHand;
+        Transform right = RightHand;
         foreach (AlchemyObjectInteraction bench in FindObjectsByType<AlchemyObjectInteraction>(FindObjectsSortMode.None))
             bench.SetPlayerHands(left, right);
     }

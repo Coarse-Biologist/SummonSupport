@@ -313,17 +313,21 @@ public class PauseGameHandler : MonoBehaviour
     #region level up pause
     private static void LevelUpPause(List<string> ImprovedAttributesList)
     {
+        string message = $"Level {PlayerStats.Instance.CurrentLevel}! \n";
+        foreach (string rewardDescription in ImprovedAttributesList)
+            message += $"{rewardDescription} \n";
+
+        // Time is shared online: one player levelling up must not stop the game on their machine only,
+        // so online the level up is announced without pausing.
+        if (NetworkSession.IsOnline)
+        {
+            if (FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.DisplayGoldenLetters(message, 4f);
+            return;
+        }
 
         ShowPauseScreen();
-
         PauseTime();
-
-        InfoElement.text = $"Level {PlayerStats.Instance.CurrentLevel}! \n";
-
-        foreach (string rewardDescription in ImprovedAttributesList)
-        {
-            InfoElement.text += $"{rewardDescription} \n";
-        }
+        InfoElement.text = message;
     }
     #endregion
 
