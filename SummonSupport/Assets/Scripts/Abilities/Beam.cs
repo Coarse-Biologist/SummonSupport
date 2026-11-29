@@ -11,15 +11,13 @@ public class Beam : MonoBehaviour
     private BeamAbility Ability;
 
     private Transform abilityRotation;
-    private List<LivingBeing> AlreadyCollided = new();
+    // When each being can next be hit: every being in the beam is hit once per TickRate.
+    private readonly Dictionary<LivingBeing, float> nextHitTime = new();
 
     private float Range = 5f;
 
-    private float deletionDelay = 5f;
     private float TickRate = .5f;
     private float speedMultiplier = 1f;
-
-    private bool onCoolDown = false;
 
 
 
@@ -30,26 +28,16 @@ public class Beam : MonoBehaviour
 
     void OnParticleCollision(GameObject other)
     {
-        if (!onCoolDown)
+        if (!Targeting.TryResolveHit(other, Caster, Ability, out LivingBeing target)) return;
+        if (nextHitTime.TryGetValue(target, out float readyAt) && Time.time < readyAt) return;
+        nextHitTime[target] = Time.time + TickRate;
+
+        if (Ability.OnHitEffect != null)
         {
-            if (other.TryGetComponent(out LivingBeing targetStatsHandler) && !AlreadyCollided.Contains(targetStatsHandler))
-            {
-
-                onCoolDown = true;
-                Invoke("OffCoolDown", TickRate);
-                AlreadyCollided.Add(targetStatsHandler);
-                GameObject hitEffect = Instantiate(Ability.OnHitEffect, other.transform.position, Quaternion.identity, other.transform);
-                Destroy(hitEffect, 5f);
-                StartCoroutine(DelayedDeletion(targetStatsHandler));
-                if (Ability.ThoroughIsUsableOn(Caster, targetStatsHandler))
-                    CombatStatHandler.HandleEffectPackage(Ability, Caster, targetStatsHandler, Ability.TargetEffects);
-            }
+            GameObject hitEffect = Instantiate(Ability.OnHitEffect, other.transform.position, Quaternion.identity, other.transform);
+            Destroy(hitEffect, 5f);
         }
-    }
-
-    private void OffCoolDown()
-    {
-        onCoolDown = false;
+        CombatStatHandler.HandleEffectPackage(Ability, Caster, target, Ability.TargetEffects);
     }
 
     void SetParticleSettings()
@@ -72,31 +60,18 @@ public class Beam : MonoBehaviour
 
     public void SetAbilitySettings(LivingBeing caster, BeamAbility ability, Transform rotationObject)
     {
-        TickRate = ability.TickRate;
-        Range = ability.Range;
-        deletionDelay = Mathf.Max(5f, ability.Duration);
-        speedMultiplier = 1f;
-
-        if (caster != null && caster.CharacterTag != CharacterTag.Enemy && AbilityModHandler.Instance != null)
-        {
-            AbilityModHandler modHandler = AbilityModHandler.Instance;
-            int sizeMod = modHandler.GetModAttributeByType(ability, AbilityModTypes.Size);
-            int speedMod = modHandler.GetModAttributeByType(ability, AbilityModTypes.Speed);
-            int durationMod = modHandler.GetModAttributeByType(ability, AbilityModTypes.Duration);
-
-            TickRate = Mathf.Max(.05f, ability.TickRate - speedMod * .05f);
-            Range += sizeMod;
-            deletionDelay += durationMod;
-            speedMultiplier = 1f + speedMod * .1f;
-            transform.localScale *= 1f + sizeMod * .15f;
-        }
+        // Enemies get no mods (see ResolvedAbility), so for them this is the ability as it is.
+        ResolvedAbility mods = ResolvedAbility.For(ability, caster);
+        TickRate = Mathf.Max(.05f, ability.TickRate - mods.Speed * .05f);
+        Range = ability.Range + mods.Size;
+        speedMultiplier = 1f + mods.Speed * .1f;
+        transform.localScale *= 1f + mods.Size * .15f;
 
         abilityRotation = rotationObject;
         //Debug.Log($"does the rotation object exist? ({rotationObject})");
         Caster = caster;
         Ability = ability;
-        AlreadyCollided.Clear();
-        if (caster != null) AlreadyCollided.Add(caster);
+        nextHitTime.Clear();
     }
 
     private void UpdateRotation()
@@ -107,11 +82,6 @@ public class Beam : MonoBehaviour
         else Debug.Log("You are trying to use ability rotation but for some reason it doesnt exist.");
     }
 
-    private IEnumerator DelayedDeletion(LivingBeing collidedObject)
-    {
-        yield return deletionDelay;
-        AlreadyCollided.Remove(collidedObject);
-    }
 
 
 

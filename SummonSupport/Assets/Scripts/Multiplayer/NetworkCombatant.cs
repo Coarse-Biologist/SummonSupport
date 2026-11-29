@@ -59,7 +59,8 @@ public abstract class NetworkCombatant : NetworkBehaviour
     }
 
     /// <param name="cost">The power the owner paid for this cast, so it can be predicted until the host confirms it.</param>
-    public void ShareCast(Ability ability, Vector3 targetPosition, Quaternion aimRotation, AbilityCastKind kind = AbilityCastKind.Cast, bool toggledOn = false, float cost = 0f)
+    /// <param name="targets">The targets the cast picked, if it picked particular ones (see TargetQuery.Shared).</param>
+    public void ShareCast(Ability ability, Vector3 targetPosition, Quaternion aimRotation, AbilityCastKind kind = AbilityCastKind.Cast, bool toggledOn = false, float cost = 0f, IReadOnlyList<LivingBeing> targets = null)
     {
         if (!IsSpawned || !IsOwner) return;
 
@@ -81,6 +82,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
             toggledOn = toggledOn,
             sequence = ++nextCastSequence
         };
+        if (targets != null) cast.SetTargets(targets);
 
         if (IsServer)
         {

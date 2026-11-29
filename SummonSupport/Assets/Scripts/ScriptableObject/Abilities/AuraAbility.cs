@@ -14,18 +14,8 @@ public class AuraAbility : Ability
 
     public override bool Activate(LivingBeing casterStats)
     {
-        int targetNum = 1;
-        int sizeMod = 0;
-        int speedMod = 0;
+        ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
 
-        if (casterStats != null && casterStats.CharacterTag != CharacterTag.Enemy)
-        {
-            targetNum += Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Number, casterStats));
-            sizeMod = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Size, casterStats));
-            speedMod = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(this, AbilityModTypes.Speed, casterStats));
-        }
-
-        TeamType desiredTarget = this.GetTargetPreference(casterStats);
         Transform auraGroup = Aura.CreateAuraGroup(casterStats, this);
         Transform auraParent = auraGroup != null ? auraGroup : casterStats.transform;
 
@@ -33,15 +23,21 @@ public class AuraAbility : Ability
         Aura auraMonoScript = auraInstance.GetComponent<Aura>();
         if (auraMonoScript != null) auraMonoScript.HandleInstantiation(casterStats, null, this);
 
-        float castRadius = Radius + sizeMod;
-        float castRange = Range + speedMod * .5f;
-        List<LivingBeing> targets = GetTargetfromSphereCast(casterStats, casterStats.abilityHandler.abilitySpawn.transform, targetNum, desiredTarget, castRadius, castRange);
-
-        foreach (LivingBeing target in targets)
+        // The Number mod puts one more aura on each of that many beings in front of the caster, which it then follows.
+        if (mods.ExtraCount > 0)
         {
-            auraInstance = Instantiate(AuraObject, casterStats.transform.position, AuraObject.transform.rotation, auraParent);
-            auraMonoScript = auraInstance.GetComponent<Aura>();
-            if (auraMonoScript != null) auraMonoScript.HandleInstantiation(casterStats, null, this);
+            TargetQuery query = TargetQuery.Line(casterStats.abilityHandler.GetAim(), Range + mods.SpeedBonus * .5f, Radius + mods.SizeBonus, mods.ExtraCount);
+            query.Shared = true;
+            List<LivingBeing> targets = new();
+            Targeting.Find(casterStats, this, query, targets);
+
+            foreach (LivingBeing target in targets)
+            {
+                auraInstance = Instantiate(AuraObject, target.transform.position, AuraObject.transform.rotation, target.transform);
+                auraMonoScript = auraInstance.GetComponent<Aura>();
+                // The caster's own effects come with the first aura only.
+                if (auraMonoScript != null) auraMonoScript.HandleInstantiation(casterStats, target, this, applySelfEffects: false);
+            }
         }
         return true;
     }

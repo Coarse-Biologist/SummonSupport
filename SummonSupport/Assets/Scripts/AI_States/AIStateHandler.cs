@@ -14,12 +14,6 @@ public class AIStateHandler : MonoBehaviour
     [field: SerializeField] public bool Dead = false; // is creature dead?
 
     public bool StuckInAbilityAnimation { private set; get; } = false;
-    #region masks
-    public LayerMask targetMask { private set; get; }
-    public LayerMask enemyMask { private set; get; }
-    public LayerMask friendlyMask { private set; get; }
-    public LayerMask belligerantMask { private set; get; }
-    #endregion    \
     public NavMeshAgent navAgent { private set; get; }
 
     #region states
@@ -81,8 +75,6 @@ public class AIStateHandler : MonoBehaviour
         //ccState = GetComponent<AI_CC_State>();
         abilityHandler = GetComponent<CreatureAbilityHandler>();
 
-        SetMasks();
-        RefreshTargetMask();
         SetCharType(livingBeing.CharacterTag);
 
         anim = GetComponent<AnimationControllerScript>();
@@ -111,35 +103,11 @@ public class AIStateHandler : MonoBehaviour
         //Debug.Log($"Setting target to {newlyAssignedTarget.Name}");
         target = newlyAssignedTarget;
     }
-    private void SetMasks()
-    {
-        belligerantMask = LayerMask.GetMask("Enemy", "Player", "Minion", "Guard");      // used for madness
-        enemyMask = LayerMask.GetMask("Enemy");                                         // used by allies or charmed enemies
-        friendlyMask = LayerMask.GetMask("Player", "Minion");                           // used by enemies
-    }
     private void SetCharType(CharacterTag tag)
     {
         charType = tag;
     }
 
-
-    /// <summary>
-    /// Who this creature fights, from the status effects it has right now: madness makes it fight everyone,
-    /// and charm turns it against its own side.
-    /// </summary>
-    public void RefreshTargetMask()
-    {
-        bool mad = statusEffects != null && statusEffects.HasStatusEffect(StatusEffectType.Madness);
-        bool charmed = statusEffects != null && statusEffects.HasStatusEffect(StatusEffectType.Charmed);
-        if (mad)
-        {
-            targetMask = belligerantMask;
-            return;
-        }
-        CharacterTag tag = livingBeing.CharacterTag;
-        if (tag == CharacterTag.Minion && !charmed || tag == CharacterTag.Enemy && charmed || tag == CharacterTag.Guard && !charmed) targetMask = enemyMask;
-        else targetMask = friendlyMask;
-    }
 
     /// <summary>
     /// The agent's speed: the creature's movement speed right now (with slows and other temporary changes), times
