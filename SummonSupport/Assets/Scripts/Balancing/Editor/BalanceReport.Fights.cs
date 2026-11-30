@@ -23,6 +23,10 @@ public static partial class BalanceReport
     /// </summary>
     private static int simulatedPartyLevel = 1;
 
+    /// <summary>What-if: the default attack's (Slash's) damage, for minions and creatures alike; below 0, its real damage.</summary>
+    private static float defaultAttackDamage = -1f;
+    private static Ability defaultAttack;
+
     #region Fighters
     private class Fighter
     {
@@ -376,7 +380,8 @@ public static partial class BalanceReport
     private static float Hit(Fighter caster, Fighter target, Ability ability, float t)
     {
         float scale = ability.ElementTypes.Count > 0 ? CombatStatHandler.CasterAffinityDamageScale(AffinityOf(caster, ability.ElementTypes[0])) : 1f;
-        float direct = Mitigate(target, ability, ability.TargetEffects.Damage.Value * scale);
+        float baseDamage = ability == defaultAttack && defaultAttackDamage >= 0 ? defaultAttackDamage : ability.TargetEffects.Damage.Value;
+        float direct = Mitigate(target, ability, baseDamage * scale);
         if (direct < 0) target.HP = Mathf.Min(target.MaxHP, target.HP - direct);
         else target.HP -= direct;
 
@@ -439,6 +444,7 @@ public static partial class BalanceReport
     private static List<FightResult> RunFights(Inputs inputs)
     {
         List<FightResult> results = new();
+        defaultAttack = inputs.Library?.defaultAttack;
         Element playerElement = inputs.Profile != null ? inputs.Profile.GetSelectableElements().FirstOrDefault() : Element.Cold;
         MinionBuild[] builds =
         {
@@ -500,6 +506,34 @@ public static partial class BalanceReport
             }
         }
         simulatedPartyLevel = 1;
+
+        // What-if: a weaker default attack (Slash), which every Map1 creature and every starter minion uses.
+        if (defaultAttack != null)
+        {
+            Ability[] firstAidKit = { firstAid };
+            Ability[] orbKit = healingOrb != null ? new[] { firstAid, healingOrb } : firstAidKit;
+            foreach (float damage in new[] { defaultAttack.TargetEffects.Damage.Value, 30f, 20f })
+            {
+                defaultAttackDamage = damage;
+                string label = $"{defaultAttack.Name} {damage}";
+                results.Add(RunRow($"Player alone, no attack [{label}]", "-", "1 creature L0", () => (new() { PlayerFighter(inputs, null) }, new() { EnemyFighter(inputs, RandomCreature(inputs), 0) })));
+                results.Add(RunRow($"Starter minion, no healer [{label}]", "Current", "1 creature L0", () => (new() { MinionFighter(inputs, builds[0], Variants[0]) }, new() { EnemyFighter(inputs, RandomCreature(inputs), 0) })));
+                results.Add(RunWaves(inputs, $"Starter minion, no healer [{label}]", "Current", () => (MinionFighter(inputs, builds[0], Variants[0]), null)));
+                foreach ((string kitName, Ability[] kit) in new[] { ("healer: First-Aid", firstAidKit), ("healer: First-Aid + Healing Orb", orbKit) })
+                    foreach (MinionBuild build in new[] { builds[0], builds[3] })
+                    {
+                        string scenario = $"{build.Name} + {kitName} [{label}]";
+                        foreach (int level in new[] { 0, 2, 3 })
+                        {
+                            int l = level;
+                            results.Add(RunHealed(inputs, scenario, Variants[0], $"1 creature L{l}", build, kit, () => new() { EnemyFighter(inputs, RandomCreature(inputs), l) }));
+                        }
+                        results.Add(RunHealed(inputs, scenario, Variants[0], "3 L0 creatures at once", build, kit, () => Enumerable.Range(0, 3).Select(_ => EnemyFighter(inputs, RandomCreature(inputs), 0)).ToList()));
+                        results.Add(RunWaves(inputs, scenario, "Current", () => (MinionFighter(inputs, build, Variants[0]), Healer(inputs, kit))));
+                    }
+            }
+            defaultAttackDamage = -1f;
+        }
 
         foreach (SustainVariant variant in Variants)
             foreach (MinionBuild build in builds)
