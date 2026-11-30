@@ -17,7 +17,7 @@ MonoBehaviour:
   <Icon>k__BackingField: {fileID: 0}
   <Cooldown>k__BackingField: 2
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 10
+  <Cost>k__BackingField: 9
   <Range>k__BackingField: 2
   <Duration>k__BackingField: 3
   <AbilityTypeTag>k__BackingField: 0
@@ -25,10 +25,10 @@ MonoBehaviour:
   <TargetEffects>k__BackingField:
     <EffectDescription>k__BackingField: 
     <Heal>k__BackingField:
-      <Value>k__BackingField: 10
+      <Value>k__BackingField: 15
       <ValueType>k__BackingField: 0
     <HealOverTime>k__BackingField:
-      <Value>k__BackingField: 5
+      <Value>k__BackingField: 8
       <ValueType>k__BackingField: 0
     <Damage>k__BackingField:
       <Value>k__BackingField: 0

@@ -67,6 +67,13 @@ public static class AbilityStrength
     public static float SuggestedCost(float strength) =>
         strength <= 0f ? 0f : Mathf.Max(Balance.MinimumAbilityCost, Mathf.Round(strength * Balance.PowerPerStrength));
 
+    /// <summary>
+    /// What learning the ability at the bench would cost if it followed strength (a suggestion; the bench charges
+    /// Ability.GetCoreCraftingCost): strength x Core Power per point, times the beam multiplier for beams.
+    /// </summary>
+    public static int SuggestedLearnCost(Evaluation e) =>
+        e.Strength <= 0f ? 0 : Mathf.Max(1, Mathf.RoundToInt(e.Strength * Balance.LearnCorePerStrength * (e.Beam ? Balance.BeamLearnCostMultiplier : 1)));
+
     /// <summary>The cost the ability should have, from its strength (balance settings).</summary>
     public static float SuggestedCost(Ability ability) => Evaluate(ability).SuggestedCost;
 

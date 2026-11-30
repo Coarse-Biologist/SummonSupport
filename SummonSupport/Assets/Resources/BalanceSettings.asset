@@ -95,8 +95,20 @@ MonoBehaviour:
   regenerationScalePerLevel: 1.5
   affinityPerLevel: 15
   physicalResistancePerLevel: 5
+  scaleEnemyAbilitiesWithPartyLevel: 1
   baseElementAffinity: 10
   affinityForFullElementalDamage: 100
   minElementalDamageScale: 0.4
+  powerPerStrength: 0.4
+  minimumAbilityCost: 1
+  assumedTargetsInArea: 2
+  meleeRange: 6
+  rangedStrengthMultiplier: 1.25
+  healStrengthMultiplier: 0.6
+  strengthPerEffect: 10
+  overTimeTickSeconds: 1
+  fastestCastSeconds: 1
+  secondsInsideArea: 2
   benchCorePerPlayerLevel: 100
   beamLearnCostMultiplier: 4
+  learnCorePerStrength: 2

@@ -21,19 +21,25 @@ public static partial class BalanceReport
         StringBuilder sb = new();
         sb.AppendLine(Csv(new object[] { "Ability", "Class", "Elements", "Tag", "Cost", "CostType", "Cooldown", "Duration",
             "DamagePerTarget", "HealPerTarget", "Targets", "Effects", "Ranged", "Strength", "CastsPerSecond",
-            "DPS", "DPS at affinity 10", "HPS", "StrengthPerPower", "SuggestedCost", "CostChange", "Flag" }));
+            "DPS", "DPS at affinity 10", "HPS", "StrengthPerPower", "SuggestedCost", "CostChange", "Flag",
+            "LearnCost", "BenchLevel", "SuggestedLearnCost", "SuggestedBenchLevel" }));
         foreach (Ability a in inputs.Abilities)
         {
             AbilityStrength.Evaluation e = AbilityStrength.Evaluate(a);
             float lowScale = a.ElementTypes.Any(t => t != Element.None) ? CombatStatHandler.CasterAffinityDamageScale(LowAffinity) : 1f;
+            int learn = Ability.GetCoreCraftingCost(a), suggestedLearn = AbilityStrength.SuggestedLearnCost(e);
             sb.AppendLine(Csv(new object[] {
                 a.Name, a.GetType().Name, string.Join("+", a.ElementTypes), a.AbilityTypeTag, F(a.Cost, 0), a.CostType, F(a.Cooldown, 1), F(a.Duration, 1),
                 F(e.DamagePerTarget, 0), F(e.HealPerTarget, 0), F(e.Targets, 1), e.Effects, e.Ranged, F(e.Strength, 0), F(e.CastsPerSecond, 2),
                 F(e.DamagePerSecond, 1), F(e.DamagePerSecond * lowScale, 1), F(e.HealPerSecond, 1),
-                a.Cost > 0 ? F(e.Strength / a.Cost, 2) : "free", F(e.SuggestedCost, 0), CostChange(a.Cost, e.SuggestedCost), Flag(a, e) }));
+                a.Cost > 0 ? F(e.Strength / a.Cost, 2) : "free", F(e.SuggestedCost, 0), CostChange(a.Cost, e.SuggestedCost), Flag(a, e),
+                learn, BenchLevel(learn), suggestedLearn, BenchLevel(suggestedLearn) }));
         }
         return sb.ToString();
     }
+
+    // The first player level at which the bench offers an ability with this learn cost (AbilityLibrary_SO).
+    private static int BenchLevel(int learnCost) => Mathf.Max(1, Mathf.CeilToInt(learnCost / (float)BalanceSettings_SO.Current.BenchCorePerPlayerLevel));
 
     private static string CostChange(float cost, float suggested)
     {

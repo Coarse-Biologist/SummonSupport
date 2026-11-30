@@ -18,7 +18,7 @@ MonoBehaviour:
     type: 3}
   <Cooldown>k__BackingField: 2
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 54
+  <Cost>k__BackingField: 32
   <Range>k__BackingField: 20
   <Duration>k__BackingField: 8
   <AbilityTypeTag>k__BackingField: 0
