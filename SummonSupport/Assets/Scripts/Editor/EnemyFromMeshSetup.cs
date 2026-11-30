@@ -51,7 +51,7 @@ public class EnemyFromMeshSetup : EditorWindow
     [SerializeField] private Vector3 abilitySpawnOffset;
     [SerializeField] private Vector3 abilitySpawnRotation;
     [SerializeField] private bool buildRagdoll = true;
-    [SerializeField] private bool jointRagdoll = true;
+    [SerializeField] private bool jointRagdoll = false; // pieces crumble apart, like the base enemy's ragdoll
 
     private Vector2 scroll;
     private string lastReport = "";
