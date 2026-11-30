@@ -12,20 +12,22 @@ public class LootableAlchemyMaterial : MonoBehaviour, I_LootInterface
     {
         AlchemyInventory.Local.ConvertIngredientsToPotential(alchemyMaterial);
         FloatingInfoHandler.Instance.DisplayGoldenLetters($"+1 {GeneralFunctions.GetCleanEnumString(alchemyMaterial)}!", 1.5f);
-        if (alchemyMaterial.ToString().Contains("Ether"))
-        {
-            if (AlchemyHandler.AlchemyLootValueDict.TryGetValue(alchemyMaterial, out int num))
-            {
-                // Rounding down gave small ether 0 knowledge at the starting gain rate, so every ether gives at least 1.
-                AlchemyInventory.Local.IncrementElementalKnowledge(Element, Mathf.Max(1, Mathf.RoundToInt(num * AlchemyHandler.KnowledgeGainRate)));
-            }
-        }
+        int knowledge = KnowledgeFromLooting(alchemyMaterial);
+        if (knowledge > 0) AlchemyInventory.Local.IncrementElementalKnowledge(Element, knowledge);
         if (LootedParticleSystem != null)
         {
             GameObject ps = Instantiate(LootedParticleSystem, transform.position, Quaternion.identity);
             Destroy(ps, .2f);
         }
         Destroy(gameObject);
+    }
+
+    /// <summary>Knowledge of the loot's element that picking it up gives: ethers only.</summary>
+    public static int KnowledgeFromLooting(AlchemyLoot material)
+    {
+        if (!material.ToString().Contains("Ether") || !AlchemyHandler.AlchemyLootValueDict.TryGetValue(material, out int num)) return 0;
+        // Rounding down gave small ether 0 knowledge at the starting gain rate, so every ether gives at least 1.
+        return Mathf.Max(1, Mathf.RoundToInt(num * AlchemyHandler.KnowledgeGainRate));
     }
 
     public void SetAlchemyMaterial(AlchemyLoot assignedLoot)

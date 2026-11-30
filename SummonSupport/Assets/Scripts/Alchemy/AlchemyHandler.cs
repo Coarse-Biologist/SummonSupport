@@ -245,6 +245,16 @@ public class AlchemyHandler : MonoBehaviour
 
         return powerUpgrade;
     }
+    /// <summary>
+    /// Affinity a crafted minion gains in one of the craft's elements: the ether used, scaled by the crafter's knowledge
+    /// of that element (100 knowledge = full value) and shared between the craft's elements.
+    /// </summary>
+    public static int EtherAffinityGain(int etherUsed, int knowledge, int elementCount)
+    {
+        if (elementCount <= 0) return 0;
+        return (int)(etherUsed * (knowledge / 100f)) / elementCount;
+    }
+
     private int HandleEtherUse(MinionStats stats, int value, List<Element> elementList)
     {
         if (elementList.Count() == 0) return 0;
@@ -254,7 +264,7 @@ public class AlchemyHandler : MonoBehaviour
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.EtherDensityUsed, value); // #TODO this ought be elswhere
         foreach (Element element in elementList)
         {
-            int moddedValue = (int)(value * (AlchemyInventory.Local.GetElementalKnowledge(element) / 100f)) / elementList.Count;
+            int moddedValue = EtherAffinityGain(value, AlchemyInventory.Local.GetElementalKnowledge(element), elementList.Count);
             stats.ChangeAffinity(element, moddedValue);
             elementUpgrade += moddedValue;
         }

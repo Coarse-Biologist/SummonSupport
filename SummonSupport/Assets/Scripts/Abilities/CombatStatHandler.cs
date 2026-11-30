@@ -223,31 +223,27 @@ public static class CombatStatHandler
 
     private static float AdjustBasedOnAffinity(LivingBeing target, Element element, float damageValue)
     {
-        float relevantAffinity = target.GetAffinityValue(element);
-        if (relevantAffinity > 0)
-        {
-            damageValue -= damageValue * relevantAffinity / 100; // each point of affinity takes away one percent
-        }
-        return damageValue;
+        return damageValue * ResistanceDamageScale(target.GetAffinityValue(element));
     }
+
+    /// <summary>What share of a hit gets through a resistance (affinity or armor): each point takes away one percent.</summary>
+    public static float ResistanceDamageScale(float resistance) => resistance > 0 ? 1f - resistance / 100f : 1f;
+
+    /// <summary>How much a caster's affinity in an ability's first element scales its damage (never below MinDamageScalar).</summary>
+    public static float CasterAffinityDamageScale(float casterAffinity) => Math.Max(MinDamageScalar, casterAffinity / AffinityDamageScalar);
 
     private static float AdjustBasedOnArmor(LivingBeing target, PhysicalType physical, float value)
     {
         float relevantResistance = target.GetPhysicalResistance(physical);
         if (target.SE_Handler != null)
             relevantResistance -= target.SE_Handler.GetStatusEffectValue(StatusEffectType.Dissolving) * 25; // magic number for effect of acid status effect where does it belog?
-        if (relevantResistance > 0)
-        {
-            value -= value * relevantResistance / 100; // each point of resistance takes away one percent
-        }
-        return value;
+        return value * ResistanceDamageScale(relevantResistance);
     }
 
     private static float ModifyDamageValueByCasterAffinity(EffectContext context, float changeValue)
     {
         if (context.Caster == null || context.Ability.ElementTypes.Count == 0) return changeValue;
-        float damageModifier = Math.Max(MinDamageScalar, context.Caster.GetAffinity(context.Ability.ElementTypes[0]) / AffinityDamageScalar);
-        return changeValue * damageModifier;
+        return changeValue * CasterAffinityDamageScale(context.Caster.GetAffinity(context.Ability.ElementTypes[0]));
     }
 
     /// <summary>Takes damage from the overshield first, then from the hitpoints. Returns how much was taken in total.</summary>

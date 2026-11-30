@@ -142,20 +142,26 @@ public class EnemySpawnHandler : MonoBehaviour
         PhysicalType physical = SelectCreaturePhysical(spawnInfo);
         if (level > 0)
         {
-            originalCreatureStats.SetAttribute(AttributeType.MaxHitpoints, originalCreatureStats.GetBaseAttribute(AttributeType.MaxHitpoints) * Hp_Scalar * level);
-            originalCreatureStats.SetAttribute(AttributeType.MaxPower, originalCreatureStats.GetBaseAttribute(AttributeType.MaxPower) * Power_Scalar * level);
+            originalCreatureStats.SetAttribute(AttributeType.MaxHitpoints, ScaledMaxHitpoints(originalCreatureStats.GetBaseAttribute(AttributeType.MaxHitpoints), level));
+            originalCreatureStats.SetAttribute(AttributeType.MaxPower, ScaledMaxPower(originalCreatureStats.GetBaseAttribute(AttributeType.MaxPower), level));
             originalCreatureStats.RestoreResources();
             // The base rates: the creature has just been created, so its Start (which used to reset the totals) hasn't run yet.
             originalCreatureStats.ChangeHealthRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.HealthRegeneration * Regen_Scalar * level);
             originalCreatureStats.ChangePowerRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.PowerRegeneration * Regen_Scalar * level);
-            originalCreatureStats.ChangePhysicalResistance(physical, spawnInfo.CreaturStrengthScalar * level * Affinity_Scalar);
-            originalCreatureStats.ChangeAffinity(element, spawnInfo.CreaturStrengthScalar * level * Affinity_Scalar);
+            originalCreatureStats.ChangePhysicalResistance(physical, ResistanceGain(level, spawnInfo));
+            originalCreatureStats.ChangeAffinity(element, ResistanceGain(level, spawnInfo));
         }
         ModifyCreatureAbilties(level, originalCreatureStats, element, physical);
         if (!ElementalAppearance.TryRefresh(originalCreatureStats))
             ColorChanger.ChangeElementalIndicatorByAffinity(originalCreatureStats);
 
     }
+    // How a creature of a level is made stronger than its prefab (level 0); the balance report (BalanceReport) uses these too.
+    public float ScaledMaxHitpoints(float baseHitpoints, int level) => level > 0 ? baseHitpoints * Hp_Scalar * level : baseHitpoints;
+    public float ScaledMaxPower(float basePower, int level) => level > 0 ? basePower * Power_Scalar * level : basePower;
+    /// <summary>Affinity in its element, and resistance to its physical type, that a creature of the level gains.</summary>
+    public float ResistanceGain(int level, SpawnLocationInfo spawnInfo) => level > 0 ? spawnInfo.CreaturStrengthScalar * level * Affinity_Scalar : 0f;
+
     private Element SelectCreatureElement(SpawnLocationInfo spawnInfo = null)
     {
         if (spawnInfo.PreferedElement == Element.None)
@@ -181,14 +187,17 @@ public class EnemySpawnHandler : MonoBehaviour
     }
 
 
-    private int GetNumBasedOnDifficulty()
+    private int GetNumBasedOnDifficulty() => CreatureLevelForRoll(CurrentDifficulty, UnityEngine.Random.Range(0, 100));
+
+    /// <summary>The creature level (0 to 3) a roll of 0 to 99 gives at a difficulty.</summary>
+    public static int CreatureLevelForRoll(Difficulty difficulty, int roll)
     {
-        float roll = UnityEngine.Random.Range(0, 100);
-        if (roll < CreatureProbabilities[CurrentDifficulty].lvl1) return 0;
-        if (roll < CreatureProbabilities[CurrentDifficulty].lvl2) return 1;
-        if (roll < CreatureProbabilities[CurrentDifficulty].lvl3) return 2;
-        if (roll < CreatureProbabilities[CurrentDifficulty].lvl4) return 3;
-        else return 0;
+        var chances = CreatureProbabilities[difficulty];
+        if (roll < chances.lvl1) return 0;
+        if (roll < chances.lvl2) return 1;
+        if (roll < chances.lvl3) return 2;
+        if (roll < chances.lvl4) return 3;
+        return 0;
     }
 
     #endregion

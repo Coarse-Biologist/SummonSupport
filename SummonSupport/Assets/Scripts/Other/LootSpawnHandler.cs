@@ -86,7 +86,7 @@ public class LootSpawnHandler : MonoBehaviour
     private void RollKnowledge(Element strongestElement, float value)
     {
         if (strongestElement == Element.None) return; // an enemy without an element teaches nothing
-        if (value * LootScaler >= Random.Range(0, 100))
+        if (RollsKnowledge(value, LootScaler))
         {
             AlchemyInventory.Local.IncrementElementalKnowledge(strongestElement, KnowledgeGainRate);
             FloatingInfoHandler.Instance.DisplayGoldenLetters($"+{KnowledgeGainRate} {strongestElement} knowledge!", 1.5f);
@@ -97,27 +97,52 @@ public class LootSpawnHandler : MonoBehaviour
     {
         List<LootDropData> drops = new();
         Vector3 position = enemyStats.transform.position;
+        LootRoll roll = RollLoot(value, enemyStats.MaxHP, enemyStats.MaxPower, LootScaler);
 
-        if (value * LootScaler >= Random.Range(0, 100))
-        {
-            int etherIndex = GetEtherIndex(value);
-            if (lootPrefabs[etherIndex] != null)
-                drops.Add(NewDrop(etherIndex, position, strongestElement, AlchemyLoot.FaintEther, setMaterial: false));
-        }
-        if (enemyStats.MaxHP * LootScaler > Random.Range(0, 100))
-        {
-            AlchemyLoot organType = GetOrganType(enemyStats.MaxHP);
-            if (organType != AlchemyLoot.WeakCore)
-                drops.Add(NewDrop(FirstOrganIndex + Random.Range(0, OrganPrefabs.Length), position, strongestElement, organType, setMaterial: true)); // int Range excludes the maximum
-        }
-        if (enemyStats.MaxPower * LootScaler > Random.Range(0, 100))
-        {
-            AlchemyLoot coreType = GetCoreType(enemyStats.MaxPower);
-            if (coreType != AlchemyLoot.WretchedOrgans)
-                drops.Add(NewDrop(lootPrefabs.Length - 1, position, strongestElement, coreType, setMaterial: true));
-        }
+        if (roll.EtherIndex >= 0 && lootPrefabs[roll.EtherIndex] != null)
+            drops.Add(NewDrop(roll.EtherIndex, position, strongestElement, AlchemyLoot.FaintEther, setMaterial: false));
+        if (roll.Organ.HasValue)
+            drops.Add(NewDrop(FirstOrganIndex + Random.Range(0, OrganPrefabs.Length), position, strongestElement, roll.Organ.Value, setMaterial: true)); // int Range excludes the maximum
+        if (roll.Core.HasValue)
+            drops.Add(NewDrop(lootPrefabs.Length - 1, position, strongestElement, roll.Core.Value, setMaterial: true));
         return drops.ToArray();
     }
+
+    #region Drop table
+    // The rules of what a defeat drops, apart from where it lands; the balance report (BalanceReport) rolls them too.
+
+    /// <summary>What one defeat drops. EtherIndex is the ether prefab (see <see cref="EtherMaterials"/>), or -1 for none.</summary>
+    public struct LootRoll
+    {
+        public int EtherIndex;
+        public AlchemyLoot? Organ;
+        public AlchemyLoot? Core;
+    }
+
+    /// <summary>The material of each ether prefab, by the index <see cref="LootRoll.EtherIndex"/> uses.</summary>
+    public static readonly AlchemyLoot[] EtherMaterials = { AlchemyLoot.FaintEther, AlchemyLoot.PureEther, AlchemyLoot.IntenseEther };
+
+    /// <param name="affinity">The defeated creature's strongest affinity.</param>
+    public static LootRoll RollLoot(float affinity, float maxHP, float maxPower, float lootScaler)
+    {
+        LootRoll roll = new() { EtherIndex = -1 };
+        if (affinity * lootScaler >= Random.Range(0, 100)) roll.EtherIndex = GetEtherIndex(affinity);
+        if (maxHP * lootScaler > Random.Range(0, 100))
+        {
+            AlchemyLoot organType = GetOrganType(maxHP);
+            if (organType != AlchemyLoot.WeakCore) roll.Organ = organType;
+        }
+        if (maxPower * lootScaler > Random.Range(0, 100))
+        {
+            AlchemyLoot coreType = GetCoreType(maxPower, lootScaler);
+            if (coreType != AlchemyLoot.WretchedOrgans) roll.Core = coreType;
+        }
+        return roll;
+    }
+
+    /// <param name="affinity">The defeated creature's strongest affinity.</param>
+    public static bool RollsKnowledge(float affinity, float lootScaler) => affinity * lootScaler >= Random.Range(0, 100);
+    #endregion
 
     private LootDropData NewDrop(int prefabIndex, Vector3 position, Element element, AlchemyLoot material, bool setMaterial)
     {
@@ -194,14 +219,14 @@ public class LootSpawnHandler : MonoBehaviour
         else Destroy(loot);
     }
 
-    private int GetEtherIndex(float etherValue)
+    private static int GetEtherIndex(float etherValue)
     {
         if (etherValue > 150) return 2; // IntenseEtherPrefab
         else if (etherValue > 100) return 1; // PowerfulEtherPrefab
         else return 0; // FaintEtherPrefab
     }
 
-    private AlchemyLoot GetOrganType(float HP)
+    private static AlchemyLoot GetOrganType(float HP)
     {
 
         if (HP > 150) return AlchemyLoot.HulkingOrgans;
@@ -210,9 +235,9 @@ public class LootSpawnHandler : MonoBehaviour
         else return AlchemyLoot.WeakCore;
     }
 
-    private AlchemyLoot GetCoreType(float power)
+    private static AlchemyLoot GetCoreType(float power, float lootScaler)
     {
-        float lootRoll = Random.Range(0, 120) + (power * LootScaler);
+        float lootRoll = Random.Range(0, 120) + (power * lootScaler);
         if (lootRoll < 50) return AlchemyLoot.WretchedOrgans;
         if (lootRoll > 40 && lootRoll < 80) return AlchemyLoot.WeakCore;
         if (lootRoll > 80 && lootRoll < 120) return AlchemyLoot.SolidCore;

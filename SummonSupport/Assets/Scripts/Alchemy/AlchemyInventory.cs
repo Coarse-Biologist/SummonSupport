@@ -105,14 +105,18 @@ public class AlchemyInventory : MonoBehaviour
 
     public int GainKnowledge(List<Element> elementsList, Dictionary<CraftingPotential, int> usedPotential)
     {
+        int total = KnowledgeFromCraft(usedPotential);
+        foreach (Element element in elementsList)
+            IncrementElementalKnowledge(element, total);
+        return total;
+    }
+
+    /// <summary>Knowledge a craft gives each of its elements: a share (KnowledgeGainRate) of each kind of potential used.</summary>
+    public static int KnowledgeFromCraft(Dictionary<CraftingPotential, int> usedPotential)
+    {
         int total = 0;
         foreach (KeyValuePair<CraftingPotential, int> kvp in usedPotential)
-        {
-            int strengthAndAmount = (int)(kvp.Value * AlchemyHandler.KnowledgeGainRate); // amount of potential used
-            total += strengthAndAmount;
-            foreach (Element element in elementsList)
-                IncrementElementalKnowledge(element, strengthAndAmount);
-        }
+            total += (int)(kvp.Value * AlchemyHandler.KnowledgeGainRate); // rounded down for each kind of potential
         return total;
     }
 
@@ -145,12 +149,9 @@ public class AlchemyInventory : MonoBehaviour
 
     public void ConvertIngredientsToPotential(AlchemyLoot ingredient, int numberOfIngredients = 1)
     {
+        if (!ingredientValues.ContainsKey(ingredient)) return;
+        int value = PotentialFromIngredient(ingredient, numberOfIngredients, knownTools.Count);
         // #TODO i hate this conditional business
-        // Each known tool adds 5% (in floats: as integers, the division stayed 0 below 20 tools).
-        float modifier = 1f + knownTools.Count / 20f;
-        if (!ingredientValues.TryGetValue(ingredient, out int ingredientValue)) return;
-
-        int value = Mathf.RoundToInt(ingredientValue * numberOfIngredients * modifier);
         RepeatableAccomplishments type = RepeatableAccomplishments.OrgansCollected;
         if (ingredient.ToString().Contains("Organ"))
         {
@@ -168,6 +169,15 @@ public class AlchemyInventory : MonoBehaviour
             AlterCraftingPotential(CraftingPotential.EtherDensity, value);
         }
         EventDeclarer.RepeatableQuestCompleted.Invoke(type, 1);
+    }
+
+    /// <summary>Crafting potential that ingredients give: their value, plus 5% for each tool known.</summary>
+    public static int PotentialFromIngredient(AlchemyLoot ingredient, int numberOfIngredients, int toolsKnown)
+    {
+        if (!ingredientValues.TryGetValue(ingredient, out int ingredientValue)) return 0;
+        // In floats: as integers, the division stayed 0 below 20 tools.
+        float modifier = 1f + toolsKnown / 20f;
+        return Mathf.RoundToInt(ingredientValue * numberOfIngredients * modifier);
     }
 
     public bool CanAfford(Dictionary<CraftingPotential, int> usedPotential)
