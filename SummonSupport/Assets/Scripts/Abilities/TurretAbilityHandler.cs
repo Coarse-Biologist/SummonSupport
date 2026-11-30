@@ -11,8 +11,8 @@ public class TurretAbilityHandler : AbilityHandler
     {
         if (ability == null || target == null) return false;
 
-        Vector3 origin = abilitySpawn != null ? abilitySpawn.transform.position : transform.position;
-        Vector3 direction = Vector3.ProjectOnPlane(target.transform.position - origin, Vector3.up);
+        // From the turret's centre, which the head turns around (the muzzle moves as the head turns).
+        Vector3 direction = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up);
         if (direction.sqrMagnitude < 0.0001f) direction = transform.forward;
         return CastAbility(ability, target.transform.position, Quaternion.LookRotation(direction, Vector3.up));
     }

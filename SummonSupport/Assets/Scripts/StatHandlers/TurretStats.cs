@@ -18,6 +18,15 @@ public class TurretStats : LivingBeing
 
     private float expiresAt = float.MaxValue;
 
+    /// <summary>Turns the head and kicks the barrel when it shoots; may be missing on a turret without moving parts.</summary>
+    public TurretAimRig AimRig { get; private set; }
+
+    protected override void Awake()
+    {
+        base.Awake();
+        AimRig = GetComponent<TurretAimRig>();
+    }
+
     /// <summary>Host side, before the turret is spawned: takes its stats from the caster that placed it.</summary>
     public void Setup(LivingBeing caster, TurretAbility ability, ResolvedAbility mods)
     {

@@ -32,7 +32,7 @@ public class TurretAbility : ProjectileAbility
 
     public override bool Activate(LivingBeing caster)
     {
-        if (caster is TurretStats) return Fire(caster);
+        if (caster is TurretStats turret) return Fire(turret);
         return PlaceTurret(caster);
     }
 
@@ -42,13 +42,16 @@ public class TurretAbility : ProjectileAbility
     /// <summary>Seconds a turret stands, with the duration mod.</summary>
     public float GetTurretDuration(ResolvedAbility mods) => Mathf.Max(1f, TurretDuration + mods.Duration);
 
-    // The turret turns to where the shot goes (on every machine, since every machine replays the shot), then shoots
-    // from its ability spawn point (the muzzle), not from its feet.
-    private bool Fire(LivingBeing turret)
+    // The turret turns its head to where the shot goes (on every machine, since every machine replays the shot), then
+    // shoots from its ability spawn point (the muzzle, which turns with the head), not from its feet.
+    private bool Fire(TurretStats turret)
     {
         Aim aim = turret.abilityHandler.GetAim();
-        turret.transform.rotation = Quaternion.LookRotation(aim.Direction, Vector3.up);
-        return Shoot(turret, aim.Origin);
+        if (turret.AimRig != null) turret.AimRig.AimAndFire(aim.Direction);
+        else turret.transform.rotation = Quaternion.LookRotation(aim.Direction, Vector3.up);
+
+        GameObject muzzle = turret.abilityHandler.abilitySpawn;
+        return Shoot(turret, muzzle != null ? muzzle.transform.position : aim.Origin);
     }
 
     private bool PlaceTurret(LivingBeing caster)
