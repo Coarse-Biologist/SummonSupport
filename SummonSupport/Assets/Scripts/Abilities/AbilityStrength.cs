@@ -76,7 +76,8 @@ public static class AbilityStrength
         float tick = Balance.OverTimeTickSeconds;
         float duration = Mathf.Max(0f, ability.Duration);
 
-        EffectPackage target = ability.TargetEffects;
+        // A charge's own target effects are never applied: what it runs into gets its on-hit ability (ChargeAbilityMono).
+        EffectPackage target = ability is ChargeAbility ? null : ability.TargetEffects;
         if (target != null)
         {
             damage += target.Damage.Value + target.DamageOverTime.Value * duration / tick;
