@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: LavaPortal
   m_EditorClassIdentifier: 
   <Name>k__BackingField: Lava Portal
+  <Description>k__BackingField: 
   <Icon>k__BackingField: {fileID: 8095344145157262792, guid: c3bce2abce0ec0e47ba9c908fd690f04,
     type: 3}
-  <Cooldown>k__BackingField: 0.5
+  <Cooldown>k__BackingField: 10
   <CostType>k__BackingField: 4
   <Cost>k__BackingField: 100
   <Range>k__BackingField: 10
@@ -58,7 +59,7 @@ MonoBehaviour:
   <PhysicalType>k__BackingField: 0
   <OnHitEffect>k__BackingField: {fileID: 1847413739128325886, guid: fdd6b57c8dce4ee4fb54dd00a49814ff,
     type: 3}
-  <AlterParticleSystemGradient>k__BackingField: 0
+  <Sounds>k__BackingField: {fileID: 0}
   <ObjectToSpawn>k__BackingField: {fileID: 8217254388843094036, guid: 6ac9e172507b45249af49b05322db83c,
     type: 3}
   <SpawnOffset>k__BackingField: {x: 0, y: 0, z: 0}

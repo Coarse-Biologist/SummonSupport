@@ -201,9 +201,7 @@ MonoBehaviour:
   - Element: 14
     Abilities:
     - {fileID: 11400000, guid: 69cecb2e17943a345839ecf3a5566030, type: 2}
-    - {fileID: 11400000, guid: c7cddf46802a5504c8341d301016c75c, type: 2}
     - {fileID: 11400000, guid: 95b9a8b4666f9c54598ba53a0d608282, type: 2}
-    - {fileID: 11400000, guid: 3359524139ffe604c8c799e39b49635a, type: 2}
     - {fileID: 11400000, guid: 003cf5084e638e54c867fc0c1cada642, type: 2}
     - {fileID: 11400000, guid: 94ffa21eeeccdf04f96d399be9ef9ee7, type: 2}
     - {fileID: 11400000, guid: a34fec9bcb32b274da2b5227eef299b0, type: 2}
