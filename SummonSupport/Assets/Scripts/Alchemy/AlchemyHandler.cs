@@ -162,7 +162,7 @@ public class AlchemyHandler : MonoBehaviour
             throw new Exception($"{minionPrefab.name} needs a NetworkObject and a NetworkEnemy to be crafted online.");
         }
         networkEnemy.SetCrafter(crafterClientId, requestId);
-        networkObject.Spawn();
+        networkObject.Spawn(destroyWithScene: true); // minions belong to the level; a restart rebuilds them from the save
     }
 
     /// <summary>Crafter side: builds a minion the host spawned for the local player, from what the player paid.</summary>

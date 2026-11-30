@@ -84,7 +84,8 @@ public class EnemySpawnHandler : MonoBehaviour
                     LivingBeing livingBeing = SpawnedCreature.GetComponent<LivingBeing>();
                     int level = GetNumBasedOnDifficulty();
                     ModifyCreatureStats(level, livingBeing, spawnInfo);
-                    if (NetworkSession.IsOnline) SpawnedCreature.GetComponent<NetworkObject>().Spawn();
+                    // destroyWithScene: a reloaded level (e.g. Restart) starts without the previous level's creatures.
+                    if (NetworkSession.IsOnline) SpawnedCreature.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
                     spawnedCreatures.Add(livingBeing);
                 }
                 if (spawnInfo.MoveTowardLocation && spawnInfo.TargetLocation != null)

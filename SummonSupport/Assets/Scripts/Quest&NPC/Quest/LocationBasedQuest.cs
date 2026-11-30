@@ -10,12 +10,12 @@ public class LocationBasedQuest : MonoBehaviour, IQuest
     [field: SerializeField] private DialogueAndAudio_SO AudioAndDialogue;
 
 
-    void OnTriggerEnter(Collider collision)
+    // Stay rather than Enter: a player already standing here when the quest becomes active still triggers it.
+    void OnTriggerStay(Collider collision)
     {
+        if (!IsReady) return;
         if (collision.gameObject.TryGetComponent(out PlayerStats playerAudio))
         {
-            //Logging.Info("player in collider2d");
-            //AudioHandler.Instance.PlaySound(QuestAudioClip);
             TriggerDialogue();
             // Every machine sees any player walk in here; the host decides the quests and tells everyone (see QuestHandler).
             if (NetworkSession.IsAuthority)
@@ -26,6 +26,12 @@ public class LocationBasedQuest : MonoBehaviour, IQuest
             Destroy(gameObject);
         }
     }
+    /// <summary>
+    /// Whether walking in here does anything yet: only once the quest it completes is active, so passing through
+    /// early does not use it up. Clients see the same active quests as the host (see QuestHandler).
+    /// </summary>
+    private bool IsReady => completesQuest == null || QuestHandler.HasActiveQuest(completesQuest);
+
     public void TriggerDialogue()
     {
         if (AudioAndDialogue != null)
