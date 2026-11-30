@@ -16,7 +16,9 @@ using UnityEngine;
 ///  - colliders inside the model removed (the turret's own shots would hit them), the hitbox (the root CapsuleCollider)
 ///    fitted to the model, and the HP bar moved to the top of it,
 ///  - the variant registered in the network prefab lists (the project has one: DefaultNetworkPrefabs),
-///  - optionally, set as the turret prefab of an element's turret abilities (turret_P_Element, turret_W_Element).
+///  - optionally, set as the turret prefab of an element's turret abilities (turret_P_Element, turret_W_Element),
+///  - optionally, colored with an element's gradient: models baked in Grayscale mode by the Blender turret baker get
+///    that element's material from TurretElementMaterials (one bake, any element).
 ///
 /// Running it again on the same name updates the existing variant in place, so its GUID and the abilities pointing at
 /// it are kept.
@@ -34,6 +36,7 @@ public class TurretFromMeshSetup : EditorWindow
     private const string HpCanvasName = "Minion_HP_Canvas";
     private const string HealKey = "Heal";
     private const string DontAssign = "(don't assign)";
+    private const string OwnMaterials = "(model's own materials)";
     // Shots fly level from the muzzle, so a high muzzle shoots over small enemies (the player's own shots start about this high).
     private const float MaxGoodMuzzleHeight = 1f;
 
@@ -61,6 +64,7 @@ public class TurretFromMeshSetup : EditorWindow
     [SerializeField] private int useForIndex;
     [SerializeField] private bool assignProjectileTurret = true;
     [SerializeField] private bool assignWaveTurret = true;
+    [SerializeField] private int colorIndex;
 
     private Vector2 scroll;
     private string lastReport = "";
@@ -95,6 +99,17 @@ public class TurretFromMeshSetup : EditorWindow
         }
     }
 
+    private static string[] ColorOptions
+    {
+        get
+        {
+            List<string> options = new() { OwnMaterials };
+            foreach (Element element in Enum.GetValues(typeof(Element)))
+                if (element != Element.None) options.Add(element.ToString());
+            return options.ToArray();
+        }
+    }
+
     private void OnGUI()
     {
         scroll = EditorGUILayout.BeginScrollView(scroll);
@@ -108,7 +123,7 @@ public class TurretFromMeshSetup : EditorWindow
         if (EditorGUI.EndChangeCheck())
         {
             model = picked;
-            if (model != null) turretName = "Turret_" + model.name.Trim('_', ' ', '.');
+            if (model != null) turretName = DefaultTurretName();
         }
         turretName = EditorGUILayout.TextField("Turret Name", turretName);
 
@@ -138,11 +153,36 @@ public class TurretFromMeshSetup : EditorWindow
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Use For", EditorStyles.boldLabel);
         string[] options = UseForOptions;
+        EditorGUI.BeginChangeCheck();
         useForIndex = EditorGUILayout.Popup("Element", Mathf.Clamp(useForIndex, 0, options.Length - 1), options);
+        if (EditorGUI.EndChangeCheck())
+        {
+            int matching = Array.IndexOf(ColorOptions, options[useForIndex]);
+            if (matching > 0 && matching != colorIndex)
+            {
+                colorIndex = matching;
+                if (model != null) turretName = DefaultTurretName();
+            }
+        }
         using (new EditorGUI.DisabledScope(useForIndex == 0))
         {
             assignProjectileTurret = EditorGUILayout.Toggle($"turret_P_{options[useForIndex]}", assignProjectileTurret);
             assignWaveTurret = EditorGUILayout.Toggle($"turret_W_{options[useForIndex]}", assignWaveTurret);
+        }
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Colors", EditorStyles.boldLabel);
+        string[] colorOptions = ColorOptions;
+        EditorGUI.BeginChangeCheck();
+        colorIndex = EditorGUILayout.Popup(new GUIContent("Element Gradient", "Colors a model baked in Grayscale mode with this element's gradient from the GradientLibraryAsset, so one model can make a turret for every element."),
+            Mathf.Clamp(colorIndex, 0, colorOptions.Length - 1), colorOptions);
+        if (EditorGUI.EndChangeCheck() && model != null) turretName = DefaultTurretName();
+        if (model != null && colorIndex > 0)
+        {
+            Texture2D pattern = TurretElementMaterials.FindPattern(model);
+            EditorGUILayout.LabelField(pattern != null
+                ? $"Pattern: '{pattern.name}'. Tune brightness on M_..._Pattern in {TurretElementMaterials.MaterialsFolder}."
+                : "No _Pattern texture on the model: bake it in Grayscale mode. Its own materials are kept.", EditorStyles.miniLabel);
         }
 
         EditorGUILayout.Space();
@@ -164,6 +204,13 @@ public class TurretFromMeshSetup : EditorWindow
     }
 
     private static string Describe(Transform part, string none) => part != null ? $"'{part.name}'" : none;
+
+    // One model is shared by many elements, so the element is part of the default name: Turret_Model_Element.
+    private string DefaultTurretName()
+    {
+        string name = "Turret_" + model.name.Trim('_', ' ', '.');
+        return colorIndex > 0 ? $"{name}_{ColorOptions[colorIndex]}" : name;
+    }
 
     private string SetUpTurret()
     {
@@ -192,6 +239,7 @@ public class TurretFromMeshSetup : EditorWindow
 
             GameObject modelInstance = ReplaceModel(root, report);
             RemoveColliders(modelInstance, report);
+            ApplyElementColors(modelInstance, report);
 
             bool hasBounds = TryGetBounds(root.transform, modelInstance.GetComponentsInChildren<Renderer>(true), out Bounds bounds);
             if (!hasBounds) report.AppendLine("No renderers found on the model: hitbox, HP bar and muzzle were not fitted.");
@@ -253,6 +301,32 @@ public class TurretFromMeshSetup : EditorWindow
         modelInstance.transform.localRotation = Quaternion.Euler(modelRotation);
         modelInstance.transform.localScale = Vector3.one * scale;
         return modelInstance;
+    }
+
+    /// <summary>Gives every renderer of a Grayscale-baked model the chosen element's gradient material.</summary>
+    private void ApplyElementColors(GameObject modelInstance, StringBuilder report)
+    {
+        if (colorIndex <= 0) return;
+        Element element = (Element)Enum.Parse(typeof(Element), ColorOptions[colorIndex]);
+        Texture2D pattern = TurretElementMaterials.FindPattern(modelInstance);
+        if (pattern == null)
+        {
+            report.AppendLine($"The model has no _Pattern texture (not baked in Grayscale mode): kept its own materials instead of {element} colors.");
+            return;
+        }
+        Material material = TurretElementMaterials.GetElementMaterial(pattern, element, out string problem);
+        if (material == null)
+        {
+            report.AppendLine($"{problem} Kept the model's own materials.");
+            return;
+        }
+        foreach (Renderer renderer in modelInstance.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++) materials[i] = material;
+            renderer.sharedMaterials = materials;
+        }
+        report.AppendLine($"Colored with the {element} gradient: {material.name}.");
     }
 
     // The turret's own shots would hit colliders inside it (only the hitbox is ignored), so the model has none.

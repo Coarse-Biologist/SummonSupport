@@ -4,12 +4,21 @@ SummonSupport Turret Baker (Blender add-on)
 Bakes a turret's Blender materials (procedural or not) into image textures and exports it as an FBX that the Unity
 tool SummonSupport > Turrets > Set Up Turret From Mesh can use directly.
 
+Two modes:
+  Grayscale (default): Unity colors the turret with an element's gradient, so one bake works for every element.
+    All parts share one UV layout and are baked into one linear (non-colour) texture, <Name>_Pattern.png:
+      R = the value that feeds each material's Color Ramp (remapped so the ramp's first..last stop is 0..1), or the
+          material's brightness when it has no ramp: where on the element's gradient the surface sits.
+      G = the material's Tone (Bright = white, Dark = black; set per material in the panel). Unity shows Bright
+          materials at full gradient brightness and Dark ones darker.
+      B = glow: where the material emits light.
+  Color: each part's colors are baked as they are, one <Name>_<Part>_BaseColor.png (+ _Emission.png) per part.
+
 How it works, on temporary copies of the selected objects (your objects, meshes and materials are left as they are):
-  1. Each mesh copy gets a fresh, non-overlapping UV layout (Smart UV Project).
-  2. All of the copy's materials are baked into one Base Color texture (and an Emission texture when a material
-     glows) per part: <Name>_<Part>_BaseColor.png, saved in a Textures folder next to the FBX.
-  3. The copy's materials are replaced by one material per part that uses the baked textures, keeping the
-     original roughness and metallic values (averaged by face area).
+  1. The mesh copies get a fresh, non-overlapping UV layout (Smart UV Project; shared by all parts in Grayscale).
+  2. The copies' materials are baked into textures saved in a Textures folder next to the FBX.
+  3. The copies' materials are replaced by one material (per part in Color mode) that uses the baked textures,
+     keeping the original roughness and metallic values (averaged by face area) in Color mode.
   4. The copies are exported with the turret FBX settings, then deleted.
 
 Model layout the Unity tool expects: Base and Head are top-level objects (no parent empty); Barrel and Muzzle are
@@ -22,7 +31,7 @@ Use: 3D Viewport > N sidebar > SummonSupport tab.
 bl_info = {
     "name": "SummonSupport Turret Baker",
     "author": "SummonSupport",
-    "version": (1, 0, 0),
+    "version": (1, 1, 0),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar > SummonSupport",
     "description": "Bake turret materials to textures and export an FBX for Unity",
@@ -63,7 +72,21 @@ FBX_SETTINGS = dict(
 )
 
 
+TONE_ITEMS = [
+    ('BRIGHT', "Bright", "Shown at full brightness of the element's gradient in Unity"),
+    ('DARK', "Dark", "Shown darker than the Bright materials in Unity"),
+]
+
+
 class SUMMONSUPPORT_PG_turret_bake(PropertyGroup):
+    mode: EnumProperty(
+        name="Mode",
+        items=[
+            ('GRAYSCALE', "Grayscale", "One pattern texture that Unity colors with each element's gradient"),
+            ('COLOR', "Color", "Bake the materials' own colors"),
+        ],
+        default='GRAYSCALE',
+    )
     turret_name: StringProperty(
         name="Name",
         description="FBX and texture file name. Empty: the .blend file's name",
@@ -141,6 +164,95 @@ def _area_weighted(mesh, slot_values, fallback):
     return total / weight if weight > 0.0 else fallback
 
 
+def _luminance(color):
+    return 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]
+
+
+def _link_source(socket):
+    """The output socket feeding an input socket, skipping reroutes; None if it is not linked."""
+    while socket.is_linked:
+        link = socket.links[0]
+        if link.from_node.type != 'REROUTE':
+            return link.from_socket
+        socket = link.from_node.inputs[0]
+    return None
+
+
+def _scalar(nodes, links, source, constant):
+    """A float socket: the colour/float source converted to brightness, or a Value node holding the constant."""
+    if source is None:
+        node = nodes.new("ShaderNodeValue")
+        node.outputs[0].default_value = constant
+        return node.outputs[0]
+    if source.type in {'RGBA', 'VECTOR'}:
+        to_bw = nodes.new("ShaderNodeRGBToBW")
+        links.new(source, to_bw.inputs[0])
+        return to_bw.outputs[0]
+    return source
+
+
+def _pattern_value(material, nodes, links):
+    """The R channel: where on the gradient this material sits (its Color Ramp's input, else its brightness)."""
+    bsdf = _principled(material)
+    if bsdf is None:
+        return _scalar(nodes, links, None, _luminance(material.diffuse_color))
+    base_color = bsdf.inputs["Base Color"]
+    source = _link_source(base_color)
+    if source is None:
+        return _scalar(nodes, links, None, _luminance(base_color.default_value))
+    ramp = source.node
+    if ramp.type != 'VALTORGB':
+        return _scalar(nodes, links, source, 0.0)
+
+    # Unity's gradient replaces the ramp, so the ramp's first..last stop is stretched over the whole gradient.
+    fac = ramp.inputs["Fac"]
+    value = _scalar(nodes, links, _link_source(fac), fac.default_value)
+    stops = ramp.color_ramp.elements
+    low, high = stops[0].position, stops[len(stops) - 1].position
+    if high - low < 1e-4:
+        return value
+    remap = nodes.new("ShaderNodeMapRange")
+    remap.clamp = True
+    links.new(value, remap.inputs["Value"])
+    remap.inputs["From Min"].default_value = low
+    remap.inputs["From Max"].default_value = high
+    return remap.outputs["Result"]
+
+
+def _glow_value(material, nodes, links):
+    """The B channel: 1 where the material glows (its emission colour's brightness when that is a texture)."""
+    if not _emits(material):
+        return _scalar(nodes, links, None, 0.0)
+    return _scalar(nodes, links, _link_source(_principled(material).inputs["Emission Color"]), 1.0)
+
+
+def _output_pattern(material):
+    """Rewires a (temporary) material to emit the pattern colour (value, tone, glow), so an EMIT bake records it."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    output = next((n for n in nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output), None)
+    if output is None:
+        output = nodes.new("ShaderNodeOutputMaterial")
+    combine = nodes.new("ShaderNodeCombineColor")
+    links.new(_pattern_value(material, nodes, links), combine.inputs["Red"])
+    combine.inputs["Green"].default_value = 1.0 if material.summonsupport_tone == 'BRIGHT' else 0.0
+    links.new(_glow_value(material, nodes, links), combine.inputs["Blue"])
+    emission = nodes.new("ShaderNodeEmission")
+    emission.inputs["Strength"].default_value = 1.0
+    links.new(combine.outputs["Color"], emission.inputs["Color"])
+    links.new(emission.outputs["Emission"], output.inputs["Surface"])
+
+
+def _turret_materials(objects):
+    """The materials used by these objects and their children, each once, in order."""
+    found = []
+    for obj in _with_descendants(objects):
+        if obj.type == 'MESH':
+            for material in obj.data.materials:
+                if material is not None and material not in found:
+                    found.append(material)
+    return found
+
+
 class SUMMONSUPPORT_OT_bake_export_turret(Operator):
     """Bake the selected turret's materials into textures and export it as an FBX for Unity"""
     bl_idname = "summonsupport.bake_export_turret"
@@ -153,7 +265,7 @@ class SUMMONSUPPORT_OT_bake_export_turret(Operator):
 
     def execute(self, context):
         settings = context.scene.summonsupport_turret_bake
-        folder = bpy.path.abspath(settings.export_folder)
+        folder = os.path.abspath(bpy.path.abspath(settings.export_folder))  # images save relative to the .blend otherwise
         if not settings.export_folder.strip() or not os.path.isdir(folder):
             self.report({'ERROR'}, "Set an existing export folder first.")
             return {'CANCELLED'}
@@ -176,7 +288,7 @@ class SUMMONSUPPORT_OT_bake_export_turret(Operator):
         baker = _TurretBake(context, sources, name, int(settings.texture_size), settings.margin, texture_folder)
         try:
             baker.make_copies()
-            written = baker.bake_all()
+            written = baker.bake_pattern() if settings.mode == 'GRAYSCALE' else baker.bake_all()
             baker.export(fbx_path)
         except RuntimeError as error:
             self.report({'ERROR'}, f"Bake failed: {error}")
@@ -243,36 +355,41 @@ class _TurretBake:
             obj.select_set(True)
         self.context.view_layer.objects.active = objects[0]
 
-    def _unwrap(self, copy):
-        mesh = copy.data
-        while mesh.uv_layers:
-            mesh.uv_layers.remove(mesh.uv_layers[0])
-        mesh.uv_layers.new(name="UVMap")
-        self._select_only([copy])
+    def _unwrap(self, copies):
+        """One non-overlapping UV layout shared by all of the copies (Smart UV Project packs them together)."""
+        for copy in copies:
+            mesh = copy.data
+            while mesh.uv_layers:
+                mesh.uv_layers.remove(mesh.uv_layers[0])
+            mesh.uv_layers.new(name="UVMap")
+        self._select_only(copies)
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.02, scale_to_bounds=True)
         bpy.ops.object.mode_set(mode='OBJECT')
 
-    def _new_image(self, label):
+    def _new_image(self, label, linear=False):
         image = bpy.data.images.new(f"{self.name}_{label}", self.size, self.size, alpha=False)
+        if linear:
+            image.colorspace_settings.name = 'Non-Color'
         self.temp_ids.append(image)
         return image
 
-    def _bake_into(self, copy, image, bake_type, pass_filter):
-        # Every material on the copy gets the target image as its active node: Blender bakes into that node.
-        for material in copy.data.materials:
-            if material is None or not material.use_nodes:
-                continue
-            nodes = material.node_tree.nodes
-            target = nodes.get("SummonSupport_BakeTarget") or nodes.new("ShaderNodeTexImage")
-            target.name = "SummonSupport_BakeTarget"
-            target.image = image
-            for node in nodes:
-                node.select = False
-            target.select = True
-            nodes.active = target
-        self._select_only([copy])
+    def _bake_into(self, copies, image, bake_type, pass_filter):
+        # Every material on the copies gets the target image as its active node: Blender bakes into that node.
+        for copy in copies:
+            for material in copy.data.materials:
+                if material is None or not material.use_nodes:
+                    continue
+                nodes = material.node_tree.nodes
+                target = nodes.get("SummonSupport_BakeTarget") or nodes.new("ShaderNodeTexImage")
+                target.name = "SummonSupport_BakeTarget"
+                target.image = image
+                for node in nodes:
+                    node.select = False
+                target.select = True
+                nodes.active = target
+        self._select_only(copies)
         bpy.ops.object.bake(type=bake_type, pass_filter=pass_filter, margin=self.margin,
                             margin_type='EXTEND', use_clear=True, target='IMAGE_TEXTURES')
 
@@ -283,7 +400,7 @@ class _TurretBake:
         image.save()
         return path
 
-    def bake_all(self):
+    def _prepare_scene(self):
         scene = self.context.scene
         self.scene_state = (scene.render.engine, scene.cycles.samples, scene.cycles.device,
                             scene.render.bake.use_selected_to_active)
@@ -292,6 +409,52 @@ class _TurretBake:
         scene.cycles.device = 'CPU'
         scene.render.bake.use_selected_to_active = False
 
+    def _copy_materials(self, mesh):
+        """Gives the mesh copies of its materials, so the bake nodes never touch the source materials."""
+        for index, material in enumerate(mesh.materials):
+            if material is None:
+                continue
+            material_copy = material.copy()
+            self.temp_ids.append(material_copy)
+            mesh.materials[index] = material_copy
+
+    @staticmethod
+    def _use_only(mesh, material):
+        mesh.materials.clear()
+        mesh.materials.append(material)
+        for poly in mesh.polygons:
+            poly.material_index = 0
+
+    def bake_pattern(self):
+        """Grayscale mode: every part into one shared <Name>_Pattern.png (value, tone, glow) and one material."""
+        self._prepare_scene()
+        copies = [c for c in self.copies.values()
+                  if c.type == 'MESH' and any(m is not None and m.use_nodes for m in c.data.materials)]
+        if not copies:
+            raise RuntimeError("no mesh with node materials to bake")
+        for copy in copies:
+            self._copy_materials(copy.data)
+        for material in {m for copy in copies for m in copy.data.materials if m is not None and m.use_nodes}:
+            _output_pattern(material)
+
+        self._unwrap(copies)
+        pattern = self._new_image("Pattern", linear=True)
+        self._bake_into(copies, pattern, 'EMIT', set())
+        written = [self._save(pattern, "Pattern")]
+
+        material = bpy.data.materials.new(f"{self.name}_Pattern")
+        self.temp_ids.append(material)
+        material.use_nodes = True
+        image_node = material.node_tree.nodes.new("ShaderNodeTexImage")
+        image_node.image = pattern
+        material.node_tree.links.new(image_node.outputs["Color"], _principled(material).inputs["Base Color"])
+        for copy in copies:
+            self._use_only(copy.data, material)
+        return written
+
+    def bake_all(self):
+        """Color mode: each part's own colours into <Name>_<Part>_BaseColor.png (+ _Emission.png)."""
+        self._prepare_scene()
         written = []
         for source, copy in self.copies.items():
             if copy.type != 'MESH':
@@ -301,38 +464,25 @@ class _TurretBake:
                 continue
             part = self.original_names[source]
 
-            # Material copies, so the bake nodes never touch the source materials.
-            slot_materials = []
-            for index, material in enumerate(mesh.materials):
-                if material is None:
-                    continue
-                material_copy = material.copy()
-                self.temp_ids.append(material_copy)
-                mesh.materials[index] = material_copy
-                slot_materials.append(material_copy)
-
+            self._copy_materials(mesh)
             principled = [_principled(m) for m in mesh.materials]
             roughness = _area_weighted(mesh, [_input_value(p, "Roughness", 0.5) for p in principled], 0.5)
             metallic = _area_weighted(mesh, [_input_value(p, "Metallic", 0.0) for p in principled], 0.0)
             emits = any(_emits(m) for m in mesh.materials)
 
-            self._unwrap(copy)
+            self._unwrap([copy])
 
             base_color = self._new_image(f"{part}_BaseColor")
-            self._bake_into(copy, base_color, 'DIFFUSE', {'COLOR'})
+            self._bake_into([copy], base_color, 'DIFFUSE', {'COLOR'})
             written.append(self._save(base_color, f"{part}_BaseColor"))
 
             emission = None
             if emits:
                 emission = self._new_image(f"{part}_Emission")
-                self._bake_into(copy, emission, 'EMIT', set())
+                self._bake_into([copy], emission, 'EMIT', set())
                 written.append(self._save(emission, f"{part}_Emission"))
 
-            baked = self._baked_material(part, base_color, emission, roughness, metallic)
-            mesh.materials.clear()
-            mesh.materials.append(baked)
-            for poly in mesh.polygons:
-                poly.material_index = 0
+            self._use_only(mesh, self._baked_material(part, base_color, emission, roughness, metallic))
         return written
 
     def _baked_material(self, part, base_color, emission, roughness, metallic):
@@ -355,6 +505,12 @@ class _TurretBake:
 
     def export(self, fbx_path):
         copies = list(self.copies.values())
+        # Unity drops n-gons it can't triangulate (self-intersecting ones), leaving holes; Blender's triangulation keeps them.
+        for copy in copies:
+            if copy.type == 'MESH':
+                triangulate = copy.modifiers.new("SummonSupport_Triangulate", 'TRIANGULATE')
+                triangulate.quad_method = 'BEAUTY'
+                triangulate.ngon_method = 'BEAUTY'
         self._select_only(copies)
         bpy.ops.export_scene.fbx(filepath=fbx_path, **FBX_SETTINGS)
 
@@ -390,12 +546,23 @@ class SUMMONSUPPORT_PT_turret_bake(Panel):
     def draw(self, context):
         settings = context.scene.summonsupport_turret_bake
         layout = self.layout
+        layout.prop(settings, "mode", expand=True)
         layout.prop(settings, "turret_name")
         layout.label(text=f"Exports {settings.resolved_name()}.fbx")
         layout.prop(settings, "export_folder")
         row = layout.row()
         row.prop(settings, "texture_size")
         row.prop(settings, "margin")
+        if settings.mode == 'GRAYSCALE':
+            materials = _turret_materials(context.selected_objects)
+            box = layout.box()
+            box.label(text="Material Tone in Unity")
+            if not materials:
+                box.label(text="Select the turret to list its materials.")
+            for material in materials:
+                row = box.row()
+                row.label(text=material.name, icon='MATERIAL')
+                row.prop(material, "summonsupport_tone", expand=True)
         layout.operator(SUMMONSUPPORT_OT_bake_export_turret.bl_idname, icon='RENDER_STILL')
         layout.label(text="Select Base and Head (children come along).", icon='INFO')
 
@@ -407,9 +574,15 @@ def register():
     for cls in classes:
         bpy.utils.register_class(cls)
     bpy.types.Scene.summonsupport_turret_bake = PointerProperty(type=SUMMONSUPPORT_PG_turret_bake)
+    # Saved with each material in the .blend, so the choice is made once per material.
+    bpy.types.Material.summonsupport_tone = EnumProperty(
+        name="Tone", items=TONE_ITEMS, default='BRIGHT',
+        description="How bright this material shows the element's gradient in Unity (Grayscale bakes)",
+    )
 
 
 def unregister():
+    del bpy.types.Material.summonsupport_tone
     del bpy.types.Scene.summonsupport_turret_bake
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
