@@ -21,7 +21,7 @@ public static class CombatStatHandler
         public Ability Ability;
         public LivingBeing Caster;
         public LivingBeing Target;
-        /// <summary>Keeps lasting effects from running out while it holds the target (e.g. the aura that applied them).</summary>
+        /// <summary>If set, lasting effects last while it holds the target and end when it lets go (e.g. the aura that applied them).</summary>
         public IEffectHolder Holder;
         public List<StatusEffects> StatusEffects;
         public float Damage;
@@ -39,7 +39,7 @@ public static class CombatStatHandler
         else if (caster is MinionStats && caster.TryGetComponent(out NetworkEnemy minion) && minion.IsSpawned) enemy.RecordAttacker(minion.CrafterClientId);
     }
 
-    /// <param name="holder">Optional: while it holds the target, the package's lasting effects don't count down.</param>
+    /// <param name="holder">Optional: the package's lasting effects last while it holds the target instead of for the ability's duration.</param>
     public static void HandleEffectPackage(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage, IEffectHolder holder = null)
     {
         // Every machine replays every cast (see NetworkCombatant), but only the host's copy changes networked beings.

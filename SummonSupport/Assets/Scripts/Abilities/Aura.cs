@@ -16,7 +16,7 @@ public class Aura : MonoBehaviour, IEffectHolder
 
     List<LivingBeing> ignoreTargets = new();
     // The beings this aura applied its effects to and that are still inside it. Their lasting effects from this aura
-    // don't run out while they stay (see IEffectHolder); once they leave, or the aura is gone, the durations count down.
+    // (burns, slows...) last while they stay and end when they leave or the aura is gone (see IEffectHolder).
     private readonly HashSet<LivingBeing> heldTargets = new();
     [SerializeField] public float ActivationTime { get; private set; } = .5f;
     [field: SerializeField] public float SizeScalar = .1f;
@@ -97,9 +97,10 @@ public class Aura : MonoBehaviour, IEffectHolder
         if (splitAlready <= 0)
             CheckTargetsAtSpawnTime();
 
-        // Splits are part of the same cast, so only the first aura gives the caster its own effects.
+        // Splits are part of the same cast, so only the first aura gives the caster its own effects. They are the cast's,
+        // not the area's, so they last the ability's duration wherever the caster goes.
         if (applySelfEffects && splitAlready <= 0)
-            CombatStatHandler.HandleEffectPackage(ability, caster, caster, ability.SelfEffects, this);
+            CombatStatHandler.HandleEffectPackage(ability, caster, caster, ability.SelfEffects);
 
 
         Destroy(gameObject, duration);

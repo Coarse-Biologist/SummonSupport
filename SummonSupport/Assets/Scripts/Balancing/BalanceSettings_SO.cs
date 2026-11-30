@@ -176,6 +176,9 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0.05f)] private float overTimeTickSeconds = 1f;
     [Tooltip("Fastest an ability is assumed to be cast, in seconds, however short its cooldown (the creature AI tries once a second).")]
     [SerializeField, Min(0.05f)] private float fastestCastSeconds = 1f;
+    [Tooltip("Seconds a being is assumed to stay inside an aura, trap or other area. Its burns, heals over time and other " +
+             "lasting effects only run while the being is inside, so they are rated for this long (at most the area's duration).")]
+    [SerializeField, Min(0)] private float secondsInsideArea = 2f;
     #endregion
 
     #region Abilities
@@ -231,6 +234,7 @@ public class BalanceSettings_SO : ScriptableObject
     public float StrengthPerEffect => strengthPerEffect;
     public float OverTimeTickSeconds => overTimeTickSeconds;
     public float FastestCastSeconds => fastestCastSeconds;
+    public float SecondsInsideArea => secondsInsideArea;
 
     public int BenchCorePerPlayerLevel => benchCorePerPlayerLevel;
     public int BeamLearnCostMultiplier => beamLearnCostMultiplier;

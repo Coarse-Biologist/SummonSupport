@@ -310,16 +310,17 @@ public static partial class BalanceReport
         float before = patient.HP;
         patient.HP = Mathf.Min(patient.MaxHP, patient.HP + heal.TargetEffects.Heal.Value);
         healer.HealingDone += patient.HP - before;
-        if (heal.TargetEffects.HealOverTime.Value > 0 && heal.Duration > 0)
+        float healSeconds = AbilityStrength.TargetOverTimeSeconds(heal);
+        if (heal.TargetEffects.HealOverTime.Value > 0 && healSeconds > 0)
         {
-            patient.Dots.Add((-heal.TargetEffects.HealOverTime.Value, t + heal.Duration));
-            healer.HealingDone += heal.TargetEffects.HealOverTime.Value * heal.Duration / patient.TickSeconds;
+            patient.Dots.Add((-heal.TargetEffects.HealOverTime.Value, t + healSeconds));
+            healer.HealingDone += heal.TargetEffects.HealOverTime.Value * healSeconds / patient.TickSeconds;
         }
         healer.HealsCast++;
         return true;
     }
 
-    private static float TotalHeal(Ability h) => h.TargetEffects.Heal.Value + h.TargetEffects.HealOverTime.Value * Mathf.Max(1f, h.Duration);
+    private static float TotalHeal(Ability h) => h.TargetEffects.Heal.Value + h.TargetEffects.HealOverTime.Value * Mathf.Max(1f, AbilityStrength.TargetOverTimeSeconds(h));
     private static float HealCost(Fighter healer, Ability h) => h.Cost;
     // Some heals cost hitpoints (e.g. Flash Heal): the healer keeps at least half of theirs.
     private static float AvailableFor(Fighter healer, Ability h) => h.CostType == AttributeType.CurrentHitpoints ? healer.HP - healer.MaxHP * 0.5f : healer.Power;
@@ -387,11 +388,13 @@ public static partial class BalanceReport
 
         float done = Mathf.Max(0f, direct);
         float dot = ability.TargetEffects.DamageOverTime.Value;
-        if (dot > 0 && ability.Duration > 0)
+        // Areas burn only while the target is inside (see AbilityStrength.TargetOverTimeSeconds).
+        float dotSeconds = AbilityStrength.TargetOverTimeSeconds(ability);
+        if (dot > 0 && dotSeconds > 0)
         {
             float perTick = Mitigate(target, ability, dot * scale);
-            target.Dots.Add((perTick, t + ability.Duration));
-            done += Mathf.Max(0f, perTick) * ability.Duration / target.TickSeconds;
+            target.Dots.Add((perTick, t + dotSeconds));
+            done += Mathf.Max(0f, perTick) * dotSeconds / target.TickSeconds;
         }
         return done;
     }

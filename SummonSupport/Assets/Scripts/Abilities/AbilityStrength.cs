@@ -9,7 +9,8 @@ using UnityEngine;
 /// Strength is the harm plus healing one cast can do, assuming an area hits a few beings and counting a bonus for range
 /// and for each status or attribute effect. It uses the listed values: a caster's affinity scales elemental damage in
 /// play (CombatStatHandler.CasterAffinityDamageScale), which is the caster's investment, not the ability's price.
-/// Beams are rated per second while held, and their cost is per second too.
+/// Beams are rated per second while held, and their cost is per second too. Over-time effects of areas (auras, traps,
+/// meteors...) only run while a being is inside, so they count for the seconds a being is assumed to stay there.
 /// </summary>
 public static class AbilityStrength
 {
@@ -75,13 +76,14 @@ public static class AbilityStrength
         if (ability == null || !seen.Add(ability)) return;
         float tick = Balance.OverTimeTickSeconds;
         float duration = Mathf.Max(0f, ability.Duration);
+        float targetDuration = TargetOverTimeSeconds(ability);
 
         // A charge's own target effects are never applied: what it runs into gets its on-hit ability (ChargeAbilityMono).
         EffectPackage target = ability is ChargeAbility ? null : ability.TargetEffects;
         if (target != null)
         {
-            damage += target.Damage.Value + target.DamageOverTime.Value * duration / tick;
-            heal += target.Heal.Value + target.HealOverTime.Value * duration / tick;
+            damage += target.Damage.Value + target.DamageOverTime.Value * targetDuration / tick;
+            heal += target.Heal.Value + target.HealOverTime.Value * targetDuration / tick;
             effects += CountEffects(target);
         }
         EffectPackage self = ability.SelfEffects;
@@ -102,6 +104,26 @@ public static class AbilityStrength
                 break;
         }
     }
+
+    /// <summary>
+    /// Seconds the ability's over-time effects run on a target: its duration, except for areas, whose effects last while
+    /// the target stays inside (Aura, IEffectHolder): the assumed seconds inside, at most the area's duration.
+    /// The caster's own effects always last the duration.
+    /// </summary>
+    public static float TargetOverTimeSeconds(Ability ability)
+    {
+        if (ability == null) return 0f;
+        float duration = Mathf.Max(0f, ability.Duration);
+        return AppliedByArea(ability) ? Mathf.Min(duration, Balance.SecondsInsideArea) : duration;
+    }
+
+    // Auras and conjured objects that carry an Aura apply their target effects through it.
+    private static bool AppliedByArea(Ability ability) => ability switch
+    {
+        AuraAbility => true,
+        ConjureAbility conjure => conjure.ObjectToSpawn != null && conjure.ObjectToSpawn.GetComponentInChildren<Aura>(true) != null,
+        _ => false,
+    };
 
     private static int CountEffects(EffectPackage package)
     {

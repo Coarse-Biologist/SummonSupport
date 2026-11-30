@@ -37,8 +37,8 @@ public readonly struct StatKey : IEquatable<StatKey>
 }
 
 /// <summary>
-/// Something that keeps the effects it applied from running out while it still holds the being, for example an
-/// aura the being stands in. Once it lets go (the being leaves it, or it is destroyed) the effects' durations count down.
+/// Something whose effects last exactly as long as it holds the being, for example an aura or trap the being stands in:
+/// a burn from it runs while the being is inside and ends as soon as it lets go (the being leaves, or it is destroyed).
 /// </summary>
 public interface IEffectHolder
 {
@@ -92,7 +92,7 @@ public class StatModifiers
     /// </summary>
     /// <param name="source">What the change belongs to, so it can be ended early with <see cref="RemoveSource"/> (e.g. a beam).</param>
     /// <param name="duration">Seconds it lasts. Infinity lasts until its source is removed.</param>
-    /// <param name="holder">While this holds the being, the duration doesn't count down.</param>
+    /// <param name="holder">If set, the modifier lasts while this holds the being and ends when it lets go; the duration is ignored.</param>
     public void Add(StatKey key, float value, object source, float duration = float.PositiveInfinity, IEffectHolder holder = null)
     {
         if (value == 0f) return;
@@ -102,7 +102,7 @@ public class StatModifiers
     }
 
     /// <summary>
-    /// Runs <paramref name="onEnded"/> once the duration is over, counted the same way as a modifier's. For changes that
+    /// Runs <paramref name="onEnded"/> once the duration is over (or the holder lets go), counted the same way as a modifier's. For changes that
     /// cannot be a modifier, such as temporary overshield, which is a pool that damage uses up.
     /// </summary>
     public void Schedule(float duration, IEffectHolder holder, Action onEnded)
@@ -132,9 +132,16 @@ public class StatModifiers
         for (int i = entries.Count - 1; i >= 0; i--)
         {
             Entry entry = entries[i];
-            if (float.IsPositiveInfinity(entry.remaining) || IsHeld(entry)) continue;
-            entry.remaining -= deltaTime;
-            if (entry.remaining > 0f) continue;
+            if (entry.holder != null)
+            {
+                if (IsHeld(entry)) continue;
+            }
+            else
+            {
+                if (float.IsPositiveInfinity(entry.remaining)) continue;
+                entry.remaining -= deltaTime;
+                if (entry.remaining > 0f) continue;
+            }
             entries.RemoveAt(i);
             ended.Add(entry);
         }
@@ -145,7 +152,6 @@ public class StatModifiers
 
     private bool IsHeld(Entry entry)
     {
-        if (entry.holder == null) return false;
         // A destroyed holder (e.g. an aura that ran out) lets go of everything it held.
         if (entry.holder is UnityEngine.Object unityObject && unityObject == null) return false;
         return entry.holder.IsHolding(owner);
