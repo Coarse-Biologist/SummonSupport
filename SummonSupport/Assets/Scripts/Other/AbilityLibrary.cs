@@ -46,23 +46,25 @@ public static class AbilityLibrary
         else throw new System.Exception("No status effect library asset set by the asset manager.");
     }
     /// <summary>Up to <paramref name="number"/> different abilities of the element, picked at random. Never null.</summary>
-    public static List<Ability> GetRandomAbilities(Element element, int number = 1)
+    /// <param name="maxCoreCost">Only abilities whose Core Power cost to learn (Ability.GetCoreCraftingCost) is at most this.</param>
+    public static List<Ability> GetRandomAbilities(Element element, int number = 1, int maxCoreCost = int.MaxValue)
     {
         if (!HasLibrary()) return new List<Ability>();
         foreach (ElementCategories elementCategory in abilityLibrary.ElementalEntries)
-            if (elementCategory.Element == element) return PickDistinct(elementCategory.Abilities, number);
+            if (elementCategory.Element == element) return PickDistinct(elementCategory.Abilities, number, maxCoreCost);
         return new List<Ability>();
     }
 
     /// <summary>Up to <paramref name="number"/> different abilities of the physical type, picked at random; the default attack if there are none. Never null.</summary>
-    public static List<Ability> GetRandomAbilities(PhysicalType physical, int number = 1)
+    /// <param name="maxCoreCost">Only abilities whose Core Power cost to learn (Ability.GetCoreCraftingCost) is at most this.</param>
+    public static List<Ability> GetRandomAbilities(PhysicalType physical, int number = 1, int maxCoreCost = int.MaxValue)
     {
         List<Ability> abilities = new();
         if (!HasLibrary()) return abilities;
         foreach (PhysicalCategories physicalCategories in abilityLibrary.PhysicalEntries)
         {
             if (physicalCategories.PhysicalType != physical) continue;
-            abilities = PickDistinct(physicalCategories.Abilities, number);
+            abilities = PickDistinct(physicalCategories.Abilities, number, maxCoreCost);
             break;
         }
         if (abilities.Count == 0 && number > 0 && abilityLibrary.defaultAttack != null) abilities.Add(abilityLibrary.defaultAttack);
@@ -70,12 +72,12 @@ public static class AbilityLibrary
     }
 
     // Takes the first `number` of a shuffled copy, so the picks are different without retrying.
-    private static List<Ability> PickDistinct(List<Ability> pool, int number)
+    private static List<Ability> PickDistinct(List<Ability> pool, int number, int maxCoreCost = int.MaxValue)
     {
         List<Ability> candidates = new();
         if (pool == null || number <= 0) return candidates;
         foreach (Ability ability in pool)
-            if (ability != null && !candidates.Contains(ability)) candidates.Add(ability);
+            if (ability != null && !candidates.Contains(ability) && Ability.GetCoreCraftingCost(ability) <= maxCoreCost) candidates.Add(ability);
 
         for (int i = candidates.Count - 1; i > 0; i--)
         {
@@ -106,7 +108,9 @@ public static class AbilityLibrary
     }
 
 
-    public static void AddElementalAbilities(int level, LivingBeing livingBeing, Element element)
+    /// <param name="maxCoreCost">The random extra abilities are only those whose Core Power cost to learn is at most this
+    /// (spawned creatures: see EnemySpawnHandler.AbilityCoreBudget).</param>
+    public static void AddElementalAbilities(int level, LivingBeing livingBeing, Element element, int maxCoreCost = int.MaxValue)
     {
         CreatureAbilityHandler abilityHandler = (CreatureAbilityHandler)livingBeing.abilityHandler;
         Ability meleeAbility = GetElementalMeleeAbility(element);
@@ -118,7 +122,7 @@ public static class AbilityLibrary
         }
 
         //Ability elementalAbility = SetupManager.Instance.ElementToAbilityLibrary_SO.GetAbilityOfElementType(element);
-        List<Ability> abilities = GetRandomAbilities(element, level - 1);
+        List<Ability> abilities = GetRandomAbilities(element, level - 1, maxCoreCost);
         foreach (Ability ability in abilities)
         {
             if (abilityHandler.TryLearnAbility(ability))
@@ -126,14 +130,14 @@ public static class AbilityLibrary
         }
 
     }
-    public static void AddPhysicalAbilities(int level, LivingBeing livingBeing, PhysicalType physical)
+    public static void AddPhysicalAbilities(int level, LivingBeing livingBeing, PhysicalType physical, int maxCoreCost = int.MaxValue)
     {
         CreatureAbilityHandler abilityHandler = (CreatureAbilityHandler)livingBeing.abilityHandler;
         abilityHandler.LearnAbility(abilityLibrary.defaultAttack);
         abilityHandler.AddNextAbilitySlot(abilityLibrary.defaultAttack);
 
         //Ability elementalAbility = SetupManager.Instance.ElementToAbilityLibrary_SO.GetAbilityOfElementType(element);
-        List<Ability> abilities = GetRandomAbilities(physical, level - 1);
+        List<Ability> abilities = GetRandomAbilities(physical, level - 1, maxCoreCost);
         foreach (Ability ability in abilities)
         {
             if (abilityHandler.TryLearnAbility(ability))

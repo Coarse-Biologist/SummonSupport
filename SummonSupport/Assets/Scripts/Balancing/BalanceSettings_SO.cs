@@ -136,6 +136,10 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Resistance to its physical type (the spawn point's preferred physical, e.g. Slashing) a creature gains per level " +
              "(times the spawn point's strength). Each point takes 1% off hits of that type; minions' basic attacks are Slashing.")]
     [SerializeField, Min(0)] private float physicalResistancePerLevel = 5f;
+    [Tooltip("Spawned creatures of level 2 and 3 get extra random abilities of their element. When on, those are only abilities " +
+             "the party could learn by now: Core Power cost at most 'bench core per player level' x (the players' average level + " +
+             "the creature's level - 1). So a level-1 party meets elites with balls and slashes, not meteors. When off, any ability of the element.")]
+    [SerializeField] private bool scaleEnemyAbilitiesWithPartyLevel = true;
     [Tooltip("Affinity in its element a creature spawned with an element has at every level, level 0 included " +
              "(times the spawn point's strength).")]
     [SerializeField, Min(0)] private float baseElementAffinity = 10f;
@@ -190,6 +194,7 @@ public class BalanceSettings_SO : ScriptableObject
     public float AffinityPerLevel => affinityPerLevel;
     public float PhysicalResistancePerLevel => physicalResistancePerLevel;
     public float BaseElementAffinity => baseElementAffinity;
+    public bool ScaleEnemyAbilitiesWithPartyLevel => scaleEnemyAbilitiesWithPartyLevel;
 
     public float AffinityForFullElementalDamage => affinityForFullElementalDamage;
     public float MinElementalDamageScale => minElementalDamageScale;

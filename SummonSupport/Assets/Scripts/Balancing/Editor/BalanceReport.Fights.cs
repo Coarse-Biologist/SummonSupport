@@ -18,11 +18,10 @@ public static partial class BalanceReport
     private const float AttackAttemptSeconds = 1f; // AIChaseState's attack loop
 
     /// <summary>
-    /// What-if for the fights: when above 0, a spawned creature's random abilities are only those the player could
-    /// learn at the bench, with the creature's level added: core cost at most BenchCorePerPlayerLevel x (this + level - 1).
-    /// 0 is the game today (any ability of the element).
+    /// The party's average level the simulated creatures are spawned for (EnemySpawnHandler.AbilityCoreBudget): 1, a new
+    /// party, unless a row says otherwise.
     /// </summary>
-    private static int enemyBudgetPlayerLevel;
+    private static int simulatedPartyLevel = 1;
 
     #region Fighters
     private class Fighter
@@ -78,23 +77,24 @@ public static partial class BalanceReport
         PhysicalType physical = inputs.SpawnInfo.PreferedPhysical;
         if (physical != PhysicalType.None && level > 0) f.Armor[physical] += EnemySpawnHandler.PhysicalResistanceGain(level, inputs.SpawnInfo);
 
+        // As EnemySpawnHandler.ModifyCreatureAbilties: the element's abilities, then the physical type's, each with
+        // (level - 1) random extras within the party's budget.
         List<Ability> abilities = new(creature.Slotted);
+        int budget = EnemySpawnHandler.AbilityCoreBudget(level, simulatedPartyLevel);
         if (element != Element.None)
         {
             f.Affinity[element] = Mathf.Min(200f, f.Affinity[element] + EnemySpawnHandler.ElementAffinityGain(level, inputs.SpawnInfo));
-            // As AbilityLibrary.AddElementalAbilities.
             Ability melee = MeleeOf(inputs.Library, element) ?? inputs.Library?.defaultAttack;
             if (melee != null) abilities.Add(melee);
-            List<Ability> pool = ElementalOf(inputs.Library, element);
-            if (enemyBudgetPlayerLevel > 0)
-            {
-                int budget = BalanceSettings_SO.Current.BenchCorePerPlayerLevel * (enemyBudgetPlayerLevel + level - 1);
-                pool = pool.Where(a => Ability.GetCoreCraftingCost(a) <= budget).ToList();
-            }
-            abilities.AddRange(RandomOf(pool, level - 1));
+            abilities.AddRange(RandomOf(WithinBudget(ElementalOf(inputs.Library, element), budget), level - 1));
         }
-        else if (physical != PhysicalType.None && inputs.Library?.defaultAttack != null)
+        if (physical != PhysicalType.None && inputs.Library?.defaultAttack != null)
+        {
             abilities.Add(inputs.Library.defaultAttack);
+            List<Ability> extras = RandomOf(WithinBudget(PhysicalOf(inputs.Library, physical), budget), level - 1).ToList();
+            if (extras.Count == 0 && level - 1 > 0) extras.Add(inputs.Library.defaultAttack); // as AbilityLibrary.GetRandomAbilities(physical)
+            abilities.AddRange(extras);
+        }
 
         f.Attacks = abilities.Where(IsSimulatedAttack).Distinct().ToList();
         return f;
@@ -115,6 +115,16 @@ public static partial class BalanceReport
             if (c.Element == element && c.Abilities != null) return c.Abilities.Where(a => a != null).Distinct().ToList();
         return new List<Ability>();
     }
+
+    private static List<Ability> PhysicalOf(AbilityLibrary_SO library, PhysicalType physical)
+    {
+        if (library?.PhysicalEntries == null) return new List<Ability>();
+        foreach (AbilityLibrary_SO.PhysicalCategories c in library.PhysicalEntries)
+            if (c.PhysicalType == physical && c.Abilities != null) return c.Abilities.Where(a => a != null).Distinct().ToList();
+        return new List<Ability>();
+    }
+
+    private static List<Ability> WithinBudget(List<Ability> pool, int budget) => pool.Where(a => Ability.GetCoreCraftingCost(a) <= budget).ToList();
 
     private static IEnumerable<Ability> RandomOf(List<Ability> pool, int count)
     {
@@ -469,28 +479,27 @@ public static partial class BalanceReport
                     results.Add(RunWaves(inputs, scenario, variant.Name, () => (MinionFighter(inputs, build, variant), Healer(inputs, heals))));
                 }
 
-        // Enemy abilities chosen by the player's level (a what-if), for the starter and the elemental minion.
-        SustainVariant current = Variants[0], doubleHP = Variants.First(v => v.Name == "Minion HP x2");
-        foreach (int playerLevel in new[] { 1, 3, 5 })
+        // Creatures spawned for a more advanced party (their extra abilities follow the party's level), healer included.
+        SustainVariant current = Variants[0];
+        foreach (int partyLevel in new[] { 3, 5 })
         {
-            enemyBudgetPlayerLevel = playerLevel;
-            string label = $"Enemy abilities by player level {playerLevel}";
+            simulatedPartyLevel = partyLevel;
+            string label = $"Party level {partyLevel}";
+            Ability[] kit = healingOrb != null && firstAid != null ? new[] { firstAid, healingOrb } : new[] { firstAid };
             foreach (MinionBuild build in new[] { builds[0], builds[3] })
-                foreach (SustainVariant variant in new[] { current, doubleHP })
+            {
+                string scenario = $"{build.Name} [{label}]";
+                string healed = $"{build.Name} + healer: {string.Join(" + ", kit.Where(h => h != null).Select(h => h.Name))} [{label}]";
+                for (int level = 2; level <= 3; level++)
                 {
-                    string scenario = $"{build.Name} [{label}]";
-                    for (int level = 2; level <= 3; level++)
-                    {
-                        int l = level;
-                        results.Add(RunRow(scenario, variant.Name, $"1 creature L{l}", () => (new() { MinionFighter(inputs, build, variant) }, new() { EnemyFighter(inputs, RandomCreature(inputs), l) })));
-                    }
-                    results.Add(RunWaves(inputs, scenario, variant.Name, () => (MinionFighter(inputs, build, variant), null)));
-                    if (firstAid != null)
-                        results.Add(RunWaves(inputs, $"{build.Name} + player healing [{label}]", variant.Name, () =>
-                            (MinionFighter(inputs, build, variant), Healer(inputs, firstAid))));
+                    int l = level;
+                    results.Add(RunRow(scenario, current.Name, $"1 creature L{l}", () => (new() { MinionFighter(inputs, build, current) }, new() { EnemyFighter(inputs, RandomCreature(inputs), l) })));
+                    results.Add(RunHealed(inputs, healed, current, $"1 creature L{l}", build, kit, () => new() { EnemyFighter(inputs, RandomCreature(inputs), l) }));
                 }
+                results.Add(RunWaves(inputs, healed, current.Name, () => (MinionFighter(inputs, build, current), Healer(inputs, kit))));
+            }
         }
-        enemyBudgetPlayerLevel = 0;
+        simulatedPartyLevel = 1;
 
         foreach (SustainVariant variant in Variants)
             foreach (MinionBuild build in builds)

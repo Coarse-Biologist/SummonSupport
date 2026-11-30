@@ -145,6 +145,16 @@ public class EnemySpawnHandler : MonoBehaviour
     /// <summary>Affinity in its element that a creature of the level, spawned with an element, gains.</summary>
     public static float ElementAffinityGain(int level, SpawnLocationInfo spawnInfo) =>
         spawnInfo.CreaturStrengthScalar * (Balance.BaseElementAffinity + Balance.AffinityPerLevel * level);
+    /// <summary>
+    /// The most Core Power an extra ability of a spawned creature may cost to learn: what the bench offers a player of the
+    /// party's average level, plus the creature's level - 1 (balance settings). No limit when the setting is off.
+    /// </summary>
+    public static int AbilityCoreBudget(int creatureLevel, int partyLevel)
+    {
+        if (!Balance.ScaleEnemyAbilitiesWithPartyLevel) return int.MaxValue;
+        return Balance.BenchCorePerPlayerLevel * Mathf.Max(1, partyLevel + creatureLevel - 1);
+    }
+
     /// <summary>Resistance to its physical type that a creature of the level gains.</summary>
     public static float PhysicalResistanceGain(int level, SpawnLocationInfo spawnInfo) => spawnInfo.CreaturStrengthScalar * Balance.PhysicalResistancePerLevel * level;
 
@@ -167,8 +177,9 @@ public class EnemySpawnHandler : MonoBehaviour
     public void ModifyCreatureAbilties(int level, LivingBeing livingBeing, Element element, PhysicalType physical)
     {
         CreatureAbilityHandler abilityHandler = (CreatureAbilityHandler)livingBeing.abilityHandler;
-        if (element != Element.None) AbilityLibrary.AddElementalAbilities(level, livingBeing, element);
-        if (physical != PhysicalType.None) AbilityLibrary.AddPhysicalAbilities(level, livingBeing, physical);
+        int budget = AbilityCoreBudget(level, NetworkPlayer.AveragePartyLevel());
+        if (element != Element.None) AbilityLibrary.AddElementalAbilities(level, livingBeing, element, budget);
+        if (physical != PhysicalType.None) AbilityLibrary.AddPhysicalAbilities(level, livingBeing, physical, budget);
         if (element == Element.None && physical != PhysicalType.None) abilityHandler.AddNextAbilitySlot(AbilityLibrary.abilityLibrary.defaultAttack);
     }
 
