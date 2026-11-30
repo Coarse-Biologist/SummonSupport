@@ -1,12 +1,12 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1001 &3411212842449139486
+--- !u!1001 &4121990669452571708
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 6753207823553748958}
+    m_TransformParent: {fileID: 1059669232452330310}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
         type: 3}
@@ -16,7 +16,7 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.03660965
+      value: 0.03660953
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
         type: 3}
@@ -68,25 +68,25 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f49dd2681539e7d43bbb6cbd388c1772, type: 3}
---- !u!4 &2944696084663046389 stripped
+--- !u!4 &4521325755368248279 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
     type: 3}
-  m_PrefabInstance: {fileID: 3411212842449139486}
+  m_PrefabInstance: {fileID: 4121990669452571708}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &4579311992663929257 stripped
+--- !u!1 &4728549258468277649 stripped
 GameObject:
-  m_CorrespondingSourceObject: {fileID: 1214824004972775095, guid: f49dd2681539e7d43bbb6cbd388c1772,
+  m_CorrespondingSourceObject: {fileID: 8695165361605167533, guid: f49dd2681539e7d43bbb6cbd388c1772,
     type: 3}
-  m_PrefabInstance: {fileID: 3411212842449139486}
+  m_PrefabInstance: {fileID: 4121990669452571708}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &4763209503747723894 stripped
+--- !u!4 &6086897898614313300 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7876023681238672744, guid: f49dd2681539e7d43bbb6cbd388c1772,
     type: 3}
-  m_PrefabInstance: {fileID: 3411212842449139486}
+  m_PrefabInstance: {fileID: 4121990669452571708}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &7586712110639569370
+--- !u!1001 &4199025315095733570
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -98,31 +98,31 @@ PrefabInstance:
         type: 3}
       propertyPath: <abilitySpawn>k__BackingField
       value: 
-      objectReference: {fileID: 4579311992663929257}
+      objectReference: {fileID: 4728549258468277649}
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Height
-      value: 2.7095618
+      value: 2.7095623
       objectReference: {fileID: 0}
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Radius
-      value: 1.2110188
+      value: 1.2110189
       objectReference: {fileID: 0}
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Center.x
-      value: -0.009844303
+      value: 0.009844184
       objectReference: {fileID: 0}
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Center.y
-      value: 1.3547809
+      value: 1.3547812
       objectReference: {fileID: 0}
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Center.z
-      value: -0.46342635
+      value: 0.46342632
       objectReference: {fileID: 0}
     - target: {fileID: 3814932389102880260, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
@@ -177,13 +177,13 @@ PrefabInstance:
     - target: {fileID: 5275264051146453304, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 3.02
+      value: 2.6545625
       objectReference: {fileID: 0}
     - target: {fileID: 6731906360168147314, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: head
       value: 
-      objectReference: {fileID: 4763209503747723894}
+      objectReference: {fileID: 6086897898614313300}
     - target: {fileID: 6731906360168147314, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: barrel
@@ -197,7 +197,7 @@ PrefabInstance:
     - target: {fileID: 7415096989479679952, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 929905323
+      value: 3282582612
       objectReference: {fileID: 0}
     - target: {fileID: 7415096989479679952, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
@@ -207,7 +207,7 @@ PrefabInstance:
     - target: {fileID: 7452346075222077119, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Name
-      value: Turret_ElectricityTurret_Electricity
+      value: Turret_ElectricityTurret
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
@@ -216,12 +216,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 3814932389102880260, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2944696084663046389}
+      addedObject: {fileID: 4521325755368248279}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c49ee3750403ce64dbcdf2f4a2694c33, type: 3}
---- !u!4 &6753207823553748958 stripped
+--- !u!4 &1059669232452330310 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3814932389102880260, guid: c49ee3750403ce64dbcdf2f4a2694c33,
     type: 3}
-  m_PrefabInstance: {fileID: 7586712110639569370}
+  m_PrefabInstance: {fileID: 4199025315095733570}
   m_PrefabAsset: {fileID: 0}

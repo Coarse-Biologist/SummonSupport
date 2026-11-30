@@ -235,8 +235,7 @@ MonoBehaviour:
   <Abilities>k__BackingField:
   - {fileID: 11400000, guid: 9c57ed916a2e3d544bd66fb65d46f187, type: 2}
   - {fileID: 11400000, guid: e8348c845d1aef245aef6c00a376ed90, type: 2}
-  - {fileID: 11400000, guid: a21b084966ea9374b8b88a85398b658c, type: 2}
-  - {fileID: 11400000, guid: bcc30030f2b4c2c44a2752be856f3fa2, type: 2}
+  - {fileID: 11400000, guid: 73c1648e0ef4cb3438df843250a37d85, type: 2}
   <SlottedAbilities>k__BackingField: []
   currentAnimation: 
 --- !u!114 &5469552160048565923
