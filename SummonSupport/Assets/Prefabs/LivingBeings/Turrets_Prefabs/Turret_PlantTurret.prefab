@@ -8,6 +8,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1184544669183294209, guid: c49ee3750403ce64dbcdf2f4a2694c33,
+        type: 3}
+      propertyPath: <Plant>k__BackingField
+      value: 200
+      objectReference: {fileID: 0}
     - target: {fileID: 1749411863740822461, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: <abilitySpawn>k__BackingField
@@ -106,12 +111,12 @@ PrefabInstance:
     - target: {fileID: 7415096989479679952, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_InScenePlaced
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7415096989479679952, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 1403185533
+      value: 2524467585
       objectReference: {fileID: 0}
     - target: {fileID: 7415096989479679952, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}

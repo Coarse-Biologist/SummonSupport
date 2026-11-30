@@ -34,7 +34,9 @@ public class TurretStats : LivingBeing
         SetName($"{(string.IsNullOrEmpty(ability.Name) ? ability.name : ability.Name)} ({caster.Name})");
 
         foreach (Element element in Affinities.Keys)
+        {
             SetAffinity(element, caster.GetAffinityValue(element));
+        }
 
         float hitpoints = caster.GetAttribute(AttributeType.MaxHitpoints);
         SetAttribute(AttributeType.MaxHitpoints, hitpoints);

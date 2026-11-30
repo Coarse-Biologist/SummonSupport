@@ -130,6 +130,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1184544669183294209, guid: c49ee3750403ce64dbcdf2f4a2694c33,
+        type: 3}
+      propertyPath: <Cold>k__BackingField
+      value: 200
+      objectReference: {fileID: 0}
     - target: {fileID: 1749411863740822461, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: <abilitySpawn>k__BackingField
