@@ -15,6 +15,7 @@ using UnityEngine;
 ///    SpecialAbility, the three action states falling back to Idle), filled with the FBX's clips,
 ///  - the hitbox (the root BoxCollider) fitted to the model's renderers, and the HP bar moved to the top of it,
 ///  - the ability spawn point placed at the front of the model, plus a hand-tuned offset and rotation,
+///  - ragdoll bodies: a small collider for each piece of the model on the bone that moves it, optionally joined,
 ///  - the variant registered in the network prefab lists (the project has one: DefaultNetworkPrefabs).
 ///
 /// Running it again on the same model updates the existing variant and controller in place, so their GUIDs,
@@ -49,6 +50,8 @@ public class EnemyFromMeshSetup : EditorWindow
     [SerializeField] private bool spawnAtModelFront = true;
     [SerializeField] private Vector3 abilitySpawnOffset;
     [SerializeField] private Vector3 abilitySpawnRotation;
+    [SerializeField] private bool buildRagdoll = true;
+    [SerializeField] private bool jointRagdoll = true;
 
     private Vector2 scroll;
     private string lastReport = "";
@@ -111,6 +114,12 @@ public class EnemyFromMeshSetup : EditorWindow
         spawnAtModelFront = EditorGUILayout.Toggle(new GUIContent("Start At Model Front", "Place the spawn point at the front-centre of the model's bounds, then add the offset. Off: the offset is from the enemy's origin."), spawnAtModelFront);
         abilitySpawnOffset = EditorGUILayout.Vector3Field("Offset", abilitySpawnOffset);
         abilitySpawnRotation = EditorGUILayout.Vector3Field("Rotation", abilitySpawnRotation);
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Ragdoll", EditorStyles.boldLabel);
+        buildRagdoll = EditorGUILayout.Toggle(new GUIContent("Piece Colliders", "Give every bone that moves a piece of the model a Rigidbody, and every piece a small BoxCollider on that bone. They stay off until the enemy dies (see Ragdoll)."), buildRagdoll);
+        using (new EditorGUI.DisabledScope(!buildRagdoll))
+            jointRagdoll = EditorGUILayout.Toggle(new GUIContent("Join Pieces", "Hold each piece to the piece of its parent bone with a CharacterJoint, so the body goes limp instead of falling apart."), jointRagdoll);
 
         EditorGUILayout.Space();
         if (model != null)
@@ -208,7 +217,7 @@ public class EnemyFromMeshSetup : EditorWindow
                 PlaceAbilitySpawn(root, bounds, report);
             }
 
-            SetUpRagdoll(root, animator, hitbox);
+            SetUpRagdoll(root, animator, hitbox, modelInstance, report);
 
             PrefabUtility.SaveAsPrefabAsset(root, VariantPath);
         }
@@ -510,8 +519,8 @@ public class EnemyFromMeshSetup : EditorWindow
         report.AppendLine($"Ability spawn '{spawn.name}' at {spawn.localPosition:F2}.");
     }
 
-    /// <summary>The ragdoll pointed at the old model's animator and bones; the new model has no ragdoll bones yet.</summary>
-    private static void SetUpRagdoll(GameObject root, Animator animator, BoxCollider hitbox)
+    /// <summary>Points the Ragdoll at the new model's animator and, if asked, at ragdoll bodies built for its pieces.</summary>
+    private void SetUpRagdoll(GameObject root, Animator animator, BoxCollider hitbox, GameObject modelInstance, StringBuilder report)
     {
         Ragdoll ragdoll = root.GetComponent<Ragdoll>();
         if (ragdoll == null) return;
@@ -519,7 +528,198 @@ public class EnemyFromMeshSetup : EditorWindow
         ragdoll.rigidbodies.Clear();
         ragdoll.colliders.Clear();
         if (ragdoll.mainCollider == null) ragdoll.mainCollider = hitbox;
+        if (buildRagdoll) BuildPieceRagdoll(modelInstance, ragdoll, jointRagdoll, report);
         EditorUtility.SetDirty(ragdoll);
+    }
+
+    #endregion
+
+    #region Ragdoll pieces
+
+    private const float MinColliderThickness = 0.02f; // metres, so flat pieces still collide
+    private const float MinBoneShareOfPiece = 0.1f;
+
+    /// <summary>A piece's vertices that one bone carries more than any other, in world space.</summary>
+    private sealed class PieceGroup
+    {
+        public Transform Bone;
+        public readonly List<Vector3> Points = new();
+    }
+
+    /// <summary>
+    /// Builds ragdoll bodies the way the base enemy's are set up: on the bones, a Rigidbody that is kinematic and
+    /// without gravity, and a BoxCollider that is off, so they follow the animation until Ragdoll.CauseDestruction
+    /// turns them on. One Rigidbody per bone that moves a piece; one collider per piece on the bone that moves it,
+    /// fitted to the piece's vertices in the saved pose. A piece bent by several bones gets a collider on each of
+    /// them, around the vertices that bone moves most.
+    /// </summary>
+    private static void BuildPieceRagdoll(GameObject modelInstance, Ragdoll ragdoll, bool addJoints, StringBuilder report)
+    {
+        var groups = new List<PieceGroup>();
+        foreach (Renderer renderer in modelInstance.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer is SkinnedMeshRenderer skinned) groups.AddRange(SkinnedPieceGroups(skinned));
+            else if (renderer is MeshRenderer && renderer.TryGetComponent(out MeshFilter filter) && filter.sharedMesh != null)
+            {
+                var group = new PieceGroup { Bone = renderer.transform };
+                group.Points.AddRange(filter.sharedMesh.vertices.Select(renderer.transform.TransformPoint));
+                groups.Add(group);
+            }
+        }
+
+        var bodies = new Dictionary<Transform, Rigidbody>();
+        var bodyVolume = new Dictionary<Rigidbody, float>();
+        foreach (PieceGroup group in groups)
+        {
+            if (!bodies.TryGetValue(group.Bone, out Rigidbody body))
+            {
+                body = group.Bone.gameObject.AddComponent<Rigidbody>();
+                body.isKinematic = true;
+                body.useGravity = false;
+                bodies[group.Bone] = body;
+                bodyVolume[body] = 0f;
+                ragdoll.rigidbodies.Add(body);
+            }
+
+            BoxCollider collider = group.Bone.gameObject.AddComponent<BoxCollider>();
+            FitToPoints(collider, group.Bone, group.Points);
+            collider.enabled = false;
+            ragdoll.colliders.Add(collider);
+            Vector3 metres = Vector3.Scale(collider.size, group.Bone.lossyScale);
+            bodyVolume[body] += Mathf.Abs(metres.x * metres.y * metres.z);
+        }
+
+        int joints = addJoints ? JoinBodies(bodies, bodyVolume, modelInstance.transform) : 0;
+        report.AppendLine($"Ragdoll: {ragdoll.colliders.Count} piece colliders on {bodies.Count} bones{(addJoints ? $", {joints} joints" : "")}.");
+    }
+
+    /// <summary>
+    /// Joins each body to the body of its nearest ancestor bone. Bodies with none (many models keep their bones
+    /// side by side under one armature) join the main body: the one highest in the hierarchy, then the biggest.
+    /// </summary>
+    private static int JoinBodies(Dictionary<Transform, Rigidbody> bodies, Dictionary<Rigidbody, float> bodyVolume, Transform modelRoot)
+    {
+        if (bodies.Count < 2) return 0;
+        Rigidbody main = bodies
+            .OrderBy(pair => Depth(pair.Key, modelRoot))
+            .ThenByDescending(pair => bodyVolume[pair.Value])
+            .First().Value;
+
+        int joints = 0;
+        foreach (var pair in bodies)
+        {
+            if (pair.Value == main) continue;
+            Rigidbody connected = NearestAncestorBody(pair.Key, modelRoot, bodies);
+            if (connected == null) connected = main;
+            var joint = pair.Key.gameObject.AddComponent<CharacterJoint>();
+            joint.connectedBody = connected;
+            joint.enableProjection = true; // keeps a piece from drifting off its joint when hit hard
+            joints++;
+        }
+        return joints;
+    }
+
+    private static int Depth(Transform bone, Transform modelRoot)
+    {
+        int depth = 0;
+        for (Transform t = bone; t != null && t != modelRoot; t = t.parent) depth++;
+        return depth;
+    }
+
+    /// <summary>
+    /// Splits a skinned piece by the bone that carries each vertex most. A bone carrying only a small part of
+    /// the piece (under <see cref="MinBoneShareOfPiece"/> of its vertices or of its length) doesn't get a collider
+    /// of its own; those vertices count for the bone carrying most of the piece.
+    /// </summary>
+    private static IEnumerable<PieceGroup> SkinnedPieceGroups(SkinnedMeshRenderer renderer)
+    {
+        Mesh mesh = renderer.sharedMesh;
+        if (mesh == null) yield break;
+        Vector3[] vertices = mesh.vertices;
+        Transform[] bones = renderer.bones;
+        BoneWeight[] weights = mesh.boneWeights;
+
+        // Not bound to bones: it moves with its root bone (or its own transform).
+        if (bones.Length == 0 || weights.Length != vertices.Length)
+        {
+            var whole = new PieceGroup { Bone = renderer.rootBone != null ? renderer.rootBone : renderer.transform };
+            whole.Points.AddRange(vertices.Select(renderer.transform.TransformPoint));
+            yield return whole;
+            yield break;
+        }
+
+        // Skin each vertex like the GPU does, so the colliders fit the pose the prefab is saved in.
+        Matrix4x4[] bindPoses = mesh.bindposes;
+        var skin = new Matrix4x4[bones.Length];
+        for (int i = 0; i < bones.Length; i++)
+            skin[i] = bones[i] != null ? bones[i].localToWorldMatrix * bindPoses[i] : Matrix4x4.zero;
+
+        var byBone = new Dictionary<Transform, PieceGroup>();
+        for (int v = 0; v < vertices.Length; v++)
+        {
+            BoneWeight w = weights[v];
+            Transform bone = bones[w.boneIndex0]; // Unity sorts the weights, so index 0 carries the most
+            if (bone == null) continue;
+            Vector3 world = skin[w.boneIndex0].MultiplyPoint3x4(vertices[v]) * w.weight0
+                          + skin[w.boneIndex1].MultiplyPoint3x4(vertices[v]) * w.weight1
+                          + skin[w.boneIndex2].MultiplyPoint3x4(vertices[v]) * w.weight2
+                          + skin[w.boneIndex3].MultiplyPoint3x4(vertices[v]) * w.weight3;
+            if (!byBone.TryGetValue(bone, out PieceGroup group)) byBone[bone] = group = new PieceGroup { Bone = bone };
+            group.Points.Add(world);
+        }
+        if (byBone.Count == 0) yield break;
+
+        PieceGroup largest = byBone.Values.OrderByDescending(g => g.Points.Count).First();
+        int total = byBone.Values.Sum(g => g.Points.Count);
+        float pieceExtent = Extent(byBone.Values.SelectMany(g => g.Points));
+        var kept = new List<PieceGroup>();
+        foreach (PieceGroup group in byBone.Values)
+        {
+            if (group == largest) continue;
+            // Low-poly tips are often several copies of one point weighted to another bone: many vertices, no size.
+            bool stray = group.Points.Count < total * MinBoneShareOfPiece || Extent(group.Points) < pieceExtent * MinBoneShareOfPiece;
+            if (stray) largest.Points.AddRange(group.Points);
+            else kept.Add(group);
+        }
+        kept.Add(largest);
+        foreach (PieceGroup group in kept) yield return group;
+    }
+
+    /// <summary>The longest side of the points' world-space bounding box.</summary>
+    private static float Extent(IEnumerable<Vector3> points)
+    {
+        Bounds bounds = default;
+        bool first = true;
+        foreach (Vector3 point in points)
+        {
+            if (first) { bounds = new Bounds(point, Vector3.zero); first = false; }
+            else bounds.Encapsulate(point);
+        }
+        return Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+    }
+
+    /// <summary>Fits a box on the bone around the points, at least <see cref="MinColliderThickness"/> thick.</summary>
+    private static void FitToPoints(BoxCollider collider, Transform bone, List<Vector3> worldPoints)
+    {
+        Bounds local = new Bounds(bone.InverseTransformPoint(worldPoints[0]), Vector3.zero);
+        foreach (Vector3 point in worldPoints) local.Encapsulate(bone.InverseTransformPoint(point));
+
+        Vector3 lossy = bone.lossyScale;
+        Vector3 size = local.size;
+        for (int axis = 0; axis < 3; axis++)
+        {
+            float metresPerUnit = Mathf.Abs(lossy[axis]);
+            if (metresPerUnit > 0f) size[axis] = Mathf.Max(size[axis], MinColliderThickness / metresPerUnit);
+        }
+        collider.center = local.center;
+        collider.size = size;
+    }
+
+    private static Rigidbody NearestAncestorBody(Transform bone, Transform modelRoot, Dictionary<Transform, Rigidbody> bodies)
+    {
+        for (Transform parent = bone.parent; parent != null && parent != modelRoot.parent; parent = parent.parent)
+            if (bodies.TryGetValue(parent, out Rigidbody body)) return body;
+        return null;
     }
 
     #endregion
