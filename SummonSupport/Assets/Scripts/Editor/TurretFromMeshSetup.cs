@@ -27,9 +27,8 @@ using UnityEngine;
 /// </summary>
 public class TurretFromMeshSetup : EditorWindow
 {
-    private const string BaseTurretPath = "Assets/Prefabs/LivingBeings/Turrets/Turret.prefab";
-    private const string TurretsFolder = "Assets/Prefabs/LivingBeings/Turrets";
-    private const string TurretAbilitiesFolder = "Assets/ScriptableObject/Abilities/Turrets";
+    // Found by GUID so moving or renaming its folder doesn't break the tool; variants are saved next to it.
+    private const string BaseTurretGuid = "c49ee3750403ce64dbcdf2f4a2694c33";
     private const string ModelChildName = "Model";
     private const string MuzzleName = "Muzzle";
     private const string HpCanvasName = "Minion_HP_Canvas";
@@ -73,6 +72,15 @@ public class TurretFromMeshSetup : EditorWindow
         GetWindow<TurretFromMeshSetup>("Turret From Mesh");
     }
 
+    private static string BaseTurretPath => AssetDatabase.GUIDToAssetPath(BaseTurretGuid);
+    private static string TurretsFolder
+    {
+        get
+        {
+            string basePath = BaseTurretPath;
+            return string.IsNullOrEmpty(basePath) ? "Assets" : Path.GetDirectoryName(basePath).Replace('\\', '/');
+        }
+    }
     private string VariantPath => $"{TurretsFolder}/{turretName}.prefab";
 
     private static string[] UseForOptions
@@ -381,15 +389,15 @@ public class TurretFromMeshSetup : EditorWindow
         if (useForIndex <= 0) return;
         string key = UseForOptions[useForIndex];
         var targets = new List<string>();
-        if (assignProjectileTurret) targets.Add($"{TurretAbilitiesFolder}/turret_P_{key}.asset");
-        if (assignWaveTurret) targets.Add($"{TurretAbilitiesFolder}/turret_W_{key}.asset");
+        if (assignProjectileTurret) targets.Add($"turret_P_{key}");
+        if (assignWaveTurret) targets.Add($"turret_W_{key}");
 
-        foreach (string path in targets)
+        foreach (string abilityName in targets)
         {
-            TurretAbility ability = AssetDatabase.LoadAssetAtPath<TurretAbility>(path);
+            TurretAbility ability = FindTurretAbility(abilityName);
             if (ability == null)
             {
-                report.AppendLine($"No turret ability at {path}.");
+                report.AppendLine($"No turret ability named {abilityName}.");
                 continue;
             }
             var serialized = new SerializedObject(ability);
@@ -398,6 +406,18 @@ public class TurretFromMeshSetup : EditorWindow
             EditorUtility.SetDirty(ability);
             report.AppendLine($"{ability.name} now places {variant.name}.");
         }
+    }
+
+    /// <summary>The turret ability asset with exactly this name, wherever it is; null if there is none.</summary>
+    private static TurretAbility FindTurretAbility(string abilityName)
+    {
+        foreach (string guid in AssetDatabase.FindAssets($"{abilityName} t:{nameof(TurretAbility)}"))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (Path.GetFileNameWithoutExtension(path) == abilityName)
+                return AssetDatabase.LoadAssetAtPath<TurretAbility>(path);
+        }
+        return null;
     }
 
     private static void RegisterNetworkPrefab(GameObject prefab, StringBuilder report)
