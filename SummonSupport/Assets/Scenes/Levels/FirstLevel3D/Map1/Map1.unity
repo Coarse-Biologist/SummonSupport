@@ -16517,6 +16517,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d9040c2d8abadca46852a64a874e0b83, type: 2}
   - {fileID: 11400000, guid: 13e97f1b99cf10f409bcc8a953a4b6f0, type: 2}
   - {fileID: 11400000, guid: 109ad5594972fdf4b9dd468d73648726, type: 2}
+  - {fileID: 11400000, guid: 01ba182d15ac0cb419bf6f5f0d09469c, type: 2}
+  - {fileID: 11400000, guid: 84ec77e67f75abb4ba94edaf09a285a0, type: 2}
   <StatusEffectsLibrary>k__BackingField: {fileID: 11400000, guid: 18bdcaf68dac29b43ac2ba65dd077507,
     type: 2}
   <PlayerPrefab>k__BackingField: {fileID: 5369172574488311089, guid: 29cc623553c0c3d4aa9548ba52efed1b,

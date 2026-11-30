@@ -229,6 +229,9 @@ public class AbilityHandler : MonoBehaviour
         bool usedAbility = false;
         switch (ability)
         {
+            case TurretAbility turret: // before ProjectileAbility, which it extends
+                usedAbility = HandleTurret(turret);
+                break;
             case ProjectileAbility projectile:
                 usedAbility = HandleProjectile(projectile);
                 break;
@@ -332,7 +335,7 @@ public class AbilityHandler : MonoBehaviour
         return statsHandler.GetAttribute(AttributeType.CurrentPower) + tolerance >= GetModifiedCost(ability);
     }
 
-    public float GetModifiedCost(Ability ability)
+    public virtual float GetModifiedCost(Ability ability)
     {
         if (ability == null) return 0f;
         return Mathf.Max(0f, ability.Cost + ResolvedAbility.For(ability, statsHandler).Cost);
@@ -351,6 +354,14 @@ public class AbilityHandler : MonoBehaviour
     {
         //Debug.Log("Time to see the heavy throw animation");
         if (anim != null) anim.ChangeLayerAnimation("OneArmedThrow", 1, 3f, true);
+
+        return ability.Activate(statsHandler);
+    }
+
+    // Placing a turret looks like a throw; a turret's own shots (see TurretAbility) have no animation.
+    bool HandleTurret(TurretAbility ability)
+    {
+        if (anim != null) anim.ChangeLayerAnimation("HeavyThrow", 1, 3f, true);
 
         return ability.Activate(statsHandler);
     }
