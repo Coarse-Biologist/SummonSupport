@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: GraspingVines
   m_EditorClassIdentifier: 
   <Name>k__BackingField: Grasping Vines
+  <Description>k__BackingField: 
   <Icon>k__BackingField: {fileID: 0}
   <Cooldown>k__BackingField: 5
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 40
+  <Cost>k__BackingField: 30
   <Range>k__BackingField: 100
   <Duration>k__BackingField: 3
   <AbilityTypeTag>k__BackingField: 1
@@ -63,7 +64,7 @@ MonoBehaviour:
   <PhysicalType>k__BackingField: 0
   <OnHitEffect>k__BackingField: {fileID: 5005864844744066183, guid: 4abfee1134a924843a0c2d8f0b92357e,
     type: 3}
-  <AlterParticleSystemGradient>k__BackingField: 0
+  <Sounds>k__BackingField: {fileID: 0}
   <ObjectToSpawn>k__BackingField: {fileID: 8391031001335865397, guid: ad5c749e71e416e408157d31bb913217,
     type: 3}
   <SpawnOffset>k__BackingField: {x: 0, y: 0, z: 0}

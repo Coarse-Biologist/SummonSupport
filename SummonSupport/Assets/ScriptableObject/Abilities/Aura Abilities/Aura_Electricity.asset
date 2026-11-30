@@ -19,7 +19,7 @@ MonoBehaviour:
     type: 3}
   <Cooldown>k__BackingField: 10
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 40
+  <Cost>k__BackingField: 56
   <Range>k__BackingField: 3
   <Duration>k__BackingField: 8
   <AbilityTypeTag>k__BackingField: 1
@@ -66,3 +66,4 @@ MonoBehaviour:
   <AuraObject>k__BackingField: {fileID: 1699087696372334086, guid: 93ab73a939b6b9642bcd2508d37ebdd5,
     type: 3}
   <LeaveRotation>k__BackingField: 1
+  <SplitSearchRadius>k__BackingField: 10

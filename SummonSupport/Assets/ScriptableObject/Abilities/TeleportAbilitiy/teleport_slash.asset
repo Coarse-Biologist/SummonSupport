@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: teleport_slash
   m_EditorClassIdentifier: 
   <Name>k__BackingField: Assassinate
+  <Description>k__BackingField: 
   <Icon>k__BackingField: {fileID: 544104916224676396, guid: 1999786300aba2a4ea58c6b2b395516e,
     type: 3}
   <Cooldown>k__BackingField: 6
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 30
+  <Cost>k__BackingField: 50
   <Range>k__BackingField: 20
   <Duration>k__BackingField: 0
   <AbilityTypeTag>k__BackingField: 1

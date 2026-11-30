@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: Slam_Cold
   m_EditorClassIdentifier: 
   <Name>k__BackingField: Icy Slam
+  <Description>k__BackingField: 
   <Icon>k__BackingField: {fileID: 0}
   <Cooldown>k__BackingField: 3
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 20
+  <Cost>k__BackingField: 35
   <Range>k__BackingField: 10
   <Duration>k__BackingField: 10
   <AbilityTypeTag>k__BackingField: 1
@@ -61,6 +62,7 @@ MonoBehaviour:
   <ElementTypes>k__BackingField: 01000000
   <PhysicalType>k__BackingField: 0
   <OnHitEffect>k__BackingField: {fileID: 0}
+  <Sounds>k__BackingField: {fileID: 0}
   <Angle>k__BackingField: 0
   <Width>k__BackingField: 10
   <SpawnLocEnum>k__BackingField: 2

@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: Flash Heal
   m_EditorClassIdentifier: 
   <Name>k__BackingField: Flash Heal
+  <Description>k__BackingField: 
   <Icon>k__BackingField: {fileID: -5213843486968170516, guid: 71d4e6f2bf9eae84f9b9d55dc9f41410,
     type: 3}
   <Cooldown>k__BackingField: 2
   <CostType>k__BackingField: 1
-  <Cost>k__BackingField: 50
+  <Cost>k__BackingField: 25
   <Range>k__BackingField: 20
   <Duration>k__BackingField: 0
   <AbilityTypeTag>k__BackingField: 0
@@ -58,6 +59,7 @@ MonoBehaviour:
   <PhysicalType>k__BackingField: 0
   <OnHitEffect>k__BackingField: {fileID: 7418358774842603446, guid: bd97673f52127cb448b52fb00741f85b,
     type: 3}
+  <Sounds>k__BackingField: {fileID: 0}
   <SpawnEffectOnHit>k__BackingField: {fileID: 7418358774842603446, guid: bd97673f52127cb448b52fb00741f85b,
     type: 3}
   <EffectOrientation>k__BackingField: 0
