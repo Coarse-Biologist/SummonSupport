@@ -73,7 +73,7 @@ MonoBehaviour:
   <SplitAngleOffset>k__BackingField: 45
   <ProjectileParticleSystem>k__BackingField: {fileID: 5647196156128557912, guid: bd1d5a2cef288fb4c87f1f0c1f18d32e,
     type: 3}
-  <TurretPrefab>k__BackingField: {fileID: 2627523053072411236, guid: 4ab5de8a0a2e1944889fb11852d84feb,
+  <TurretPrefab>k__BackingField: {fileID: 2068063987567818840, guid: 4ab5de8a0a2e1944889fb11852d84feb,
     type: 3}
   <PlacementDistance>k__BackingField: 3
   <TurretDuration>k__BackingField: 20
