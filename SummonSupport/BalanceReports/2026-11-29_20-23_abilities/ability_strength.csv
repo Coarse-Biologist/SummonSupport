@@ -1,0 +1,194 @@
+Ability,Class,Elements,Tag,Cost,CostType,Cooldown,Duration,DamagePerTarget,HealPerTarget,Targets,Effects,Ranged,Strength,CastsPerSecond,DPS,DPS at affinity 10,HPS,StrengthPerPower,SuggestedCost,CostChange,Flag
+Abysall Trench Portal,TeleportAbility,Water,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Abyssal Assassine,TeleportAbility,Water,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Acid Assasination,TeleportAbility,Acid,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Acid Assasination,TeleportAbility,Acid,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Acid Ball,ProjectileAbility,Acid,DebuffsTarget,20,CurrentPower,2.0,10.0,30,0,1.0,0,True,38,0.50,15.0,6.0,0.0,1.88,15,-25%,
+Acid Beam,BeamAbility,Acid,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Acid Cloud Aura,AuraAbility,Acid,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Acid Meteor,ConjureAbility,Acid,DebuffsTarget,70,CurrentPower,5.0,2.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Acid Slash,MeleeAbility,Acid,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Acid Trap,ConjureAbility,Acid,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Acid Trap,ConjureAbility,Acid,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Acid Wave,ProjectileAbility,Acid,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Air Ball,ProjectileAbility,Air,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,0,True,38,0.50,15.0,6.0,0.0,1.88,15,-25%,
+Air Slash,MeleeAbility,Air,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Air Stream,BeamAbility,Air,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Antartic Assassin,TeleportAbility,Cold,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Antartic Assassin,TeleportAbility,Cold,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Assassinate,TeleportAbility,,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,16.7,0.0,4.17,50,+67%,
+Assassinate,TeleportAbility,,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,16.7,0.0,4.17,50,+67%,
+Bacteria Beam,BeamAbility,Bacteria,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Bacterial Ball,ProjectileAbility,Bacteria,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,1,True,50,0.50,15.0,6.0,0.0,2.50,20,+0%,
+Bacterial Cloud Aura,AuraAbility,Bacteria,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Bacterial Meteor,ConjureAbility,Bacteria,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Bacterial Slash,MeleeAbility,Bacteria,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Blazing Charge,ChargeAbility,Heat,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Blitz,ChargeAbility,Electricity,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Blizzard Charge,ChargeAbility,Cold,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Bright Trap,ConjureAbility,Light,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Bright Trap,ConjureAbility,Light,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Bull Charge,ChargeAbility,,DebuffsTarget,30,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,10.0,0.0,2.08,25,-17%,
+Burning Slash,MeleeAbility,Heat,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Cherenkov Trap,ConjureAbility,Radiation,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Cherenkov Trap,ConjureAbility,Radiation,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Cold Aura,AuraAbility,Cold,DebuffsTarget,40,CurrentPower,10.0,20.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Cold Beam,BeamAbility,Cold,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Cold Slash,MeleeAbility,Cold,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Cold Trap,ConjureAbility,Cold,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Cold Trap,ConjureAbility,Cold,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Cold Wave,ProjectileAbility,Cold,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Cosmic Wave,ProjectileAbility,Radiation,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Crushing Comet,ConjureAbility,Earth,DebuffsTarget,70,CurrentPower,5.0,10.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Dash of Poison,ChargeAbility,Poison,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Dashing Heal,DashAbility,,BuffsTarget,20,CurrentPower,0.0,5.0,0,15,1.0,0,True,19,1.00,0.0,0.0,15.0,0.94,8,-60%,over-priced x2.5
+Dissolving Dash,ChargeAbility,Acid,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Earth Ball,ProjectileAbility,Earth,DebuffsTarget,20,CurrentPower,2.0,1.0,30,0,1.0,1,True,50,0.50,15.0,6.0,0.0,2.50,20,+0%,
+Earth Slash,MeleeAbility,Earth,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Electric Comet,ConjureAbility,Electricity,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Electrical Trap,ConjureAbility,Electricity,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Electrical Trap,ConjureAbility,Electricity,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Electricity Aura,AuraAbility,Electricity,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Explode,TargetMouseAbility,Heat,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,True,63,0.33,16.7,6.7,0.0,3.13,25,+25%,
+Fire Ball,ProjectileAbility,Heat,DebuffsTarget,20,CurrentPower,2.0,99.0,30,0,1.0,0,True,38,0.50,15.0,6.0,0.0,1.88,15,-25%,
+First-Aid,MeleeAbility,,BuffsTarget,5,CurrentPower,2.0,3.0,0,25,1.0,0,False,25,0.50,0.0,0.0,12.5,5.00,10,+100%,under-priced x2.0
+Flame Trap,ConjureAbility,Heat,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Flame Trap,ConjureAbility,Heat,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Flamethrower,BeamAbility,Heat,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Flash Heal,TargetMouseAbility,,BuffsTarget,50,CurrentHitpoints,2.0,0.0,0,50,1.0,0,True,63,0.50,0.0,0.0,25.0,1.25,25,-50%,over-priced x2.0
+Floral Comet,ConjureAbility,Plant,DebuffsTarget,70,CurrentPower,5.0,10.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Floral Trap,ConjureAbility,Plant,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Floral Trap,ConjureAbility,Plant,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Fungal Aura,AuraAbility,Fungi,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Fungal Ball,ProjectileAbility,Fungi,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,1,True,50,0.50,15.0,6.0,0.0,2.50,20,+0%,
+Fungal Flurry,ChargeAbility,Fungi,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Fungal Meteor,ConjureAbility,Fungi,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Fungal Slash,MeleeAbility,Fungi,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Fungal Trap,ConjureAbility,Fungi,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Fungal Trap,ConjureAbility,Fungi,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Fungal Wave,ProjectileAbility,Fungi,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Gaea's Wave,ProjectileAbility,Plant,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Gaias Escape,TeleportAbility,,BuffsTarget,40,CurrentPower,6.0,0.0,110,0,1.0,0,True,138,0.17,18.3,18.3,0.0,3.44,55,+38%,
+Gamma Beam,BeamAbility,Radiation,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Gamma Portal,TeleportAbility,Radiation,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Gamma Portal,TeleportAbility,Radiation,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Grasping Vines,ConjureAbility,Plant,DebuffsTarget,40,CurrentPower,5.0,3.0,10,10,2.0,2,True,75,0.20,4.0,1.6,4.0,1.88,30,-25%,
+Gravity Well,ConjureAbility,,DebuffsTarget,40,CurrentPower,5.0,3.0,2,0,2.0,1,True,18,0.20,0.8,0.8,0.0,0.44,7,-83%,over-priced x5.7
+Healing Aura,AuraAbility,Psychic,BuffsTarget,40,CurrentPower,9.0,8.0,60,10,2.0,0,False,140,0.11,13.3,5.3,2.2,3.50,56,+40%,
+Healing Flow,BeamAbility,,BuffsTarget,3,CurrentPower,1.0,3.0,0,20,1.0,0,False,40,1.00,0.0,0.0,40.0,13.33,16,+433%,beam: cost is per regeneration tick while held
+Healing Orb,ProjectileAbility,,BuffsTarget,20,CurrentPower,2.0,0.0,0,30,1.0,0,True,38,0.50,0.0,0.0,15.0,1.88,15,-25%,
+Healing Port,TeleportAbility,,BuffsTarget,50,CurrentPower,6.0,0.0,50,50,1.0,0,True,125,0.17,8.3,8.3,8.3,2.50,50,+0%,
+Healing Spores,ConjureAbility,,BuffsTarget,30,CurrentPower,2.0,8.0,0,54,2.0,0,True,135,0.50,0.0,0.0,54.0,4.50,54,+80%,
+Healing Spores Portal,TeleportAbility,,BuffsTarget,50,CurrentPower,6.0,0.0,50,54,1.0,0,True,130,0.17,8.3,8.3,9.0,2.60,52,+4%,
+Heat Aura,AuraAbility,Heat,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Heat Wave,ProjectileAbility,Heat,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Hypnotic Charge,ChargeAbility,Psychic,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Hypnotic Wave,ProjectileAbility,Psychic,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Ice Ball,ProjectileAbility,Cold,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,0,True,38,0.50,15.0,6.0,0.0,1.88,15,-25%,
+Ice Comet,ConjureAbility,Cold,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Ice Wall,ConjureAbility,Cold,DebuffsTarget,60,None,4.0,20.0,32,0,2.0,0,True,80,0.25,16.0,6.4,0.0,1.33,32,-47%,
+Icy Slam,MeleeAbility,Cold,DebuffsTarget,20,CurrentPower,3.0,10.0,60,0,1.0,1,True,88,0.33,20.0,8.0,0.0,4.38,35,+75%,
+Infernal Port,TeleportAbility,Heat,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Infernal Port,TeleportAbility,Heat,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Instant Infection,TeleportAbility,Virus,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Instant Infection,TeleportAbility,Virus,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Jungle Jump,TeleportAbility,Plant,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Jungle Jump,TeleportAbility,Plant,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Lava Portal,ConjureAbility,Heat+Earth,DebuffsTarget,100,CurrentPower,0.5,10.0,200,0,2.0,0,True,500,1.00,400.0,160.0,0.0,5.00,200,+100%,under-priced x2.0
+Leafy Aura,AuraAbility,Psychic,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Light Aura,AuraAbility,Light,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Light Ball,ProjectileAbility,Light,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,1,True,50,0.50,15.0,6.0,0.0,2.50,20,+0%,
+Light Slash,MeleeAbility,Light,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Lightning Ball,ProjectileAbility,Electricity,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,0,True,38,0.50,15.0,6.0,0.0,1.88,15,-25%,
+Lightspeed Slash,TeleportAbility,Light,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Lightspeed Slash,TeleportAbility,Light,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Madness Portal,TeleportAbility,Psychic,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Madness Portal,TeleportAbility,Psychic,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Marching Forest,ChargeAbility,Plant,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Meteor,ConjureAbility,Heat+Radiation,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Pestulant Sprint,ChargeAbility,Virus,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Pestulant Wave,ProjectileAbility,Virus,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Pierce,MeleeAbility,,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,True,63,0.33,16.7,16.7,0.0,3.13,25,+25%,
+Plagued Portal,TeleportAbility,Bacteria,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Plagued Portal,TeleportAbility,Bacteria,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Plant Ball,ProjectileAbility,None,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,0,True,38,0.50,15.0,15.0,0.0,1.88,15,-25%,
+Plant Stream,BeamAbility,Plant,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Poison Assassin,TeleportAbility,Poison,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Poison Assassin,TeleportAbility,Poison,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Poison Ball,ProjectileAbility,Poison,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,1,True,50,0.50,15.0,6.0,0.0,2.50,20,+0%,
+Poison Beam,BeamAbility,Poison,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Poison Cloud,AuraAbility,Psychic,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Poison Cloud,AuraAbility,Psychic,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Poison Meteor,ConjureAbility,Poison,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Poison Slash,MeleeAbility,Poison,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Poison Trap,ConjureAbility,Poison,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Poison Trap,ConjureAbility,Poison,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Poison Wave,ProjectileAbility,Poison,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Pressure Front,ProjectileAbility,Air,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Psychic Ball,ProjectileAbility,Psychic,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,1,True,50,0.50,15.0,6.0,0.0,2.50,20,+0%,
+Psychic Beam,BeamAbility,Psychic,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Psychic Meteor,ConjureAbility,Psychic,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Psychic Slash,MeleeAbility,Psychic,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Psychic Trap,ConjureAbility,Psychic,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Psychic Trap,ConjureAbility,Psychic,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Pungant Wave,ProjectileAbility,Bacteria,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Putrid Trap,ConjureAbility,Bacteria,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Putrid Trap,ConjureAbility,Bacteria,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Quicksand Slash,TeleportAbility,Earth,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Quicksand Slash,TeleportAbility,Earth,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Radiant Beam,BeamAbility,Light,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Radiation Aura,AuraAbility,Psychic,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Radiation Ball,ProjectileAbility,Radiation,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,1,True,50,0.50,15.0,6.0,0.0,2.50,20,+0%,
+Radioactive Meteor,ConjureAbility,Radiation,DebuffsTarget,70,CurrentPower,5.0,10.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Radioactive Slash,MeleeAbility,Radiation,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Rainbow Aura,AuraAbility,Light,DebuffsTarget,40,CurrentPower,10.0,8.0,960,0,2.0,0,False,1920,0.10,192.0,76.8,0.0,48.00,768,+1820%,under-priced x19.2
+Rainbow Ball,ProjectileAbility,Light,DebuffsTarget,20,CurrentPower,2.0,0.0,99999,0,1.0,0,True,124999,0.50,49999.5,19999.8,0.0,6249.94,50000,+249900%,test/debug values
+Rainbow Beam,BeamAbility,Light,DebuffsTarget,3,CurrentPower,5.0,0.0,300,0,1.0,0,False,600,1.00,600.0,240.0,0.0,200.00,240,+7900%,beam: cost is per regeneration tick while held
+Rapid Infection,ChargeAbility,Bacteria,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Reverse Armageddon,ConjureAbility,Plant,BuffsTarget,70,CurrentPower,5.0,10.0,4,80,2.0,0,True,210,0.20,1.6,0.6,32.0,3.00,84,+20%,
+Rock Beam,BeamAbility,Earth,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Rock Slide,ChargeAbility,Earth,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Rocky Trap,ConjureAbility,Earth,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Rocky Trap,ConjureAbility,Earth,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Sand Cloud Aura,AuraAbility,Earth,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Shining Comet,ConjureAbility,Light,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Shock Beam,BeamAbility,Electricity,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Shock Wave,ProjectileAbility,Electricity,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Shocking Slash,MeleeAbility,Electricity,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Slam,MeleeAbility,Earth,DebuffsTarget,20,CurrentPower,3.0,0.0,60,0,2.0,0,False,120,0.33,40.0,16.0,0.0,6.00,48,+140%,under-priced x2.4
+Slash,MeleeAbility,,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,16.7,0.0,2.50,20,+0%,
+Solar Wave,ProjectileAbility,Light,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Speed Of LIght,ChargeAbility,Light,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Spore Beam,BeamAbility,Fungi,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Spore Portal,TeleportAbility,Fungi,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Spore Portal,TeleportAbility,Fungi,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Suffocating Trap,ConjureAbility,Air,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Suffocating Trap,ConjureAbility,Air,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Swift Wind,ChargeAbility,Air,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Syphon,TargetMouseAbility,,DebuffsTarget,20,CurrentPower,3.0,0.0,20,0,1.0,0,True,25,0.33,6.7,6.7,0.0,1.25,10,-50%,over-priced x2.0
+Tidal Wave,ProjectileAbility,Earth,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Tidal Wave,ProjectileAbility,Water,DebuffsTarget,40,CurrentPower,2.0,10.0,30,0,2.0,0,True,75,0.50,30.0,12.0,0.0,1.88,30,-25%,
+Tornado,ConjureAbility,Air,DebuffsTarget,70,CurrentPower,5.0,10.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Tsunami Charge,ChargeAbility,Water,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4
+Turbine Portal,TeleportAbility,Air,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Turbine Portal,TeleportAbility,Air,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Vine Slash,MeleeAbility,Plant,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Viral Beam,BeamAbility,Virus,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Viral Cloud,AuraAbility,Virus,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Viral Meteor,ConjureAbility,Virus,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Viral Trap,ConjureAbility,Virus,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Viral Trap,ConjureAbility,Virus,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Virulent Ball,ProjectileAbility,Virus,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,1,True,50,0.50,15.0,6.0,0.0,2.50,20,+0%,
+Water Aura,AuraAbility,Water,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Water Ball,ProjectileAbility,Water,DebuffsTarget,20,CurrentPower,2.0,0.0,30,0,1.0,0,True,38,0.50,15.0,6.0,0.0,1.88,15,-25%,
+Water Meteor,ConjureAbility,Water,DebuffsTarget,70,CurrentPower,5.0,6.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+Water Slash,MeleeAbility,Virus,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Water Slash,MeleeAbility,Water,DebuffsTarget,20,CurrentPower,3.0,0.0,50,0,1.0,0,False,50,0.33,16.7,6.7,0.0,2.50,20,+0%,
+Water Stream,BeamAbility,Water,DebuffsTarget,3,CurrentPower,5.0,0.0,100,0,1.0,0,False,200,1.00,200.0,80.0,0.0,66.67,80,+2567%,beam: cost is per regeneration tick while held
+Water Trap,ConjureAbility,Water,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,False,120,0.20,24.0,9.6,0.0,2.40,48,-4%,
+Water Trap,ConjureAbility,Water,DebuffsTarget,50,CurrentPower,5.0,50.0,60,0,2.0,0,True,150,0.20,24.0,9.6,0.0,3.00,60,+20%,
+Wave-Knife Duality,TeleportAbility,Electricity,DebuffsTarget,40,CurrentPower,6.0,0.0,120,0,1.0,0,True,150,0.17,20.0,8.0,0.0,3.75,60,+50%,
+Wave-Knife Duality,TeleportAbility,Electricity,DebuffsTarget,30,CurrentPower,6.0,0.0,100,0,1.0,0,True,125,0.17,16.7,6.7,0.0,4.17,50,+67%,
+Wind Aura,AuraAbility,Air,DebuffsTarget,40,CurrentPower,10.0,8.0,70,0,2.0,0,False,140,0.10,14.0,5.6,0.0,3.50,56,+40%,
+Wind Meteor,ConjureAbility,Air,DebuffsTarget,70,CurrentPower,5.0,10.0,104,0,2.0,0,True,260,0.20,41.6,16.6,0.0,3.71,104,+49%,
+X-Ray Rush,ChargeAbility,Radiation,DebuffsTarget,60,CurrentPower,5.0,0.0,50,0,1.0,0,True,63,0.20,10.0,4.0,0.0,1.04,25,-58%,over-priced x2.4

@@ -1175,6 +1175,99 @@ Rigidbody:
     type: 3}
   m_PrefabInstance: {fileID: 1197644230}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &210127757
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -6.257404
+      objectReference: {fileID: 0}
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 8.680082
+      objectReference: {fileID: 0}
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 655145914875570584, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3355090111044740495, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3355090111044740495, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 2066882399
+      objectReference: {fileID: 0}
+    - target: {fileID: 3355090111044740495, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 2564636391
+      objectReference: {fileID: 0}
+    - target: {fileID: 4565176299512430368, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_Name
+      value: ScorpioHopper_Variant
+      objectReference: {fileID: 0}
+    - target: {fileID: 6986886122700455519, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6986886122700455519, guid: 209a1244704032f47b57dae73116977e,
+        type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 209a1244704032f47b57dae73116977e, type: 3}
 --- !u!1 &211213311
 GameObject:
   m_ObjectHideFlags: 0
@@ -16195,10 +16288,6 @@ MonoBehaviour:
   - {fileID: 2472053300577050913, guid: ca71af75b4393944bbb40a13b04d4eb4, type: 3}
   - {fileID: 1552267116790215920, guid: 81a484d2eebdace418968ca39ba21a86, type: 3}
   <ElementCreatureDict>k__BackingField: []
-  <Hp_Scalar>k__BackingField: 1
-  <Power_Scalar>k__BackingField: 1
-  <Regen_Scalar>k__BackingField: 1.5
-  <Affinity_Scalar>k__BackingField: 1
   <Difficulty>k__BackingField: 0
 --- !u!114 &1724141752
 MonoBehaviour:
@@ -16463,8 +16552,6 @@ MonoBehaviour:
   - {fileID: 5747113960137589611, guid: abecc0b49275f19478fd70777f6fc19e, type: 3}
   CorePrefab: {fileID: 8066217733124427325, guid: 62d98e35aa75fca43b7931469be3e3f3,
     type: 3}
-  LootScaler: 1
-  <KnowledgeGainRate>k__BackingField: 1
 --- !u!114 &1724141754
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23384,3 +23471,4 @@ SceneRoots:
   - {fileID: 1525746828}
   - {fileID: 1527637887596650904}
   - {fileID: 1750417485}
+  - {fileID: 210127757}

@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity",
     "com.unity.addressables": "2.7.0",
     "com.unity.ai.navigation": "2.0.8",
     "com.unity.cinemachine": "3.1.3",

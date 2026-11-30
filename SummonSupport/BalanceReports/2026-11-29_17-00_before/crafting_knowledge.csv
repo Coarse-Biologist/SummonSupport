@@ -1,0 +1,14 @@
+Knowledge each element of a craft gains (AlchemyInventory.KnowledgeFromCraft), KnowledgeGainRate 0.030
+PotentialSpent,AllEther,SplitEvenly3Ways
+10,0,0
+20,0,0
+30,0,0
+50,1,0
+100,2,1
+200,5,4
+300,8,6
+
+Knowledge from picking up an ether (LootableAlchemyMaterial.KnowledgeFromLooting)
+FaintEther,1,potential 1
+PureEther,1,potential 2
+IntenseEther,2,potential 4

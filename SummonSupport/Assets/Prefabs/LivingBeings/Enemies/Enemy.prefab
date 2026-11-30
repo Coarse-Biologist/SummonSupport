@@ -20,12 +20,12 @@ GameObject:
   - component: {fileID: 6881935197926149321}
   - component: {fileID: 8380647337846140276}
   - component: {fileID: 7876922258442859149}
+  - component: {fileID: 1939827535205034015}
   - component: {fileID: 4211011472189413324}
   - component: {fileID: -1710566687155731106}
   - component: {fileID: 4451953354928791596}
   - component: {fileID: 4895690117470862819}
   - component: {fileID: 4506156268917346314}
-  - component: {fileID: 1939827535205034015}
   - component: {fileID: 7050926378976087940}
   - component: {fileID: 7734819789548535547}
   m_Layer: 6
@@ -96,7 +96,6 @@ MonoBehaviour:
   <Piercing>k__BackingField: 0
   <Bludgeoning>k__BackingField: 0
   <Slashing>k__BackingField: 0
-  <AffectedByAbilities>k__BackingField: []
   <XP_OnDeath>k__BackingField: 5
 --- !u!114 &6420015540202892481
 MonoBehaviour:
@@ -160,6 +159,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AIPeacefulState
   playerFollowRadius: 2
+  minionTargetWeight: 1.5
+  proximityFalloff: 8
+  retargetInterval: 5
+  currentTargetStickiness: 3
 --- !u!114 &4245647695092035784
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -185,12 +188,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9957c0f2eaf0cb942a744feaeb7f63a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MovementScript
-  <MovementSpeed>k__BackingField: 0.3
-  <AttackSpeed>k__BackingField: 1
-  <DashBoost>k__BackingField: 10
-  <DashCoolDown>k__BackingField: 1
-  <DashDuration>k__BackingField: 0.1
-  <Weight>k__BackingField: 0.1
+  baseMovementSpeed: 0.3
+  baseAttackSpeed: 1
+  baseDashBoost: 10
+  baseDashCoolDown: 1
+  baseDashDuration: 0.1
+  baseWeight: 0.1
 --- !u!114 &2032322451267575377
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -273,6 +276,33 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 2
+--- !u!114 &1939827535205034015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 810306928598971056}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3352594775
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &4211011472189413324
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -285,6 +315,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16bef7c66a308e74cb5949517c590f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimationControllerScript
+  ShowTopMostFoldoutHeaderGroup: 1
   AnimatorStringLine: Dog_001_
   currentMovementAnimation: 
 --- !u!114 &-1710566687155731106
@@ -441,33 +472,6 @@ MonoBehaviour:
   - {fileID: 7007041738719282220}
   - {fileID: 1921604796776570300}
   - {fileID: 7709199609626416365}
---- !u!114 &1939827535205034015
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 810306928598971056}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 0
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 1
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!114 &7050926378976087940
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -527,6 +531,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkEnemy
   ShowTopMostFoldoutHeaderGroup: 1
+  cooldownTolerance: 0.25
+  powerTolerance: 1
 --- !u!1 &8925903879776759123
 GameObject:
   m_ObjectHideFlags: 0

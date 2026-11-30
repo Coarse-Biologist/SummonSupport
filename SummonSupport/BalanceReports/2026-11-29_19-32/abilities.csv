@@ -1,0 +1,196 @@
+Ability,Class,Elements,Physical,Tag,InElementLibrary,Cost,CostType,Cooldown,Duration,Damage,DamageOverTime,Heal,HealOverTime,DamagePerPower,PowerPerSecondAtCooldown,CoreCraftingCost,BenchLevelNeeded,StarterMinionCastsPerBar,StarterMinionSecondsToRegenCost,PlayerSecondsToRegenCost,KillsToLearn Novice,KillsToLearn Apprentice,KillsToLearn Journeyman,KillsToLearn Master,KillsToLearn Legend,MinutesToLearn Novice,MinutesToLearn Apprentice,MinutesToLearn Journeyman,MinutesToLearn Master,MinutesToLearn Legend
+Abysall Trench Portal,TeleportAbility,Water,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Abyssal Assassine,TeleportAbility,Water,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Acid Assasination,TeleportAbility,Acid,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Acid Assasination,TeleportAbility,Acid,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Acid Ball,ProjectileAbility,Acid,None,DebuffsTarget,True,20,CurrentPower,2.0,10.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Acid Beam,BeamAbility,Acid,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Acid Cloud Aura,AuraAbility,Acid,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Acid Meteor,ConjureAbility,Acid,None,DebuffsTarget,True,70,CurrentPower,5.0,2.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Acid Slash,MeleeAbility,Acid,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Acid Trap,ConjureAbility,Acid,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Acid Trap,ConjureAbility,Acid,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Acid Wave,ProjectileAbility,Acid,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Air Ball,ProjectileAbility,Air,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Air Slash,MeleeAbility,Air,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Air Stream,BeamAbility,Air,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Antartic Assassin,TeleportAbility,Cold,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Antartic Assassin,TeleportAbility,Cold,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Assassinate,TeleportAbility,,None,DebuffsTarget,False,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Assassinate,TeleportAbility,,Slashing,DebuffsTarget,False,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Bacteria Beam,BeamAbility,Bacteria,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Bacterial Ball,ProjectileAbility,Bacteria,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Bacterial Cloud Aura,AuraAbility,Bacteria,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Bacterial Meteor,ConjureAbility,Bacteria,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Bacterial Slash,MeleeAbility,Bacteria,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Blazing Charge,ChargeAbility,Heat,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Blitz,ChargeAbility,Electricity,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Blizzard Charge,ChargeAbility,Cold,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Bright Trap,ConjureAbility,Light,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Bright Trap,ConjureAbility,Light,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Bull Charge,ChargeAbility,,Bludgeoning,DebuffsTarget,False,30,CurrentPower,5.0,0.0,50,0,0,0,1.67,6.00,186,2,3.3,15.0,30.0,39,38,37,36,35,27.2,22.5,19.2,15.7,13.9
+Burning Slash,MeleeAbility,Heat,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Cherenkov Trap,ConjureAbility,Radiation,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Cherenkov Trap,ConjureAbility,Radiation,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Cold Aura,AuraAbility,Cold,None,DebuffsTarget,True,40,CurrentPower,10.0,20.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Cold Beam,BeamAbility,Cold,None,DebuffsTarget,False,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Cold Slash,MeleeAbility,Cold,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Cold Trap,ConjureAbility,Cold,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Cold Trap,ConjureAbility,Cold,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Cold Wave,ProjectileAbility,Cold,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Cosmic Wave,ProjectileAbility,Radiation,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Crushing Comet,ConjureAbility,Earth,Bludgeoning,DebuffsTarget,True,70,CurrentPower,5.0,10.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Dash of Poison,ChargeAbility,Poison,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Dashing Heal,DashAbility,,None,BuffsTarget,False,20,CurrentPower,0.0,5.0,0,0,0,0,0.00,20.00,21,1,5.0,10.0,20.0,4,4,4,4,4,3.1,2.5,2.2,1.8,1.6
+Dissolving Dash,ChargeAbility,Acid,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Earth Ball,ProjectileAbility,Earth,None,DebuffsTarget,True,20,CurrentPower,2.0,1.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Earth Slash,MeleeAbility,Earth,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Electric Comet,ConjureAbility,Electricity,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Electrical Trap,ConjureAbility,Electricity,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Electrical Trap,ConjureAbility,Electricity,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Electricity Aura,AuraAbility,Electricity,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Explode,TargetMouseAbility,Heat,None,DebuffsTarget,False,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Fire Ball,ProjectileAbility,Heat,None,DebuffsTarget,True,20,CurrentPower,2.0,99.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+First-Aid,MeleeAbility,,None,BuffsTarget,False,5,CurrentPower,2.0,3.0,0,0,10,5,0.00,2.50,18,1,20.0,2.5,5.0,4,4,4,3,3,2.6,2.2,1.9,1.5,1.3
+Flame Trap,ConjureAbility,Heat,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Flame Trap,ConjureAbility,Heat,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Flamethrower,BeamAbility,Heat,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Flash Heal,TargetMouseAbility,,None,BuffsTarget,False,50,CurrentHitpoints,2.0,0.0,0,0,50,1,0.00,25.00,153,2,n/a,n/a,n/a,32,31,30,30,29,22.4,18.5,15.8,12.9,11.4
+Floral Comet,ConjureAbility,Plant,None,DebuffsTarget,True,70,CurrentPower,5.0,10.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Floral Trap,ConjureAbility,Plant,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Floral Trap,ConjureAbility,Plant,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Fungal Aura,AuraAbility,Fungi,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Fungal Ball,ProjectileAbility,Fungi,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Fungal Flurry,ChargeAbility,Fungi,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Fungal Meteor,ConjureAbility,Fungi,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Fungal Slash,MeleeAbility,Fungi,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Fungal Trap,ConjureAbility,Fungi,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Fungal Trap,ConjureAbility,Fungi,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Fungal Wave,ProjectileAbility,Fungi,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Gaea's Wave,ProjectileAbility,Plant,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Gaias Escape,TeleportAbility,,None,BuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Gamma Beam,BeamAbility,Radiation,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Gamma Portal,TeleportAbility,Radiation,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Gamma Portal,TeleportAbility,Radiation,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Grasping Vines,ConjureAbility,Plant,None,DebuffsTarget,False,40,CurrentPower,5.0,3.0,10,0,0,0,0.25,8.00,246,3,2.5,20.0,40.0,51,50,49,47,46,36.0,29.8,25.4,20.8,18.4
+Gravity Well,ConjureAbility,,None,DebuffsTarget,False,40,CurrentPower,5.0,3.0,0,1,0,0,0.00,8.00,246,3,2.5,20.0,40.0,51,50,49,47,46,36.0,29.8,25.4,20.8,18.4
+Healing Aura,AuraAbility,Psychic,None,BuffsTarget,False,40,CurrentPower,9.0,8.0,0,30,10,0,0.00,4.44,410,5,2.5,20.0,40.0,86,83,81,79,77,59.9,49.6,42.3,34.7,30.6
+Healing Flow,BeamAbility,,None,BuffsTarget,False,3,CurrentPower,1.0,3.0,0,0,20,0,0.00,3.00,32,1,33.3,1.5,3.0,7,7,6,6,6,4.7,3.9,3.3,2.7,2.4
+Healing Orb,ProjectileAbility,,None,BuffsTarget,False,20,CurrentPower,2.0,0.0,0,0,30,0,0.00,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Healing Port,TeleportAbility,,None,BuffsTarget,False,50,CurrentPower,6.0,0.0,50,0,0,0,1.00,8.33,357,4,2.0,25.0,50.0,75,73,71,69,67,52.2,43.2,36.8,30.2,26.7
+Healing Spores,ConjureAbility,,None,BuffsTarget,False,30,CurrentPower,2.0,8.0,0,0,50,2,0.00,15.00,93,1,3.3,15.0,30.0,19,19,18,18,18,13.6,11.2,9.6,7.9,6.9
+Healing Spores Portal,TeleportAbility,,None,BuffsTarget,False,50,CurrentPower,6.0,0.0,50,0,0,0,1.00,8.33,357,4,2.0,25.0,50.0,75,73,71,69,67,52.2,43.2,36.8,30.2,26.7
+Heat Aura,AuraAbility,Heat,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Heat Wave,ProjectileAbility,Heat,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Hypnotic Charge,ChargeAbility,Psychic,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Hypnotic Wave,ProjectileAbility,Psychic,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Ice Ball,ProjectileAbility,Cold,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Ice Comet,ConjureAbility,Cold,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Ice Wall,ConjureAbility,Cold,None,DebuffsTarget,True,60,None,4.0,20.0,30,1,0,0,0.50,15.00,305,4,n/a,n/a,n/a,64,62,60,59,57,44.6,36.9,31.5,25.8,22.8
+Icy Slam,MeleeAbility,Cold,None,DebuffsTarget,False,20,CurrentPower,3.0,10.0,60,0,0,0,3.00,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Infernal Port,TeleportAbility,Heat,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Infernal Port,TeleportAbility,Heat,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Instant Infection,TeleportAbility,Virus,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Instant Infection,TeleportAbility,Virus,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Jungle Jump,TeleportAbility,Plant,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Jungle Jump,TeleportAbility,Plant,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Lava Portal,ConjureAbility,Heat+Earth,None,DebuffsTarget,True,100,CurrentPower,0.5,10.0,100,50,0,0,1.00,100.00,101,2,1.0,50.0,100.0,21,21,20,19,19,14.8,12.2,10.4,8.5,7.5
+Leafy Aura,AuraAbility,Psychic,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Light Aura,AuraAbility,Light,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Light Ball,ProjectileAbility,Light,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Light Slash,MeleeAbility,Light,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Lightning Ball,ProjectileAbility,Electricity,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Lightspeed Slash,TeleportAbility,Light,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Lightspeed Slash,TeleportAbility,Light,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Madness Portal,TeleportAbility,Psychic,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Madness Portal,TeleportAbility,Psychic,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Marching Forest,ChargeAbility,Plant,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Meteor,ConjureAbility,Heat+Radiation,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Pestulant Sprint,ChargeAbility,Virus,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Pestulant Wave,ProjectileAbility,Virus,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Pierce,MeleeAbility,,Piercing,DebuffsTarget,False,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Plagued Portal,TeleportAbility,Bacteria,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Plagued Portal,TeleportAbility,Bacteria,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Plant Ball,ProjectileAbility,None,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Plant Stream,BeamAbility,Plant,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Poison Assassin,TeleportAbility,Poison,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Poison Assassin,TeleportAbility,Poison,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Poison Ball,ProjectileAbility,Poison,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Poison Beam,BeamAbility,Poison,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Poison Cloud,AuraAbility,Psychic,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Poison Cloud,AuraAbility,Psychic,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Poison Meteor,ConjureAbility,Poison,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Poison Slash,MeleeAbility,Poison,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Poison Trap,ConjureAbility,Poison,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Poison Trap,ConjureAbility,Poison,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Poison Wave,ProjectileAbility,Poison,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Pressure Front,ProjectileAbility,Air,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Psychic Ball,ProjectileAbility,Psychic,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Psychic Beam,BeamAbility,Psychic,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Psychic Meteor,ConjureAbility,Psychic,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Psychic Slash,MeleeAbility,Psychic,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Psychic Trap,ConjureAbility,Psychic,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Psychic Trap,ConjureAbility,Psychic,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Pungant Wave,ProjectileAbility,Bacteria,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Putrid Trap,ConjureAbility,Bacteria,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Putrid Trap,ConjureAbility,Bacteria,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Quicksand Slash,TeleportAbility,Earth,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Quicksand Slash,TeleportAbility,Earth,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Radiant Beam,BeamAbility,Light,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Radiation Aura,AuraAbility,Psychic,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Radiation Ball,ProjectileAbility,Radiation,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Radioactive Meteor,ConjureAbility,Radiation,None,DebuffsTarget,True,70,CurrentPower,5.0,10.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Radioactive Slash,MeleeAbility,Radiation,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Rainbow Aura,AuraAbility,Light,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,900,30,0,0,22.50,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Rainbow Ball,ProjectileAbility,Light,None,DebuffsTarget,False,20,CurrentPower,2.0,0.0,99999,0,0,0,4999.95,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Rainbow Beam,BeamAbility,Light,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,300,0,0,0,100.00,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Rapid Infection,ChargeAbility,Bacteria,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Reverse Armageddon,ConjureAbility,Plant,None,BuffsTarget,False,70,CurrentPower,5.0,10.0,0,2,80,0,0.00,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Rock Beam,BeamAbility,Earth,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Rock Slide,ChargeAbility,Earth,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Rocky Trap,ConjureAbility,Earth,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Rocky Trap,ConjureAbility,Earth,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Sand Cloud Aura,AuraAbility,Earth,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Shining Comet,ConjureAbility,Light,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Shock Beam,BeamAbility,Electricity,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Shock Wave,ProjectileAbility,Electricity,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Shocking Slash,MeleeAbility,Electricity,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Slam,MeleeAbility,Earth,None,DebuffsTarget,False,20,CurrentPower,3.0,0.0,60,0,0,0,3.00,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Slash,MeleeAbility,,Slashing,DebuffsTarget,False,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Solar Wave,ProjectileAbility,Light,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Speed Of LIght,ChargeAbility,Light,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Spore Beam,BeamAbility,Fungi,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Spore Portal,TeleportAbility,Fungi,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Spore Portal,TeleportAbility,Fungi,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Suffocating Trap,ConjureAbility,Air,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Suffocating Trap,ConjureAbility,Air,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Swift Wind,ChargeAbility,Air,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Syphon,TargetMouseAbility,,None,DebuffsTarget,False,20,CurrentPower,3.0,0.0,20,0,0,0,1.00,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Tidal Wave,ProjectileAbility,Earth,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Tidal Wave,ProjectileAbility,Water,None,DebuffsTarget,True,40,CurrentPower,2.0,10.0,30,0,0,0,0.75,20.00,123,2,2.5,20.0,40.0,26,25,24,24,23,18.0,14.9,12.7,10.4,9.2
+Tornado,ConjureAbility,Air,None,DebuffsTarget,True,70,CurrentPower,5.0,10.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Tsunami Charge,ChargeAbility,Water,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+Turbine Portal,TeleportAbility,Air,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Turbine Portal,TeleportAbility,Air,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Vine Slash,MeleeAbility,Plant,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Viral Beam,BeamAbility,Virus,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Viral Cloud,AuraAbility,Virus,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Viral Meteor,ConjureAbility,Virus,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Viral Trap,ConjureAbility,Virus,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Viral Trap,ConjureAbility,Virus,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Virulent Ball,ProjectileAbility,Virus,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Water Aura,AuraAbility,Water,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Water Ball,ProjectileAbility,Water,None,DebuffsTarget,True,20,CurrentPower,2.0,0.0,30,0,0,0,1.50,10.00,63,1,5.0,10.0,20.0,13,13,12,12,12,9.2,7.6,6.5,5.3,4.7
+Water Meteor,ConjureAbility,Water,None,DebuffsTarget,True,70,CurrentPower,5.0,6.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+Water Slash,MeleeAbility,Virus,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Water Slash,MeleeAbility,Water,Slashing,DebuffsTarget,True,20,CurrentPower,3.0,0.0,50,0,0,0,2.50,6.67,84,1,5.0,10.0,20.0,18,17,17,16,16,12.3,10.2,8.7,7.1,6.3
+Water Stream,BeamAbility,Water,None,DebuffsTarget,True,3,CurrentPower,5.0,0.0,100,0,0,0,33.33,0.60,96,1,33.3,1.5,3.0,20,20,19,19,18,14.0,11.6,9.9,8.1,7.2
+Water Trap,ConjureAbility,Water,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Water Trap,ConjureAbility,Water,None,DebuffsTarget,True,50,CurrentPower,5.0,50.0,50,5,0,0,1.00,10.00,306,4,2.0,25.0,50.0,64,62,61,59,58,44.7,37.0,31.6,25.9,22.9
+Wave-Knife Duality,TeleportAbility,Electricity,None,DebuffsTarget,True,40,CurrentPower,6.0,0.0,50,0,0,0,1.25,6.67,287,3,2.5,20.0,40.0,60,58,57,55,54,42.0,34.7,29.6,24.3,21.4
+Wave-Knife Duality,TeleportAbility,Electricity,None,DebuffsTarget,True,30,CurrentPower,6.0,0.0,50,0,0,0,1.67,5.00,217,3,3.3,15.0,30.0,45,44,43,42,41,31.7,26.2,22.4,18.4,16.2
+Wind Aura,AuraAbility,Air,None,DebuffsTarget,True,40,CurrentPower,10.0,8.0,10,30,0,0,0.25,4.00,451,5,2.5,20.0,40.0,94,92,89,87,85,65.9,54.5,46.5,38.2,33.7
+Wind Meteor,ConjureAbility,Air,None,DebuffsTarget,False,70,CurrentPower,5.0,10.0,100,2,0,0,1.43,14.00,426,5,1.4,35.0,70.0,89,87,84,82,80,62.3,51.5,43.9,36.1,31.8
+X-Ray Rush,ChargeAbility,Radiation,None,DebuffsTarget,True,60,CurrentPower,5.0,0.0,50,0,0,0,0.83,12.00,366,4,1.7,30.0,60.0,76,74,72,71,69,53.5,44.3,37.7,31.0,27.3
+
+Starter minion,max power 100,ability slots 1,power per slot 100,power regen/s 2.00

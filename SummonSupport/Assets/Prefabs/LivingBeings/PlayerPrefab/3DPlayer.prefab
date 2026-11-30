@@ -210,12 +210,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 936c0bdb5b28308449dcc0d8515586f0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  <MovementSpeed>k__BackingField: 0.5
-  <AttackSpeed>k__BackingField: 1
-  <DashBoost>k__BackingField: 5
-  <DashCoolDown>k__BackingField: 1
-  <DashDuration>k__BackingField: 0.1
-  <Weight>k__BackingField: 0.1
+  baseMovementSpeed: 0.5
+  baseAttackSpeed: 1
+  baseDashBoost: 5
+  baseDashCoolDown: 1
+  baseDashDuration: 0.1
+  baseWeight: 0.1
   mainCamera: {fileID: 0}
   <DashDust>k__BackingField: {fileID: 169964125273157245, guid: 86f911b403dc6d84a85da2e9d6e6b234,
     type: 3}
@@ -252,12 +252,12 @@ MonoBehaviour:
   <CharacterTag>k__BackingField: 0
   <Description>k__BackingField: 
   <BattleCries>k__BackingField: []
-  <MaxHP>k__BackingField: 9000
+  <MaxHP>k__BackingField: 100
   <Overshield>k__BackingField: 0
-  <CurrentHP>k__BackingField: 9000
-  <MaxPower>k__BackingField: 5000
+  <CurrentHP>k__BackingField: 100
+  <MaxPower>k__BackingField: 250
   <PowerSurge>k__BackingField: 0
-  <CurrentPower>k__BackingField: 5000
+  <CurrentPower>k__BackingField: 250
   <TickRateRegenerationInSeconds>k__BackingField: 2
   <HealthRegeneration>k__BackingField: 2
   <PowerRegeneration>k__BackingField: 2
@@ -279,7 +279,6 @@ MonoBehaviour:
   <Piercing>k__BackingField: 0
   <Bludgeoning>k__BackingField: 0
   <Slashing>k__BackingField: 0
-  <AffectedByAbilities>k__BackingField: []
   <XP_OnDeath>k__BackingField: 5
   <CurrentLevel>k__BackingField: 1
   <CurrentXP>k__BackingField: 0
@@ -293,35 +292,6 @@ MonoBehaviour:
   - {fileID: 1908385528695585726}
   - {fileID: 5020132138666966037}
   - {fileID: 639058817166460161}
---- !u!114 &3418827613006271533
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5369172574488311089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e4c5cd7f1861058429683b4af3183510, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PotionHandler
-  <AcidPotion>k__BackingField: {fileID: 7264058093341479990, guid: 15be6ce916e8d3b43a27fdd5521e2b39, type: 3}
-  <BacterialPotion>k__BackingField: {fileID: 1717208552849205427, guid: d0ebc784b4ea2f84c99f5a993b41447a, type: 3}
-  <ViralPotion>k__BackingField: {fileID: 6849236681074200539, guid: cb1fdc494287b114f98ff875ff3fa550, type: 3}
-  <FungalPotion>k__BackingField: {fileID: 4350391748599948870, guid: 001797df0b73c09418f915500d65eac4, type: 3}
-  <PlantPotion>k__BackingField: {fileID: 4119208185959305146, guid: f92c9522c24be794998aa7bd681e2a5b, type: 3}
-  <HeatPotion>k__BackingField: {fileID: 3081118233400107247, guid: ffeff53f80d2136449bb9fda3fbe6429, type: 3}
-  <ColdPotion>k__BackingField: {fileID: 5203119101449702303, guid: bced4e6d326c3264bba8e74a3ff619ee, type: 3}
-  <ElectricityPotion>k__BackingField: {fileID: 5561629532188774656, guid: fdab89a07fecb9149a0f9dd060cf32fc, type: 3}
-  <PoisonPotion>k__BackingField: {fileID: 3681320852148115329, guid: 4086bbd8acc721e45bec4cd4f24e2178, type: 3}
-  <RadiationPotion>k__BackingField: {fileID: 8640957726701082581, guid: ac27ba7066fb46a4595596027c8a98d7, type: 3}
-  <PsychicPotion>k__BackingField: {fileID: 5561629532188774656, guid: cfdf8fa34a972214ba64e5b9d8a19fd9, type: 3}
-  <LightPotion>k__BackingField: {fileID: 2811173133903936694, guid: 76415fbc60327dc439efc1319c27898f, type: 3}
-  <EarthPotion>k__BackingField: {fileID: 7437927204070209880, guid: 6da2b39bdb1a7cc4989dcf063e783856, type: 3}
-  <AirPotion>k__BackingField: {fileID: 1873963469003159732, guid: 05e7a33d5eac11e479be3ba9bcacdd78, type: 3}
-  <WaterPotion>k__BackingField: {fileID: 6664230830242153438, guid: c405ed455d2ac8146be5465207cda194, type: 3}
-  handOffset: {x: 0, y: 0, z: 0}
-  handRotation: {x: 0, y: 0, z: 0}
 --- !u!114 &8215957815775318066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -650,6 +620,101 @@ MonoBehaviour:
   powerTolerance: 1
   leftHandPath: WitchDr_Poly_NoHair/Armature/Root_M/Spine1_M/Spine2_M/Chest_M/Scapula_L/Shoulder_L/Elbow_L/Wrist_L/MiddleFinger1_L
   rightHandPath: WitchDr_Poly_NoHair/Armature/Root_M/Spine1_M/Spine2_M/Chest_M/Scapula_R/Shoulder_R/Elbow_R/Wrist_R/MiddleFinger1_R
+--- !u!114 &7731905316402258614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5097e7aa315aba4488ea7c6a483bec95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AlchemyInventory
+  knowledge:
+  - elementType: 1
+    value: 0
+  - elementType: 2
+    value: 0
+  - elementType: 3
+    value: 0
+  - elementType: 4
+    value: 0
+  - elementType: 5
+    value: 0
+  - elementType: 6
+    value: 0
+  - elementType: 7
+    value: 0
+  - elementType: 8
+    value: 0
+  - elementType: 9
+    value: 0
+  - elementType: 10
+    value: 0
+  - elementType: 11
+    value: 0
+  - elementType: 12
+    value: 0
+  - elementType: 13
+    value: 0
+  - elementType: 14
+    value: 0
+  - elementType: 15
+    value: 0
+  craftingPotential:
+  - craftingPotential: 0
+    value: 10
+  - craftingPotential: 1
+    value: 10
+  - craftingPotential: 2
+    value: 10
+  knownTools: 
+--- !u!114 &3418827613006271533
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4c5cd7f1861058429683b4af3183510, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PotionHandler
+  <AcidPotion>k__BackingField: {fileID: 7264058093341479990, guid: 15be6ce916e8d3b43a27fdd5521e2b39,
+    type: 3}
+  <BacterialPotion>k__BackingField: {fileID: 1717208552849205427, guid: d0ebc784b4ea2f84c99f5a993b41447a,
+    type: 3}
+  <ViralPotion>k__BackingField: {fileID: 6849236681074200539, guid: cb1fdc494287b114f98ff875ff3fa550,
+    type: 3}
+  <FungalPotion>k__BackingField: {fileID: 4350391748599948870, guid: 001797df0b73c09418f915500d65eac4,
+    type: 3}
+  <PlantPotion>k__BackingField: {fileID: 4119208185959305146, guid: f92c9522c24be794998aa7bd681e2a5b,
+    type: 3}
+  <HeatPotion>k__BackingField: {fileID: 3081118233400107247, guid: ffeff53f80d2136449bb9fda3fbe6429,
+    type: 3}
+  <ColdPotion>k__BackingField: {fileID: 5203119101449702303, guid: bced4e6d326c3264bba8e74a3ff619ee,
+    type: 3}
+  <ElectricityPotion>k__BackingField: {fileID: 5561629532188774656, guid: fdab89a07fecb9149a0f9dd060cf32fc,
+    type: 3}
+  <PoisonPotion>k__BackingField: {fileID: 3681320852148115329, guid: 4086bbd8acc721e45bec4cd4f24e2178,
+    type: 3}
+  <RadiationPotion>k__BackingField: {fileID: 8640957726701082581, guid: ac27ba7066fb46a4595596027c8a98d7,
+    type: 3}
+  <PsychicPotion>k__BackingField: {fileID: 5561629532188774656, guid: cfdf8fa34a972214ba64e5b9d8a19fd9,
+    type: 3}
+  <LightPotion>k__BackingField: {fileID: 2811173133903936694, guid: 76415fbc60327dc439efc1319c27898f,
+    type: 3}
+  <EarthPotion>k__BackingField: {fileID: 7437927204070209880, guid: 6da2b39bdb1a7cc4989dcf063e783856,
+    type: 3}
+  <AirPotion>k__BackingField: {fileID: 1873963469003159732, guid: 05e7a33d5eac11e479be3ba9bcacdd78,
+    type: 3}
+  <WaterPotion>k__BackingField: {fileID: 6664230830242153438, guid: c405ed455d2ac8146be5465207cda194,
+    type: 3}
+  handOffset: {x: 0, y: 0, z: 0}
+  handRotation: {x: 0, y: 0, z: 0}
 --- !u!1 &6400544845381037093
 GameObject:
   m_ObjectHideFlags: 0
@@ -1143,54 +1208,3 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 80779cd64a111194b92796fbfea4448d, type: 3}
   - {fileID: 8300000, guid: 469a9d2d7fa5d104f8827950bbd3bf28, type: 3}
   - {fileID: 8300000, guid: 131da9bc1cc786744924e2d353c9df44, type: 3}
---- !u!114 &7731905316402258614
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5369172574488311089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5097e7aa315aba4488ea7c6a483bec95, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AlchemyInventory
-  knowledge:
-  - elementType: 1
-    value: 0
-  - elementType: 2
-    value: 0
-  - elementType: 3
-    value: 0
-  - elementType: 4
-    value: 0
-  - elementType: 5
-    value: 0
-  - elementType: 6
-    value: 0
-  - elementType: 7
-    value: 0
-  - elementType: 8
-    value: 0
-  - elementType: 9
-    value: 0
-  - elementType: 10
-    value: 0
-  - elementType: 11
-    value: 0
-  - elementType: 12
-    value: 0
-  - elementType: 13
-    value: 0
-  - elementType: 14
-    value: 0
-  - elementType: 15
-    value: 0
-  craftingPotential:
-  - craftingPotential: 0
-    value: 10
-  - craftingPotential: 1
-    value: 10
-  - craftingPotential: 2
-    value: 10
-  knownTools: []
