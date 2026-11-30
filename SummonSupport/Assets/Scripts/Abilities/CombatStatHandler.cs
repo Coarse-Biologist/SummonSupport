@@ -14,8 +14,6 @@ using System;
 public static class CombatStatHandler
 {
     // doesnt use or recognize percentage based damage
-    private const float AffinityDamageScalar = 100f; // relevant caster affinity will be divided by this to modify damage. max affinity doubles elemental damage
-    private const float MinDamageScalar = .4f; //minimum modifier. once 40 affinity is surpassed, affinity scaling will increase.
 
     /// <summary>One application of an effect package, with the values after mods.</summary>
     private sealed class EffectContext
@@ -115,6 +113,12 @@ public static class CombatStatHandler
         EventDeclarer.ShakeCamera?.Invoke(1f);
         float harm = ModifyDamageValueByCasterAffinity(context, GetDamageByType(context, damage_AT));
         harm = Mitigate(context.Target, context.Ability, harm);
+        // Below zero, the target thrives on the element (affinity over 100): the hit heals it.
+        if (harm < 0)
+        {
+            RestoreHitpoints(context.Target, -harm);
+            return harm;
+        }
 
         float dealt = TakeDamage(context.Target, harm);
         // Syphon gives the caster what was actually taken from the target.
@@ -223,21 +227,34 @@ public static class CombatStatHandler
 
     private static float AdjustBasedOnAffinity(LivingBeing target, Element element, float damageValue)
     {
-        return damageValue * ResistanceDamageScale(target.GetAffinityValue(element));
+        float scale = ResistanceDamageScale(target.GetAffinityValue(element));
+        // Once a hit heals (an earlier element over 100 affinity), further elements scale how much, never flip it back.
+        return damageValue >= 0 ? damageValue * scale : damageValue * Mathf.Abs(scale);
     }
 
-    /// <summary>What share of a hit gets through a resistance (affinity or armor): each point takes away one percent.</summary>
+    /// <summary>
+    /// What share of a hit gets through a resistance (affinity or armor): each point takes away one percent, so 100 stops it.
+    /// Above 100 the share is negative: elemental hits heal a target with that much affinity (armor stops at 0).
+    /// </summary>
     public static float ResistanceDamageScale(float resistance) => resistance > 0 ? 1f - resistance / 100f : 1f;
 
-    /// <summary>How much a caster's affinity in an ability's first element scales its damage (never below MinDamageScalar).</summary>
-    public static float CasterAffinityDamageScale(float casterAffinity) => Math.Max(MinDamageScalar, casterAffinity / AffinityDamageScalar);
+    /// <summary>
+    /// How much a caster's affinity in an ability's first element scales its damage: affinity / AffinityForFullElementalDamage,
+    /// never below MinElementalDamageScale (balance settings).
+    /// </summary>
+    public static float CasterAffinityDamageScale(float casterAffinity)
+    {
+        BalanceSettings_SO balance = BalanceSettings_SO.Current;
+        return Math.Max(balance.MinElementalDamageScale, casterAffinity / balance.AffinityForFullElementalDamage);
+    }
 
     private static float AdjustBasedOnArmor(LivingBeing target, PhysicalType physical, float value)
     {
         float relevantResistance = target.GetPhysicalResistance(physical);
         if (target.SE_Handler != null)
             relevantResistance -= target.SE_Handler.GetStatusEffectValue(StatusEffectType.Dissolving) * 25; // magic number for effect of acid status effect where does it belog?
-        return value * ResistanceDamageScale(relevantResistance);
+        if (value <= 0) return value; // armor only stops harm; it doesn't change healing from an element
+        return value * Mathf.Max(0f, ResistanceDamageScale(relevantResistance)); // at most full protection, never healing
     }
 
     private static float ModifyDamageValueByCasterAffinity(EffectContext context, float changeValue)

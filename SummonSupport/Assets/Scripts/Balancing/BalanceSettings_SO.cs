@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Every number that sets the game's balance and isn't a property of one creature or ability: crafting, knowledge,
+/// loot, how creatures scale with their level, and how affinity scales damage. One asset,
+/// Assets/Resources/BalanceSettings, read by the game and by the balance report (SummonSupport/Balance menu).
+/// Creatures' and abilities' own numbers stay on their prefabs and ability assets.
+/// </summary>
+[CreateAssetMenu(fileName = ResourceName, menuName = "SummonSupport/Balance Settings")]
+public class BalanceSettings_SO : ScriptableObject
+{
+    public const string ResourceName = "BalanceSettings";
+
+    private static BalanceSettings_SO current;
+
+    /// <summary>The project's balance settings (Resources/BalanceSettings), or the defaults below if there is no such asset.</summary>
+    public static BalanceSettings_SO Current
+    {
+        get
+        {
+            if (current != null) return current;
+            current = Resources.Load<BalanceSettings_SO>(ResourceName);
+            if (current == null)
+            {
+                Debug.LogWarning($"[Balance] No Resources/{ResourceName} asset; using the default balance values.");
+                current = CreateInstance<BalanceSettings_SO>();
+            }
+            return current;
+        }
+    }
+
+    #region Crafting minions
+    [Header("Crafting minions")]
+    [Tooltip("Max hitpoints a crafted minion gains per point of Organ Mass put into it (before tool bonuses).")]
+    [SerializeField, Min(0)] private float healthPerOrganMass = 1f;
+
+    [Tooltip("Max power a creature needs for each ability slot: 100 means 1 slot at 100 max power, 2 at 200. " +
+             "Each Core Power point crafted into a minion adds 1 max power. Tools lower this (see Tool bonus).")]
+    [SerializeField, Min(1)] private int powerPerAbilitySlot = 100;
+
+    [Tooltip("Tools can never lower the power per ability slot below this.")]
+    [SerializeField, Min(1)] private int minPowerPerAbilitySlot = 25;
+
+    [Tooltip("Core Power a crafted minion needs for +1 health regeneration per tick.")]
+    [SerializeField, Min(1)] private int corePowerPerHealthRegen = 100;
+
+    [Tooltip("Share of what crafting added to a minion that recycling it gives back as crafting potential (0.2 = 20%).")]
+    [SerializeField, Range(0, 1)] private float recycleReturnShare = 0.2f;
+
+    [Tooltip("Each alchemy tool known improves crafting by this much: more potential per ingredient, more knowledge, " +
+             "more health per organ, more given back by recycling and fewer power per ability slot. 0.05 = +5% per tool.")]
+    [SerializeField, Min(0)] private float toolBonusPerTool = 0.05f;
+
+    [Tooltip("Affinity above which a crafted minion counts as an elemental: named after and coloured by its element.")]
+    [SerializeField, Min(0)] private int elementalMinionAffinity = 50;
+
+    [Tooltip("Base affinity a creature needs in an ability's element to slot it (unless it was crafted knowing it). " +
+             "Abilities without an element need none.")]
+    [SerializeField, Min(0)] private int affinityToSlotElement = 50;
+    #endregion
+
+    #region Knowledge
+    [Header("Knowledge")]
+    [Tooltip("Knowledge each of a craft's elements gains per point of crafting potential used, of any kind (0.03 = 3 per 100).")]
+    [SerializeField, Min(0)] private float craftingKnowledgeRate = 0.03f;
+
+    [Tooltip("Knowledge of a defeated creature's element gained on a lucky defeat. " +
+             "The chance in % equals the creature's affinity in that element (times the loot chance scale).")]
+    [SerializeField, Min(0)] private int knowledgePerLuckyDefeat = 1;
+    #endregion
+
+    #region Loot
+    [Header("Loot")]
+    [Tooltip("Multiplies every drop chance. Ether and lucky-knowledge chances are the creature's strongest affinity in %, " +
+             "organ chance its max HP in %, core chance its max power in %.")]
+    [SerializeField, Min(0)] private float lootChanceScale = 1f;
+
+    [Tooltip("What each kind of loot is worth when picked up: crafting potential (organs give Organ Mass, cores Core Power, " +
+             "ethers Ether Density) and, for ethers, knowledge of the ether's element.")]
+    [SerializeField] private List<LootValue> lootValues = new()
+    {
+        new(AlchemyLoot.WretchedOrgans, 2, 0), new(AlchemyLoot.FunctionalOrgans, 4, 0), new(AlchemyLoot.HulkingOrgans, 8, 0),
+        new(AlchemyLoot.WeakCore, 1, 0), new(AlchemyLoot.SolidCore, 2, 0), new(AlchemyLoot.PowerfulCore, 4, 0), new(AlchemyLoot.HulkingCore, 6, 0),
+        new(AlchemyLoot.FaintEther, 5, 1), new(AlchemyLoot.PureEther, 10, 1), new(AlchemyLoot.IntenseEther, 20, 2)
+    };
+
+    [Tooltip("A defeated creature drops Pure Ether instead of Faint Ether when its strongest affinity is above this.")]
+    [SerializeField, Min(0)] private float pureEtherAboveAffinity = 100;
+    [Tooltip("A defeated creature drops Intense Ether when its strongest affinity is above this.")]
+    [SerializeField, Min(0)] private float intenseEtherAboveAffinity = 150;
+
+    [Tooltip("A creature drops no organs unless its max HP is above this; above it, Wretched Organs.")]
+    [SerializeField, Min(0)] private float wretchedOrgansAboveHP = 0;
+    [Tooltip("Functional Organs above this max HP.")]
+    [SerializeField, Min(0)] private float functionalOrgansAboveHP = 100;
+    [Tooltip("Hulking Organs above this max HP.")]
+    [SerializeField, Min(0)] private float hulkingOrgansAboveHP = 150;
+
+    [Tooltip("A dropped core's kind comes from a roll of 0 to this (exclusive) plus the creature's max power " +
+             "(times the loot chance scale), compared with the thresholds below.")]
+    [SerializeField, Min(1)] private int coreRollRange = 120;
+    [Tooltip("Core roll needed for a Weak Core; below it no core drops.")]
+    [SerializeField] private int weakCoreRoll = 50;
+    [Tooltip("Core roll needed for a Solid Core.")]
+    [SerializeField] private int solidCoreRoll = 80;
+    [Tooltip("Core roll needed for a Powerful Core.")]
+    [SerializeField] private int powerfulCoreRoll = 120;
+    [Tooltip("Core roll needed for a Hulking Core.")]
+    [SerializeField] private int hulkingCoreRoll = 160;
+    #endregion
+
+    #region Creatures
+    [Header("Spawned creatures")]
+    [Tooltip("Chance in % that a spawned creature is level 0, 1, 2 or 3, for each difficulty. Each row should add up to 100. " +
+             "The same chances, rolled again, add 0 to 3 extra creatures to each wave.")]
+    [SerializeField] private List<LevelChances> levelChances = new()
+    {
+        new(Difficulty.Novice, 90, 4, 3, 3),
+        new(Difficulty.Apprentice, 80, 5, 10, 5),
+        new(Difficulty.Journeyman, 70, 10, 10, 10),
+        new(Difficulty.Master, 60, 10, 10, 20),
+        new(Difficulty.Legend, 50, 15, 10, 25)
+    };
+
+    [Tooltip("A creature of level L (1 to 3) has its prefab's max HP times this times L. Level 0 keeps the prefab's.")]
+    [SerializeField, Min(0)] private float hitpointsScalePerLevel = 1.5f;
+    [Tooltip("A creature of level L (1 to 3) has its prefab's max power times this times L.")]
+    [SerializeField, Min(0)] private float powerScalePerLevel = 1.5f;
+    [Tooltip("A creature of level L gains its prefab's regeneration times this times L (times the spawn point's strength).")]
+    [SerializeField, Min(0)] private float regenerationScalePerLevel = 1.5f;
+    [Tooltip("Affinity in its element (and resistance to its physical type) a creature gains per level " +
+             "(times the spawn point's strength). Affinity also sets its ether and lucky-knowledge drop chances.")]
+    [SerializeField, Min(0)] private float affinityPerLevel = 15f;
+    [Tooltip("Affinity in its element a creature spawned with an element has at every level, level 0 included " +
+             "(times the spawn point's strength).")]
+    [SerializeField, Min(0)] private float baseElementAffinity = 10f;
+    #endregion
+
+    #region Combat
+    [Header("Combat: elemental damage")]
+    [Tooltip("Caster affinity at which an elemental ability deals its full listed damage. Damage scales with " +
+             "affinity / this, so twice this affinity deals double damage. Physical (element-less) abilities don't scale.")]
+    [SerializeField, Min(1)] private float affinityForFullElementalDamage = 100f;
+    [Tooltip("Elemental abilities never deal less than this share of their damage, however low the caster's affinity. " +
+             "Low on purpose: elements make up for it with range, area, status effects and healing allies of that element.")]
+    [SerializeField, Range(0, 1)] private float minElementalDamageScale = 0.4f;
+    #endregion
+
+    #region Abilities
+    [Header("Learning abilities at the alchemy bench")]
+    [Tooltip("The bench offers abilities whose Core Power cost is at most this times the player's level.")]
+    [SerializeField, Min(1)] private int benchCorePerPlayerLevel = 100;
+    [Tooltip("An ability's Core Power cost to learn is (cooldown + 1) x (cost + 1), times this for beams.")]
+    [SerializeField, Min(1)] private int beamLearnCostMultiplier = 4;
+    #endregion
+
+    #region Accessors
+    public float HealthPerOrganMass => healthPerOrganMass;
+    public int PowerPerAbilitySlot => powerPerAbilitySlot;
+    public int MinPowerPerAbilitySlot => minPowerPerAbilitySlot;
+    public int CorePowerPerHealthRegen => corePowerPerHealthRegen;
+    public float RecycleReturnShare => recycleReturnShare;
+    public float ToolBonusPerTool => toolBonusPerTool;
+    public int ElementalMinionAffinity => elementalMinionAffinity;
+    public int AffinityToSlotElement => affinityToSlotElement;
+
+    public float CraftingKnowledgeRate => craftingKnowledgeRate;
+    public int KnowledgePerLuckyDefeat => knowledgePerLuckyDefeat;
+
+    public float LootChanceScale => lootChanceScale;
+    public float PureEtherAboveAffinity => pureEtherAboveAffinity;
+    public float IntenseEtherAboveAffinity => intenseEtherAboveAffinity;
+    public float WretchedOrgansAboveHP => wretchedOrgansAboveHP;
+    public float FunctionalOrgansAboveHP => functionalOrgansAboveHP;
+    public float HulkingOrgansAboveHP => hulkingOrgansAboveHP;
+    public int CoreRollRange => coreRollRange;
+    public int WeakCoreRoll => weakCoreRoll;
+    public int SolidCoreRoll => solidCoreRoll;
+    public int PowerfulCoreRoll => powerfulCoreRoll;
+    public int HulkingCoreRoll => hulkingCoreRoll;
+
+    public float HitpointsScalePerLevel => hitpointsScalePerLevel;
+    public float PowerScalePerLevel => powerScalePerLevel;
+    public float RegenerationScalePerLevel => regenerationScalePerLevel;
+    public float AffinityPerLevel => affinityPerLevel;
+    public float BaseElementAffinity => baseElementAffinity;
+
+    public float AffinityForFullElementalDamage => affinityForFullElementalDamage;
+    public float MinElementalDamageScale => minElementalDamageScale;
+
+    public int BenchCorePerPlayerLevel => benchCorePerPlayerLevel;
+    public int BeamLearnCostMultiplier => beamLearnCostMultiplier;
+
+    /// <summary>Crafting potential an ingredient is worth (before tool bonuses); 0 if it isn't listed.</summary>
+    public int PotentialValue(AlchemyLoot loot) => FindLoot(loot)?.Potential ?? 0;
+
+    /// <summary>Knowledge picking up the loot gives (before tool bonuses); 0 if none.</summary>
+    public int KnowledgeOnPickup(AlchemyLoot loot) => FindLoot(loot)?.KnowledgeOnPickup ?? 0;
+
+    /// <summary>The creature level (0 to 3) a roll of 0 to 99 gives at a difficulty.</summary>
+    public int CreatureLevelForRoll(Difficulty difficulty, int roll)
+    {
+        LevelChances chances = levelChances.Find(c => c.Difficulty == difficulty) ?? levelChances[0];
+        int cumulative = 0;
+        for (int level = 0; level <= 3; level++)
+        {
+            cumulative += chances.ChanceOf(level);
+            if (roll < cumulative) return level;
+        }
+        return 0;
+    }
+
+    private LootValue FindLoot(AlchemyLoot loot) => lootValues.Find(v => v.Loot == loot);
+    #endregion
+
+    private void OnValidate()
+    {
+        foreach (LevelChances chances in levelChances)
+        {
+            int total = chances.ChanceOf(0) + chances.ChanceOf(1) + chances.ChanceOf(2) + chances.ChanceOf(3);
+            if (total != 100) Debug.LogWarning($"[Balance] {chances.Difficulty} level chances add up to {total}, not 100.", this);
+        }
+    }
+
+    [Serializable]
+    public class LootValue
+    {
+        [SerializeField] private AlchemyLoot loot;
+        [Tooltip("Crafting potential gained when picked up.")]
+        [SerializeField, Min(0)] private int potential;
+        [Tooltip("Knowledge of the loot's element gained when picked up (ethers).")]
+        [SerializeField, Min(0)] private int knowledgeOnPickup;
+
+        public LootValue(AlchemyLoot loot, int potential, int knowledgeOnPickup)
+        {
+            this.loot = loot;
+            this.potential = potential;
+            this.knowledgeOnPickup = knowledgeOnPickup;
+        }
+
+        public AlchemyLoot Loot => loot;
+        public int Potential => potential;
+        public int KnowledgeOnPickup => knowledgeOnPickup;
+    }
+
+    [Serializable]
+    public class LevelChances
+    {
+        [SerializeField] private Difficulty difficulty;
+        [SerializeField, Range(0, 100)] private int level0;
+        [SerializeField, Range(0, 100)] private int level1;
+        [SerializeField, Range(0, 100)] private int level2;
+        [SerializeField, Range(0, 100)] private int level3;
+
+        public LevelChances(Difficulty difficulty, int level0, int level1, int level2, int level3)
+        {
+            this.difficulty = difficulty;
+            this.level0 = level0;
+            this.level1 = level1;
+            this.level2 = level2;
+            this.level3 = level3;
+        }
+
+        public Difficulty Difficulty => difficulty;
+        public int ChanceOf(int level) => level switch { 0 => level0, 1 => level1, 2 => level2, 3 => level3, _ => 0 };
+    }
+}

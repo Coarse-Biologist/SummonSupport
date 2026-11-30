@@ -819,7 +819,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             abilityButton.clicked += () => SetSelectedAbility(a);
             abilityButton.clicked += () => ShowAbilityCraftingInfo();
         }
-        foreach (Ability ability in AbilityLibrary.abilityLibrary.GetElementalAbilitiesBelowLevel(LevelUpHandler.CraftingPowerScalar, AlchemyInventory.Local.GetHighKnowledges()))
+        foreach (Ability ability in AbilityLibrary.abilityLibrary.GetElementalAbilitiesBelowLevel(PlayerStats.Instance.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()))
         {
             Button abilityButton = CreateButton($"{ability.Name}", bottomLeftPanel);
             //Debug.Log("made it this far2");

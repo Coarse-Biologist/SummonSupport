@@ -4,7 +4,8 @@ using UnityEngine;
 public static class LevelUpHandler
 {
 
-    public static int CraftingPowerScalar { private set; get; } = 100; // multiplied by level and compared to abiloity crafting cost to determine if a power is in their level range.
+    /// <summary>Times the player's level: the most Core Power an ability the bench offers may cost (balance settings).</summary>
+    public static int CraftingPowerScalar => BalanceSettings_SO.Current.BenchCorePerPlayerLevel;
     public static Dictionary<int, List<LevelRewards>> LevelRewardsDict = new()
     {
         {2, new (){LevelRewards.SkillPoint}},

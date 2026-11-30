@@ -1,0 +1,101 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2186f1a17021fa0438678256a0cfdfae, type: 3}
+  m_Name: BalanceSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BalanceSettings_SO
+  healthPerOrganMass: 1
+  powerPerAbilitySlot: 100
+  minPowerPerAbilitySlot: 25
+  corePowerPerHealthRegen: 100
+  recycleReturnShare: 0.2
+  toolBonusPerTool: 0.05
+  elementalMinionAffinity: 50
+  affinityToSlotElement: 50
+  craftingKnowledgeRate: 0.03
+  knowledgePerLuckyDefeat: 1
+  lootChanceScale: 1
+  lootValues:
+  - loot: 0
+    potential: 2
+    knowledgeOnPickup: 0
+  - loot: 1
+    potential: 4
+    knowledgeOnPickup: 0
+  - loot: 2
+    potential: 8
+    knowledgeOnPickup: 0
+  - loot: 3
+    potential: 1
+    knowledgeOnPickup: 0
+  - loot: 4
+    potential: 2
+    knowledgeOnPickup: 0
+  - loot: 5
+    potential: 4
+    knowledgeOnPickup: 0
+  - loot: 6
+    potential: 6
+    knowledgeOnPickup: 0
+  - loot: 7
+    potential: 5
+    knowledgeOnPickup: 1
+  - loot: 8
+    potential: 10
+    knowledgeOnPickup: 1
+  - loot: 9
+    potential: 20
+    knowledgeOnPickup: 2
+  pureEtherAboveAffinity: 100
+  intenseEtherAboveAffinity: 150
+  wretchedOrgansAboveHP: 0
+  functionalOrgansAboveHP: 100
+  hulkingOrgansAboveHP: 150
+  coreRollRange: 120
+  weakCoreRoll: 50
+  solidCoreRoll: 80
+  powerfulCoreRoll: 120
+  hulkingCoreRoll: 160
+  levelChances:
+  - difficulty: 0
+    level0: 90
+    level1: 4
+    level2: 3
+    level3: 3
+  - difficulty: 1
+    level0: 80
+    level1: 5
+    level2: 10
+    level3: 5
+  - difficulty: 2
+    level0: 70
+    level1: 10
+    level2: 10
+    level3: 10
+  - difficulty: 3
+    level0: 60
+    level1: 10
+    level2: 10
+    level3: 20
+  - difficulty: 4
+    level0: 50
+    level1: 15
+    level2: 10
+    level3: 25
+  hitpointsScalePerLevel: 1.5
+  powerScalePerLevel: 1.5
+  regenerationScalePerLevel: 1.5
+  affinityPerLevel: 15
+  baseElementAffinity: 10
+  affinityForFullElementalDamage: 100
+  minElementalDamageScale: 0.4
+  benchCorePerPlayerLevel: 100
+  beamLearnCostMultiplier: 4

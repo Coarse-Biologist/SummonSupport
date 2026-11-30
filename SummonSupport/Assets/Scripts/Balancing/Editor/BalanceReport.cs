@@ -44,10 +44,7 @@ public static class BalanceReport
 
     private class Inputs
     {
-        public EnemySpawnHandler Spawner;
         public SpawnLocationInfo SpawnInfo;
-        public float LootScaler;
-        public int KillKnowledge;
         public List<Creature> Pool = new();
         public Creature Minion;
         public float PlayerPowerRegenPerSecond, PlayerMaxPower;
@@ -79,6 +76,19 @@ public static class BalanceReport
         return c;
     }
     #endregion
+
+    [MenuItem("SummonSupport/Balance/Select Balance Settings")]
+    public static void SelectSettings()
+    {
+        BalanceSettings_SO settings = Resources.Load<BalanceSettings_SO>(BalanceSettings_SO.ResourceName);
+        if (settings == null)
+        {
+            Debug.LogError($"[Balance] No Assets/Resources/{BalanceSettings_SO.ResourceName}.asset.");
+            return;
+        }
+        Selection.activeObject = settings;
+        EditorGUIUtility.PingObject(settings);
+    }
 
     [MenuItem("SummonSupport/Balance/Write Balance Report")]
     public static void WriteReport()
@@ -128,14 +138,7 @@ public static class BalanceReport
         Inputs inputs = new();
         foreach (GameObject root in scene.GetRootGameObjects())
         {
-            inputs.Spawner ??= root.GetComponentInChildren<EnemySpawnHandler>(true);
             inputs.SpawnInfo ??= root.GetComponentInChildren<SpawnLocationInfo>(true);
-            LootSpawnHandler loot = root.GetComponentInChildren<LootSpawnHandler>(true);
-            if (loot != null)
-            {
-                inputs.LootScaler = new SerializedObject(loot).FindProperty("LootScaler").floatValue;
-                inputs.KillKnowledge = loot.KnowledgeGainRate;
-            }
             SetupManager setup = root.GetComponentInChildren<SetupManager>(true);
             if (setup != null)
             {
@@ -145,8 +148,8 @@ public static class BalanceReport
             AlchemyHandler alchemy = root.GetComponentInChildren<AlchemyHandler>(true);
             if (alchemy != null && alchemy.minionPrefab != null) inputs.Minion = ReadCreature(alchemy.minionPrefab);
         }
-        if (inputs.Spawner == null || inputs.SpawnInfo == null || inputs.Minion == null)
-            throw new System.Exception($"[BalanceReport] {GameplayScenePath} needs an EnemySpawnHandler, a SpawnLocationInfo and an AlchemyHandler with a minion prefab.");
+        if (inputs.SpawnInfo == null || inputs.Minion == null)
+            throw new System.Exception($"[BalanceReport] {GameplayScenePath} needs a SpawnLocationInfo and an AlchemyHandler with a minion prefab.");
 
         foreach (GameObject creature in inputs.SpawnInfo.Creatures)
             if (creature != null && creature.GetComponent<LivingBeing>() != null) inputs.Pool.Add(ReadCreature(creature));
@@ -197,7 +200,7 @@ public static class BalanceReport
         float strongestValue = 0f;
         foreach (Element e in Elements)
         {
-            float value = creature.Affinity[e] + (e == element ? inputs.Spawner.ResistanceGain(level, inputs.SpawnInfo) : 0f);
+            float value = creature.Affinity[e] + (e == element ? EnemySpawnHandler.ElementAffinityGain(level, inputs.SpawnInfo) : 0f);
             value = Mathf.Min(value, 200f);
             if (value > strongestValue) { strongestValue = value; strongest = e; }
         }
@@ -205,8 +208,8 @@ public static class BalanceReport
         {
             Creature = creature,
             Level = level,
-            MaxHP = inputs.Spawner.ScaledMaxHitpoints(creature.MaxHP, level),
-            MaxPower = inputs.Spawner.ScaledMaxPower(creature.MaxPower, level),
+            MaxHP = EnemySpawnHandler.ScaledMaxHitpoints(creature.MaxHP, level),
+            MaxPower = EnemySpawnHandler.ScaledMaxPower(creature.MaxPower, level),
             StrongestAffinity = strongestValue,
             StrongestElement = strongest
         };
@@ -231,9 +234,9 @@ public static class BalanceReport
     {
         Defeat d = new() { Element = spawned.StrongestElement };
         // As LootSpawnHandler.RollKnowledge, then RollDrops.
-        if (spawned.StrongestElement != Element.None && LootSpawnHandler.RollsKnowledge(spawned.StrongestAffinity, inputs.LootScaler))
-            d.KnowledgeFromKill = inputs.KillKnowledge;
-        LootSpawnHandler.LootRoll roll = LootSpawnHandler.RollLoot(spawned.StrongestAffinity, spawned.MaxHP, spawned.MaxPower, inputs.LootScaler);
+        if (spawned.StrongestElement != Element.None && LootSpawnHandler.RollsKnowledge(spawned.StrongestAffinity))
+            d.KnowledgeFromKill = BalanceSettings_SO.Current.KnowledgePerLuckyDefeat;
+        LootSpawnHandler.LootRoll roll = LootSpawnHandler.RollLoot(spawned.StrongestAffinity, spawned.MaxHP, spawned.MaxPower);
         if (roll.EtherIndex >= 0)
         {
             AlchemyLoot ether = LootSpawnHandler.EtherMaterials[roll.EtherIndex];
@@ -527,8 +530,10 @@ public static class BalanceReport
         sb.AppendLine("## Inputs read from the game");
         sb.AppendLine($"- Spawn pool ({GameplayScenePath}): {string.Join(", ", inputs.Pool.Select(c => $"{c.Name} (HP {c.MaxHP}, power {c.MaxPower}, top affinity {c.Affinity.Values.Max()})"))}");
         sb.AppendLine($"- Wave: minimum {inputs.SpawnInfo.MinimumCreaturesPerWave} creatures every {inputs.SpawnInfo.SecondsPerWave}s, {inputs.SpawnInfo.Waves} waves; element chance {inputs.SpawnInfo.ElementChance}%, preferred element {inputs.SpawnInfo.PreferedElement}, strength scalar {inputs.SpawnInfo.CreaturStrengthScalar}");
-        sb.AppendLine($"- Level scaling: level 1 to 3 creatures get HP x{F(inputs.Spawner.ScaledMaxHitpoints(1, 1))} per level and +{F(inputs.Spawner.ResistanceGain(1, inputs.SpawnInfo))} affinity per level");
-        sb.AppendLine($"- Loot scaler {inputs.LootScaler}, knowledge per lucky kill {inputs.KillKnowledge}, knowledge gain rate {AlchemyHandler.KnowledgeGainRate}");
+        BalanceSettings_SO balance = BalanceSettings_SO.Current;
+        sb.AppendLine($"- Balance settings: {AssetDatabase.GetAssetPath(balance)}");
+        sb.AppendLine($"- Level scaling: level L creatures get HP x{F(balance.HitpointsScalePerLevel)}*L; creatures with an element get {F(balance.BaseElementAffinity)} + {F(balance.AffinityPerLevel)}*L affinity (x spawn strength)");
+        sb.AppendLine($"- Loot chance scale {balance.LootChanceScale}, knowledge per lucky defeat {balance.KnowledgePerLuckyDefeat}, crafting knowledge rate {AlchemyHandler.KnowledgeGainRate}");
         sb.AppendLine($"- New character: knowledge {inputs.StartingKnowledge} and affinity {inputs.StartingAffinity} in the chosen element; potential {string.Join(", ", inputs.StartingPotential.Select(p => $"{p.Key} {p.Value}"))}");
         if (inputs.KnowledgeOverride > 0 || inputs.CraftingPotentialOverride > 0)
             sb.AppendLine($"- **Test overrides are on in the level** (SetupManager): knowledge {inputs.KnowledgeOverride}, crafting potential {inputs.CraftingPotentialOverride}. Players in that level start with these; this report models a character without them.");

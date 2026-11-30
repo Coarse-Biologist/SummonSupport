@@ -15,24 +15,21 @@ public class AlchemyHandler : MonoBehaviour
     public string minionPrefabAddress { private set; get; } = "Assets/Prefabs/AIPrefab/MinionPrefab2.prefab";
     private GameObject craftedMinion;
     public GameObject minionPrefab;
-    //[field: Tooltip("The amount of minion HP per new extra ability they can use.")]
-    // Crafting scalars with no tools. Each tool known improves the tool-based ones by ToolBonusPerTool (see ApplyToolScaling).
-    private const int BaseManaToAbilityRatio = 100;
-    private const int MinManaToAbilityRatio = 25;
-    private const float BaseRecycleExchangeRate = .2f;
-    private const float BaseKnowledgeGainRate = .03f;
-    private const float BaseHealthScalar = 1f;
-    private const float ToolBonusPerTool = .05f;
+    // Crafting rules come from the balance settings; the tool-based ones improve with the local player's tools (see ApplyToolScaling).
+    private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
-    // Static, so not serialized: these are rules, not per-scene settings.
-    public static int ManaToRegenRatio { get; private set; } = 100;
+    /// <summary>How much the local player's tools improve crafting: 1 with no tools, +ToolBonusPerTool for each.</summary>
+    public static float ToolBonus { get; private set; } = 1f;
 
-    public static int ManaToAbilityRatio { get; private set; } = BaseManaToAbilityRatio;
-    public static float RecycleExchangeRate { get; private set; } = BaseRecycleExchangeRate;
-    public static float KnowledgeGainRate { get; private set; } = BaseKnowledgeGainRate;
+    /// <summary>Core Power a crafted minion needs for +1 health regeneration per tick.</summary>
+    public static int ManaToRegenRatio => Balance.CorePowerPerHealthRegen;
+    /// <summary>Max power per ability slot (see CreatureAbilityHandler.MaxAbilitySlots).</summary>
+    public static int ManaToAbilityRatio => Mathf.Max(Balance.MinPowerPerAbilitySlot, Mathf.RoundToInt(Balance.PowerPerAbilitySlot / ToolBonus));
+    public static float RecycleExchangeRate => Balance.RecycleReturnShare * ToolBonus;
+    public static float KnowledgeGainRate => Balance.CraftingKnowledgeRate * ToolBonus;
     /// <summary>Max hitpoints a crafted minion gains per point of organ mass.</summary>
-    public static float HealthScalar { get; private set; } = BaseHealthScalar;
-    public static int ElementThreshhold { get; private set; } = 50;
+    public static float HealthScalar => Balance.HealthPerOrganMass * ToolBonus;
+    public static int ElementThreshhold => Balance.ElementalMinionAffinity;
     public static float AffinityToColorScalar { private set; get; } = .01f; // likelihood per affinity that a portion of the elemental will show affinity in their material.
 
 
@@ -40,19 +37,6 @@ public class AlchemyHandler : MonoBehaviour
     [field: SerializeField] public float SizeScalar { get; private set; } = .1f;
     [SerializeField] public List<MinionStats> activeMinions = new List<MinionStats>();
     public static AlchemyHandler Instance { get; private set; }
-    public static Dictionary<AlchemyLoot, int> AlchemyLootValueDict = new()
-    {
-        { AlchemyLoot.WretchedOrgans, 5 },
-        { AlchemyLoot.FunctionalOrgans, 10 },
-        { AlchemyLoot.HulkingOrgans, 20 },
-        { AlchemyLoot.WeakCore, 5 },
-        { AlchemyLoot.SolidCore, 10 },
-        { AlchemyLoot.PowerfulCore, 20 },
-        { AlchemyLoot.HulkingCore, 30 },
-        { AlchemyLoot.FaintEther, 10 },
-        { AlchemyLoot.PureEther, 30 },
-        { AlchemyLoot.IntenseEther, 50 }
-    };
 
 
     [field: SerializeField] public Transform SpawnLocation { get; private set; }
@@ -334,21 +318,16 @@ public class AlchemyHandler : MonoBehaviour
 
     #region set Class Variable functions
     /// <summary>
-    /// Called by an Alchemy Inventory when a tool is gained.
-    /// Modifies crafting scalars based on the number of tools the player has.
-    /// </summary>
-    /// <summary>
     /// Sets the tool-based crafting scalars from the number of tools the local player knows: each tool improves each
-    /// of them by about 5 %, the same for the first tool as for the tenth. Gives the same result however often it runs.
+    /// of them by the balance settings' ToolBonusPerTool, the same for the first tool as for the tenth.
+    /// Gives the same result however often it runs. Called by the local player's AlchemyInventory.
     /// </summary>
     public static void ApplyToolScaling(int toolsKnown)
     {
-        float bonus = 1f + ToolBonusPerTool * Mathf.Max(0, toolsKnown);
-        ManaToAbilityRatio = Mathf.Max(MinManaToAbilityRatio, Mathf.RoundToInt(BaseManaToAbilityRatio / bonus));
-        RecycleExchangeRate = BaseRecycleExchangeRate * bonus;
-        KnowledgeGainRate = BaseKnowledgeGainRate * bonus;
-        HealthScalar = BaseHealthScalar * bonus;
+        ToolBonus = ToolBonusFor(toolsKnown);
     }
+
+    public static float ToolBonusFor(int toolsKnown) => 1f + Balance.ToolBonusPerTool * Mathf.Max(0, toolsKnown);
     public GameObject SpawnMinion(Vector3 location, Quaternion rotation)
     {
         GameObject minion = Instantiate(minionPrefab, location, rotation);

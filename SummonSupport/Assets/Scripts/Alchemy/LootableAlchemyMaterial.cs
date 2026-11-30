@@ -22,12 +22,11 @@ public class LootableAlchemyMaterial : MonoBehaviour, I_LootInterface
         Destroy(gameObject);
     }
 
-    /// <summary>Knowledge of the loot's element that picking it up gives: ethers only.</summary>
+    /// <summary>Knowledge of the loot's element that picking it up gives (balance settings), with the local player's tool bonus.</summary>
     public static int KnowledgeFromLooting(AlchemyLoot material)
     {
-        if (!material.ToString().Contains("Ether") || !AlchemyHandler.AlchemyLootValueDict.TryGetValue(material, out int num)) return 0;
-        // Rounding down gave small ether 0 knowledge at the starting gain rate, so every ether gives at least 1.
-        return Mathf.Max(1, Mathf.RoundToInt(num * AlchemyHandler.KnowledgeGainRate));
+        int knowledge = BalanceSettings_SO.Current.KnowledgeOnPickup(material);
+        return knowledge > 0 ? Mathf.RoundToInt(knowledge * AlchemyHandler.ToolBonus) : 0;
     }
 
     public void SetAlchemyMaterial(AlchemyLoot assignedLoot)

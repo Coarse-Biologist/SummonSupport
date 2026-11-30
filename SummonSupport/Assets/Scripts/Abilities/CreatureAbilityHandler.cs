@@ -171,7 +171,7 @@ public class CreatureAbilityHandler : AbilityHandler
     }
 
     /// <summary> Base affinity a creature needs in one of an ability's elements to use (slot) it. </summary>
-    public const int AffinityToUseElement = 50;
+    public static int AffinityToUseElement => BalanceSettings_SO.Current.AffinityToSlotElement;
 
     /// <summary>
     /// The one rule for which abilities this creature may slot:

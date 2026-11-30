@@ -19,34 +19,6 @@ public class AlchemyInventory : MonoBehaviour
 {
     public const int DefaultStartingCraftingPotential = 10;
 
-    #region Shared tables
-    public static readonly IReadOnlyDictionary<AlchemyLoot, int> ingredientValues = new Dictionary<AlchemyLoot, int>
-    {
-        { AlchemyLoot.WretchedOrgans, 1 },
-        { AlchemyLoot.FunctionalOrgans, 2 },
-        { AlchemyLoot.HulkingOrgans, 4 },
-        { AlchemyLoot.WeakCore, 1 },
-        { AlchemyLoot.SolidCore, 2 },
-        { AlchemyLoot.PowerfulCore, 4 },
-        { AlchemyLoot.HulkingCore, 6 },
-        { AlchemyLoot.FaintEther, 1 },
-        { AlchemyLoot.PureEther, 2 },
-        { AlchemyLoot.IntenseEther, 4 }
-    };
-    public static readonly IReadOnlyDictionary<AlchemyLoot, int> AlchemyLootPowerValues = new Dictionary<AlchemyLoot, int>
-    {
-        { AlchemyLoot.WretchedOrgans, 5 },
-        { AlchemyLoot.FunctionalOrgans, 10 },
-        { AlchemyLoot.HulkingOrgans, 20 },
-        { AlchemyLoot.WeakCore, 10 },
-        { AlchemyLoot.SolidCore, 20 },
-        { AlchemyLoot.PowerfulCore, 30 },
-        { AlchemyLoot.HulkingCore, 60 },
-        { AlchemyLoot.FaintEther, 10 },
-        { AlchemyLoot.PureEther, 20 },
-        { AlchemyLoot.IntenseEther, 50 }
-    };
-    #endregion
 
     #region Serialized state
     [Tooltip("One entry per element. On the prefab: a new character's starting knowledge. In Play mode: the live values.")]
@@ -111,13 +83,13 @@ public class AlchemyInventory : MonoBehaviour
         return total;
     }
 
-    /// <summary>Knowledge a craft gives each of its elements: a share (KnowledgeGainRate) of each kind of potential used.</summary>
+    /// <summary>Knowledge a craft gives each of its elements: a share (KnowledgeGainRate) of all the potential used.</summary>
     public static int KnowledgeFromCraft(Dictionary<CraftingPotential, int> usedPotential)
     {
-        int total = 0;
-        foreach (KeyValuePair<CraftingPotential, int> kvp in usedPotential)
-            total += (int)(kvp.Value * AlchemyHandler.KnowledgeGainRate); // rounded down for each kind of potential
-        return total;
+        int used = 0;
+        foreach (KeyValuePair<CraftingPotential, int> kvp in usedPotential) used += kvp.Value;
+        // Rounded once over the whole craft: rounding each kind of potential down taught nothing below 34 of a kind.
+        return Mathf.RoundToInt(used * AlchemyHandler.KnowledgeGainRate);
     }
 
     public List<Element> GetHighKnowledges(float min = 20)
@@ -149,7 +121,7 @@ public class AlchemyInventory : MonoBehaviour
 
     public void ConvertIngredientsToPotential(AlchemyLoot ingredient, int numberOfIngredients = 1)
     {
-        if (!ingredientValues.ContainsKey(ingredient)) return;
+        if (BalanceSettings_SO.Current.PotentialValue(ingredient) <= 0) return;
         int value = PotentialFromIngredient(ingredient, numberOfIngredients, knownTools.Count);
         // #TODO i hate this conditional business
         RepeatableAccomplishments type = RepeatableAccomplishments.OrgansCollected;
@@ -171,13 +143,11 @@ public class AlchemyInventory : MonoBehaviour
         EventDeclarer.RepeatableQuestCompleted.Invoke(type, 1);
     }
 
-    /// <summary>Crafting potential that ingredients give: their value, plus 5% for each tool known.</summary>
+    /// <summary>Crafting potential that ingredients give: their value in the balance settings, plus the tool bonus.</summary>
     public static int PotentialFromIngredient(AlchemyLoot ingredient, int numberOfIngredients, int toolsKnown)
     {
-        if (!ingredientValues.TryGetValue(ingredient, out int ingredientValue)) return 0;
-        // In floats: as integers, the division stayed 0 below 20 tools.
-        float modifier = 1f + toolsKnown / 20f;
-        return Mathf.RoundToInt(ingredientValue * numberOfIngredients * modifier);
+        int ingredientValue = BalanceSettings_SO.Current.PotentialValue(ingredient);
+        return Mathf.RoundToInt(ingredientValue * numberOfIngredients * AlchemyHandler.ToolBonusFor(toolsKnown));
     }
 
     public bool CanAfford(Dictionary<CraftingPotential, int> usedPotential)

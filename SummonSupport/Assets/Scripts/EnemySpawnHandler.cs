@@ -14,32 +14,15 @@ public class EnemySpawnHandler : MonoBehaviour
     [field: SerializeField] public List<GameObject> AllCreatures { get; private set; } = new();
     [field: SerializeField] public List<CreatureDict> ElementCreatureDict { get; private set; } = new();
 
-    #region Creature Scaling numbers
-    [field: SerializeField] public float Hp_Scalar { get; private set; } = 1.5f;
-    [field: SerializeField] public float Power_Scalar { get; private set; } = 1.5f;
-    [field: SerializeField] public float Regen_Scalar { get; private set; } = 1.5f;// amount of regen (hp and power) gained per difficulty increase
-    //[field: SerializeField] public float Damage_Scalar { get; private set; } = 1.5f;
-    [field: SerializeField] public float Affinity_Scalar { get; private set; } = 25; // amount of affinity (strongest affinity) gained per difficulty increase
+    #region Creature scaling
+    // How creatures scale with their level, and the level chances per difficulty, are in the balance settings (BalanceSettings_SO).
+    private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
-    //[field: SerializeField] public float Difficulty_Scalar { get; private set; } = .25f; //Likelihood of each successive creature difficulty spawn is multiplied by this
     [field: SerializeField] public Difficulty Difficulty { get; private set; } = Difficulty.Novice;
 
     // The difficulty chosen when the game was started or hosted overrides every spawner's own Difficulty.
     // Only the host spawns enemies, so this does not need to reach clients.
     public Difficulty CurrentDifficulty => GameSession.Difficulty ?? Difficulty;
-    private static readonly Dictionary<Difficulty, (int lvl1, int lvl2, int lvl3, int lvl4)> CreatureProbabilities
-        = new()
-    {
-    { Difficulty.Novice,     (90, 94, 97, 100) },
-    { Difficulty.Apprentice, (80, 85, 95, 100) },
-    { Difficulty.Journeyman, (70, 80, 90, 100) },
-    { Difficulty.Master,     (60, 70, 80, 100) },
-    { Difficulty.Legend,     (50, 65, 75, 100) }
-    };
-
-
-
-
     #endregion
 
     #region Setup
@@ -146,21 +129,24 @@ public class EnemySpawnHandler : MonoBehaviour
             originalCreatureStats.SetAttribute(AttributeType.MaxPower, ScaledMaxPower(originalCreatureStats.GetBaseAttribute(AttributeType.MaxPower), level));
             originalCreatureStats.RestoreResources();
             // The base rates: the creature has just been created, so its Start (which used to reset the totals) hasn't run yet.
-            originalCreatureStats.ChangeHealthRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.HealthRegeneration * Regen_Scalar * level);
-            originalCreatureStats.ChangePowerRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.PowerRegeneration * Regen_Scalar * level);
-            originalCreatureStats.ChangePhysicalResistance(physical, ResistanceGain(level, spawnInfo));
-            originalCreatureStats.ChangeAffinity(element, ResistanceGain(level, spawnInfo));
+            originalCreatureStats.ChangeHealthRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.HealthRegeneration * Balance.RegenerationScalePerLevel * level);
+            originalCreatureStats.ChangePowerRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.PowerRegeneration * Balance.RegenerationScalePerLevel * level);
+            originalCreatureStats.ChangePhysicalResistance(physical, PhysicalResistanceGain(level, spawnInfo));
         }
+        if (element != Element.None) originalCreatureStats.ChangeAffinity(element, ElementAffinityGain(level, spawnInfo));
         ModifyCreatureAbilties(level, originalCreatureStats, element, physical);
         if (!ElementalAppearance.TryRefresh(originalCreatureStats))
             ColorChanger.ChangeElementalIndicatorByAffinity(originalCreatureStats);
 
     }
     // How a creature of a level is made stronger than its prefab (level 0); the balance report (BalanceReport) uses these too.
-    public float ScaledMaxHitpoints(float baseHitpoints, int level) => level > 0 ? baseHitpoints * Hp_Scalar * level : baseHitpoints;
-    public float ScaledMaxPower(float basePower, int level) => level > 0 ? basePower * Power_Scalar * level : basePower;
-    /// <summary>Affinity in its element, and resistance to its physical type, that a creature of the level gains.</summary>
-    public float ResistanceGain(int level, SpawnLocationInfo spawnInfo) => level > 0 ? spawnInfo.CreaturStrengthScalar * level * Affinity_Scalar : 0f;
+    public static float ScaledMaxHitpoints(float baseHitpoints, int level) => level > 0 ? baseHitpoints * Balance.HitpointsScalePerLevel * level : baseHitpoints;
+    public static float ScaledMaxPower(float basePower, int level) => level > 0 ? basePower * Balance.PowerScalePerLevel * level : basePower;
+    /// <summary>Affinity in its element that a creature of the level, spawned with an element, gains.</summary>
+    public static float ElementAffinityGain(int level, SpawnLocationInfo spawnInfo) =>
+        spawnInfo.CreaturStrengthScalar * (Balance.BaseElementAffinity + Balance.AffinityPerLevel * level);
+    /// <summary>Resistance to its physical type that a creature of the level gains.</summary>
+    public static float PhysicalResistanceGain(int level, SpawnLocationInfo spawnInfo) => spawnInfo.CreaturStrengthScalar * Balance.AffinityPerLevel * level;
 
     private Element SelectCreatureElement(SpawnLocationInfo spawnInfo = null)
     {
@@ -189,16 +175,8 @@ public class EnemySpawnHandler : MonoBehaviour
 
     private int GetNumBasedOnDifficulty() => CreatureLevelForRoll(CurrentDifficulty, UnityEngine.Random.Range(0, 100));
 
-    /// <summary>The creature level (0 to 3) a roll of 0 to 99 gives at a difficulty.</summary>
-    public static int CreatureLevelForRoll(Difficulty difficulty, int roll)
-    {
-        var chances = CreatureProbabilities[difficulty];
-        if (roll < chances.lvl1) return 0;
-        if (roll < chances.lvl2) return 1;
-        if (roll < chances.lvl3) return 2;
-        if (roll < chances.lvl4) return 3;
-        return 0;
-    }
+    /// <summary>The creature level (0 to 3) a roll of 0 to 99 gives at a difficulty (balance settings).</summary>
+    public static int CreatureLevelForRoll(Difficulty difficulty, int roll) => Balance.CreatureLevelForRoll(difficulty, roll);
 
     #endregion
 }

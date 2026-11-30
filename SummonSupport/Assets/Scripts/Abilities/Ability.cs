@@ -116,8 +116,7 @@ public abstract class Ability : ScriptableObject
     public static int GetCoreCraftingCost(Ability ability)
     {
         if (ability == null) throw new System.Exception("You are trying to access the core cost of an ability which is null.");
-        int modifier = 1; //#TODO find better solution
-        if (ability is BeamAbility beam) modifier += 3;
+        int modifier = ability is BeamAbility ? BalanceSettings_SO.Current.BeamLearnCostMultiplier : 1;
         return ((int)ability.Cooldown + 1) * ((int)ability.Cost + 1) * (modifier);
     }
 
