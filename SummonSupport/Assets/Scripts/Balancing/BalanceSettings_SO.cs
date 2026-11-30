@@ -155,6 +155,29 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Range(0, 1)] private float minElementalDamageScale = 0.4f;
     #endregion
 
+    #region Ability strength and cost
+    [Header("Ability strength and cost (AbilityStrength)")]
+    [Tooltip("Power an ability should cost per point of strength (strength: the damage plus healing one cast does, with the " +
+             "bonuses below). 0.4 keeps Slash (50 damage) at its cost of 20. Beams: per second held.")]
+    [SerializeField, Min(0)] private float powerPerStrength = 0.4f;
+    [Tooltip("No ability that does anything costs less than this.")]
+    [SerializeField, Min(0)] private float minimumAbilityCost = 1f;
+    [Tooltip("How many beings an area ability (aura, trap, meteor, round melee, piercing or splitting projectile) is assumed to reach per cast.")]
+    [SerializeField, Min(1)] private float assumedTargetsInArea = 2f;
+    [Tooltip("Abilities that reach farther than this (metres) count as ranged.")]
+    [SerializeField, Min(0)] private float meleeRange = 6f;
+    [Tooltip("Strength multiplier for ranged abilities: hitting from safety is worth more.")]
+    [SerializeField, Min(0)] private float rangedStrengthMultiplier = 1.25f;
+    [Tooltip("What a point of healing is worth against a point of damage.")]
+    [SerializeField, Min(0)] private float healStrengthMultiplier = 1f;
+    [Tooltip("Strength added for each status effect or attribute change an ability applies (e.g. slowed, burning, +armor).")]
+    [SerializeField, Min(0)] private float strengthPerEffect = 10f;
+    [Tooltip("Seconds per tick for damage and healing over time (creatures and minions regenerate once a second).")]
+    [SerializeField, Min(0.05f)] private float overTimeTickSeconds = 1f;
+    [Tooltip("Fastest an ability is assumed to be cast, in seconds, however short its cooldown (the creature AI tries once a second).")]
+    [SerializeField, Min(0.05f)] private float fastestCastSeconds = 1f;
+    #endregion
+
     #region Abilities
     [Header("Learning abilities at the alchemy bench")]
     [Tooltip("The bench offers abilities whose Core Power cost is at most this times the player's level.")]
@@ -198,6 +221,16 @@ public class BalanceSettings_SO : ScriptableObject
 
     public float AffinityForFullElementalDamage => affinityForFullElementalDamage;
     public float MinElementalDamageScale => minElementalDamageScale;
+
+    public float PowerPerStrength => powerPerStrength;
+    public float MinimumAbilityCost => minimumAbilityCost;
+    public float AssumedTargetsInArea => assumedTargetsInArea;
+    public float MeleeRange => meleeRange;
+    public float RangedStrengthMultiplier => rangedStrengthMultiplier;
+    public float HealStrengthMultiplier => healStrengthMultiplier;
+    public float StrengthPerEffect => strengthPerEffect;
+    public float OverTimeTickSeconds => overTimeTickSeconds;
+    public float FastestCastSeconds => fastestCastSeconds;
 
     public int BenchCorePerPlayerLevel => benchCorePerPlayerLevel;
     public int BeamLearnCostMultiplier => beamLearnCostMultiplier;

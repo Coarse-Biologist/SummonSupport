@@ -111,7 +111,35 @@ public static partial class BalanceReport
     }
 
     [MenuItem("SummonSupport/Balance/Write Balance Report")]
-    public static void WriteReport()
+    public static void WriteReport() => WithInputs("", (inputs, folder) =>
+    {
+        Dictionary<Difficulty, Yield> yields = Difficulties.ToDictionary(d => d, d => SampleYield(inputs, d, SamplesPerDifficulty));
+        Dictionary<Difficulty, Milestones> milestones = Difficulties.ToDictionary(d => d, d => RunMilestones(inputs, d));
+
+        File.WriteAllText(Path.Combine(folder, "enemies.csv"), EnemyTable(inputs));
+        File.WriteAllText(Path.Combine(folder, "economy_by_difficulty.csv"), EconomyTable(inputs, yields));
+        File.WriteAllText(Path.Combine(folder, "abilities.csv"), AbilityTable(inputs, yields));
+        File.WriteAllText(Path.Combine(folder, "crafting_affinity.csv"), CraftingAffinityTable());
+        File.WriteAllText(Path.Combine(folder, "crafting_knowledge.csv"), CraftingKnowledgeTable());
+        File.WriteAllText(Path.Combine(folder, "damage_scaling.csv"), DamageScalingTable());
+        File.WriteAllText(Path.Combine(folder, "milestones.csv"), MilestoneTable(inputs, milestones));
+        List<FightResult> fights = RunFights(inputs);
+        File.WriteAllText(Path.Combine(folder, "fights.csv"), FightTable(fights));
+        File.WriteAllText(Path.Combine(folder, "ability_strength.csv"), AbilityStrengthTable(inputs));
+        File.WriteAllText(Path.Combine(folder, "summary.md"), Summary(inputs, yields, milestones) + AbilityStrengthSummary(inputs) + FightSummary(inputs, fights));
+    });
+
+    /// <summary>Just the ability strength table and its summary: quick, for tuning ability costs.</summary>
+    [MenuItem("SummonSupport/Balance/Write Ability Strength Table")]
+    public static void WriteAbilityStrength() => WithInputs("_abilities", (inputs, folder) =>
+    {
+        File.WriteAllText(Path.Combine(folder, "ability_strength.csv"), AbilityStrengthTable(inputs));
+        File.WriteAllText(Path.Combine(folder, "summary.md"), $"# Ability strength {System.DateTime.Now.ToString("yyyy-MM-dd HH:mm", Inv)}\n" + AbilityStrengthSummary(inputs));
+    });
+
+    // Opens the gameplay level if needed, gathers the inputs with a fixed random seed, runs the writer into a new
+    // BalanceReports/<date-time><suffix> folder, then puts everything back.
+    private static void WithInputs(string folderSuffix, System.Action<Inputs, string> write)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
         {
@@ -129,23 +157,10 @@ public static partial class BalanceReport
         try
         {
             Inputs inputs = GatherInputs(scene);
-            string folder = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "BalanceReports", System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm", Inv));
+            string folder = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "BalanceReports",
+                System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm", Inv) + folderSuffix);
             Directory.CreateDirectory(folder);
-
-            Dictionary<Difficulty, Yield> yields = Difficulties.ToDictionary(d => d, d => SampleYield(inputs, d, SamplesPerDifficulty));
-            Dictionary<Difficulty, Milestones> milestones = Difficulties.ToDictionary(d => d, d => RunMilestones(inputs, d));
-
-            File.WriteAllText(Path.Combine(folder, "enemies.csv"), EnemyTable(inputs));
-            File.WriteAllText(Path.Combine(folder, "economy_by_difficulty.csv"), EconomyTable(inputs, yields));
-            File.WriteAllText(Path.Combine(folder, "abilities.csv"), AbilityTable(inputs, yields));
-            File.WriteAllText(Path.Combine(folder, "crafting_affinity.csv"), CraftingAffinityTable());
-            File.WriteAllText(Path.Combine(folder, "crafting_knowledge.csv"), CraftingKnowledgeTable());
-            File.WriteAllText(Path.Combine(folder, "damage_scaling.csv"), DamageScalingTable());
-            File.WriteAllText(Path.Combine(folder, "milestones.csv"), MilestoneTable(inputs, milestones));
-            List<FightResult> fights = RunFights(inputs);
-            File.WriteAllText(Path.Combine(folder, "fights.csv"), FightTable(fights));
-            File.WriteAllText(Path.Combine(folder, "summary.md"), Summary(inputs, yields, milestones) + FightSummary(inputs, fights));
-
+            write(inputs, folder);
             Debug.Log($"[BalanceReport] Wrote {folder}");
         }
         finally
