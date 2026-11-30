@@ -137,6 +137,13 @@ public static partial class BalanceReport
         File.WriteAllText(Path.Combine(folder, "summary.md"), $"# Ability strength {System.DateTime.Now.ToString("yyyy-MM-dd HH:mm", Inv)}\n" + AbilityStrengthSummary(inputs));
     });
 
+    /// <summary>Just the healer what-ifs (bigger, cheaper or better-fuelled heals for each starting kit): a few minutes.</summary>
+    [MenuItem("SummonSupport/Balance/Write Healer What-ifs")]
+    public static void WriteHealerWhatIfs() => WithInputs("_healer", (inputs, folder) =>
+    {
+        File.WriteAllText(Path.Combine(folder, "healer_whatifs.csv"), FightTable(RunHealerWhatIfs(inputs)));
+    });
+
     // Opens the gameplay level if needed, gathers the inputs with a fixed random seed, runs the writer into a new
     // BalanceReports/<date-time><suffix> folder, then puts everything back.
     private static void WithInputs(string folderSuffix, System.Action<Inputs, string> write)

@@ -27,6 +27,9 @@ public static partial class BalanceReport
     private static float defaultAttackDamage = -1f;
     private static Ability defaultAttack;
 
+    /// <summary>What-if for the healing player (WriteHealerWhatIfs): heal amounts, heal costs and the player's power regeneration times these.</summary>
+    private static float healAmountScale = 1f, healCostScale = 1f, healerPowerRegenScale = 1f;
+
     #region Fighters
     private class Fighter
     {
@@ -37,7 +40,7 @@ public static partial class BalanceReport
         public Dictionary<PhysicalType, float> Armor;
         public List<Ability> Attacks = new();
         public List<Ability> Heals = new(); // the player's healing abilities, used on hurt minions
-        public int HealsCast;
+        public int HealsCast, HealAttempts, HealsStarved; // attempts: a minion needed healing; starved: no heal was affordable
         public float HealingDone;
         public readonly Dictionary<Ability, float> ReadyAt = new();
         public readonly List<(float perTick, float until)> Dots = new();
@@ -302,32 +305,39 @@ public static partial class BalanceReport
     {
         Fighter patient = allies.Where(a => a.Alive && a.IsMinion && a.HP < a.MaxHP * HealBelowShare).OrderBy(a => a.HP / a.MaxHP).FirstOrDefault();
         if (patient == null) return false;
-        Ability heal = healer.Heals.Where(h => healer.ReadyAt[h] <= t && HealCost(healer, h) <= AvailableFor(healer, h))
-            .OrderByDescending(TotalHeal).FirstOrDefault();
-        if (heal == null) return false;
+        List<Ability> ready = healer.Heals.Where(h => healer.ReadyAt[h] <= t).ToList();
+        if (ready.Count == 0) return false;
+        healer.HealAttempts++;
+        Ability heal = ready.Where(h => HealCost(healer, h) <= AvailableFor(healer, h)).OrderByDescending(TotalHeal).FirstOrDefault();
+        if (heal == null)
+        {
+            healer.HealsStarved++;
+            return false;
+        }
         PayHealCost(healer, heal);
         healer.ReadyAt[heal] = t + heal.Cooldown;
         float before = patient.HP;
-        patient.HP = Mathf.Min(patient.MaxHP, patient.HP + heal.TargetEffects.Heal.Value);
+        patient.HP = Mathf.Min(patient.MaxHP, patient.HP + heal.TargetEffects.Heal.Value * healAmountScale);
         healer.HealingDone += patient.HP - before;
         float healSeconds = AbilityStrength.TargetOverTimeSeconds(heal);
         if (heal.TargetEffects.HealOverTime.Value > 0 && healSeconds > 0)
         {
-            patient.Dots.Add((-heal.TargetEffects.HealOverTime.Value, t + healSeconds));
-            healer.HealingDone += heal.TargetEffects.HealOverTime.Value * healSeconds / patient.TickSeconds;
+            float perTick = heal.TargetEffects.HealOverTime.Value * healAmountScale;
+            patient.Dots.Add((-perTick, t + healSeconds));
+            healer.HealingDone += perTick * healSeconds / patient.TickSeconds;
         }
         healer.HealsCast++;
         return true;
     }
 
     private static float TotalHeal(Ability h) => h.TargetEffects.Heal.Value + h.TargetEffects.HealOverTime.Value * Mathf.Max(1f, AbilityStrength.TargetOverTimeSeconds(h));
-    private static float HealCost(Fighter healer, Ability h) => h.Cost;
+    private static float HealCost(Fighter healer, Ability h) => h.Cost * healCostScale;
     // Some heals cost hitpoints (e.g. Flash Heal): the healer keeps at least half of theirs.
     private static float AvailableFor(Fighter healer, Ability h) => h.CostType == AttributeType.CurrentHitpoints ? healer.HP - healer.MaxHP * 0.5f : healer.Power;
     private static void PayHealCost(Fighter healer, Ability h)
     {
-        if (h.CostType == AttributeType.CurrentHitpoints) healer.HP -= h.Cost;
-        else healer.Power -= h.Cost;
+        if (h.CostType == AttributeType.CurrentHitpoints) healer.HP -= HealCost(healer, h);
+        else healer.Power -= HealCost(healer, h);
     }
 
     /// <summary>
@@ -423,7 +433,7 @@ public static partial class BalanceReport
         public int Fights;
         public double AlliesWon, PlayerSurvived, MinionSurvived, TimedOut, MedianSeconds, MinionStarved, MinionCastsPerMinute, MinionDps, PlayerDamageTaken;
         public double MeanWavesSurvived = -1, ShareSurvivingAllWaves = -1;
-        public double HealingPerSecond = -1, HealsPerFight = -1;
+        public double HealingPerSecond = -1, HealsPerFight = -1, HealerStarved = -1;
     }
 
     private const int WavesInARow = 10;
@@ -568,13 +578,14 @@ public static partial class BalanceReport
         Fighter healer = PlayerFighter(inputs, null);
         healer.Name = "Player (healer)";
         healer.Heals.AddRange(heals.Where(h => h != null));
+        healer.PowerRegenPerTick *= healerPowerRegenScale;
         return healer;
     }
 
     /// <summary>A minion with the healing player behind it; also records how much the player healed.</summary>
     private static FightResult RunHealed(Inputs inputs, string scenario, SustainVariant variant, string opponents, MinionBuild build, Ability[] heals, System.Func<List<Fighter>> enemies)
     {
-        List<float> healingPerSecond = new(), healsCast = new();
+        List<float> healingPerSecond = new(), healsCast = new(), starved = new();
         FightResult result = RunRow(scenario, variant.Name, opponents, () =>
         {
             Fighter healer = Healer(inputs, heals);
@@ -585,9 +596,11 @@ public static partial class BalanceReport
             if (lastHealer == null || outcome.Seconds <= 0) return;
             healingPerSecond.Add(lastHealer.HealingDone / outcome.Seconds);
             healsCast.Add(lastHealer.HealsCast);
+            if (lastHealer.HealAttempts > 0) starved.Add(lastHealer.HealsStarved / (float)lastHealer.HealAttempts);
         });
         result.HealingPerSecond = healingPerSecond.Count > 0 ? healingPerSecond.Average() : 0;
         result.HealsPerFight = healsCast.Count > 0 ? healsCast.Average() : 0;
+        result.HealerStarved = starved.Count > 0 ? starved.Average() : 0;
         return result;
     }
     private static Fighter lastHealer;
@@ -630,18 +643,72 @@ public static partial class BalanceReport
     }
     #endregion
 
+    /// <summary>
+    /// What-ifs for the healing player, their main role: starting kits (First-Aid, Healing Orb, both) with heals that are
+    /// bigger, cheaper, or backed by more power regeneration, against single creatures, three at once and waves.
+    /// </summary>
+    private static List<FightResult> RunHealerWhatIfs(Inputs inputs)
+    {
+        List<FightResult> results = new();
+        defaultAttack = inputs.Library?.defaultAttack;
+        Element playerElement = inputs.Profile != null ? inputs.Profile.GetSelectableElements().FirstOrDefault() : Element.Cold;
+        MinionBuild[] builds =
+        {
+            new() { Name = "Starter minion" },
+            new() { Name = $"Minion +50 organ +100 core, 50 {playerElement}", OrganMass = 50, CorePower = 100, Element = playerElement, Affinity = 50, AddElementalMelee = true },
+        };
+        Ability firstAid = inputs.Abilities.FirstOrDefault(a => a.Name == "First-Aid");
+        Ability healingOrb = inputs.Abilities.FirstOrDefault(a => a.Name == "Healing Orb");
+        List<(string name, Ability[] heals)> kits = new();
+        if (firstAid != null) kits.Add((firstAid.Name, new[] { firstAid }));
+        if (healingOrb != null) kits.Add((healingOrb.Name, new[] { healingOrb }));
+        if (firstAid != null && healingOrb != null) kits.Add(($"{firstAid.Name} + {healingOrb.Name}", new[] { firstAid, healingOrb }));
+        (float heal, float cost, float regen)[] whatIfs =
+        {
+            (1f, 1f, 1f), (1.5f, 1f, 1f), (2f, 1f, 1f), (1f, 0.5f, 1f), (1f, 1f, 2f), (1.5f, 1f, 2f), (2f, 1f, 2f), (1.5f, 0.5f, 1f),
+        };
+        SustainVariant current = Variants[0];
+        try
+        {
+            foreach ((float heal, float cost, float regen) in whatIfs)
+            {
+                healAmountScale = heal; healCostScale = cost; healerPowerRegenScale = regen;
+                string variant = $"heal x{F(heal, 1)}, cost x{F(cost, 1)}, player power regen x{F(regen, 0)}";
+                foreach ((string kitName, Ability[] kit) in kits)
+                    foreach (MinionBuild build in builds)
+                    {
+                        string scenario = $"{build.Name} + healer: {kitName}";
+                        foreach (int level in new[] { 1, 2, 3 })
+                        {
+                            int l = level;
+                            results.Add(RunHealed(inputs, scenario, current, $"1 creature L{l}", build, kit, () => new() { EnemyFighter(inputs, RandomCreature(inputs), l) }));
+                        }
+                        results.Add(RunHealed(inputs, scenario, current, "3 L0 creatures at once", build, kit, () => Enumerable.Range(0, 3).Select(_ => EnemyFighter(inputs, RandomCreature(inputs), 0)).ToList()));
+                        results.Add(RunWaves(inputs, scenario, current.Name, () => (MinionFighter(inputs, build, current), Healer(inputs, kit))));
+                        foreach (FightResult r in results.Skip(results.Count - 5)) r.Variant = variant;
+                    }
+            }
+        }
+        finally
+        {
+            healAmountScale = healCostScale = healerPowerRegenScale = 1f;
+        }
+        return results;
+    }
+
     #region Output
     private static string FightTable(List<FightResult> results)
     {
         StringBuilder sb = new();
         sb.AppendLine(Csv(new object[] { "Scenario", "SustainVariant", "Opponents", "Fights", "AlliesWin", "PlayerSurvives", "MinionSurvives", "TimedOut",
             "MedianSeconds", "MinionStarvedShare", "MinionCastsPerMinute", "MinionDPS", "PlayerDamageTaken", "MeanWavesSurvived", "SurvivesAllWaves",
-            "HealerHealingPerSecond", "HealsPerFight" }));
+            "HealerHealingPerSecond", "HealsPerFight", "HealerOutOfPowerShare" }));
         foreach (FightResult r in results)
             sb.AppendLine(Csv(new object[] { r.Scenario, r.Variant, r.Opponents, r.Fights, F(r.AlliesWon), F(r.PlayerSurvived), F(r.MinionSurvived), F(r.TimedOut),
                 F(r.MedianSeconds, 1), F(r.MinionStarved), F(r.MinionCastsPerMinute, 1), F(r.MinionDps, 1), F(r.PlayerDamageTaken, 1),
                 r.MeanWavesSurvived >= 0 ? F(r.MeanWavesSurvived, 1) : "", r.ShareSurvivingAllWaves >= 0 ? F(r.ShareSurvivingAllWaves) : "",
-                r.HealingPerSecond >= 0 ? F(r.HealingPerSecond, 1) : "", r.HealsPerFight >= 0 ? F(r.HealsPerFight, 1) : "" }));
+                r.HealingPerSecond >= 0 ? F(r.HealingPerSecond, 1) : "", r.HealsPerFight >= 0 ? F(r.HealsPerFight, 1) : "",
+                r.HealerStarved >= 0 ? F(r.HealerStarved) : "" }));
         return sb.ToString();
     }
 

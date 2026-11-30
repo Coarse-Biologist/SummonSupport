@@ -187,6 +187,9 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(1)] private int benchCorePerPlayerLevel = 100;
     [Tooltip("An ability's Core Power cost to learn is (cooldown + 1) x (cost + 1), times this for beams.")]
     [SerializeField, Min(1)] private int beamLearnCostMultiplier = 4;
+    [Tooltip("Suggestion only (ability_strength.csv, SuggestedLearnCost), not yet what the bench charges: Core Power to learn " +
+             "an ability per point of its strength (times the beam multiplier above for beams). 2 puts Slash (strength 50) at 100, level 1.")]
+    [SerializeField, Min(0)] private float learnCorePerStrength = 2f;
     #endregion
 
     #region Accessors
@@ -238,6 +241,7 @@ public class BalanceSettings_SO : ScriptableObject
 
     public int BenchCorePerPlayerLevel => benchCorePerPlayerLevel;
     public int BeamLearnCostMultiplier => beamLearnCostMultiplier;
+    public float LearnCorePerStrength => learnCorePerStrength;
 
     /// <summary>Crafting potential an ingredient is worth (before tool bonuses); 0 if it isn't listed.</summary>
     public int PotentialValue(AlchemyLoot loot) => FindLoot(loot)?.Potential ?? 0;
