@@ -19,7 +19,7 @@ using UnityEngine.SceneManagement;
 /// changes. Writes to BalanceReports/&lt;date-time&gt;/ beside Assets.
 /// Menu: SummonSupport/Balance/Write Balance Report. Batch mode: -executeMethod BalanceReport.WriteReport
 /// </summary>
-public static class BalanceReport
+public static partial class BalanceReport
 {
     private const string GameplayScenePath = "Assets/Scenes/Levels/FirstLevel3D/Map1/Map1.unity";
     private const string PlayerPrefabPath = "Assets/Prefabs/LivingBeings/PlayerPrefab/3DPlayer.prefab";
@@ -38,8 +38,12 @@ public static class BalanceReport
     private class Creature
     {
         public string Name;
+        public GameObject Prefab;
         public float MaxHP, MaxPower, XP, HealthRegenPerSecond;
+        public float HealthRegenPerTick, PowerRegenPerTick, TickSeconds;
         public Dictionary<Element, float> Affinity = new();
+        public Dictionary<PhysicalType, float> Armor = new();
+        public List<Ability> Slotted = new();
     }
 
     private class Inputs
@@ -54,6 +58,9 @@ public static class BalanceReport
         public List<Ability> Abilities = new();
         public HashSet<Ability> ElementLibrary = new();
         public int KnowledgeOverride, CraftingPotentialOverride; // SetupManager test values, not modelled here
+        public Creature Player;
+        public CharacterCreationProfile_SO Profile;
+        public AbilityLibrary_SO Library;
     }
 
     private static Creature ReadCreature(GameObject prefab)
@@ -63,16 +70,29 @@ public static class BalanceReport
         Creature c = new()
         {
             Name = prefab.name,
+            Prefab = prefab,
             MaxHP = being.MaxHP,
             MaxPower = being.MaxPower,
             XP = being.XP_OnDeath,
-            HealthRegenPerSecond = being.HealthRegeneration / Mathf.Max(0.01f, being.TickRateRegenerationInSeconds)
+            HealthRegenPerSecond = being.HealthRegeneration / Mathf.Max(0.01f, being.TickRateRegenerationInSeconds),
+            HealthRegenPerTick = being.HealthRegeneration,
+            PowerRegenPerTick = being.PowerRegeneration,
+            TickSeconds = Mathf.Max(0.01f, being.TickRateRegenerationInSeconds)
         };
         foreach (Element e in Elements)
         {
             SerializedProperty p = so.FindProperty($"<{e}>k__BackingField");
             c.Affinity[e] = p != null ? p.floatValue : 0f;
         }
+        foreach (PhysicalType t in (PhysicalType[])System.Enum.GetValues(typeof(PhysicalType)))
+        {
+            SerializedProperty p = t == PhysicalType.None ? null : so.FindProperty($"<{t}>k__BackingField");
+            c.Armor[t] = p != null ? p.floatValue : 0f;
+        }
+        AbilityHandler handler = prefab.GetComponent<AbilityHandler>();
+        if (handler != null)
+            foreach (SlottedAbilities slot in handler.SlottedAbilities)
+                if (slot.ability != null && !c.Slotted.Contains(slot.ability)) c.Slotted.Add(slot.ability);
         return c;
     }
     #endregion
@@ -122,7 +142,9 @@ public static class BalanceReport
             File.WriteAllText(Path.Combine(folder, "crafting_knowledge.csv"), CraftingKnowledgeTable());
             File.WriteAllText(Path.Combine(folder, "damage_scaling.csv"), DamageScalingTable());
             File.WriteAllText(Path.Combine(folder, "milestones.csv"), MilestoneTable(inputs, milestones));
-            File.WriteAllText(Path.Combine(folder, "summary.md"), Summary(inputs, yields, milestones));
+            List<FightResult> fights = RunFights(inputs);
+            File.WriteAllText(Path.Combine(folder, "fights.csv"), FightTable(fights));
+            File.WriteAllText(Path.Combine(folder, "summary.md"), Summary(inputs, yields, milestones) + FightSummary(inputs, fights));
 
             Debug.Log($"[BalanceReport] Wrote {folder}");
         }
@@ -155,6 +177,7 @@ public static class BalanceReport
             if (creature != null && creature.GetComponent<LivingBeing>() != null) inputs.Pool.Add(ReadCreature(creature));
 
         GameObject player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+        inputs.Player = ReadCreature(player);
         PlayerStats playerStats = player.GetComponent<PlayerStats>();
         inputs.PlayerMaxPower = playerStats.MaxPower;
         inputs.PlayerPowerRegenPerSecond = playerStats.PowerRegeneration / Mathf.Max(0.01f, playerStats.TickRateRegenerationInSeconds);
@@ -163,6 +186,7 @@ public static class BalanceReport
 
         string profileGuid = AssetDatabase.FindAssets("t:CharacterCreationProfile_SO").FirstOrDefault();
         CharacterCreationProfile_SO profile = profileGuid != null ? AssetDatabase.LoadAssetAtPath<CharacterCreationProfile_SO>(AssetDatabase.GUIDToAssetPath(profileGuid)) : null;
+        inputs.Profile = profile;
         inputs.StartingKnowledge = profile != null ? profile.StartingKnowledge : 0;
         inputs.StartingAffinity = profile != null ? profile.StartingAffinity : 0;
 
@@ -173,7 +197,9 @@ public static class BalanceReport
         foreach (string guid in AssetDatabase.FindAssets("t:AbilityLibrary_SO"))
         {
             AbilityLibrary_SO library = AssetDatabase.LoadAssetAtPath<AbilityLibrary_SO>(AssetDatabase.GUIDToAssetPath(guid));
-            if (library?.ElementalEntries == null) continue;
+            if (library == null) continue;
+            inputs.Library ??= library;
+            if (library.ElementalEntries == null) continue;
             foreach (AbilityLibrary_SO.ElementCategories category in library.ElementalEntries)
                 if (category.Abilities != null) foreach (Ability a in category.Abilities) if (a != null) inputs.ElementLibrary.Add(a);
         }

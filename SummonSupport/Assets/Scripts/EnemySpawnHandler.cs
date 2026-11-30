@@ -146,7 +146,7 @@ public class EnemySpawnHandler : MonoBehaviour
     public static float ElementAffinityGain(int level, SpawnLocationInfo spawnInfo) =>
         spawnInfo.CreaturStrengthScalar * (Balance.BaseElementAffinity + Balance.AffinityPerLevel * level);
     /// <summary>Resistance to its physical type that a creature of the level gains.</summary>
-    public static float PhysicalResistanceGain(int level, SpawnLocationInfo spawnInfo) => spawnInfo.CreaturStrengthScalar * Balance.AffinityPerLevel * level;
+    public static float PhysicalResistanceGain(int level, SpawnLocationInfo spawnInfo) => spawnInfo.CreaturStrengthScalar * Balance.PhysicalResistancePerLevel * level;
 
     private Element SelectCreatureElement(SpawnLocationInfo spawnInfo = null)
     {

@@ -90,10 +90,11 @@ MonoBehaviour:
     level1: 15
     level2: 10
     level3: 25
-  hitpointsScalePerLevel: 1.5
+  hitpointsScalePerLevel: 1.25
   powerScalePerLevel: 1.5
   regenerationScalePerLevel: 1.5
   affinityPerLevel: 15
+  physicalResistancePerLevel: 5
   baseElementAffinity: 10
   affinityForFullElementalDamage: 100
   minElementalDamageScale: 0.4

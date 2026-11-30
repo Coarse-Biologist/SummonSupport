@@ -125,14 +125,17 @@ public class BalanceSettings_SO : ScriptableObject
     };
 
     [Tooltip("A creature of level L (1 to 3) has its prefab's max HP times this times L. Level 0 keeps the prefab's.")]
-    [SerializeField, Min(0)] private float hitpointsScalePerLevel = 1.5f;
+    [SerializeField, Min(0)] private float hitpointsScalePerLevel = 1.25f;
     [Tooltip("A creature of level L (1 to 3) has its prefab's max power times this times L.")]
     [SerializeField, Min(0)] private float powerScalePerLevel = 1.5f;
     [Tooltip("A creature of level L gains its prefab's regeneration times this times L (times the spawn point's strength).")]
     [SerializeField, Min(0)] private float regenerationScalePerLevel = 1.5f;
-    [Tooltip("Affinity in its element (and resistance to its physical type) a creature gains per level " +
-             "(times the spawn point's strength). Affinity also sets its ether and lucky-knowledge drop chances.")]
+    [Tooltip("Affinity in its element a creature gains per level (times the spawn point's strength). " +
+             "Affinity also sets its ether and lucky-knowledge drop chances, its resistance to that element, and above 40 how hard its elemental attacks hit.")]
     [SerializeField, Min(0)] private float affinityPerLevel = 15f;
+    [Tooltip("Resistance to its physical type (the spawn point's preferred physical, e.g. Slashing) a creature gains per level " +
+             "(times the spawn point's strength). Each point takes 1% off hits of that type; minions' basic attacks are Slashing.")]
+    [SerializeField, Min(0)] private float physicalResistancePerLevel = 5f;
     [Tooltip("Affinity in its element a creature spawned with an element has at every level, level 0 included " +
              "(times the spawn point's strength).")]
     [SerializeField, Min(0)] private float baseElementAffinity = 10f;
@@ -185,6 +188,7 @@ public class BalanceSettings_SO : ScriptableObject
     public float PowerScalePerLevel => powerScalePerLevel;
     public float RegenerationScalePerLevel => regenerationScalePerLevel;
     public float AffinityPerLevel => affinityPerLevel;
+    public float PhysicalResistancePerLevel => physicalResistancePerLevel;
     public float BaseElementAffinity => baseElementAffinity;
 
     public float AffinityForFullElementalDamage => affinityForFullElementalDamage;
