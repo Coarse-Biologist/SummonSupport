@@ -369,15 +369,9 @@ public class PauseGameHandler : MonoBehaviour
         GameSession.ReloadFromSlot();
         if (NetworkSession.IsHost)
         {
-            // Bring everyone back, unpause them, then reload the level for the whole session.
-            foreach (Unity.Netcode.NetworkClient client in Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList)
-            {
-                if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent(out PlayerStats stats)) continue;
-                stats.Resurrect();
-                stats.RestoreResources();
-            }
+            // Unpause everyone, then reload the level with every player made again from the save (see NetworkPlayerSpawner).
             RequestPauseMenu(false);
-            Unity.Netcode.NetworkManager.Singleton.SceneManager.LoadScene(SceneManager.GetActiveScene().name, LoadSceneMode.Single);
+            Unity.Netcode.NetworkManager.Singleton.GetComponent<NetworkPlayerSpawner>().RestartGameplay();
             return;
         }
         SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().buildIndex);

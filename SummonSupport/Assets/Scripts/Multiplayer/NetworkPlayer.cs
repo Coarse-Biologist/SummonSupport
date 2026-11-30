@@ -96,8 +96,6 @@ public partial class NetworkPlayer : NetworkCombatant
         power.OnValueChanged -= OnPowerChanged;
         modifierTotals.OnValueChanged -= OnModifierTotalsChanged;
         StopCharacterName();
-        // If the one player still standing leaves, everyone left is down.
-        if (IsServer && !IsOwner) CheckAllPlayersDown(this);
     }
 
     private void Update()
@@ -235,7 +233,8 @@ public partial class NetworkPlayer : NetworkCombatant
     }
 
     /// <summary>Host side: shows the death screen to everyone once every player in the session is down.</summary>
-    public static void CheckAllPlayersDown(NetworkPlayer leaving = null)
+    /// <param name="leavingClientId">A client that is disconnecting and no longer counts, if any.</param>
+    public static void CheckAllPlayersDown(ulong? leavingClientId = null)
     {
         NetworkManager networkManager = NetworkManager.Singleton;
         if (networkManager == null || !networkManager.IsServer) return;
@@ -243,7 +242,8 @@ public partial class NetworkPlayer : NetworkCombatant
         NetworkPlayer messenger = null;
         foreach (NetworkClient client in networkManager.ConnectedClientsList)
         {
-            if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent(out NetworkPlayer player) || player == leaving) continue;
+            if (client.ClientId == leavingClientId) continue;
+            if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent(out NetworkPlayer player)) continue;
             if (!player.GetComponent<PlayerStats>().Dead) return;
             messenger ??= player;
         }
