@@ -19,4 +19,6 @@ public class TurretAbilityHandler : AbilityHandler
 
     /// <summary>A turret's shots cost nothing: its caster paid for them when placing it.</summary>
     public override float GetModifiedCost(Ability ability) => 0f;
+
+    public override bool UsesPower => false;
 }

@@ -335,6 +335,9 @@ public class AbilityHandler : MonoBehaviour
         return statsHandler.GetAttribute(AttributeType.CurrentPower) + tolerance >= GetModifiedCost(ability);
     }
 
+    /// <summary>Whether this being pays power for its abilities (decides if its power bar is shown).</summary>
+    public virtual bool UsesPower => true;
+
     public virtual float GetModifiedCost(Ability ability)
     {
         if (ability == null) return 0f;
