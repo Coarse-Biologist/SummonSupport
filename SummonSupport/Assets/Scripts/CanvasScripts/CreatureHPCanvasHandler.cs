@@ -4,7 +4,7 @@ using UnityEngine.UI;
 public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
 {
     //[field: SerializeField] public Sprite statusEffectSprite;
-    // Children of the HP canvas (Minion_HP_Canvas / HP_Canvas prefabs).
+    // Bars in the HP canvas prefabs (Minion_HP_Canvas / HP_Canvas).
     private const string HealthBarName = "HP_Bar";
     private const string PowerBarName = "Mana_Bar";
 
@@ -42,12 +42,12 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
         SetPowerBarValue();
     }
 
-    /// <summary>The slider of the canvas child with this name (active or not), and that child; null if there is none.</summary>
+    /// <summary>The slider of the child with this name (active or not), and that child; null if there is none.
+    /// The bars are sibling canvases, so the whole creature is searched.</summary>
     private Slider FindBarSlider(string barName, out GameObject bar)
     {
         bar = null;
-        if (canvas == null) return null;
-        foreach (Transform child in canvas.GetComponentsInChildren<Transform>(true))
+        foreach (Transform child in GetComponentsInChildren<Transform>(true))
         {
             if (child.name != barName) continue;
             bar = child.gameObject;
