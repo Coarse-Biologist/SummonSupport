@@ -19,6 +19,8 @@ using UnityEngine;
 ///  - optionally, set as the turret prefab of an element's turret abilities (turret_P_Element, turret_W_Element),
 ///  - optionally, colored with an element's gradient: models baked in Grayscale mode by the Blender turret baker get
 ///    that element's material from TurretElementMaterials (one bake, any element).
+/// Color Variants (foldout): Turret_Element prefab variants of a finished turret that only swap one material for an
+/// element-colored Material Variant of it, e.g. one poison turret whose tank contents are acid, bacteria or virus colored.
 ///
 /// Running it again on the same name updates the existing variant in place, so its GUID and the abilities pointing at
 /// it are kept.
@@ -65,6 +67,14 @@ public class TurretFromMeshSetup : EditorWindow
     [SerializeField] private bool assignProjectileTurret = true;
     [SerializeField] private bool assignWaveTurret = true;
     [SerializeField] private int colorIndex;
+
+    // Color variants: Turret_<Element> prefab variants of a finished turret that differ only in one material's color.
+    [SerializeField] private GameObject variantSource;
+    [SerializeField] private Material variantMaterial;
+    [SerializeField] private List<Element> variantElements = new();
+    [SerializeField] private float variantGlow;
+    [SerializeField] private bool variantAssignAbilities = true;
+    private bool showColorVariants;
 
     private Vector2 scroll;
     private string lastReport = "";
@@ -196,6 +206,10 @@ public class TurretFromMeshSetup : EditorWindow
                     lastReport = SetUpTurret();
             }
         }
+
+        EditorGUILayout.Space();
+        showColorVariants = EditorGUILayout.Foldout(showColorVariants, "Color Variants (one turret, more elements)", true);
+        if (showColorVariants) DrawColorVariants();
 
         if (!string.IsNullOrEmpty(lastReport))
             EditorGUILayout.HelpBox(lastReport, MessageType.Info);
@@ -458,13 +472,176 @@ public class TurretFromMeshSetup : EditorWindow
 
     #endregion
 
+    #region Color variants
+
+    private void DrawColorVariants()
+    {
+        EditorGUILayout.HelpBox(
+            "Makes Turret_<Element> prefab variants of a finished turret that differ only in one material's color (the " +
+            "element colors in ColorChanger). Each prefab variant stores just that material swap, and each material is a " +
+            "Material Variant that stores just its colors, so later changes to the source turret or its material carry " +
+            "over to every color. Running it again updates them.", MessageType.None);
+        variantSource = (GameObject)EditorGUILayout.ObjectField("Source Turret (prefab)", variantSource, typeof(GameObject), false);
+        if (variantSource == null) return;
+
+        Material[] materials = MaterialsOf(variantSource);
+        if (materials.Length == 0)
+        {
+            EditorGUILayout.LabelField("The source turret has no materials.", EditorStyles.miniLabel);
+            return;
+        }
+        int index = Mathf.Max(0, Array.IndexOf(materials, variantMaterial));
+        index = EditorGUILayout.Popup("Material To Recolor", index, materials.Select(m => m.name).ToArray());
+        variantMaterial = materials[index];
+        variantGlow = EditorGUILayout.Slider(new GUIContent("Glow", "0: no glow. Otherwise the element color is also emitted at this strength."), variantGlow, 0f, 3f);
+
+        EditorGUILayout.LabelField("Elements");
+        Element[] elements = Enum.GetValues(typeof(Element)).Cast<Element>().Where(e => e != Element.None).ToArray();
+        const int columns = 3;
+        for (int i = 0; i < elements.Length; i += columns)
+        {
+            EditorGUILayout.BeginHorizontal();
+            for (int j = i; j < Mathf.Min(i + columns, elements.Length); j++)
+            {
+                bool on = variantElements.Contains(elements[j]);
+                if (EditorGUILayout.ToggleLeft(elements[j].ToString(), on, GUILayout.Width(110)) == on) continue;
+                if (on) variantElements.Remove(elements[j]);
+                else variantElements.Add(elements[j]);
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+        variantAssignAbilities = EditorGUILayout.Toggle("Assign turret_P_/W_<Element>", variantAssignAbilities);
+
+        using (new EditorGUI.DisabledScope(variantElements.Count == 0))
+        {
+            if (GUILayout.Button("Create / Update Color Variants", GUILayout.Height(24)))
+                lastReport = CreateColorVariants();
+        }
+    }
+
+    private static Material[] MaterialsOf(GameObject prefab) =>
+        prefab.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Where(m => m != null).Distinct().ToArray();
+
+    private string CreateColorVariants()
+    {
+        var report = new StringBuilder();
+        string sourcePath = AssetDatabase.GetAssetPath(variantSource);
+        if (!PrefabUtility.IsPartOfPrefabAsset(variantSource) || variantSource.GetComponent<TurretAbilityHandler>() == null)
+            return "Pick a turret prefab (with a TurretAbilityHandler) as the source.";
+
+        // The slots to recolor, found by renderer path so they can be matched in the variants.
+        var slots = new List<(string path, int index)>();
+        foreach (Renderer renderer in variantSource.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] shared = renderer.sharedMaterials;
+            for (int i = 0; i < shared.Length; i++)
+                if (shared[i] == variantMaterial) slots.Add((AnimationUtility.CalculateTransformPath(renderer.transform, variantSource.transform), i));
+        }
+
+        // The source turret uses the variants' parent material too, so its own color is edited in that one material.
+        Material parent = TurretElementMaterials.GetColorVariantParent(variantMaterial, variantSource.name);
+        if (parent != variantMaterial)
+        {
+            GameObject sourceRoot = PrefabUtility.LoadPrefabContents(sourcePath);
+            try
+            {
+                ApplySlots(sourceRoot, slots, parent);
+                PrefabUtility.SaveAsPrefabAsset(sourceRoot, sourcePath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(sourceRoot);
+            }
+            report.AppendLine($"{variantSource.name} now uses {parent.name} (edit it to change {variantSource.name}'s color).");
+            variantMaterial = parent;
+        }
+
+        foreach (Element element in variantElements.OrderBy(e => e))
+        {
+            string path = $"{TurretsFolder}/Turret_{element}.prefab";
+            if (path == sourcePath)
+            {
+                report.AppendLine($"Skipped {element}: that is the source turret itself.");
+                continue;
+            }
+            Material material = TurretElementMaterials.GetColorVariantMaterial(variantMaterial, variantSource.name, element, variantGlow);
+
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null && PrefabUtility.GetCorrespondingObjectFromSource(existing) != variantSource)
+            {
+                if (existing.GetComponent<TurretAbilityHandler>() == null)
+                {
+                    report.AppendLine($"Skipped {element}: {path} exists and is not a turret.");
+                    continue;
+                }
+                // A separate turret of the same name: replaced by a variant (its abilities are re-pointed below).
+                UnregisterNetworkPrefab(existing, report);
+                AssetDatabase.DeleteAsset(path);
+                report.AppendLine($"Replaced {path}: it was not a variant of {variantSource.name}.");
+                existing = null;
+            }
+
+            if (existing == null)
+            {
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(variantSource);
+                ApplySlots(instance, slots, material);
+                PrefabUtility.SaveAsPrefabAsset(instance, path);
+                DestroyImmediate(instance);
+                report.AppendLine($"Created {path} with {material.name}.");
+            }
+            else
+            {
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    ApplySlots(root, slots, material);
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+                report.AppendLine($"Updated {path} with {material.name}.");
+            }
+
+            GameObject variant = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            RegisterNetworkPrefab(variant, report);
+            if (variantAssignAbilities) AssignToAbilities(variant, element.ToString(), true, true, report);
+        }
+
+        AssetDatabase.SaveAssets();
+        string result = report.ToString().TrimEnd();
+        Debug.Log($"Color variants of {variantSource.name}:\n{result}", variantSource);
+        return result;
+    }
+
+    private static void ApplySlots(GameObject root, List<(string path, int index)> slots, Material material)
+    {
+        foreach ((string path, int index) in slots)
+        {
+            Transform target = string.IsNullOrEmpty(path) ? root.transform : root.transform.Find(path);
+            Renderer renderer = target != null ? target.GetComponent<Renderer>() : null;
+            if (renderer == null) continue;
+            Material[] shared = renderer.sharedMaterials;
+            if (index >= shared.Length) continue;
+            shared[index] = material;
+            renderer.sharedMaterials = shared;
+        }
+    }
+
+    #endregion
+
     private void AssignToAbilities(GameObject variant, StringBuilder report)
     {
         if (useForIndex <= 0) return;
-        string key = UseForOptions[useForIndex];
+        AssignToAbilities(variant, UseForOptions[useForIndex], assignProjectileTurret, assignWaveTurret, report);
+    }
+
+    private static void AssignToAbilities(GameObject variant, string key, bool projectile, bool wave, StringBuilder report)
+    {
         var targets = new List<string>();
-        if (assignProjectileTurret) targets.Add($"turret_P_{key}");
-        if (assignWaveTurret) targets.Add($"turret_W_{key}");
+        if (projectile) targets.Add($"turret_P_{key}");
+        if (wave) targets.Add($"turret_W_{key}");
 
         foreach (string abilityName in targets)
         {
@@ -504,6 +681,21 @@ public class TurretFromMeshSetup : EditorWindow
             list.Add(new NetworkPrefab { Prefab = prefab });
             EditorUtility.SetDirty(list);
             report.AppendLine($"Registered in {list.name}.");
+        }
+    }
+
+    private static void UnregisterNetworkPrefab(GameObject prefab, StringBuilder report)
+    {
+        foreach (string guid in AssetDatabase.FindAssets("t:NetworkPrefabsList"))
+        {
+            var list = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>(AssetDatabase.GUIDToAssetPath(guid));
+            if (list == null) continue;
+            foreach (NetworkPrefab entry in list.PrefabList.Where(p => p.Prefab == prefab).ToList())
+            {
+                list.Remove(entry);
+                EditorUtility.SetDirty(list);
+                report.AppendLine($"Removed the old {prefab.name} from {list.name}.");
+            }
         }
     }
 }

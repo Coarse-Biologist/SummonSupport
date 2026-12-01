@@ -15,6 +15,10 @@ using UnityEngine;
 ///   M_Model_Pattern.mat: parent; holds the pattern and the shared look (bright/dark/glow intensity, smoothness).
 ///   M_Model_Element.mat: Material Variant of it that only swaps the ramp, so tuning the parent tunes every element.
 ///
+/// Color variants (any turret, e.g. one whose tank contents change color per element):
+///   M_Turret_Material.mat: copy of a material stored inside the model file (such a material can't be a parent).
+///   M_Turret_Material_Element.mat: Material Variant that only overrides the color (and glow) with the element color (ColorChanger).
+///
 /// Used by TurretFromMeshSetup. Menu: SummonSupport > Turrets > Update Element Ramps (after editing gradients).
 /// </summary>
 public static class TurretElementMaterials
@@ -27,6 +31,77 @@ public static class TurretElementMaterials
 
     private static readonly int PatternMapId = Shader.PropertyToID("_PatternMap");
     private static readonly int RampMapId = Shader.PropertyToID("_RampMap");
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+    /// <summary>
+    /// One color for the element: ColorChanger's element color. (Not a gradient sample: several element gradients,
+    /// e.g. Acid, Virus and Water, start and end on the same colors, so their variants would look the same.)
+    /// </summary>
+    public static Color GetElementColor(Element element)
+    {
+        Color color = ColorChanger.GetColorFromElementDict(element);
+        color.a = 1f;
+        return color;
+    }
+
+    /// <summary>
+    /// The parent material of a turret's color variants: the material itself if it is a .mat asset, else (a material
+    /// stored inside the model file, which can't be a parent) a copy of it, made once in the turret's folder.
+    /// The source turret should use this parent too, so its own color is edited in the same place.
+    /// </summary>
+    public static Material GetColorVariantParent(Material source, string turretName)
+    {
+        if (AssetDatabase.GetAssetPath(source).EndsWith(".mat")) return source;
+        string folder = $"{MaterialsFolder}/{turretName}";
+        EnsureFolder(folder);
+        return LoadOrCreate($"{folder}/M_{turretName}_{source.name}.mat", () => new Material(source), out _);
+    }
+
+    /// <summary>
+    /// The element's version of one of a turret's materials, in the turret's folder: a Material Variant of
+    /// <see cref="GetColorVariantParent"/> whose only overrides are its color and glow, so everything else follows the
+    /// parent. The element color and glow are set when it is made; after that its colors are yours to tune (running the
+    /// tool again keeps them).
+    /// </summary>
+    /// <param name="glow">0 for no emission; otherwise the element color is also emitted at this strength.</param>
+    public static Material GetColorVariantMaterial(Material source, string turretName, Element element, float glow)
+    {
+        Material parent = GetColorVariantParent(source, turretName);
+        string prefix = $"M_{turretName}_";
+        string baseName = parent.name.StartsWith(prefix) ? parent.name.Substring(prefix.Length) : parent.name;
+        Material variant = LoadOrCreate($"{MaterialsFolder}/{turretName}/M_{turretName}_{baseName}_{element}.mat",
+            () => new Material(parent) { parent = parent }, out bool created);
+        if (variant.parent != parent)
+        {
+            variant.parent = parent;
+            EditorUtility.SetDirty(variant);
+        }
+        if (!created) return variant;
+
+        Color color = GetElementColor(element);
+        if (variant.HasProperty(BaseColorId))
+        {
+            color.a = parent.GetColor(BaseColorId).a;
+            variant.SetColor(BaseColorId, color);
+        }
+        if (variant.HasProperty(EmissionColorId))
+        {
+            if (glow > 0f)
+            {
+                variant.EnableKeyword("_EMISSION");
+                variant.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                variant.SetColor(EmissionColorId, new Color(color.r * glow, color.g * glow, color.b * glow, 1f));
+            }
+            else if (variant.IsPropertyOverriden(EmissionColorId))
+            {
+                variant.RevertPropertyOverride(EmissionColorId);
+                if (!parent.IsKeywordEnabled("_EMISSION")) variant.DisableKeyword("_EMISSION");
+            }
+        }
+        EditorUtility.SetDirty(variant);
+        return variant;
+    }
 
     [MenuItem("SummonSupport/Turrets/Update Element Ramps")]
     private static void UpdateAllRamps()
@@ -153,10 +228,13 @@ public static class TurretElementMaterials
         importer.SaveAndReimport();
     }
 
-    private static Material LoadOrCreate(string path, System.Func<Material> create)
+    private static Material LoadOrCreate(string path, System.Func<Material> create) => LoadOrCreate(path, create, out _);
+
+    private static Material LoadOrCreate(string path, System.Func<Material> create, out bool created)
     {
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (material != null) return material;
+        created = material == null;
+        if (!created) return material;
         material = create();
         AssetDatabase.CreateAsset(material, path);
         return material;
