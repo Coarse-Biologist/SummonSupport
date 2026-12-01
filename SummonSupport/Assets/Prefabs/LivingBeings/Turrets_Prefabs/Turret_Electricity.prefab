@@ -10,13 +10,28 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
         type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.5425231
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.5425231
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.5425231
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
+        type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.03660953
+      value: 0.019861579
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f49dd2681539e7d43bbb6cbd388c1772,
         type: 3}
@@ -102,42 +117,42 @@ PrefabInstance:
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Height
-      value: 2.7095623
+      value: 1.4699999
       objectReference: {fileID: 0}
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Radius
-      value: 1.2110189
+      value: 0.6570057
       objectReference: {fileID: 0}
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Center.x
-      value: 0.009844184
+      value: 0.0053406954
       objectReference: {fileID: 0}
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Center.y
-      value: 1.3547812
+      value: 0.73499995
       objectReference: {fileID: 0}
     - target: {fileID: 2386118041084376509, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Center.z
-      value: 0.46342632
+      value: 0.25141948
       objectReference: {fileID: 0}
     - target: {fileID: 3814932389102880260, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.5
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3814932389102880260, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.5
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3814932389102880260, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.5
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3814932389102880260, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
@@ -192,7 +207,7 @@ PrefabInstance:
     - target: {fileID: 5275264051146453304, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2.6545625
+      value: 1.41
       objectReference: {fileID: 0}
     - target: {fileID: 6731906360168147314, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
@@ -222,7 +237,7 @@ PrefabInstance:
     - target: {fileID: 7452346075222077119, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_Name
-      value: Turret_ElectricityTurret
+      value: Turret_Electricity
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
