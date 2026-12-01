@@ -57,7 +57,7 @@ MonoBehaviour:
     <AttributeDown>k__BackingField: []
     <StatusEffects>k__BackingField: []
     <SpecialAbilityAttribute>k__BackingField: 0
-  <ElementTypes>k__BackingField: 00000000
+  <ElementTypes>k__BackingField: 0b000000
   <PhysicalType>k__BackingField: 0
   <OnHitEffect>k__BackingField: {fileID: 5005864844744066183, guid: 4abfee1134a924843a0c2d8f0b92357e,
     type: 3}

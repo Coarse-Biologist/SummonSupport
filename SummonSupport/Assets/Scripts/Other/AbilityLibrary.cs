@@ -72,7 +72,8 @@ public static class AbilityLibrary
     }
 
     // Takes the first `number` of a shuffled copy, so the picks are different without retrying.
-    // Turrets are players' abilities (a turret is always on the players' side, see TurretStats), so creatures never get them.
+    // Random picks never include turrets: spawned enemies must not place them (a turret is always on the players' side,
+    // see TurretStats), and minions get one only when it is chosen for them on the Slot screen (CreatureAbilityHandler.CanSlot).
     private static List<Ability> PickDistinct(List<Ability> pool, int number, int maxCoreCost = int.MaxValue)
     {
         List<Ability> candidates = new();
