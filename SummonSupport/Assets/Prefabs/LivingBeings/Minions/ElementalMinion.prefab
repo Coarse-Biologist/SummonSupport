@@ -933,7 +933,7 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 810306928598971056, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
-      insertIndex: 14
+      insertIndex: 13
       addedObject: {fileID: 7293771197695039360}
     - targetCorrespondingSourceObject: {fileID: 810306928598971056, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
