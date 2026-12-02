@@ -106,6 +106,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 3085162257556995207}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 463cd059cab11934bb7050594e5e555a,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6756215697575806371}
   m_SourcePrefab: {fileID: 100100000, guid: 463cd059cab11934bb7050594e5e555a, type: 3}
 --- !u!4 &1713193821635596792 stripped
 Transform:
@@ -141,6 +145,38 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &6756215697575806371
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2057489826731232066}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e89c57bf1bce1d740aa5e768e6b81681, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ElementalModel
+  <Animator>k__BackingField: {fileID: 3085162257556995207}
+  tintSlots:
+  - renderer: {fileID: 7643188864902012355}
+    materialIndex: 1
+    mode: 0
+    revealAt: 0
+    usePrimaryColor: 1
+  - renderer: {fileID: 7643188864902012355}
+    materialIndex: 0
+    mode: 0
+    revealAt: 0.5
+    usePrimaryColor: 0
+  ragdollBodies: []
+  ragdollColliders: []
+--- !u!137 &7643188864902012355 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -405664747607675952, guid: 463cd059cab11934bb7050594e5e555a,
+    type: 3}
+  m_PrefabInstance: {fileID: 1174531071245989395}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5864012302760221396
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -159,6 +195,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Minion Variant2
       objectReference: {fileID: 0}
+    - target: {fileID: 873442700344937298, guid: deb0299c2f7c5ee468cb23755c8d92da,
+        type: 3}
+      propertyPath: baseModel
+      value: 
+      objectReference: {fileID: 6756215697575806371}
     - target: {fileID: 4428025582669882376, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -427,6 +468,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkEnemy
   ShowTopMostFoldoutHeaderGroup: 1
+  cooldownTolerance: 0.25
+  powerTolerance: 1
 --- !u!4 &7787473418104504028 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4428025582669882376, guid: deb0299c2f7c5ee468cb23755c8d92da,

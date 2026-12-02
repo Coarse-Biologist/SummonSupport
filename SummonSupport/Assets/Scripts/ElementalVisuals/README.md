@@ -61,22 +61,39 @@ Then play, right-click ElementalAppearance and choose **Preview Element** to tes
    - **Collect Animator And Ragdoll Parts**
 2. On the creature root, add **ElementalAppearance** and assign the library.
 
-Prefabs without `ElementalAppearance` keep using the old `ColorChanger` path. You can migrate one prefab at a time.
+Minions must use `ElementalAppearance` (the old random `ColorChanger` recolor is gone). Enemies without it still use
+`ColorChanger.ChangeElementalIndicatorByAffinity`.
 
 ## Making models in Blender
 
 - **Rig:** reuse the base minion armature (same bone names) so the existing Animator Controller and
   Avatar work. If a model has no controller, it inherits the base model's controller at swap time.
 - **Material slot names** drive Auto-Detect:
-  - `ElementalIndicator...`: shown from the first visible affinity (25).
+  - `ElementalIndicator...`: shown from the first visible affinity (25), always in the profile's primary color
+    (eyes, crown) so the element reads at a glance.
   - `Elemental_0`, `Elemental_1`, ... `Elemental_N`: revealed in order as affinity grows
     (0 first, N last). Example: four slots reveal at 0%, 25%, 50% and 75% tint strength.
-  - `ElementalBlend...`: keeps its own textures. A shader spreads the element color over it (see below).
+  - `ElementalBlend_0`, `ElementalBlend_1`, ...: Blend slots revealed in order the same way (each ramps from its
+    reveal point to full). `ElementalBlend...` without a number shows from the start.
+  - Blend slots keep their own material. A shader spreads the element color over it (see below).
   - Anything else is never touched.
 - **Import:** wrap each FBX in a prefab, add `ElementalModel` on the prefab root and run both context menus.
   Then drag the prefab into a tier slot on the element's profile.
 
-## Smooth "spreading" tint (optional, Blend slots)
+## Noise tint (the Lesser Elemental minion)
+
+`SummonSupport/ElementalNoiseTint` (Assets/Material/ElementalLibrary) is the ready-made Blend shader. Each slot
+material gets the model's baked greyscale noise texture (`_NoiseMap`), its own untinted `_BaseColor` and a
+`_TintStrength` (how strongly that slot ever takes the element). At runtime the element's gradient is passed in as a
+ramp (`_RampMap`, built once per profile by `ElementalMaterialCache`) and looked up with the noise, so the color
+varies across the surface. As `_ElementBlend` rises the tint spreads from the brightest noise to the darkest.
+
+Lesser Elemental slots: `ElementalBlend_0_Core` (strength 1), `ElementalBlend_1_Claws` (0.85),
+`ElementalBlend_2_Body` (0.45), plus plain URP Lit `ElementalIndicator_Crown` and `ElementalIndicator_Eyes`.
+To bake the noise for another model: in Blender, give it one non-overlapping UV map, plug an object-space Noise
+Texture into an Emission shader and bake (Emit) into a Non-Color image.
+
+## Smooth "spreading" tint (custom Blend shaders)
 
 Replace slots switch whole material slots on. For a gradual spread across one surface, make a Shader Graph with these
 properties (reference names matter):
@@ -86,6 +103,7 @@ properties (reference names matter):
 | `_ElementColor` | Color | Element color sample |
 | `_ElementBlend` | Float 0..1 | Tint strength for this slot |
 | `_ElementEmission` | Float | Emission multiplier |
+| `_RampMap` | Texture2D (optional) | The element's gradient as a ramp |
 
 In Blender, paint a grayscale mask: vertex color, or a texture in a spare channel. Dark areas should turn first.
 In the graph, use `step(mask, _ElementBlend)` (or `smoothstep` for a soft edge) to lerp between the base albedo and
@@ -103,8 +121,7 @@ In the graph, use `step(mask, _ElementBlend)` (or `smoothstep` for a soft edge) 
 
 ```csharp
 // After changing affinities (crafting, upgrading, loading, enemy spawning):
-if (!ElementalAppearance.TryRefresh(livingBeing))
-    ColorChanger.ChangeAllMatsByAffinity(livingBeing); // legacy fallback
+ElementalAppearance.TryRefresh(livingBeing); // false if the creature has no configured ElementalAppearance
 ```
 
 Components that cache the Animator or bones should implement `IElementalModelListener`.

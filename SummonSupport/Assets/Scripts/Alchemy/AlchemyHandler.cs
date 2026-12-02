@@ -302,10 +302,10 @@ public class AlchemyHandler : MonoBehaviour
         string nameModifier;
         Debug.Log($"Strongest Element : {strongestElement}, Value : {value}");
 
-        bool usesElementalAppearance = ElementalAppearance.TryRefresh(stats);
+        if (!ElementalAppearance.TryRefresh(stats))
+            Debug.LogWarning($"{stats.name} has no configured ElementalAppearance, so its look won't show its element.", stats);
         if (strongestElement != Element.None && stats.GetBaseAffinity(strongestElement) > ElementThreshhold)
         {
-            if (!usesElementalAppearance) ColorChanger.ChangeAllMatsByAffinity(stats);
             nameModifier = strongestElement.ToString();
             stats.SetName(nameModifier + " Elemental");
             EventDeclarer.renameMinion.Invoke(stats);

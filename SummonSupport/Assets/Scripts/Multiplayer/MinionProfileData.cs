@@ -75,7 +75,7 @@ public struct MinionProfileData : INetworkSerializable, IEquatable<MinionProfile
 
         if (minionStats.TryGetComponent(out CreatureAbilityHandler creatureAbilityHandler)) creatureAbilityHandler.ReplaceAbilities(known, slotted);
 
-        if (!ElementalAppearance.TryRefresh(minionStats)) ColorChanger.ChangeAllMatsByAffinity(minionStats);
+        ElementalAppearance.TryRefresh(minionStats);
     }
 
     public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter

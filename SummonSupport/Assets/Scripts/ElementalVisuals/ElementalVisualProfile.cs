@@ -68,10 +68,13 @@ public class ElementalVisualProfile : ScriptableObject
         return best;
     }
 
-    /// <summary>Picks one of <paramref name="sampleCount"/> evenly spaced colors from the variation gradient.</summary>
+    /// <summary>
+    /// Picks one of <paramref name="sampleCount"/> evenly spaced colors from the variation gradient;
+    /// a negative index (<see cref="ElementalMaterialCache.PrimaryColorIndex"/>) gives the primary color.
+    /// </summary>
     public Color GetColorSample(int sampleIndex, int sampleCount)
     {
-        if (!UseColorVariation || ColorVariation == null || sampleCount <= 1) return PrimaryColor;
+        if (sampleIndex < 0 || !UseColorVariation || ColorVariation == null || sampleCount <= 1) return PrimaryColor;
         float t = sampleIndex / (float)(sampleCount - 1);
         return ColorVariation.Evaluate(t);
     }

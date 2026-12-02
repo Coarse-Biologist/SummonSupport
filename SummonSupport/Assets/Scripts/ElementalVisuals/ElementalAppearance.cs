@@ -44,6 +44,10 @@ public class ElementalAppearance : MonoBehaviour
     private ElementalModel spawnedModel;
     private ElementalModel spawnedFromPrefab;
     private bool hasApplied;
+    private ElementalVisualProfile appliedProfile;
+    private ElementalModel appliedModelPrefab;
+    private int appliedStep;
+    private int appliedSeed;
     private int localSeed;
     private static readonly List<IElementalModelListener> listenerBuffer = new();
 
@@ -94,8 +98,6 @@ public class ElementalAppearance : MonoBehaviour
     public void Apply(ElementalVisualState next)
     {
         if (!IsConfigured) return;
-        if (hasApplied && next.Equals(State)) return;
-        hasApplied = true;
         State = next;
 
         ElementalVisualProfile profile = null;
@@ -104,9 +106,19 @@ public class ElementalAppearance : MonoBehaviour
                          && library.TryGetProfile(next.element, out profile);
 
         ElementalVisualProfile.ModelTier tier = elemental ? profile.GetModelTier(next.affinity) : null;
-        SwapModel(tier?.modelPrefab);
-
         float strength = elemental && (tier == null || tier.applyTint) ? library.GetTintStrength(next.affinity) : 0f;
+
+        // Most affinity changes land on the same quantized look; only rebuild materials when the look changes.
+        int step = Mathf.RoundToInt(strength * library.StrengthSteps);
+        ElementalModel modelPrefab = tier?.modelPrefab;
+        if (hasApplied && profile == appliedProfile && modelPrefab == appliedModelPrefab && step == appliedStep && next.seed == appliedSeed) return;
+        hasApplied = true;
+        appliedProfile = profile;
+        appliedModelPrefab = modelPrefab;
+        appliedStep = step;
+        appliedSeed = next.seed;
+
+        SwapModel(modelPrefab);
         ActiveModel.ApplyTint(profile, library, strength, next.seed);
     }
 

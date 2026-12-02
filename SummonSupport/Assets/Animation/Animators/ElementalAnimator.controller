@@ -63,7 +63,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 8050111795086932739, guid: 53cc32c0f3ef0f744a84f44b84b575d6,
+  m_Motion: {fileID: 8050111795086932739, guid: da16493a130ab4142a59fe1bec58b865,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -112,7 +112,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -3765594418560713253, guid: 53cc32c0f3ef0f744a84f44b84b575d6,
+  m_Motion: {fileID: -3765594418560713253, guid: da16493a130ab4142a59fe1bec58b865,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -139,7 +139,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 6512113550703175544, guid: 53cc32c0f3ef0f744a84f44b84b575d6,
+  m_Motion: {fileID: 6512113550703175544, guid: da16493a130ab4142a59fe1bec58b865,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -166,7 +166,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 3520749527373145362, guid: 53cc32c0f3ef0f744a84f44b84b575d6,
+  m_Motion: {fileID: 3520749527373145362, guid: da16493a130ab4142a59fe1bec58b865,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -215,7 +215,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 5180114053375770796, guid: 53cc32c0f3ef0f744a84f44b84b575d6,
+  m_Motion: {fileID: 5180114053375770796, guid: da16493a130ab4142a59fe1bec58b865,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -242,7 +242,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -8945691123924629249, guid: 53cc32c0f3ef0f744a84f44b84b575d6,
+  m_Motion: {fileID: -8945691123924629249, guid: da16493a130ab4142a59fe1bec58b865,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -269,7 +269,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -309157171744081272, guid: 53cc32c0f3ef0f744a84f44b84b575d6,
+  m_Motion: {fileID: -309157171744081272, guid: da16493a130ab4142a59fe1bec58b865,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -297,7 +297,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -8129278994041751800, guid: 53cc32c0f3ef0f744a84f44b84b575d6,
+  m_Motion: {fileID: -8129278994041751800, guid: da16493a130ab4142a59fe1bec58b865,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
