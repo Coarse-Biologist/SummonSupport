@@ -27,6 +27,7 @@ public class Projectile : MonoBehaviour
     LivingBeing userLivingBeing = null;
     private bool active = false;
     private bool modsAdded = false;
+    private bool kitTrailAttached = false;
 
     public AbilityModHandler modHandler { private set; get; }
     public Mod_Base projectileMod { private set; get; }
@@ -111,29 +112,31 @@ public class Projectile : MonoBehaviour
 
     private void SpawnEffect(Transform targetTransform = null)
     {
-        GameObject instance;
-        if (ability.OnHitEffect != null)
-        {
-            if (targetTransform == transform)
-                instance = Instantiate(ability.OnHitEffect, targetTransform.position, Quaternion.identity);
-            else
-            {
-                instance = Instantiate(ability.OnHitEffect, targetTransform.position, Quaternion.identity, targetTransform);
-            }
-            Destroy(instance, instance.GetComponent<ParticleSystem>().main.duration);
-        }
+        if (targetTransform == null) targetTransform = transform;
+        bool onSelf = targetTransform == transform;
+
+        // Pooled; follows the target like the old parented instance did.
+        AbilityVfx.PlayPrefab(ability.OnHitEffect, targetTransform.position, Quaternion.identity, onSelf ? null : targetTransform);
+
+        if (!onSelf && targetTransform.TryGetComponent(out LivingBeing hitBeing))
+            AbilityVfx.HitBeing(ability, hitBeing, userLivingBeing);
+        else
+            AbilityVfx.Impact(ability, transform.position, userLivingBeing);
     }
-    private void SpawnEffect(Vector2 loc)
+    private void SpawnEffect(Vector3 loc)
     {
-        GameObject instance;
-        if (ability.OnHitEffect != null)
-        {
-            instance = Instantiate(ability.OnHitEffect, loc, Quaternion.identity);
-            Destroy(instance, instance.GetComponent<ParticleSystem>().main.duration);
-        }
+        AbilityVfx.PlayPrefab(ability.OnHitEffect, loc, Quaternion.identity);
+        AbilityVfx.Impact(ability, loc, userLivingBeing);
     }
     public GameObject SetParticleTrailEffects(Vector3 direction) // -user.transform.right
     {
+        if (!kitTrailAttached)
+        {
+            kitTrailAttached = true;
+            int kitSizeMod = Mathf.Max(0, AbilityModHandler.GetPlayerModValue(ability, AbilityModTypes.Size, userLivingBeing));
+            AbilityVfx.AttachProjectile(ability, transform, 1f + kitSizeMod / 2f);
+        }
+
         GameObject particleSystem = null;
         if (ability.ProjectileParticleSystem != null)
         {
@@ -167,6 +170,7 @@ public class Projectile : MonoBehaviour
 
             else if (!other.TryGetComponent(out LivingBeing otherLivingBeing))
             {
+                if (!other.isTrigger) AbilityVfx.Impact(ability, transform.position, userLivingBeing);
                 Destroy(gameObject);
                 return;
             }

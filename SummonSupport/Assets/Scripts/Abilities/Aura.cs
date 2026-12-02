@@ -85,6 +85,8 @@ public class Aura : MonoBehaviour
 
         AlterApparentRadius();
 
+        AbilityVfx.Area(ability, transform.position, Mathf.Max(1f, radius));
+
         // Split auras pick their target first and should only apply effects when they reach it.
         if (splitAlready <= 0)
             CheckTargetsAtSpawnTime();
@@ -187,12 +189,7 @@ public class Aura : MonoBehaviour
     }
     private void SpawnOnHitEffect(LivingBeing targetLivingBeing, GameObject SpawnEffectOnHit)
     {
-        GameObject instance;
-        if (SpawnEffectOnHit != null)
-        {
-            instance = Instantiate(SpawnEffectOnHit, targetLivingBeing.transform.position, Quaternion.identity, targetLivingBeing.transform.transform);
-            Destroy(instance, instance.GetComponent<ParticleSystem>().main.duration);
-        }
+        AbilityVfx.PlayPrefab(SpawnEffectOnHit, targetLivingBeing.transform.position, Quaternion.identity, targetLivingBeing.transform);
     }
 
 
@@ -206,6 +203,7 @@ public class Aura : MonoBehaviour
             {
                 SpawnOnHitEffect(otherLivingBeing, ability.OnHitEffect);
             }
+            AbilityVfx.HitBeing(ability, otherLivingBeing, caster, ticking: true);
             otherLivingBeing.AlterAbilityList(ability, true);
             CombatStatHandler.HandleEffectPackage(ability, caster, otherLivingBeing, ability.TargetEffects);
             piercedAlready += 1;

@@ -38,8 +38,8 @@ public class Beam : MonoBehaviour
                 onCoolDown = true;
                 Invoke("OffCoolDown", TickRate);
                 AlreadyCollided.Add(targetStatsHandler);
-                GameObject hitEffect = Instantiate(Ability.OnHitEffect, other.transform.position, Quaternion.identity, other.transform);
-                Destroy(hitEffect, 5f);
+                AbilityVfx.PlayPrefab(Ability.OnHitEffect, other.transform.position, Quaternion.identity, other.transform, 5f);
+                AbilityVfx.HitBeing(Ability, targetStatsHandler, Caster, ticking: true);
                 StartCoroutine(DelayedDeletion(targetStatsHandler));
                 if (Ability.ThoroughIsUsableOn(Caster, targetStatsHandler))
                     CombatStatHandler.HandleEffectPackage(Ability, Caster, targetStatsHandler, Ability.TargetEffects);

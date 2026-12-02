@@ -100,9 +100,11 @@ public class ChargeAbilityMono : MonoBehaviour
         {
             if (chargeAbility.OnHitEffect != null)
             {
-                Instantiate(chargeAbility.OnHitEffect, collision.transform.position, quaternion.identity, collision.transform);
+                AbilityVfx.PlayPrefab(chargeAbility.OnHitEffect, collision.transform.position, Quaternion.identity, collision.transform);
                 alreadypierced++;
             }
+            if (collision.transform.TryGetComponent(out LivingBeing chargedInto))
+                AbilityVfx.HitBeing(chargeAbility, chargedInto, caster);
             if (alreadypierced > maxPierce)
                 EndCharge();
         }

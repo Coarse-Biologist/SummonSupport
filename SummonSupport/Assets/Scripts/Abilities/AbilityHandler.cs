@@ -72,6 +72,8 @@ public class AbilityHandler : MonoBehaviour
         if (!usedAbility)
             return false;
 
+        AbilityVfx.Cast(ability, statsHandler, abilitySpawn != null ? abilitySpawn.transform : null);
+
         //handle Ionization status effect
         int ionizationValue = statsHandler.SE_Handler.GetStatusEffectValue(StatusEffectType.Ionized);
         if (ionizationValue > 0)
