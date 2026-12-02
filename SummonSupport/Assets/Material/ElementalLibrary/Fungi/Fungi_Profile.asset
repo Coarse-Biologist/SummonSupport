@@ -17,17 +17,17 @@ MonoBehaviour:
   <UseColorVariation>k__BackingField: 1
   <ColorVariation>k__BackingField:
     serializedVersion: 2
-    key0: {r: 0.22710037, g: 0.22710037, b: 0.22710037, a: 1}
-    key1: {r: 0.3433962, g: 0.120106645, b: 0.043410454, a: 1}
-    key2: {r: 0.6830188, g: 0.3630953, b: 0.25645417, a: 0}
-    key3: {r: 1, g: 1, b: 1, a: 0}
+    key0: {r: 0.2901961, g: 0.33333334, b: 0.3764706, a: 1}
+    key1: {r: 0.4392157, g: 0.5019608, b: 0.5647059, a: 1}
+    key2: {r: 0.6039216, g: 0.65882355, b: 0.70980394, a: 0}
+    key3: {r: 0.7882353, g: 0.7176471, b: 0.6117647, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
     key5: {r: 0, g: 0, b: 0, a: 0}
     key6: {r: 0, g: 0, b: 0, a: 0}
     key7: {r: 0, g: 0, b: 0, a: 0}
     ctime0: 0
-    ctime1: 29221
-    ctime2: 48342
+    ctime1: 21845
+    ctime2: 43690
     ctime3: 65535
     ctime4: 0
     ctime5: 0
@@ -45,8 +45,8 @@ MonoBehaviour:
     m_ColorSpace: -1
     m_NumColorKeys: 4
     m_NumAlphaKeys: 2
-  <MinEmission>k__BackingField: 0.25
-  <MaxEmission>k__BackingField: 2
+  <MinEmission>k__BackingField: 0.1
+  <MaxEmission>k__BackingField: 0.8
   <TintMaterial>k__BackingField: {fileID: 2100000, guid: 57ebbdeaefcfc8845a3039bc45eda813,
     type: 2}
   modelTiers:

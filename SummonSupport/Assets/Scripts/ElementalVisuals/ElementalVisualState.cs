@@ -8,18 +8,21 @@ public struct ElementalVisualState : IEquatable<ElementalVisualState>
     public Element element;
     public int affinity;
     public int seed;
+    /// <summary>Use the library's greater body (see <see cref="LivingBeing.IsGreaterForm"/>).</summary>
+    public bool greater;
 
-    public ElementalVisualState(Element element, int affinity, int seed)
+    public ElementalVisualState(Element element, int affinity, int seed, bool greater = false)
     {
         this.element = element;
         this.affinity = affinity;
         this.seed = seed;
+        this.greater = greater;
     }
 
-    public bool Equals(ElementalVisualState other) => element == other.element && affinity == other.affinity && seed == other.seed;
+    public bool Equals(ElementalVisualState other) => element == other.element && affinity == other.affinity && seed == other.seed && greater == other.greater;
     public override bool Equals(object obj) => obj is ElementalVisualState s && Equals(s);
-    public override int GetHashCode() => HashCode.Combine((int)element, affinity, seed);
-    public override string ToString() => $"{element} {affinity} (seed {seed})";
+    public override int GetHashCode() => HashCode.Combine((int)element, affinity, seed, greater);
+    public override string ToString() => $"{element} {affinity}{(greater ? " greater" : "")} (seed {seed})";
 }
 
 /// <summary>

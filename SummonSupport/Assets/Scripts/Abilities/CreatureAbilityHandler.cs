@@ -170,6 +170,11 @@ public class CreatureAbilityHandler : AbilityHandler
         return true;
     }
 
+    /// <summary>
+    /// Minions may place turrets; enemies may not, since a turret is always on the players' side (see TurretStats).
+    /// </summary>
+    private bool MayPlaceTurrets => Stats != null && Stats.CharacterTag == CharacterTag.Minion;
+
     /// <summary> Base affinity a creature needs in one of an ability's elements to use (slot) it. </summary>
     public static int AffinityToUseElement => BalanceSettings_SO.Current.AffinityToSlotElement;
 
@@ -179,6 +184,7 @@ public class CreatureAbilityHandler : AbilityHandler
     ///   creature already knows it (it was crafted with it); abilities without an element (physical ones) are open to all;
     /// - its cost (after mods) must fit in the creature's max power, or it could never be cast (see <see cref="UseAbility"/>);
     /// - dashes are movement for players, not something the AI casts.
+    /// - turrets are placed by players and minions only (a turret is always on the players' side, see TurretStats).
     /// </summary>
     /// <param name="reason">Why not (for the player), or null.</param>
     public bool CanSlot(Ability ability, out string reason)
@@ -192,6 +198,11 @@ public class CreatureAbilityHandler : AbilityHandler
         if (ability is DashAbility)
         {
             reason = $"{ability.Name} is a dash; only players dash.";
+            return false;
+        }
+        if (ability is TurretAbility && !MayPlaceTurrets)
+        {
+            reason = $"{ability.Name} places a turret; only players and minions place turrets.";
             return false;
         }
         if (!Abilities.Contains(ability) && !HasAffinityFor(ability))
@@ -262,7 +273,7 @@ public class CreatureAbilityHandler : AbilityHandler
 
     private void AddCandidate(List<Ability> candidates, Ability ability)
     {
-        if (ability == null || ability is DashAbility || candidates.Contains(ability)) return;
+        if (ability == null || ability is DashAbility || (ability is TurretAbility && !MayPlaceTurrets) || candidates.Contains(ability)) return;
         if (!Abilities.Contains(ability) && !HasAffinityFor(ability)) return;
         candidates.Add(ability);
     }

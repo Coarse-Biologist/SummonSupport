@@ -4,54 +4,76 @@ using UnityEngine.UI;
 public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
 {
     //[field: SerializeField] public Sprite statusEffectSprite;
+    // Bars in the HP canvas prefabs (Minion_HP_Canvas / HP_Canvas).
+    private const string HealthBarName = "HP_Bar";
+    private const string PowerBarName = "Mana_Bar";
+
     private LivingBeing livingBeing;
     private Slider hpSlider;
     private Image[] sliderImage;
-    private Color sliderNormalColor;
+    private Color[] sliderNormalColors;
     private Canvas canvas;
-    //private Slider manaSlider;
+    private GameObject powerBar;
+    private Slider powerSlider;
 
     void Awake()
     {
         livingBeing = gameObject.GetComponent<LivingBeing>();
-        Slider[] sliders = GetComponentsInChildren<Slider>();
-        hpSlider = sliders[0];
-        canvas = GetComponentInChildren<Canvas>();
-        sliderImage = GetComponentsInChildren<Image>();
+        canvas = GetComponentInChildren<Canvas>(true);
+        hpSlider = FindBarSlider(HealthBarName, out _);
+        powerSlider = FindBarSlider(PowerBarName, out powerBar);
 
-        sliderNormalColor = sliderImage[1].color;
-
-        // manaSlider = sliders[1];
-
-
-
-        //Logging.Info($"{manaSlider} = mana slider. {hpSlider} = hpslider");
+        sliderImage = hpSlider != null ? hpSlider.GetComponentsInChildren<Image>(true) : new Image[0];
+        sliderNormalColors = new Color[sliderImage.Length];
+        for (int i = 0; i < sliderImage.Length; i++) sliderNormalColors[i] = sliderImage[i].color;
     }
 
     void Start()
     {
+        // Only beings that pay power for their abilities show it (turrets' shots are free).
+        AbilityHandler abilityHandler = GetComponent<AbilityHandler>();
+        bool usesPower = abilityHandler != null && abilityHandler.UsesPower;
+        if (powerBar != null) powerBar.SetActive(usesPower);
+        if (!usesPower) powerSlider = null;
+
         SetHealthBarMaxValue();
         SetHealthBarValue();
         SetPowerBarMaxValue();
         SetPowerBarValue();
     }
+
+    /// <summary>The slider of the child with this name (active or not), and that child; null if there is none.
+    /// The bars are sibling canvases, so the whole creature is searched.</summary>
+    private Slider FindBarSlider(string barName, out GameObject bar)
+    {
+        bar = null;
+        foreach (Transform child in GetComponentsInChildren<Transform>(true))
+        {
+            if (child.name != barName) continue;
+            bar = child.gameObject;
+            return child.GetComponentInChildren<Slider>(true);
+        }
+        return null;
+    }
     public void SetHealthBarValue(float value = 1)
     {
+        if (hpSlider == null) return;
         hpSlider.value = livingBeing.GetAttribute(AttributeType.CurrentHitpoints);
     }
     public void SetHealthBarMaxValue(float value = 1)
     {
+        if (hpSlider == null) return;
         hpSlider.maxValue = livingBeing.GetAttribute(AttributeType.MaxHitpoints);
     }
 
     public void SetPowerBarValue(float value = 1)
     {
-        //manaSlider.value = livingBeing.GetAttribute(AttributeType.CurrentPower);
+        if (powerSlider != null) powerSlider.value = livingBeing.GetAttribute(AttributeType.CurrentPower);
     }
 
     public void SetPowerBarMaxValue(float value = 1)
     {
-        //manaSlider.maxValue = livingBeing.GetAttribute(AttributeType.MaxPower);
+        if (powerSlider != null) powerSlider.maxValue = livingBeing.GetAttribute(AttributeType.MaxPower);
     }
 
     public void AddStatusEffectSymbol(StatusEffects status, int stacks)
@@ -90,8 +112,8 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
     {
         if (hpSlider != null)
         {
-            foreach (Image i in sliderImage)
-                i.color = sliderNormalColor;
+            for (int i = 0; i < sliderImage.Length; i++)
+                sliderImage[i].color = sliderNormalColors[i];
         }
     }
 }

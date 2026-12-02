@@ -72,12 +72,14 @@ public static class AbilityLibrary
     }
 
     // Takes the first `number` of a shuffled copy, so the picks are different without retrying.
+    // Random picks never include turrets: spawned enemies must not place them (a turret is always on the players' side,
+    // see TurretStats), and minions get one only when it is chosen for them on the Slot screen (CreatureAbilityHandler.CanSlot).
     private static List<Ability> PickDistinct(List<Ability> pool, int number, int maxCoreCost = int.MaxValue)
     {
         List<Ability> candidates = new();
         if (pool == null || number <= 0) return candidates;
         foreach (Ability ability in pool)
-            if (ability != null && !candidates.Contains(ability) && Ability.GetCoreCraftingCost(ability) <= maxCoreCost) candidates.Add(ability);
+            if (ability != null && ability is not TurretAbility && !candidates.Contains(ability) && Ability.GetCoreCraftingCost(ability) <= maxCoreCost) candidates.Add(ability);
 
         for (int i = candidates.Count - 1; i > 0; i--)
         {

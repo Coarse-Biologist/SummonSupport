@@ -20,6 +20,8 @@ MonoBehaviour:
   toolBonusPerTool: 0.05
   elementalMinionAffinity: 50
   affinityToSlotElement: 50
+  greaterMinionThreshold: 500
+  greaterMinionScale: 2
   craftingKnowledgeRate: 0.03
   knowledgePerLuckyDefeat: 1
   lootChanceScale: 1

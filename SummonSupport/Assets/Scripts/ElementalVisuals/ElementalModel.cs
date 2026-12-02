@@ -32,6 +32,8 @@ public class ElementalModel : MonoBehaviour
         public TintMode mode;
         [Tooltip("Tint strength (0..1) at which this slot starts showing the element.")]
         [Range(0, 1)] public float revealAt;
+        [Tooltip("Always use the profile's primary color instead of a gradient sample, so the element reads at a glance (indicators such as eyes and crown).")]
+        public bool usePrimaryColor;
     }
 
     [field: SerializeField] public Animator Animator { get; private set; }
@@ -110,7 +112,7 @@ public class ElementalModel : MonoBehaviour
                 : strength;
             slotStrength = Mathf.Max(1, Mathf.CeilToInt(slotStrength * steps)) / (float)steps;
 
-            int colorIndex = PickColorIndex(seed, i, library.ColorSamples);
+            int colorIndex = slot.usePrimaryColor ? ElementalMaterialCache.PrimaryColorIndex : PickColorIndex(seed, i, library.ColorSamples);
             state.working[slot.materialIndex] = ElementalMaterialCache.Get(
                 source, profile, slot.mode, slotStrength, steps, colorIndex, library.ColorSamples);
         }
@@ -142,11 +144,13 @@ public class ElementalModel : MonoBehaviour
 
     #region Editor helpers
     private static readonly Regex OrderedSlot = new(@"^Elemental_(\d+)", RegexOptions.IgnoreCase);
+    private static readonly Regex OrderedBlendSlot = new(@"^ElementalBlend_(\d+)", RegexOptions.IgnoreCase);
 
     [ContextMenu("Auto-Detect Tint Slots")]
     public void AutoDetectTintSlots()
     {
         List<(Renderer r, int index, int order)> ordered = new();
+        List<(Renderer r, int index, int order)> orderedBlend = new();
         tintSlots.Clear();
 
         foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
@@ -158,7 +162,9 @@ public class ElementalModel : MonoBehaviour
                 if (mats[i] == null) continue;
                 string n = mats[i].name;
                 if (n.StartsWith("ElementalIndicator", StringComparison.OrdinalIgnoreCase))
-                    tintSlots.Add(new TintSlot { renderer = r, materialIndex = i, mode = TintMode.Replace, revealAt = 0f });
+                    tintSlots.Add(new TintSlot { renderer = r, materialIndex = i, mode = TintMode.Replace, revealAt = 0f, usePrimaryColor = true });
+                else if (OrderedBlendSlot.Match(n) is { Success: true } b)
+                    orderedBlend.Add((r, i, int.Parse(b.Groups[1].Value)));
                 else if (n.StartsWith("ElementalBlend", StringComparison.OrdinalIgnoreCase))
                     tintSlots.Add(new TintSlot { renderer = r, materialIndex = i, mode = TintMode.Blend, revealAt = 0f });
                 else if (OrderedSlot.Match(n) is { Success: true } m)
@@ -166,13 +172,20 @@ public class ElementalModel : MonoBehaviour
             }
         }
 
-        int maxOrder = 0;
-        foreach (var o in ordered) maxOrder = Mathf.Max(maxOrder, o.order);
-        foreach (var o in ordered)
-            tintSlots.Add(new TintSlot { renderer = o.r, materialIndex = o.index, mode = TintMode.Replace, revealAt = o.order / (float)(maxOrder + 1) });
+        AddOrdered(ordered, TintMode.Replace);
+        AddOrdered(orderedBlend, TintMode.Blend);
 
         Debug.Log($"{name}: found {tintSlots.Count} tint slots.", this);
         MarkDirty();
+    }
+
+    /// <summary>Slots numbered 0..N are revealed in order: slot k at tint strength k / (N + 1).</summary>
+    private void AddOrdered(List<(Renderer r, int index, int order)> ordered, TintMode mode)
+    {
+        int maxOrder = 0;
+        foreach (var o in ordered) maxOrder = Mathf.Max(maxOrder, o.order);
+        foreach (var o in ordered)
+            tintSlots.Add(new TintSlot { renderer = o.r, materialIndex = o.index, mode = mode, revealAt = o.order / (float)(maxOrder + 1) });
     }
 
     [ContextMenu("Collect Animator And Ragdoll Parts")]

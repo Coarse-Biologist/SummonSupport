@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using UnityEngine;
 
 public static class ColorChanger
@@ -90,16 +89,9 @@ public static class ColorChanger
     private const int GradientSamples = 4;
     private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
     private static readonly Dictionary<(Element, int), Material> elementMaterialCache = new();
-    // The materials a renderer had before the first legacy recolor, so repeated calls start from scratch
-    // instead of compounding (and so a changed element replaces the old one).
-    private static ConditionalWeakTable<Renderer, Material[]> originalMaterials = new();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics()
-    {
-        elementMaterialCache.Clear();
-        originalMaterials = new();
-    }
+    private static void ResetStatics() => elementMaterialCache.Clear();
 
     /// <summary>Which of the four glow materials (SetupManager.GlowMaterials) an element uses.</summary>
     public static int GetGlowGroup(Element element)
@@ -135,40 +127,10 @@ public static class ColorChanger
         elementMaterialCache[(element, variant)] = mat;
         return mat;
     }
-
-    private static Material[] GetOriginalMaterials(Renderer renderer)
-    {
-        if (!originalMaterials.TryGetValue(renderer, out Material[] original))
-        {
-            original = renderer.sharedMaterials;
-            originalMaterials.Add(renderer, original);
-        }
-        return original;
-    }
     #endregion
 
     /// <summary>Shared, cached glow material for an element. Do not modify the returned material.</summary>
     public static Material GetGlowStrengthByElement(Element element) => GetElementMaterial(element);
-
-    public static void ChangeAllMatsByAffinity(LivingBeing livingBeing)
-    {
-        Element element = livingBeing.GetHighestAffinity(out float value);
-
-        Renderer meshRenderer = GetBodyRenderer(livingBeing);
-        if (meshRenderer == null) throw new Exception($"No renderer found for {livingBeing.Name}");
-
-        Material[] mats = (Material[])GetOriginalMaterials(meshRenderer).Clone();
-        if (element != Element.None && value >= AlchemyHandler.ElementThreshhold)
-        {
-            for (int i = 0; i < mats.Length; i++)
-            {
-                // Chance per slot = affinity / 200.
-                if (UnityEngine.Random.Range(0, 200) <= value)
-                    mats[i] = GetElementMaterial(element, UnityEngine.Random.Range(0, GradientSamples));
-            }
-        }
-        meshRenderer.sharedMaterials = mats;
-    }
 
     public static void ChangeElementalIndicatorByAffinity(LivingBeing livingBeing)
     {
@@ -203,13 +165,5 @@ public static class ColorChanger
             }
         }
         if (changed) meshRenderer.sharedMaterials = mats;
-    }
-
-    private static Renderer GetBodyRenderer(LivingBeing livingBeing)
-    {
-        // Skip particle / trail / UI renderers that might sit earlier in the hierarchy.
-        foreach (Renderer r in livingBeing.GetComponentsInChildren<Renderer>())
-            if (r is SkinnedMeshRenderer || r is MeshRenderer) return r;
-        return null;
     }
 }

@@ -22,7 +22,12 @@ public class ProjectileAbility : Ability
 
     public override bool Activate(LivingBeing casterStats)
     {
-        Transform spawnPoint = casterStats.transform;
+        return Shoot(casterStats, casterStats.transform.position);
+    }
+
+    /// <summary>Shoots the cast's projectiles from <paramref name="origin"/> in the cast's aim direction.</summary>
+    protected bool Shoot(LivingBeing casterStats, Vector3 origin)
+    {
         Vector3 aimDirection = casterStats.abilityHandler.GetAim().Direction;
         ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
         int shots = 1 + mods.ExtraCount;
@@ -31,7 +36,7 @@ public class ProjectileAbility : Ability
 
         for (int i = 0; i < shots; i += 1)
         {
-            GameObject projectile = Instantiate(Projectile, spawnPoint.position, Quaternion.identity);
+            GameObject projectile = Instantiate(Projectile, origin, Quaternion.identity);
             projectile.transform.localScale *= sizeScale; // the whole projectile grows, not one axis
             Projectile projectileScript = projectile.GetComponent<Projectile>();
 
