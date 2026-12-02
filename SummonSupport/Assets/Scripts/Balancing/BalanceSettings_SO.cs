@@ -59,6 +59,13 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Base affinity a creature needs in an ability's element to slot it (unless it was crafted knowing it). " +
              "Abilities without an element need none.")]
     [SerializeField, Min(0)] private int affinityToSlotElement = 50;
+
+    [Tooltip("A minion becomes a Greater Minion when its max hitpoints + max power + strongest affinity reach this: it " +
+             "takes the Greater body of its ElementalVisualLibrary and grows by Greater Minion Scale.")]
+    [SerializeField, Min(0)] private int greaterMinionThreshold = 500;
+
+    [Tooltip("How much bigger a Greater Minion is than a small one (2 = twice the size), on top of its body scale.")]
+    [SerializeField, Min(0.1f)] private float greaterMinionScale = 2f;
     #endregion
 
     #region Knowledge
@@ -201,6 +208,8 @@ public class BalanceSettings_SO : ScriptableObject
     public float ToolBonusPerTool => toolBonusPerTool;
     public int ElementalMinionAffinity => elementalMinionAffinity;
     public int AffinityToSlotElement => affinityToSlotElement;
+    public int GreaterMinionThreshold => greaterMinionThreshold;
+    public float GreaterMinionScale => greaterMinionScale;
 
     public float CraftingKnowledgeRate => craftingKnowledgeRate;
     public int KnowledgePerLuckyDefeat => knowledgePerLuckyDefeat;

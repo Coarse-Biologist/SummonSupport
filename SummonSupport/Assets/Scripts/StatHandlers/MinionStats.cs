@@ -50,6 +50,7 @@ public class MinionStats : LivingBeing
     protected override void Start()
     {
         base.Start();
+        RefreshForm(); // minions placed in a scene never go through crafting or loading
         StartCoroutine(LateStart());
     }
     protected override void Awake()
@@ -67,6 +68,21 @@ public class MinionStats : LivingBeing
         PlayerUIHandler.Instance.AddMinionHP(this);
     }
 
+    /// <summary>Max hitpoints + max power + strongest base affinity; see <see cref="IsGreaterForm"/>.</summary>
+    public float GreaterFormScore
+    {
+        get
+        {
+            GetHighestAffinity(out float affinity);
+            return MaxHP + MaxPower + Mathf.Max(0f, affinity);
+        }
+    }
+
+    /// <summary>A Greater Minion: its <see cref="GreaterFormScore"/> reached the balance settings' threshold.</summary>
+    public override bool IsGreaterForm => GreaterFormScore >= BalanceSettings_SO.Current.GreaterMinionThreshold;
+
+    private float FormScale => IsGreaterForm ? BalanceSettings_SO.Current.GreaterMinionScale : 1f;
+
     /// <summary>Grows the minion by a factor, for example when it is crafted with organs.</summary>
     public void ScaleBody(float factor)
     {
@@ -77,7 +93,18 @@ public class MinionStats : LivingBeing
     {
         if (scale <= 0) return;
         BodyScale = scale;
-        transform.localScale = prefabScale * scale;
+        transform.localScale = prefabScale * (scale * FormScale);
+    }
+
+    /// <summary>
+    /// Re-applies what the minion's stats decide about its body: small or Greater size, and its model and elemental
+    /// look. Call after its stats change (crafting, loading, replication); every machine gets the same result.
+    /// False if the minion has no configured ElementalAppearance.
+    /// </summary>
+    public bool RefreshForm()
+    {
+        transform.localScale = prefabScale * (BodyScale * FormScale);
+        return ElementalAppearance.TryRefresh(this);
     }
 
     /// <summary>Applies the maximums its crafter decided, without the checks that setting them locally runs.</summary>

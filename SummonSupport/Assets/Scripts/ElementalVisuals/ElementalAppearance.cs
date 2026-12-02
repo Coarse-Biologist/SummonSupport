@@ -8,6 +8,8 @@ using UnityEngine;
 ///   affinity &lt; TintStart            base model, untinted
 ///   TintStart .. TintFull             tint strength ramps up (colors spread over the tint slots)
 ///   tier minAffinity (100, 150, ...)  base model swapped for the element model of that tier
+/// A creature in its greater form (<see cref="LivingBeing.IsGreaterForm"/>, e.g. a Greater Minion) uses the library's
+/// <see cref="ElementalVisualLibrary.GreaterModel"/> instead of the base model (element tiers still win).
 ///
 /// Put this on the creature root, assign a library and make sure the base model has an
 /// <see cref="ElementalModel"/>. Call <see cref="Refresh"/> (or <see cref="TryRefresh"/>) whenever affinities change.
@@ -91,7 +93,7 @@ public class ElementalAppearance : MonoBehaviour
         if (being == null || !IsConfigured) return;
 
         Element element = being.GetHighestAffinity(out float value);
-        Apply(new ElementalVisualState(element, Mathf.Clamp(Mathf.RoundToInt(value), 0, 200), Seed));
+        Apply(new ElementalVisualState(element, Mathf.Clamp(Mathf.RoundToInt(value), 0, 200), Seed, being.IsGreaterForm));
     }
 
     /// <summary>Applies a state directly (used by <see cref="Refresh"/> and the preview).</summary>
@@ -110,7 +112,7 @@ public class ElementalAppearance : MonoBehaviour
 
         // Most affinity changes land on the same quantized look; only rebuild materials when the look changes.
         int step = Mathf.RoundToInt(strength * library.StrengthSteps);
-        ElementalModel modelPrefab = tier?.modelPrefab;
+        ElementalModel modelPrefab = tier != null ? tier.modelPrefab : next.greater ? library.GreaterModel : null;
         if (hasApplied && profile == appliedProfile && modelPrefab == appliedModelPrefab && step == appliedStep && next.seed == appliedSeed) return;
         hasApplied = true;
         appliedProfile = profile;
@@ -143,11 +145,9 @@ public class ElementalAppearance : MonoBehaviour
         }
         else
         {
-            Transform baseTransform = baseModel.transform;
-            spawnedModel = Instantiate(prefab, modelParent);
-            spawnedModel.transform.SetLocalPositionAndRotation(baseTransform.localPosition, baseTransform.localRotation);
-            // Keep the prefab's own scale on top of the base model's, so a tier can be authored bigger or smaller.
-            spawnedModel.transform.localScale = Vector3.Scale(baseTransform.localScale, prefab.transform.localScale);
+            // Keeps the prefab root's local position, rotation and scale: models from different rigs and scales are
+            // each authored as they sit under the creature, not relative to the base model.
+            spawnedModel = Instantiate(prefab, modelParent, false);
             spawnedModel.name = prefab.name;
             spawnedFromPrefab = prefab;
             baseModel.gameObject.SetActive(false);
@@ -182,12 +182,13 @@ public class ElementalAppearance : MonoBehaviour
     [Header("Preview (play mode)")]
     [SerializeField] private Element previewElement = Element.Heat;
     [SerializeField, Range(0, 200)] private int previewAffinity = 100;
+    [SerializeField] private bool previewGreater;
 
     [ContextMenu("Preview Element")]
     private void Preview()
     {
         if (!Application.isPlaying) { Debug.Log("Enter play mode to preview."); return; }
-        Apply(new ElementalVisualState(previewElement, previewAffinity, Seed));
+        Apply(new ElementalVisualState(previewElement, previewAffinity, Seed, previewGreater));
     }
     #endregion
 }

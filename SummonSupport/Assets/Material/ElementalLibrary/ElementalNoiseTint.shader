@@ -10,6 +10,7 @@ Shader "SummonSupport/ElementalNoiseTint"
     Properties
     {
         _BaseColor("Base Color", Color) = (0.5, 0.35, 0.2, 1)
+        [HDR] _BaseEmission("Base Emission (untinted glow)", Color) = (0, 0, 0, 1)
         [NoScaleOffset] _NoiseMap("Tint Noise (R)", 2D) = "gray" {}
         [NoScaleOffset] _RampMap("Element Ramp", 2D) = "white" {}
         _ElementColor("Element Color", Color) = (1, 1, 1, 1)
@@ -31,6 +32,7 @@ Shader "SummonSupport/ElementalNoiseTint"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
+            half4 _BaseEmission;
             half4 _ElementColor;
             half _ElementBlend;
             half _ElementEmission;
@@ -123,7 +125,9 @@ Shader "SummonSupport/ElementalNoiseTint"
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = 1;
                 surface.alpha = 1;
-                surface.emission = tint * (_ElementEmission * amount * lerp(_GlowFloor, 1.0h, noise));
+                // The slot's own glow fades out where the element takes over.
+                surface.emission = _BaseEmission.rgb * (1.0h - amount)
+                                  + tint * (_ElementEmission * amount * lerp(_GlowFloor, 1.0h, noise));
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;

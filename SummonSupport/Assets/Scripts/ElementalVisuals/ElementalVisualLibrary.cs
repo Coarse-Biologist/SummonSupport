@@ -26,6 +26,13 @@ public class ElementalVisualLibrary : ScriptableObject
     [field: Tooltip("How many distinct colors are sampled from each profile's gradient.")]
     [field: SerializeField, Range(1, 8)] public int ColorSamples { get; private set; } = 4;
 
+    [field: Header("Greater form")]
+    [field: Tooltip("Body used instead of the base model while the creature is in its greater form (LivingBeing.IsGreaterForm, " +
+                    "e.g. a Greater Minion). Its root needs an ElementalModel; element model tiers still take priority. " +
+                    "Author its root transform as it should sit under the creature at the small size: the creature itself grows " +
+                    "for the greater form.")]
+    [field: SerializeField] public ElementalModel GreaterModel { get; private set; }
+
     [SerializeField] private List<ElementalVisualProfile> profiles = new();
 
     private Dictionary<Element, ElementalVisualProfile> lookup;

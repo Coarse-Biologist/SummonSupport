@@ -97,7 +97,6 @@ MonoBehaviour:
   <Piercing>k__BackingField: 0
   <Bludgeoning>k__BackingField: 0
   <Slashing>k__BackingField: 0
-  <AffectedByAbilities>k__BackingField: []
   <XP_OnDeath>k__BackingField: 5
 --- !u!114 &6420015540202892481
 MonoBehaviour:
@@ -127,12 +126,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9957c0f2eaf0cb942a744feaeb7f63a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MovementScript
-  <MovementSpeed>k__BackingField: 0.5
-  <AttackSpeed>k__BackingField: 1
-  <DashBoost>k__BackingField: 10
-  <DashCoolDown>k__BackingField: 1
-  <DashDuration>k__BackingField: 0.1
-  <Weight>k__BackingField: 0.1
+  baseMovementSpeed: 0.5
+  baseAttackSpeed: 1
+  baseDashBoost: 10
+  baseDashCoolDown: 1
+  baseDashDuration: 0.1
+  baseWeight: 0.1
 --- !u!114 &4224478794472677734
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -302,7 +301,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 709474568
+  GlobalObjectIdHash: 3644790319
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -453,6 +452,7 @@ MonoBehaviour:
   refreshOnStart: 1
   previewElement: 4
   previewAffinity: 100
+  previewGreater: 0
 --- !u!1 &8925903879776759123
 GameObject:
   m_ObjectHideFlags: 0
@@ -712,5 +712,6 @@ MonoBehaviour:
     materialIndex: 4
     mode: 0
     revealAt: 0
+    usePrimaryColor: 0
   ragdollBodies: []
   ragdollColliders: []

@@ -40,6 +40,8 @@ MonoBehaviour:
     m_RotationOrder: 4
   <StrengthSteps>k__BackingField: 8
   <ColorSamples>k__BackingField: 4
+  <GreaterModel>k__BackingField: {fileID: 8766845857094547033, guid: 9d46e95ecb639b646bab177730169b58,
+    type: 3}
   profiles:
   - {fileID: 11400000, guid: 17e1de87f920307459873dfebf39b6ea, type: 2}
   - {fileID: 11400000, guid: 41e5f89b4d3ba4c478432a87e42cab50, type: 2}

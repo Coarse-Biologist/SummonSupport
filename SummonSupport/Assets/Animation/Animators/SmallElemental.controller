@@ -20,7 +20,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 9102922448843261828, guid: 463cd059cab11934bb7050594e5e555a,
+  m_Motion: {fileID: 9102922448843261828, guid: 66f95e733e0420045a3cef82443f12bd,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -47,7 +47,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 8778379634114611365, guid: 463cd059cab11934bb7050594e5e555a,
+  m_Motion: {fileID: 8778379634114611365, guid: 66f95e733e0420045a3cef82443f12bd,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -88,7 +88,7 @@ AnimatorStateMachine:
   m_StateMachineBehaviours: []
   m_AnyStatePosition: {x: 50, y: 20, z: 0}
   m_EntryPosition: {x: 50, y: 120, z: 0}
-  m_ExitPosition: {x: 800, y: 120, z: 0}
+  m_ExitPosition: {x: 840, y: 120, z: 0}
   m_ParentStateMachinePosition: {x: 800, y: 20, z: 0}
   m_DefaultState: {fileID: -815693457219441625}
 --- !u!1102 &-815693457219441625
@@ -112,7 +112,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 3524076037783350334, guid: 463cd059cab11934bb7050594e5e555a,
+  m_Motion: {fileID: 3524076037783350334, guid: 66f95e733e0420045a3cef82443f12bd,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -125,7 +125,7 @@ AnimatorController:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: IceElemental
+  m_Name: SmallElemental
   serializedVersion: 5
   m_AnimatorParameters: []
   m_AnimatorLayers:
@@ -161,7 +161,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 3520749527373145362, guid: 463cd059cab11934bb7050594e5e555a,
+  m_Motion: {fileID: 3520749527373145362, guid: 66f95e733e0420045a3cef82443f12bd,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -175,7 +175,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Armature|IcyFlight
+  m_Name: IcyFlight
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions: []
@@ -188,7 +188,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 9102922448843261828, guid: 463cd059cab11934bb7050594e5e555a,
+  m_Motion: {fileID: 9102922448843261828, guid: 66f95e733e0420045a3cef82443f12bd,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 
@@ -202,7 +202,7 @@ AnimatorState:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: SpecialAbilitiy
+  m_Name: SpecialAbility
   m_Speed: 1
   m_CycleOffset: 0
   m_Transitions: []
@@ -215,7 +215,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: -9055059598167083295, guid: 463cd059cab11934bb7050594e5e555a,
+  m_Motion: {fileID: 1412226931618401509, guid: 66f95e733e0420045a3cef82443f12bd,
     type: 3}
   m_Tag: 
   m_SpeedParameter: 

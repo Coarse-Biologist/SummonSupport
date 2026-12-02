@@ -9,6 +9,21 @@ Changes a creature's model and materials based on its strongest elemental affini
 | ≥ 100 | Base model swapped for the element's tier-1 model (tint keeps ramping on it) |
 | ≥ 150 | Tier-2 model, if one exists. Otherwise tier 1 stays |
 
+Element tier models only apply where a profile has one; none exist yet.
+
+## Small and Greater minions
+
+The alchemy bench crafts `ElementalMinion.prefab`. It starts with the small ice body (`SmallElemental`, about 1 m).
+When its **max hitpoints + max power + strongest base affinity** reach `Greater Minion Threshold` (500), it becomes a
+**Greater Minion**. Its body becomes the library's `GreaterModel` (`GreaterElementalBody.prefab`, the fire body), and
+the whole minion grows by `Greater Minion Scale` (2). That scale also grows the root collider, nav agent and HP bar.
+Both numbers are in `Resources/BalanceSettings` under *Crafting minions*.
+
+`MinionStats.IsGreaterForm` decides it from the minion's stats, so every machine and every reload gets the same form.
+`MinionStats.RefreshForm()` re-applies size and look. Crafting (`AlchemyHandler`), loading and replication
+(`MinionProfileData.ApplyTo`) and `MinionStats.Start` already call it. Call it again after anything else changes
+those stats.
+
 ## Pieces
 
 | Type | What it is |
@@ -19,7 +34,7 @@ Changes a creature's model and materials based on its strongest elemental affini
 | `ElementalAppearance` (component) | On the creature root. Reads affinity, picks the model, applies the tint |
 | `ElementalMaterialCache` | Shared material variants, quantized so creatures share materials. No per-creature copies |
 
-The look depends only on `ElementalVisualState` (element, affinity, seed). Multiplayer needs no extra
+The look depends only on `ElementalVisualState` (element, affinity, seed, greater form). Multiplayer needs no extra
 component:
 - Minions share their affinities through `MinionProfileData`. `ApplyTo` refreshes the look on every machine.
 - Enemies share their strongest affinity through `NetworkEnemy`. The host sets it at spawn, and clients apply it
@@ -45,7 +60,7 @@ Assets/Art/Elementals/
 **Tools → Elemental Visuals → Create Minion Library**
 - Creates `MinionVisuals.asset` and 15 element profiles, one subfolder per element (default `Assets/Art/Elementals/Minion`).
 - Fills each profile with the colors, gradients and glow materials ColorChanger already uses.
-- Offers to set up `Minion3D Variant.prefab`, the minion the alchemy bench crafts (its model is `BaseElemental`).
+- Offers to set up a minion prefab (the bench now crafts `ElementalMinion.prefab`, which is already set up).
 - Running it again only adds what is missing. Profiles you have edited are never overwritten.
 
 **Tools → Elemental Visuals → Set Up Selected Creature Prefabs** does the prefab part for any prefabs you select.
@@ -66,8 +81,9 @@ Minions must use `ElementalAppearance` (the old random `ColorChanger` recolor is
 
 ## Making models in Blender
 
-- **Rig:** reuse the base minion armature (same bone names) so the existing Animator Controller and
-  Avatar work. If a model has no controller, it inherits the base model's controller at swap time.
+- **Rig:** a model can have its own rig. Give its prefab an Animator with its own controller, and keep the state
+  names the AI plays: `Idle`, `Run`, `Melee`, `Projectile`, `SpecialAbility`. A model without a controller
+  inherits the base model's controller at swap time, which only works if it uses the same bone names.
 - **Material slot names** drive Auto-Detect:
   - `ElementalIndicator...`: shown from the first visible affinity (25), always in the profile's primary color
     (eyes, crown) so the element reads at a glance.
@@ -78,9 +94,13 @@ Minions must use `ElementalAppearance` (the old random `ColorChanger` recolor is
   - Blend slots keep their own material. A shader spreads the element color over it (see below).
   - Anything else is never touched.
 - **Import:** wrap each FBX in a prefab, add `ElementalModel` on the prefab root and run both context menus.
-  Then drag the prefab into a tier slot on the element's profile.
+  Then drag the prefab into a tier slot on the element's profile, or into the library's Greater Model.
+- **Placement:** a swapped-in model keeps its prefab root's local position, rotation and scale. Author that root as
+  it should sit under the creature (for the Greater body, at the small minion's size).
+- **Actions:** export only the clean actions (one per clip, no `Armature|` duplicates from earlier imports). Then
+  name the Unity clips after them in the importer, so each clip is imported once.
 
-## Noise tint (the Lesser Elemental minion)
+## Noise tint (the minion bodies)
 
 `SummonSupport/ElementalNoiseTint` (Assets/Material/ElementalLibrary) is the ready-made Blend shader. Each slot
 material gets the model's baked greyscale noise texture (`_NoiseMap`), its own untinted `_BaseColor` and a
@@ -88,8 +108,13 @@ material gets the model's baked greyscale noise texture (`_NoiseMap`), its own u
 ramp (`_RampMap`, built once per profile by `ElementalMaterialCache`) and looked up with the noise, so the color
 varies across the surface. As `_ElementBlend` rises the tint spreads from the brightest noise to the darkest.
 
-Lesser Elemental slots: `ElementalBlend_0_Core` (strength 1), `ElementalBlend_1_Claws` (0.85),
-`ElementalBlend_2_Body` (0.45), plus plain URP Lit `ElementalIndicator_Crown` and `ElementalIndicator_Eyes`.
+`_BaseEmission` is an optional glow while untinted (both bodies use none). Both bodies share the same untinted browns.
+
+| Body | `ElementalBlend_0_Core` (1.0) | `ElementalBlend_1_Claws` (0.85) | `ElementalBlend_2_Body` (0.45) | Plain indicators |
+|---|---|---|---|---|
+| Greater (fire) | chest | claws, leg spikes | body | `ElementalIndicator_Crown`, `ElementalIndicator_Eyes` |
+| Small (ice) | body and head shards, crown (`ElementalBlend_0_Crown`) | fingers | arms and feet | none: every slot is noise-tinted |
+
 To bake the noise for another model: in Blender, give it one non-overlapping UV map, plug an object-space Noise
 Texture into an Emission shader and bake (Emit) into a Non-Color image.
 

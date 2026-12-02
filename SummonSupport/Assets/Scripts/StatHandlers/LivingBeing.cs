@@ -199,6 +199,9 @@ public abstract class LivingBeing : MonoBehaviour
         return (int)affinity.Get();
     }
 
+    /// <summary>Whether the being uses its greater body (see ElementalVisualLibrary.GreaterModel). Only minions grow into one.</summary>
+    public virtual bool IsGreaterForm => false;
+
     /// <summary>The strongest base affinity (temporary changes don't change what element a being is).</summary>
     public Element GetHighestAffinity(out float value, float min = 0)
     {

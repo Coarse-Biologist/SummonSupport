@@ -274,6 +274,7 @@ public class AlchemyHandler : MonoBehaviour
         minionStats.RestoreResources();
         AddAbilitiesToCraftedMinion(minionStats);
         AlterMinionByElement(minionStats);
+        if (minionStats.IsGreaterForm) upgradeResults += "It has grown into a Greater Minion!\n";
 
         return upgradeResults;
     }
@@ -296,13 +297,13 @@ public class AlchemyHandler : MonoBehaviour
 
 
     #endregion
-    private void AlterMinionByElement(LivingBeing stats)
+    private void AlterMinionByElement(MinionStats stats)
     {
         Element strongestElement = stats.GetHighestAffinity(out float value);
         string nameModifier;
         Debug.Log($"Strongest Element : {strongestElement}, Value : {value}");
 
-        if (!ElementalAppearance.TryRefresh(stats))
+        if (!stats.RefreshForm())
             Debug.LogWarning($"{stats.name} has no configured ElementalAppearance, so its look won't show its element.", stats);
         if (strongestElement != Element.None && stats.GetBaseAffinity(strongestElement) > ElementThreshhold)
         {

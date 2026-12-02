@@ -2181,104 +2181,6 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: -0.143, y: 0.25800002, z: 0.44000003}
   m_TimeToStationary: 0.5
---- !u!1001 &880282360
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 2529346859622800124, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2529346859622800124, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2529346859622800124, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_AnchorMin.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6512171824148047972, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_Name
-      value: Minion Variant2
-      objectReference: {fileID: 0}
-    - target: {fileID: 6512171824148047972, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6614668688976490519, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6614668688976490519, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -2.7040727
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 6.83
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 34.510883
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7787473418104504028, guid: b2d453e8cb9a3724a885268355bd9919,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: b2d453e8cb9a3724a885268355bd9919, type: 3}
 --- !u!1001 &905359281
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4626,9 +4528,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sceneStartingQuest: {fileID: 11400000, guid: dc21ef7a537ac6a4f85a2b854c97365e, type: 2}
-  CompletedQuests: []
-  CompletedBoolQuests: 
-  ActiveQuests: []
+  Questline_Chain: []
+  QuestGoalLocDict: []
 --- !u!114 &1724141751
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4652,12 +4553,6 @@ MonoBehaviour:
   - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
   - {fileID: 2472053300577050913, guid: ca71af75b4393944bbb40a13b04d4eb4, type: 3}
   <ElementCreatureDict>k__BackingField: []
-  <Hp_Scalar>k__BackingField: 1.5
-  <Power_Scalar>k__BackingField: 1.5
-  <Regen_Scalar>k__BackingField: 1.5
-  <Damage_Scalar>k__BackingField: 1.5
-  <Affinity_Scalar>k__BackingField: 25
-  <Difficulty_Scalar>k__BackingField: 0.25
   <Difficulty>k__BackingField: 4
 --- !u!114 &1724141752
 MonoBehaviour:
@@ -4876,8 +4771,46 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f5e68a1e938887d4c90ba13ed07e527a, type: 2}
   - {fileID: 11400000, guid: 9383a4177cfdce943bdafbf9b78bde8d, type: 2}
   - {fileID: 11400000, guid: 996489c834f79a74fb51758838eabbcd, type: 2}
+  - {fileID: 11400000, guid: a21b084966ea9374b8b88a85398b658c, type: 2}
+  - {fileID: 11400000, guid: 143c955b1ca54194d9489bcc8fa998f0, type: 2}
+  - {fileID: 11400000, guid: a9aafa9fa1b6c3f4fa67c832dca835df, type: 2}
+  - {fileID: 11400000, guid: fba9d3da061735149a55361f63edb9b0, type: 2}
+  - {fileID: 11400000, guid: 210398cd88c5b4f4bbe9da040f251ca2, type: 2}
+  - {fileID: 11400000, guid: 73c1648e0ef4cb3438df843250a37d85, type: 2}
+  - {fileID: 11400000, guid: 821f6a10733d04e4baf2cb8224c3480e, type: 2}
+  - {fileID: 11400000, guid: 01ba182d15ac0cb419bf6f5f0d09469c, type: 2}
+  - {fileID: 11400000, guid: 3c429c35a567dc8469cdd7fed29bec46, type: 2}
+  - {fileID: 11400000, guid: 67c1a4553a588834f899dfa1ae5de678, type: 2}
+  - {fileID: 11400000, guid: cda07d8a8f4ffc24abc9a3d32f339828, type: 2}
+  - {fileID: 11400000, guid: b49f9d266cca9bc4287258a9a4aac0a5, type: 2}
+  - {fileID: 11400000, guid: 40395d07c9a739d42a94430357c6e414, type: 2}
+  - {fileID: 11400000, guid: f8074bd71ec25dd4f9bb5a01d192cff8, type: 2}
+  - {fileID: 11400000, guid: bd4a7bae58f3a2d4a895d6dc0ee37a86, type: 2}
+  - {fileID: 11400000, guid: 6cc4bce28f4f625418110eb64a46ff59, type: 2}
+  - {fileID: 11400000, guid: be721c0171c3f0440bbb42e0c91152e9, type: 2}
+  - {fileID: 11400000, guid: 6e3c6ead96862bd4f96cfa356a01a6ab, type: 2}
+  - {fileID: 11400000, guid: 3b4b2d4a900702c43afee5cc88c8d88a, type: 2}
+  - {fileID: 11400000, guid: 4b6b8d9b0a5a3b9448c699486d4b1353, type: 2}
+  - {fileID: 11400000, guid: f3a9b226a43acb541ae9581ca00f4017, type: 2}
+  - {fileID: 11400000, guid: 8ee1d93b0cd012249b2377f847ff10c4, type: 2}
+  - {fileID: 11400000, guid: bd320f13e55f1f34e8a9eb45b77f058b, type: 2}
+  - {fileID: 11400000, guid: 84ec77e67f75abb4ba94edaf09a285a0, type: 2}
+  - {fileID: 11400000, guid: a3833e6670efb1146bfaf3db5048cde1, type: 2}
+  - {fileID: 11400000, guid: 7d5f3e8d0d6ec8a4299ec2a1a2aabbdc, type: 2}
+  - {fileID: 11400000, guid: c34862e82cdb3cc43b4c54b144ff444d, type: 2}
+  - {fileID: 11400000, guid: 02ae020121a5dad4ea1674e8744c04d0, type: 2}
+  - {fileID: 11400000, guid: 6ed09ff0afb7d9549b6186885a28f2db, type: 2}
+  - {fileID: 11400000, guid: 9d2973234a2d91b478925775a17ad7cd, type: 2}
+  - {fileID: 11400000, guid: b1057950f8a184143a94bff9e1a43a1d, type: 2}
+  - {fileID: 11400000, guid: bcc30030f2b4c2c44a2752be856f3fa2, type: 2}
+  <AllHealAbilities>k__BackingField: []
   <StatusEffectsLibrary>k__BackingField: {fileID: 11400000, guid: 18bdcaf68dac29b43ac2ba65dd077507,
     type: 2}
+  <PlayerPrefab>k__BackingField: {fileID: 0}
+  <CharacterCreationProfile>k__BackingField: {fileID: 0}
+  <KnowledgeOverride>k__BackingField: 0
+  <CraftingPotentialOverride>k__BackingField: 0
+  <DebugMode>k__BackingField: 0
   <LocSphere>k__BackingField: {fileID: 2348392144360596245, guid: 0eadd3dda22abf8478968ace02e90721,
     type: 3}
 --- !u!114 &1724141753
@@ -4904,7 +4837,6 @@ MonoBehaviour:
   - {fileID: 5747113960137589611, guid: abecc0b49275f19478fd70777f6fc19e, type: 3}
   CorePrefab: {fileID: 8066217733124427325, guid: 62d98e35aa75fca43b7931469be3e3f3,
     type: 3}
-  LootScaler: 0.2
 --- !u!114 &1724141754
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9133,7 +9065,6 @@ SceneRoots:
   - {fileID: 1769241316}
   - {fileID: 1968603991}
   - {fileID: 1555913978}
-  - {fileID: 880282360}
   - {fileID: 8496148795678409829}
   - {fileID: 2092025074}
   - {fileID: 1653295660}
