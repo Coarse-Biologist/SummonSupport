@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Alch_Bone
+    second: {fileID: 2100000, guid: 3dac1252a95a40a7bb612e660c28eb2b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Alch_Brass
     second: {fileID: 2100000, guid: f5b5126377a50a9488da4f1765304dd2, type: 2}
   - first:
@@ -42,13 +47,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Alch_PonchoDirt
+    second: {fileID: 2100000, guid: 041448a8d85742ae86682aa819684277, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Alch_PonchoLining
     second: {fileID: 2100000, guid: 1c19a48977a5c374cb8dcd680f3bbc6a, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Alch_PonchoTrim
-    second: {fileID: 2100000, guid: 955bcb5cec7e4274d8993ee636ad3829, type: 2}
+      name: Alch_PonchoWorn
+    second: {fileID: 2100000, guid: 59c58a583c6d412d86e901add933f5f0, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -62,18 +72,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Eyes
-    second: {fileID: 2100000, guid: cf8d15655c8928c4b90b2be33a678cec, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Hair
-    second: {fileID: 2100000, guid: a59ff7f530957f04fb9018421c915a31, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Skin
-    second: {fileID: 2100000, guid: ba509bc9655e49b4c8f24993a3a4e40e, type: 2}
+      name: Alch_Wrap
+    second: {fileID: 2100000, guid: 08875d39e8d649b9bc6b05cbbcef2b3e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

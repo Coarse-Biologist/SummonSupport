@@ -1,5 +1,5 @@
 """
-Player model: the alchemist ("watch doctor"), built procedurally on the HumanMale_Character rig.
+Player model: the alchemist (a hooded, beak-masked witch doctor), built procedurally on the HumanMale_Character rig.
 
 Run inside Blender (Scripting tab: open this file and press Run Script), or from Python with
     path = r"<project>/Tools/Blender/player_alchemist_model.py"
@@ -12,12 +12,14 @@ plays on HumanMale_Character plays on this model unchanged.
 
 What is built
 - Clothes: a shirt with leather bracers, trousers and boots made as offset shells of the body pieces they replace,
-  so they keep the body's own skin weights; leather gloves from the hands. Head, neck, face, beard and moustache
-  are the model's own.
-- Cloak: a deep hood and a low, ragged diamond poncho (long points front and back, slit up the middle so each flap
-  follows its own leg; short over the hips so the belt potions show).
+  so they keep the body's own skin weights; leather gloves from the hands. The head and neck are wrapped in dark
+  cloth (the model's own head and neck meshes, recoloured): no skin shows anywhere.
+- Mask: a bone beak mask moulded over the face, with brass goggle eyes and a brass band round the beak.
+- Cloak: a deep hood pulled low over the mask, and a low, ragged diamond poncho (long torn points front and back,
+  slit up the middle so each flap follows its own leg; short over the hips so the belt potions show), worn grey
+  cloth with faded and dirty patches (separate materials per face, no textures) and a few holes torn through it.
 - Gear: an alchemy belt with two potion holsters on each hip, a diagonal bandolier (right shoulder to left hip)
-  with two more holsters, a brass pocket watch and a tool roll, and brass goggles with a gear on the hood.
+  with two more holsters, a brass pocket watch and a tool roll.
 - Potion sockets: empties AbilityPotionSlot1..6 on the bones, one in each holster (1, 2 left hip; 4, 5 right hip;
   3, 6 on the bandolier). PlayerStats lists them; PotionHandler puts the slotted abilities' flasks on them.
 
@@ -36,7 +38,7 @@ import os
 import random
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,30 +48,30 @@ EXPORT = os.path.join(PROJECT, "Assets/Meshes/Characters/PlayerAlchemist/PlayerA
 BLEND = os.path.join(HERE, "PlayerAlchemist.blend")
 
 # Body pieces kept as they are, and the ones replaced by clothes.
-KEEP = ["Body_Head", "Body_Neck", "Eyes", "Eyebrows", "Eyelashes", "Beard6", "Moustache4"]
+KEEP = ["Body_Head", "Body_Neck"]
 SHELLS = ["Body_Chest", "Body_Arms", "Body_Legs", "Body_Feet"]
-DROP = ["Hair7", "Underwear"]
+DROP = ["Hair7", "Underwear", "Eyes", "Eyebrows", "Eyelashes", "Beard6", "Moustache4"]
 # Materials the kept pieces are given (Unity remaps every material by name).
-KEEP_MATERIAL = {"Body_Head": "Skin", "Body_Neck": "Skin", "Eyes": "Eyes", "Eyebrows": "Hair", "Eyelashes": "Hair",
-                 "Beard6": "Hair", "Moustache4": "Hair"}
+KEEP_MATERIAL = {"Body_Head": "Alch_Wrap", "Body_Neck": "Alch_Wrap"}
 
 # name: (sRGB hex, metallic, roughness, emission strength)
 PALETTE = {
-    "Alch_Poncho": ("4d573a", 0.0, 0.9, 0.0),
-    "Alch_PonchoLining": ("2c3122", 0.0, 0.95, 0.0),
-    "Alch_PonchoTrim": ("7c3a20", 0.0, 0.85, 0.0),
-    "Alch_Linen": ("c4b28c", 0.0, 0.85, 0.0),
-    "Alch_Trousers": ("5b4d3e", 0.0, 0.85, 0.0),
-    "Alch_Leather": ("774527", 0.0, 0.6, 0.0),
-    "Alch_LeatherDark": ("3b2417", 0.0, 0.55, 0.0),
-    "Alch_Brass": ("c79a44", 1.0, 0.35, 0.0),
-    "Alch_Cork": ("a57b4d", 0.0, 0.8, 0.0),
-    "Alch_WatchFace": ("efe5c8", 0.0, 0.3, 0.0),
-    "Alch_Lens": ("f0a93a", 0.2, 0.1, 0.6),
-    "Skin": ("d9a27e", 0.0, 0.8, 0.0),
-    "Hair": ("3b2a20", 0.0, 0.8, 0.0),
-    "Eyes": ("202020", 0.0, 0.3, 0.0),
+    "Alch_Poncho": ("6b6660", 0.0, 0.95, 0.0),
+    "Alch_PonchoWorn": ("878279", 0.0, 0.95, 0.0),
+    "Alch_PonchoDirt": ("4c4741", 0.0, 0.95, 0.0),
+    "Alch_PonchoLining": ("2d2a27", 0.0, 0.95, 0.0),
+    "Alch_Wrap": ("24211e", 0.0, 0.95, 0.0),
+    "Alch_Linen": ("4a4642", 0.0, 0.9, 0.0),
+    "Alch_Trousers": ("423f3b", 0.0, 0.9, 0.0),
+    "Alch_Leather": ("6b4630", 0.0, 0.7, 0.0),
+    "Alch_LeatherDark": ("33251c", 0.0, 0.65, 0.0),
+    "Alch_Bone": ("c2b79c", 0.0, 0.75, 0.0),
+    "Alch_Brass": ("a8823c", 1.0, 0.5, 0.0),
+    "Alch_Cork": ("8f6b45", 0.0, 0.85, 0.0),
+    "Alch_WatchFace": ("d6ccb0", 0.0, 0.4, 0.0),
+    "Alch_Lens": ("6b4a1c", 0.3, 0.1, 0.5),
 }
+CLOTH_SHADES = ("Alch_PonchoWorn", "Alch_Poncho", "Alch_PonchoDirt")
 
 # Potion sockets: hip flasks and the smaller ones on the bandolier. Filled by the builders, exported as empties.
 HIP_POTION_SCALE = 0.65
@@ -236,20 +238,6 @@ def torus(radius, thickness, n, m, segments=6):
     return lathe(profile, n, m, closed=True)
 
 
-def gear(radius, depth, teeth, m):
-    outline = []
-    for i in range(teeth * 4):
-        a = TAU * i / (teeth * 4)
-        r = radius if (i % 4) in (1, 2) else radius * 0.78
-        outline.append((r * math.cos(a), r * math.sin(a)))
-    n = len(outline)
-    verts = [m @ Vector((x, y, z)) for z in (0, depth) for x, y in outline]
-    faces = [list(range(n - 1, -1, -1)), list(range(n, 2 * n))]
-    faces += [[k, (k + 1) % n, n + (k + 1) % n, n + k] for k in range(n)]
-    hub = lathe([(0, depth), (radius * 0.35, depth), (radius * 0.35, depth * 1.6), (0, depth * 1.6)], 8, m)
-    return merge(([v for v in verts], faces), hub)
-
-
 def merge(*geos):
     verts, faces = [], []
     for v, f in geos:
@@ -404,7 +392,7 @@ def materials():
     return mats
 
 
-def to_object(name, part, ref, arm, mats, smooth_angle=50):
+def to_object(name, part, ref, arm, mats):
     me = bpy.data.meshes.new(name)
     inv = ref.matrix_world.inverted()
     me.from_pydata([inv @ v for v in part.v], [], part.f)
@@ -425,14 +413,14 @@ def to_object(name, part, ref, arm, mats, smooth_angle=50):
             groups[bone].add([i], x, "REPLACE")
     mod = obj.modifiers.new("Armature", "ARMATURE")
     mod.object = arm
-    finish_normals(me, smooth_angle)
+    finish_normals(me)
     bpy.context.view_layer.update()  # matrix_world is stale until the parenting is evaluated
     return obj
 
 
-def finish_normals(me, angle):
-    me.shade_smooth()
-    me.set_sharp_from_angle(angle=math.radians(angle))
+def finish_normals(me):
+    """Flat faces, like the game's other low-poly models."""
+    me.shade_flat()
 
 
 def outward(obj, center_fn):
@@ -554,6 +542,13 @@ def add_holster(part, slot, socket, out, scale, bone):
     SOCKETS.append((f"AbilityPotionSlot{slot}", socket.copy(), out.copy(), scale, bone))
 
 
+def cloth_shade(p):
+    """Worn, plain or dirty cloth for a face centred at p: patchy, and grimier towards the hem."""
+    v = noise.noise(p * 7.0) + 0.5 * noise.noise(p * 17.0 + Vector((3.1, 1.7, 0.4)))
+    v += 0.6 * smooth(1.05, 0.55, p.z)
+    return CLOTH_SHADES[0] if v < -0.35 else CLOTH_SHADES[2] if v > 0.4 else CLOTH_SHADES[1]
+
+
 def build_poncho(clearance, upper_arms):
     rng = random.Random(11)
     cols = []
@@ -575,7 +570,7 @@ def build_poncho(clearance, upper_arms):
         rows[-1] = (r_top, z_top)
         # Diamond hem: long points front and back, short over the hips; torn and uneven.
         hem = 1.17 - 0.66 * abs(math.cos(th)) ** 3.5 - (0.03 * abs(math.cos(th)) if back else 0.0)
-        hem += rng.uniform(-0.02, 0.02) + (0.045 if k % 3 == 1 else 0.0)
+        hem += rng.uniform(-0.03, 0.03) + (0.075, -0.015, 0.02)[(k + 2) % 3]  # notch, long tatter, middling
         flare = 0.16 + 0.40 * s2
         prev = r_top
         hang = 12
@@ -602,23 +597,34 @@ def build_poncho(clearance, upper_arms):
     def vid(k, i, right):
         return split.get((k, i), k * n_rows + i) if right else k * n_rows + i
 
+    # A few holes torn through the lower front and back panels, away from the slits and from each other.
+    holes = set()
+    while len(holes) < 7:
+        k = rng.randrange(N_COLS)
+        i = rng.randrange(n_rows - 9, n_rows - 3)
+        if abs(math.cos(TAU * k / N_COLS)) < 0.35 or min(k % (N_COLS // 2), -k % (N_COLS // 2)) < 2: continue
+        if any(abs(wrap(TAU * (k - hk) / N_COLS)) < 2.5 * TAU / N_COLS and abs(i - hi) < 3 for hk, hi in holes):
+            continue
+        holes.add((k, i))
     faces, mats = [], []
     for k in range(N_COLS):
         k1 = (k + 1) % N_COLS
         rk, rk1 = k == N_COLS // 2, k1 == 0  # the centre column seen from its right-hand neighbour
         for i in range(n_rows - 1):
-            faces.append([vid(k, i, rk), vid(k1, i, rk1), vid(k1, i + 1, rk1), vid(k, i + 1, rk)])
-            trim = i == 0 or i == n_rows - 4
-            mats.append("Alch_PonchoTrim" if trim else "Alch_Poncho")
+            if (k, i) in holes: continue
+            face = [vid(k, i, rk), vid(k1, i, rk1), vid(k1, i + 1, rk1), vid(k, i + 1, rk)]
+            faces.append(face)
+            mats.append(cloth_shade(sum((verts[j] for j in face), Vector()) / 4))
     part = Part()
     part.add((verts, faces), mats, lambda p: poncho_w(p, upper_arms))
     return part
 
 
 HOOPS = [  # y of the hoop, top height, half width at mid height, mid height, bottom end (x, y, z)
-    (-0.150, 1.925, 0.150, 1.70, (0.088, -0.080, 1.560)),
-    (-0.105, 1.960, 0.168, 1.69, (0.125, -0.050, 1.545)),
-    (-0.045, 1.975, 0.176, 1.68, (0.150, -0.010, 1.530)),
+    # The brim comes down to just above the goggles, so the mask sits in the hood's shadow.
+    (-0.165, 1.748, 0.140, 1.64, (0.090, -0.090, 1.560)),
+    (-0.110, 1.860, 0.162, 1.67, (0.125, -0.055, 1.545)),
+    (-0.045, 1.950, 0.174, 1.68, (0.150, -0.010, 1.530)),
     (0.025, 1.970, 0.178, 1.67, (0.158, 0.035, 1.515)),
     (0.095, 1.950, 0.172, 1.67, (0.155, 0.095, 1.505)),
     (0.160, 1.905, 0.158, 1.67, (0.140, 0.160, 1.500)),
@@ -633,7 +639,7 @@ def build_hood(poncho_bvh):
         upper = []
         for deg in range(-90, 91, 15):
             phi = math.radians(deg)
-            peak = -0.018 * math.cos(phi) if hi == 0 else 0.0  # a small peak on the brim
+            peak = -0.03 * math.cos(phi) if hi == 0 else 0.0  # the brim juts forward over the face
             upper.append(Vector((half * math.sin(phi), y + peak, mid + (top - mid) * math.cos(phi))))
         right, left = [], []
         for t in (1 / 3, 2 / 3, 1.0):
@@ -659,33 +665,132 @@ def build_hood(poncho_bvh):
     for j in range(n - 1): faces.append([last + j, last + j + 1, tip])
     faces.append([last + n - 1, last, tip])  # closes the back below the tip
     part = Part()
-    part.add((verts, faces), "Alch_Poncho", hood_w)
+    mats = [cloth_shade(sum((verts[j] for j in f), Vector()) / len(f)) for f in faces]
+    part.add((verts, faces), mats, hood_w)
     return part
 
 
-def build_goggles(gear_part, hood_bvh):
-    head = {"Head_M": 1.0}
+def closed(geo):
+    """The same closed mesh with every face wound outward."""
+    verts, faces = geo
+    bm = bmesh.new()
+    bv = [bm.verts.new(v) for v in verts]
+    for f in faces: bm.faces.new([bv[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.verts.index_update()
+    out = [[v.index for v in f.verts] for f in bm.faces]
+    bm.free()
+    return verts, out
+
+
+def build_mask(gear_part, head):
+    """Bone beak mask moulded over the face, with brass goggle eyes: nothing of the face shows."""
+    w = {"Head_M": 1.0}
+    hv, hf = world_geo(head)
+    head_bvh = BVHTree.FromPolygons(hv, hf)
+
+    def half_width(z):
+        xs = [abs(v.x) for v in hv if abs(v.z - z) < 0.015 and v.y < 0.0]
+        return max(xs, default=0.06)
+
+    # The face surface, sampled from the front and smoothed over the nose and lips.
+    cols, rows = 9, 10
+    grid, hits = [], []
+    for r in range(rows):
+        z = lerp(1.585, 1.79, r / (rows - 1))
+        hw = min(0.094, 0.85 * half_width(z))
+        row = []
+        for c in range(cols):
+            x = lerp(-hw, hw, c / (cols - 1))
+            hit = head_bvh.ray_cast(Vector((x, -0.5, z)), Vector((0, 1, 0)))[0]
+            row.append(hit if hit is not None else Vector((x, -0.08, z)))
+        grid.append(row)
+        hits.append([p.copy() for p in row])
+    for _ in range(3):
+        grid = [[(grid[r][c] * 4 + grid[max(r - 1, 0)][c] + grid[min(r + 1, rows - 1)][c] +
+                  grid[r][max(c - 1, 0)] + grid[r][min(c + 1, cols - 1)]) / 8 for c in range(cols)]
+                for r in range(rows)]
+    for r in range(rows):
+        for c in range(cols):
+            grid[r][c].y = min(grid[r][c].y, hits[r][c].y)  # never sink below the face it covers
+
+    def normal(r, c):
+        u = grid[r][min(c + 1, cols - 1)] - grid[r][max(c - 1, 0)]
+        v = grid[min(r + 1, rows - 1)][c] - grid[max(r - 1, 0)][c]
+        return u.cross(v).normalized()
+
+    front = [[grid[r][c] + normal(r, c) * 0.010 for c in range(cols)] for r in range(rows)]
+    back = [[grid[r][c] + normal(r, c) * 0.002 for c in range(cols)] for r in range(rows)]
+    verts = [p for row in front for p in row] + [p for row in back for p in row]
+    F = lambda r, c: r * cols + c
+    B = lambda r, c: rows * cols + r * cols + c
+    faces = []
+    for r in range(rows - 1):
+        for c in range(cols - 1):
+            faces.append([F(r, c), F(r, c + 1), F(r + 1, c + 1), F(r + 1, c)])
+            faces.append([B(r, c), B(r + 1, c), B(r + 1, c + 1), B(r, c + 1)])
+    rim = [(0, c) for c in range(cols - 1)] + [(r, cols - 1) for r in range(rows - 1)] + \
+          [(rows - 1, c) for c in range(cols - 1, 0, -1)] + [(r, 0) for r in range(rows - 1, 0, -1)]
+    for (r0, c0), (r1, c1) in zip(rim, rim[1:] + rim[:1]):
+        faces.append([F(r0, c0), B(r0, c0), B(r1, c1), F(r1, c1)])
+    gear_part.add(closed((verts, faces)), "Alch_Bone", w)
+    face_bvh = BVHTree.FromPolygons([p for row in front for p in row],
+                                    [f for f in faces[:2 * (rows - 1) * (cols - 1):2]])
+
+    def on_face(x, z):
+        hit, n, _, _ = face_bvh.ray_cast(Vector((x, -0.5, z)), Vector((0, 1, 0)))
+        if n.y > 0: n = -n
+        return hit, n
+
+    # The beak: rings along a spine that runs forward and curves down, a brass band near its root.
+    root, _ = on_face(0.0, 1.655)
+    root = root + Vector((0, 0.012, 0))
+    length, drop = 0.20, 0.11
+    spine = lambda t: root + Vector((0, -length * t, -drop * t ** 1.7))
+    tangent = lambda t: Vector((0, -length, -drop * 1.7 * max(t, 1e-3) ** 0.7)).normalized()
+    radii = lambda t: (0.048 * (1 - t) ** 0.8, 0.042 * (1 - t) ** 0.8)
+    n_seg = 8
+    verts, faces, rings = [spine(0.0)], [], []
+    for t in (0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.88):
+        m = frame(spine(t), tangent(t), Vector((1, 0, 0)))
+        rx, ry = radii(t)
+        ring = []
+        for s in range(n_seg):
+            a = TAU * s / n_seg
+            ridge = 1.18 if s == n_seg // 4 else 1.0  # a ridge along the top
+            ring.append(len(verts))
+            verts.append(m @ Vector((rx * math.cos(a), ry * math.sin(a) * ridge, 0)))
+        rings.append(ring)
+    verts.append(spine(1.0))
+    for s in range(n_seg):
+        s1 = (s + 1) % n_seg
+        faces.append([0, rings[0][s1], rings[0][s]])
+        faces.append([rings[-1][s], rings[-1][s1], len(verts) - 1])
+        for a, b in zip(rings, rings[1:]): faces.append([a[s], a[s1], b[s1], b[s]])
+    gear_part.add(closed((verts, faces)), "Alch_Bone", w)
+    t = 0.12
+    rx, ry = radii(t)
+    band = frame(spine(t), tangent(t), Vector((1, 0, 0))) @ Matrix.Diagonal((1, ry / rx, 1, 1))
+    gear_part.add(torus(rx + 0.001, 0.004, 12, band), "Alch_Brass", w)
+
+    # Goggle eyes: deep brass cups with dark lenses, a bridge between them, rivets at the temples.
     cups = []
-    for x in (0.047, -0.047):
-        start = Vector((x, -0.36, 2.17))
-        hit, normal, _, _ = hood_bvh.ray_cast(start, (Vector((x, 0.0, 1.84)) - start).normalized())
-        if normal.dot(hit - Vector((0, 0.03, 1.75))) < 0: normal = -normal
-        cups.append((hit, normal))
-    for hit, normal in cups:
-        m = frame(hit + normal * 0.002, normal, Vector((1, 0, 0)))
-        gear_part.add(lathe([(0.026, 0), (0.031, 0), (0.031, 0.006), (0.027, 0.024), (0.022, 0.024),
-                             (0.022, 0.018)], 10, m, closed=True), "Alch_Brass", head)
-        gear_part.add(lathe([(0, 0.018), (0.0225, 0.018), (0, 0.021)], 10, m), "Alch_Lens", head)
-    # Bridge between the cups, and the strap round the hood.
+    for x in (0.042, -0.042):
+        hit, n = on_face(x, 1.728)
+        n = (n + Vector((0, -1, 0))).normalized()
+        cups.append((hit, n))
+        m = frame(hit - n * 0.004, n, Vector((1, 0, 0)))
+        gear_part.add(lathe([(0.024, 0), (0.029, 0), (0.029, 0.006), (0.026, 0.024), (0.021, 0.024),
+                             (0.021, 0.018)], 10, m, closed=True), "Alch_Brass", w)
+        gear_part.add(lathe([(0, 0.016), (0.0215, 0.016), (0, 0.019)], 10, m), "Alch_Lens", w)
     (a, na), (b, nb) = cups
-    mid = (a + b) / 2 + (na + nb).normalized() * 0.012
-    gear_part.add(box((abs(a.x - b.x) - 0.05, 0.008, 0.006), frame(mid, (na + nb), Vector((1, 0, 0)))),
-                  "Alch_Brass", head)
-    center = Vector((0, 0.03, 1.76))
-    loop = wrap_loop(hood_bvh, center, Vector((1, 0, 0)), (a + b) / 2 - center, 36, 0.004)
-    gear_part.add(ribbon(loop[0], loop[1], 0.018, 0.004), "Alch_LeatherDark", head)
-    side, side_n, _ = loop_at(loop, 0.0)  # angle 0 is the +X (left) side of the hood: a gear on the temple
-    gear_part.add(gear(0.02, 0.006, 9, frame(side + side_n * 0.004, side_n, UP)), "Alch_Brass", head)
+    mid = (a + b) / 2 + (na + nb).normalized() * 0.010
+    gear_part.add(box((abs(a.x - b.x) - 0.05, 0.008, 0.006), frame(mid, na + nb, Vector((1, 0, 0)))),
+                  "Alch_Brass", w)
+    for r, c in ((5, 0), (5, cols - 1), (1, 1), (1, cols - 2)):
+        p, n = front[r][c], normal(r, c)
+        gear_part.add(lathe([(0, 0), (0.005, 0), (0.005, 0.002), (0, 0.0045)], 6, frame(p - n * 0.001, n)),
+                      "Alch_Brass", w)
 
 
 def build_bandolier(gear_part, surface, fallback):
@@ -764,7 +869,7 @@ def build_shells(arm, mats, ref):
         src.users_collection[0].objects.link(obj)
         obj.data.materials.clear()
         mw = obj.matrix_world
-        for mat in ("Alch_Linen", "Alch_Leather", "Alch_Trousers", "Alch_LeatherDark"):
+        for mat in ("Alch_Linen", "Alch_LeatherDark", "Alch_Trousers", "Alch_Leather"):  # dark bracers, brown boots
             obj.data.materials.append(mats[mat])
         for poly in obj.data.polygons:
             c = mw @ poly.center
@@ -803,7 +908,7 @@ def build_shells(arm, mats, ref):
     for v, co in moves: v.co = co
     bm.to_mesh(me)
     bm.free()
-    finish_normals(me, 70)
+    finish_normals(me)
     # Gloves from the hands.
     src = bpy.data.objects["Body_Hands"]
     gloves = src.copy()
@@ -820,7 +925,7 @@ def build_shells(arm, mats, ref):
     for v in gloves.data.vertices:
         n = (gmw.to_3x3() @ v.normal).normalized()
         v.co = gmw.inverted() @ (gmw @ v.co + n * 0.003)
-    finish_normals(gloves.data, 70)
+    finish_normals(gloves.data)
     return clothes, gloves
 
 
@@ -897,18 +1002,17 @@ def run(save=True, do_export=True):
     build_belt(gear_part, clearance)
     for p in gear_part.v: clearance.add(p, 0.015)
 
-    poncho = to_object("Alch_Poncho", build_poncho(clearance, upper_arms), ref, arm, mats, 60)
+    poncho = to_object("Alch_Poncho", build_poncho(clearance, upper_arms), ref, arm, mats)
     outward(poncho, lambda p: Vector((CENTER.x, CENTER.y, p.z)))
     poncho_bvh = bvh_of(world_geo(poncho))
-    hood = to_object("Alch_Hood", build_hood(poncho_bvh), ref, arm, mats, 60)
+    hood = to_object("Alch_Hood", build_hood(poncho_bvh), ref, arm, mats)
     outward(hood, lambda p: Vector((0, 0.03, 1.74)))
-    hood_bvh = bvh_of(world_geo(hood))
     belt_bvh = bvh_of((gear_part.v, gear_part.f))
     build_bandolier(gear_part, bvh_of(world_geo(poncho), (gear_part.v, gear_part.f)), belt_bvh)
-    build_goggles(gear_part, hood_bvh)
+    build_mask(gear_part, bpy.data.objects["Body_Head"])
     solidify(poncho, 0.012, mats, "Alch_PonchoLining")
     solidify(hood, 0.012, mats, "Alch_PonchoLining")
-    gear = to_object("Alch_Gear", gear_part, ref, arm, mats, 40)
+    gear = to_object("Alch_Gear", gear_part, ref, arm, mats)
 
     # The solidified shells carry the weights of the surface they grew from; un-pose everything modelled here.
     for obj in (poncho, hood, gear): unpose(obj, arm)
@@ -921,10 +1025,15 @@ def run(save=True, do_export=True):
         me = bpy.data.objects[name].data
         me.materials.clear()
         me.materials.append(mats[mat])
+        if me.has_custom_normals:
+            with bpy.context.temp_override(object=bpy.data.objects[name], active_object=bpy.data.objects[name]):
+                bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        finish_normals(me)
     with bpy.context.temp_override(active_object=hood, object=hood, selected_objects=[hood, poncho],
                                    selected_editable_objects=[hood, poncho]):
         bpy.ops.object.join()
     hood.name = hood.data.name = "Alch_Cloak"
+    finish_normals(hood.data)  # the solidified sides and rims too
     add_sockets(arm)
     for coll in (bpy.data.meshes, bpy.data.materials):
         for d in list(coll):
