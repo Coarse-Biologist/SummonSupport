@@ -18,6 +18,9 @@ public class ChargeAbilityMono : MonoBehaviour
     private float range = 0;
     private int alreadypierced = 0;
     private int maxPierce = 0;
+    private bool fullBodyChargeAnimation = false;
+    private const float ChargeFieldOfViewKick = 10f;
+    private const float ChargeFieldOfViewSettle = .6f;
 
     public void Charge(LivingBeing casterStats, ChargeAbility assignedAbility)
     {
@@ -54,14 +57,21 @@ public class ChargeAbilityMono : MonoBehaviour
         }
     }
 
+    // Beings with charge animations wind up into a shoulder-first rush (ChargeStart runs into the ChargeLoop) and
+    // skid to a stop at the end; others just run.
     private void SetRunAnimation()
     {
-        if (abilityHandler.anim != null)
-        {
-            if (caster.CharacterTag == CharacterTag.Player)
-                abilityHandler.anim.ChangeAnimation("Sprint", .1f);
-            else abilityHandler.anim.ChangeAnimation("Run", .1f);
-        }
+        AnimationControllerScript anim = abilityHandler.anim;
+        if (anim == null) return;
+        fullBodyChargeAnimation = anim.HasLayerState("ChargeStart", AnimationControllerScript.MovementLayer);
+        if (fullBodyChargeAnimation)
+            anim.HoldLayer("ChargeStart", AnimationControllerScript.MovementLayer);
+        else if (caster.CharacterTag == CharacterTag.Player)
+            anim.ChangeAnimation("Sprint", .1f);
+        else anim.ChangeAnimation("Run", .1f);
+
+        if (caster == PlayerStats.Instance && CameraShakeManager.Instance != null)
+            CameraShakeManager.Instance.PunchFieldOfView(ChargeFieldOfViewKick, ChargeFieldOfViewSettle);
     }
 
     private IEnumerator ChargeWhileLogical()
@@ -119,6 +129,8 @@ public class ChargeAbilityMono : MonoBehaviour
         if (trailEffect != null) Destroy(trailEffect);
         if (chargeCoroutine != null) StopCoroutine(chargeCoroutine);
         abilityHandler.SetCharging(false);
+        if (fullBodyChargeAnimation && abilityHandler.anim != null)
+            abilityHandler.anim.PlayLayerOnce("ChargeEnd", AnimationControllerScript.MovementLayer);
         ToggleStuckInAbilityAnimation(transform.parent.gameObject, false);
         Destroy(gameObject);
     }

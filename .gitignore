@@ -110,3 +110,6 @@ Packages/*
 *.csproj.lscache
 /SummonSupport/UIElementsSchema/
 /SummonSupport/GeneratedAssets_deleted/
+
+# Blender backup saves
+*.blend1

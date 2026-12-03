@@ -15,6 +15,7 @@ public class AbilityHandler : MonoBehaviour
     public Dictionary<Ability, bool> abilitiesOnCooldown = new();
     protected Dictionary<BeamAbility, GameObject> toggledAbilitiesDict = new();
     private bool charging = false;
+    private bool castWithLeftHand = false;
     public AbilityModHandler modHandler { protected set; get; }
     public AnimationControllerScript anim { private set; get; }
     protected LivingBeingAudioHandler audioHandler;
@@ -277,13 +278,14 @@ public class AbilityHandler : MonoBehaviour
         {
             //StartCoroutine(SetOnCooldown(beamAbility));
             StopToggledAbility(beamAbility, activeAbility);
-            if (anim != null) anim.ChangeLayerAnimation("Reload", 1, 2f, true);
+            if (anim != null) anim.PlayLayerOnce("BeamEnd", AnimationControllerScript.AbilityLayer);
 
             return false;
         }
         else
         {
-            if (anim != null) anim.ChangeLayerAnimation("BeamStart", 1, 2f, true);
+            // BeamStart runs into the BeamChannel loop, which holds while the beam is on.
+            if (anim != null) anim.HoldLayer("BeamStart", AnimationControllerScript.AbilityLayer);
 
             beamInstance = beamAbility.ToggleBeam(statsHandler, abilitySpawn.transform);
             toggledAbilitiesDict.TryAdd(beamAbility, beamInstance);
@@ -296,10 +298,9 @@ public class AbilityHandler : MonoBehaviour
     /// <summary>The beams that are switched on right now.</summary>
     public IEnumerable<BeamAbility> ActiveBeams => toggledAbilitiesDict.Keys;
 
+    // The charge's own animations are played by ChargeAbilityMono.
     public void SetCharging(bool alreadyCharging)
     {
-        if (anim != null) anim.ChangeLayerAnimation("Sprint", 1, .1f);
-
         charging = alreadyCharging;
     }
     public void StopAllToggledAbilities()
@@ -311,14 +312,12 @@ public class AbilityHandler : MonoBehaviour
             Destroy(kvp.Value);
         }
         toggledAbilitiesDict.Clear();
+        // A cast that stops the beams plays its own animation over this.
+        if (anim != null) anim.PlayLayerOnce("BeamEnd", AnimationControllerScript.AbilityLayer);
         ToggledAbilitiesStopped?.Invoke();
     }
     private void StopToggledAbility(BeamAbility beamAbility, GameObject activeAbility)
     {
-        if (anim != null)
-        {
-            anim.SeLayerWeight(1, 0);
-        }
         statsHandler.Modifiers.RemoveSource(activeAbility);
         toggledAbilitiesDict.Remove(beamAbility);
         //AbilityToggledRecently = false;
@@ -354,32 +353,37 @@ public class AbilityHandler : MonoBehaviour
         if (networkCombatant != null) networkCombatant.ShareToggledAbilitiesCleared();
     }
 
+    // Projectiles are thrown with alternating hands, so quick casts read as a flurry.
     bool HandleProjectile(ProjectileAbility ability)
     {
-        //Debug.Log("Time to see the heavy throw animation");
-        if (anim != null) anim.ChangeLayerAnimation("OneArmedThrow", 1, 3f, true);
+        if (anim != null)
+        {
+            anim.PlayLayerOnce(castWithLeftHand ? "CastProjectileL" : "CastProjectileR", AnimationControllerScript.AbilityLayer);
+            castWithLeftHand = !castWithLeftHand;
+        }
 
         return ability.Activate(statsHandler);
     }
 
-    // Placing a turret looks like a throw; a turret's own shots (see TurretAbility) have no animation.
+    // Placing a turret is a two-handed heave; a turret's own shots (see TurretAbility) have no animation.
     bool HandleTurret(TurretAbility ability)
     {
-        if (anim != null) anim.ChangeLayerAnimation("HeavyThrow", 1, 3f, true);
+        if (anim != null) anim.PlayLayerOnce("ThrowTurret", AnimationControllerScript.AbilityLayer);
 
         return ability.Activate(statsHandler);
     }
 
     bool HandlePointAndClick(TargetMouseAbility ability)
     {
-        if (anim != null) anim.ChangeLayerAnimation("Buff", 1, 3f, true);
+        if (anim != null) anim.PlayLayerOnce("BuffStart", AnimationControllerScript.AbilityLayer);
 
         return ability.Activate(statsHandler);
     }
 
+    // Conjured objects are thrown out like turrets.
     bool HandleConjureAbility(ConjureAbility ability, Vector3 targetPosition, Quaternion rotation)
     {
-        if (anim != null) anim.ChangeLayerAnimation("HeavyThrow", 1, 3f, true);
+        if (anim != null) anim.PlayLayerOnce("ThrowTurret", AnimationControllerScript.AbilityLayer);
 
         return ability.Activate(statsHandler, rotation);
     }
@@ -391,7 +395,7 @@ public class AbilityHandler : MonoBehaviour
     }
     bool HandleAuraAbility(AuraAbility auraAbility)
     {
-        if (anim != null) anim.ChangeLayerAnimation("Buff", 1, 3f, true);
+        if (anim != null) anim.PlayLayerOnce("BuffStart", AnimationControllerScript.AbilityLayer);
 
         return auraAbility.Activate(statsHandler);
     }
