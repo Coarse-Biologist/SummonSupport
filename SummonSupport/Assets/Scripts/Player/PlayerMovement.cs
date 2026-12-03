@@ -28,12 +28,8 @@ public class PlayerMovement : MovementScript
     private UnityEngine.CapsuleCollider playerCollider;
     private float colliderRadius;
 
-    // The dash animation (Dash<Direction>, then DashEnd<Direction>) is shown for at least this long, so its burst
-    // pose is seen even when the dash itself is shorter.
-    private const float DashAnimationMinTime = .2f;
     private const float DashFieldOfViewKick = 7f;
     private const float DashFieldOfViewSettle = .35f;
-    private string dashDirection = "Forward";
 
 
 
@@ -112,7 +108,7 @@ public class PlayerMovement : MovementScript
             playerCollider.radius = .01f; // make collider slippery thin
             Invoke("ReturnToNormalSpeed", DashDuration);
             Invoke("ReadyDash", DashCoolDown);
-            StartDashAnimation();
+            if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.PunchFieldOfView(DashFieldOfViewKick, DashFieldOfViewSettle);
             if (PlayerAbilityHandler.DashAbility != null) playerStats.abilityHandler.TriggerAbility(PlayerAbilityHandler.DashAbility);
             else
             {
@@ -133,28 +129,6 @@ public class PlayerMovement : MovementScript
         Destroy(DashDustInstance, DashDuration);
     }
 
-
-    private void StartDashAnimation()
-    {
-        dashDirection = DashDirectionName(moveInput);
-        anim.HoldLayer("Dash" + dashDirection, AnimationControllerScript.MovementLayer);
-        CancelInvoke(nameof(EndDashAnimation));
-        Invoke(nameof(EndDashAnimation), Mathf.Max(DashDuration, DashAnimationMinTime));
-        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.PunchFieldOfView(DashFieldOfViewKick, DashFieldOfViewSettle);
-    }
-
-    private void EndDashAnimation()
-    {
-        anim.PlayLayerOnce("DashEnd" + dashDirection, AnimationControllerScript.MovementLayer);
-    }
-
-    // Movement input is relative to the way the player faces; the nearest of four directions (no input: forward).
-    private static string DashDirectionName(Vector2 input)
-    {
-        if (input.sqrMagnitude < .01f) return "Forward";
-        if (Mathf.Abs(input.y) >= Mathf.Abs(input.x)) return input.y > 0f ? "Forward" : "Back";
-        return input.x > 0f ? "Right" : "Left";
-    }
 
     private void ReadyDash()
     {
