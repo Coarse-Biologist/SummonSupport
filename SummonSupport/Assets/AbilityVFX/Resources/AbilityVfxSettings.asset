@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d5d12ecbb749a64884db839f0626ac6, type: 3}
+  m_Name: AbilityVfxSettings
+  m_EditorClassIdentifier: Assembly-CSharp::AbilityVfxSettings
+  PixelShader: {fileID: 4800000, guid: 13e3f43ca82c1ae48a72a873ba8ad8e4, type: 3}
+  CastEffects: 1
+  ProjectileEffects: 1
+  ImpactEffects: 1
+  AreaEffects: 1
+  ImpactLights: 1
+  MaxImpactLights: 4
+  CameraShake: 1
+  CameraShakeAmplitude: 0.35
+  ParticleCountScale: 1
+  ImpactThrottleSeconds: 0.3
+  MaxImpactsPerFrame: 6
+  MaxInstancesPerKind: 32
+  PaletteOverrides: []
+  OverrideHealPalette: 0
+  HealPalette:
+    Dark: {r: 0.1, g: 0.45, b: 0.2, a: 1}
+    Mid: {r: 0.4, g: 0.95, b: 0.45, a: 1}
+    Light: {r: 0.95, g: 1, b: 0.75, a: 1}
+    Accent: {r: 1, g: 0.88, b: 0.4, a: 1}
+    Glow: 2.2

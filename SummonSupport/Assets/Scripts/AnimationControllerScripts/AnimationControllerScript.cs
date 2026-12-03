@@ -1,18 +1,30 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
 public class AnimationControllerScript : NetworkBehaviour, IElementalModelListener
 {
+    /// <summary>Upper-body layer: casts, throws, buffs, beams. Legs keep the movement animation.</summary>
+    public const int AbilityLayer = 1;
+    /// <summary>Full-body layer over everything: dashes and charges.</summary>
+    public const int MovementLayer = 2;
+    private const float LayerBlendIn = .06f;
+    private const float LayerBlendOut = .15f;
+
     public Animator anim { get; private set; }
     [field: SerializeField] string AnimatorStringLine;
     public string currentMovementAnimation;
-    private Coroutine layerRoutine;
+    private readonly Dictionary<int, Coroutine> layerRoutines = new();
+    private readonly Dictionary<string, float> clipLengths = new();
+    private RuntimeAnimatorController clipLengthsFor;
 
     private readonly NetworkVariable<FixedString64Bytes> networkMovement = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+    // One per layer, so a dash and a cast started together both reach the other machines.
     private readonly NetworkVariable<LayerAnimation> networkLayer = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+    private readonly NetworkVariable<LayerAnimation> networkMovementLayer = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
     public struct LayerAnimation : IEquatable<LayerAnimation>, INetworkSerializeByMemcpy
     {
@@ -35,6 +47,7 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
     {
         networkMovement.OnValueChanged += OnRemoteMovement;
         networkLayer.OnValueChanged += OnRemoteLayer;
+        networkMovementLayer.OnValueChanged += OnRemoteLayer;
         if (!IsOwner && networkMovement.Value.Length > 0) PlayMovementLocal(networkMovement.Value.ToString());
     }
 
@@ -42,6 +55,7 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
     {
         networkMovement.OnValueChanged -= OnRemoteMovement;
         networkLayer.OnValueChanged -= OnRemoteLayer;
+        networkMovementLayer.OnValueChanged -= OnRemoteLayer;
     }
 
     public void OnElementalModelChanged(ElementalModel current, bool isBaseModel)
@@ -87,25 +101,65 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
         }
     }
 
+    /// <summary>
+    /// Plays a state on an upper layer: the layer blends in, plays for animationDuration seconds, then blends out
+    /// (or, with holdPose, stays on until something else plays on or clears that layer). Beings whose animator has
+    /// no such layer or state are left alone. Copies of a being on other machines follow the owner's call.
+    /// </summary>
     public void ChangeLayerAnimation(string animationName, int layerIndex, float animationDuration = 1f, bool holdPose = false)
     {
-        if (anim.layerCount == 1) return;
+        if (!HasLayerState(animationName, layerIndex)) return;
+        if (IsSpawned && !IsOwner) return;
         PlayLayerLocal(animationName, layerIndex, animationDuration, holdPose);
-        if (IsSpawned && IsOwner)
+        if (IsSpawned)
         {
-            networkLayer.Value = new LayerAnimation
+            NetworkVariable<LayerAnimation> shared = layerIndex >= MovementLayer ? networkMovementLayer : networkLayer;
+            shared.Value = new LayerAnimation
             {
                 clip = animationName,
                 layer = layerIndex,
                 duration = animationDuration,
                 hold = holdPose,
-                seq = networkLayer.Value.seq + 1
+                seq = shared.Value.seq + 1
             };
         }
     }
 
+    /// <summary>Plays a state on a layer once, for the length of its clip, then blends the layer out.</summary>
+    public void PlayLayerOnce(string animationName, int layerIndex)
+    {
+        ChangeLayerAnimation(animationName, layerIndex, ClipLength(animationName));
+    }
+
+    /// <summary>Plays a state on a layer and keeps the layer on (a looping state, or a pose to hold).</summary>
+    public void HoldLayer(string animationName, int layerIndex)
+    {
+        ChangeLayerAnimation(animationName, layerIndex, LayerBlendIn, true);
+    }
+
+    /// <summary>Length in seconds of the controller's clip with this name (the new states are named after their clips).</summary>
+    public float ClipLength(string clipName)
+    {
+        if (anim == null || anim.runtimeAnimatorController == null) return 0f;
+        if (clipLengthsFor != anim.runtimeAnimatorController)
+        {
+            clipLengths.Clear();
+            clipLengthsFor = anim.runtimeAnimatorController;
+            foreach (AnimationClip clip in clipLengthsFor.animationClips)
+                if (clip != null) clipLengths.TryAdd(clip.name, clip.length);
+        }
+        return clipLengths.TryGetValue(clipName, out float length) ? length : 0f;
+    }
+
+    public bool HasLayerState(string animationName, int layerIndex)
+    {
+        return anim != null && layerIndex > 0 && layerIndex < anim.layerCount && anim.HasState(layerIndex, Animator.StringToHash(animationName));
+    }
+
     public void SeLayerWeight(int layerIndex, float weight)
     {
+        if (anim == null || layerIndex >= anim.layerCount) return;
+        StopLayerRoutine(layerIndex);
         anim.SetLayerWeight(layerIndex, weight);
     }
 
@@ -117,7 +171,7 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
 
     private void OnRemoteLayer(LayerAnimation previous, LayerAnimation next)
     {
-        if (IsOwner || anim == null || anim.layerCount == 1) return;
+        if (IsOwner || !HasLayerState(next.clip.ToString(), next.layer)) return;
         PlayLayerLocal(next.clip.ToString(), next.layer, next.duration, next.hold);
     }
 
@@ -130,19 +184,49 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
 
     private void PlayLayerLocal(string animationName, int layerIndex, float animationDuration, bool holdPose)
     {
-        // A new layer animation replaces the old one, so the old one's timer must not lower the layer weight under it.
-        if (layerRoutine != null) StopCoroutine(layerRoutine);
-        layerRoutine = StartCoroutine(ChangeLayerRoutine(layerIndex, animationName, animationDuration, holdPose));
+        // A new animation on a layer replaces the old one, so the old one's timer must not lower the weight under it.
+        StopLayerRoutine(layerIndex);
+        layerRoutines[layerIndex] = StartCoroutine(ChangeLayerRoutine(layerIndex, animationName, animationDuration, holdPose));
     }
 
-    private IEnumerator ChangeLayerRoutine(int layerIndex, string animationName, float duration, bool holdPose = false)
+    private void StopLayerRoutine(int layerIndex)
     {
-        anim.SetLayerWeight(layerIndex, 1);
+        if (layerRoutines.TryGetValue(layerIndex, out Coroutine running) && running != null) StopCoroutine(running);
+        layerRoutines.Remove(layerIndex);
+    }
 
-        anim.Play(animationName, layerIndex, 0);
+    private IEnumerator ChangeLayerRoutine(int layerIndex, string animationName, float duration, bool holdPose)
+    {
+        float weight = anim.GetLayerWeight(layerIndex);
+        // Already showing something on this layer: blend from that pose instead of snapping.
+        if (weight > .01f) anim.CrossFadeInFixedTime(animationName, LayerBlendIn, layerIndex, 0f);
+        else anim.Play(animationName, layerIndex, 0f);
 
-        yield return new WaitForSeconds(duration);
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+        {
+            weight = Mathf.MoveTowards(weight, 1f, Time.deltaTime / LayerBlendIn);
+            anim.SetLayerWeight(layerIndex, weight);
+            yield return null;
+        }
+        anim.SetLayerWeight(layerIndex, 1f);
 
-        if (holdPose == false) anim.SetLayerWeight(layerIndex, 0);
+        if (holdPose)
+        {
+            layerRoutines.Remove(layerIndex);
+            yield break;
+        }
+        yield return BlendLayerOut(layerIndex);
+    }
+
+    private IEnumerator BlendLayerOut(int layerIndex)
+    {
+        float weight = anim.GetLayerWeight(layerIndex);
+        while (weight > 0f)
+        {
+            weight = Mathf.MoveTowards(weight, 0f, Time.deltaTime / LayerBlendOut);
+            anim.SetLayerWeight(layerIndex, weight);
+            yield return null;
+        }
+        layerRoutines.Remove(layerIndex);
     }
 }

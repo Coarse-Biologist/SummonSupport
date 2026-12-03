@@ -1,0 +1,279 @@
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+/// <summary>
+/// The Ability VFX kit's entry point. Gameplay code calls these one-liners at the moments an ability is cast, flies,
+/// hits or covers an area; the kit picks the element palette from the ability and plays pooled pixel-art effects.
+///
+/// Everything here is purely visual and local: it changes no gameplay state and sends nothing over the network.
+/// Online, every machine that runs (or replays) a cast calls the same hooks, so everyone sees the same effects.
+/// </summary>
+public static class AbilityVfx
+{
+    static AbilityVfxSettings settings;
+    static bool settingsLoaded;
+
+    static readonly Dictionary<long, float> lastImpact = new();
+    static int impactFrame = -1;
+    static int impactsThisFrame;
+    static float lastShake = -10f;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics()
+    {
+        settings = null;
+        settingsLoaded = false;
+        lastImpact.Clear();
+        impactFrame = -1;
+        impactsThisFrame = 0;
+        lastShake = -10f;
+        lastArea.Clear();
+        VfxTemplates.Reset();
+    }
+
+    public static AbilityVfxSettings Settings
+    {
+        get
+        {
+            if (!settingsLoaded)
+            {
+                settings = Resources.Load<AbilityVfxSettings>("AbilityVfxSettings");
+                settingsLoaded = true;
+            }
+            return settings;
+        }
+    }
+
+    static bool Enabled(System.Func<AbilityVfxSettings, bool> flag)
+    {
+        if (!Application.isPlaying) return false;
+        AbilityVfxSettings s = Settings;
+        return s == null || flag(s);
+    }
+
+    // ---------------------------------------------------------------- palettes
+
+    /// <summary>The ability's first real element, or None.</summary>
+    public static Element ElementOf(Ability ability)
+    {
+        if (ability == null || ability.ElementTypes == null) return Element.None;
+        foreach (Element element in ability.ElementTypes)
+            if (element != Element.None) return element;
+        return Element.None;
+    }
+
+    /// <summary>True for abilities aimed at allies (heals, buffs): they get the healing look.</summary>
+    public static bool IsHelpful(Ability ability) => ability != null && ability.AbilityTypeTag == AbilityTypeTag.BuffsTarget;
+
+    public static ElementPalette PaletteOf(Ability ability)
+    {
+        Element element = ElementOf(ability);
+        AbilityVfxSettings s = Settings;
+        if (element == Element.None && IsHelpful(ability)) return s != null ? s.GetHealPalette() : ElementPalette.Heal;
+        return s != null ? s.GetPalette(element) : ElementPalette.Default(element);
+    }
+
+    public static ElementPalette PaletteOf(Element element)
+    {
+        AbilityVfxSettings s = Settings;
+        return s != null ? s.GetPalette(element) : ElementPalette.Default(element);
+    }
+
+    // ---------------------------------------------------------------- hooks
+
+    /// <summary>
+    /// A being used an ability. Players get the full cast (ground ring, motes, hand flash); minions, enemies and
+    /// turrets, which cast far more often, get only the hand flash. Melee abilities add a crescent swipe.
+    /// </summary>
+    public static void Cast(Ability ability, LivingBeing caster, Transform spawnPoint = null)
+    {
+        if (ability == null || caster == null || !Enabled(s => s.CastEffects)) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null) return;
+
+        ElementPalette palette = PaletteOf(ability);
+        Transform casterTransform = caster.transform;
+        Vector3 feet = casterTransform.position;
+        Quaternion facing = Quaternion.Euler(0f, casterTransform.eulerAngles.y, 0f);
+        bool full = caster is PlayerStats;
+
+        VfxInstance fx = runner.Play(full ? VfxKind.Cast : VfxKind.MuzzleFlash, feet, facing, palette, 1f);
+        if (fx != null && fx.Hand != null)
+            fx.Hand.position = spawnPoint != null ? spawnPoint.position : feet + Vector3.up * 1.2f;
+
+        if (ability is MeleeAbility)
+        {
+            VfxInstance slash = runner.Play(VfxKind.Slash, feet, facing, palette, 1f);
+            if (slash != null)
+            {
+                // Horizontal billboards ignore the transform's rotation; turn the crescent with the particle instead.
+                float yaw = casterTransform.eulerAngles.y * Mathf.Deg2Rad;
+                for (int i = 0; i < slash.Systems.Length; i++)
+                {
+                    var main = slash.Systems[i].main;
+                    main.startRotation = yaw;
+                }
+            }
+        }
+    }
+
+    /// <summary>Adds the kit's core, trail and embers to a flying projectile. They follow it until it is destroyed.</summary>
+    public static void AttachProjectile(Ability ability, Transform projectile, float scale = 1f)
+    {
+        if (ability == null || projectile == null || !Enabled(s => s.ProjectileEffects)) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null) return;
+        runner.Play(VfxKind.Trail, projectile.position, Quaternion.identity, PaletteOf(ability), scale, follow: projectile);
+    }
+
+    /// <summary>An ability hit a being. Helpful abilities play the heal effect at its feet, others an impact at its centre.</summary>
+    /// <param name="ticking">True for sources that hit repeatedly (beams, auras): throttled per target.</param>
+    public static void HitBeing(Ability ability, LivingBeing target, LivingBeing caster, bool ticking = false)
+    {
+        if (target == null) return;
+        if (ticking && Throttled(ability, target)) return;
+
+        if (IsHelpful(ability))
+        {
+            Heal(ability, target.transform);
+            return;
+        }
+        Impact(ability, CentreOf(target), caster);
+    }
+
+    /// <summary>A damaging impact at a point (a target, a wall, the ground).</summary>
+    public static void Impact(Ability ability, Vector3 position, LivingBeing caster = null, float scale = 1f)
+    {
+        if (ability == null || !Enabled(s => s.ImpactEffects) || !UnderFrameBudget()) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null) return;
+
+        ElementPalette palette = PaletteOf(ability);
+        runner.Play(VfxKind.Impact, position, Quaternion.identity, palette, scale);
+
+        if (Enabled(s => s.ImpactLights))
+            runner.FlashLight(position, palette.Light, 3.5f * scale, 2.5f + palette.Glow * 0.5f, 0.16f);
+
+        if (caster != null && IsLocalPlayer(caster) && Enabled(s => s.CameraShake) && Time.time - lastShake > 0.12f)
+        {
+            lastShake = Time.time;
+            float amplitude = Settings != null ? Settings.CameraShakeAmplitude : 0.35f;
+            SummonSupportEvents.EventDeclarer.ShakeCamera?.Invoke(amplitude);
+        }
+    }
+
+    /// <summary>The healing / buff effect on a being.</summary>
+    public static void Heal(Ability ability, Transform target)
+    {
+        if (target == null || !Enabled(s => s.ImpactEffects) || !UnderFrameBudget()) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null) return;
+        ElementPalette palette = PaletteOf(ability);
+        runner.Play(VfxKind.Heal, target.position, Quaternion.identity, palette, 1f, follow: null);
+        if (Enabled(s => s.ImpactLights))
+            runner.FlashLight(target.position + Vector3.up, palette.Mid, 3f, 2f, 0.25f);
+    }
+
+    /// <summary>An area opens (auras, conjured objects, placed turrets): a double ground ring scaled to the radius.</summary>
+    public static void Area(Ability ability, Vector3 position, float radius)
+    {
+        if (ability == null || !Enabled(s => s.AreaEffects)) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null) return;
+        // Objects spawned in the air (meteors) have no ground under them yet: no ring.
+        if (!TryGroundBelow(position, out Vector3 ground)) return;
+        // Abilities that spawn several copies at once (aura per target, multi-conjure) pulse once.
+        if (lastArea.TryGetValue(ability, out float last) && Time.time - last < 0.15f) return;
+        lastArea[ability] = Time.time;
+        runner.Play(VfxKind.Area, ground, Quaternion.identity, PaletteOf(ability), Mathf.Clamp(radius, 0.5f, 12f));
+    }
+
+    static readonly Dictionary<Ability, float> lastArea = new();
+
+    /// <summary>
+    /// Plays one of the abilities' own on-hit prefabs, pooled when it is made only of particle systems. Replaces the
+    /// Instantiate + Destroy pairs that used to run on every hit.
+    /// </summary>
+    /// <param name="lifetime">Seconds before it is recycled; below 0, the prefab's particle system duration (as before).</param>
+    public static void PlayPrefab(GameObject prefab, Vector3 position, Quaternion rotation, Transform follow = null, float lifetime = -1f)
+    {
+        if (prefab == null) return;
+        if (lifetime < 0f)
+        {
+            ParticleSystem system = prefab.GetComponentInChildren<ParticleSystem>(true);
+            lifetime = system != null ? system.main.duration : 3f;
+        }
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null)
+        {
+            Object.Destroy(Object.Instantiate(prefab, position, rotation, follow), lifetime);
+            return;
+        }
+        runner.PlayLegacy(prefab, position, rotation, follow, lifetime);
+    }
+
+    /// <summary>Shows one impact, heal and area pulse per element in a row; for screenshots and tuning in play mode.</summary>
+    public static void Showcase(Vector3 origin, Vector3 right, float spacing = 1.6f)
+    {
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null) return;
+        int i = 0;
+        foreach (Element element in System.Enum.GetValues(typeof(Element)))
+        {
+            Vector3 position = origin + right * (spacing * i++);
+            ElementPalette palette = PaletteOf(element);
+            runner.Play(VfxKind.Impact, position + Vector3.up, Quaternion.identity, palette, 1f);
+            runner.Play(VfxKind.Area, position, Quaternion.identity, palette, 0.7f);
+        }
+        runner.Play(VfxKind.Heal, origin + right * (spacing * i), Quaternion.identity, ElementPalette.Heal, 1f);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    static bool UnderFrameBudget()
+    {
+        if (impactFrame != Time.frameCount)
+        {
+            impactFrame = Time.frameCount;
+            impactsThisFrame = 0;
+        }
+        int max = Settings != null ? Settings.MaxImpactsPerFrame : 6;
+        return impactsThisFrame++ < max;
+    }
+
+    static bool Throttled(Ability ability, LivingBeing target)
+    {
+        float interval = Settings != null ? Settings.ImpactThrottleSeconds : 0.3f;
+        long key = ((long)target.GetInstanceID() << 32) ^ (uint)(ability != null ? ability.GetInstanceID() : 0);
+        float now = Time.time;
+        if (lastImpact.TryGetValue(key, out float last) && now - last < interval) return true;
+        lastImpact[key] = now;
+        if (lastImpact.Count > 512) lastImpact.Clear();
+        return false;
+    }
+
+    static Vector3 CentreOf(LivingBeing being)
+    {
+        if (being.TryGetComponent(out Collider collider)) return collider.bounds.center;
+        return being.transform.position + Vector3.up;
+    }
+
+    static bool TryGroundBelow(Vector3 position, out Vector3 ground)
+    {
+        if (Physics.Raycast(position + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            ground = hit.point;
+            return true;
+        }
+        ground = position;
+        return false;
+    }
+
+    static bool IsLocalPlayer(LivingBeing caster)
+    {
+        if (caster is not PlayerStats) return false;
+        if (caster.TryGetComponent(out NetworkObject networkObject) && networkObject.IsSpawned) return networkObject.IsOwner;
+        return true;
+    }
+}

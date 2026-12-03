@@ -28,6 +28,9 @@ public class PlayerMovement : MovementScript
     private UnityEngine.CapsuleCollider playerCollider;
     private float colliderRadius;
 
+    private const float DashFieldOfViewKick = 7f;
+    private const float DashFieldOfViewSettle = .35f;
+
 
 
 
@@ -105,6 +108,7 @@ public class PlayerMovement : MovementScript
             playerCollider.radius = .01f; // make collider slippery thin
             Invoke("ReturnToNormalSpeed", DashDuration);
             Invoke("ReadyDash", DashCoolDown);
+            if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.PunchFieldOfView(DashFieldOfViewKick, DashFieldOfViewSettle);
             if (PlayerAbilityHandler.DashAbility != null) playerStats.abilityHandler.TriggerAbility(PlayerAbilityHandler.DashAbility);
             else
             {
