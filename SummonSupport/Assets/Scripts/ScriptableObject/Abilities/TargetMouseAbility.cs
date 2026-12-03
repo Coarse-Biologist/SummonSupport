@@ -101,6 +101,7 @@ public class TargetMouseAbility : Ability
             Destroy(instance, 3f);
 
         }
+        AbilityVfx.HitBeing(this, targetLivingBeing, Caster);
     }
 }
 

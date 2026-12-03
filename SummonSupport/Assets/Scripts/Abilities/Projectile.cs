@@ -29,6 +29,7 @@ public class Projectile : MonoBehaviour
     LivingBeing userLivingBeing = null;
     private bool active = false;
     private ResolvedAbility mods;
+    private bool kitTrailAttached = false;
 
     Rigidbody rb;
     float speed;
@@ -107,29 +108,31 @@ public class Projectile : MonoBehaviour
 
     private void SpawnEffect(Transform targetTransform = null)
     {
-        GameObject instance;
-        if (ability.OnHitEffect != null)
-        {
-            if (targetTransform == transform)
-                instance = Instantiate(ability.OnHitEffect, targetTransform.position, Quaternion.identity);
-            else
-            {
-                instance = Instantiate(ability.OnHitEffect, targetTransform.position, Quaternion.identity, targetTransform);
-            }
-            Destroy(instance, GeneralFunctions.EffectLifetime(instance));
-        }
+        if (targetTransform == null) targetTransform = transform;
+        bool onSelf = targetTransform == transform;
+
+        // Pooled; follows the target like the old parented instance did.
+        AbilityVfx.PlayPrefab(ability.OnHitEffect, targetTransform.position, Quaternion.identity, onSelf ? null : targetTransform);
+
+        if (!onSelf && targetTransform.TryGetComponent(out LivingBeing hitBeing))
+            AbilityVfx.HitBeing(ability, hitBeing, userLivingBeing);
+        else
+            AbilityVfx.Impact(ability, transform.position, userLivingBeing);
     }
     private void SpawnEffect(Vector3 loc)
     {
-        GameObject instance;
-        if (ability.OnHitEffect != null)
-        {
-            instance = Instantiate(ability.OnHitEffect, loc, Quaternion.identity);
-            Destroy(instance, GeneralFunctions.EffectLifetime(instance));
-        }
+        AbilityVfx.PlayPrefab(ability.OnHitEffect, loc, Quaternion.identity);
+        AbilityVfx.Impact(ability, loc, userLivingBeing);
     }
     public GameObject SetParticleTrailEffects(Vector3 direction) // -user.transform.right
     {
+        if (!kitTrailAttached)
+        {
+            kitTrailAttached = true;
+            int kitSizeMod = Mathf.Max(0, mods.SizeBonus);
+            AbilityVfx.AttachProjectile(ability, transform, 1f + kitSizeMod / 2f);
+        }
+
         GameObject particleSystem = null;
         if (ability.ProjectileParticleSystem != null)
         {
@@ -164,6 +167,7 @@ public class Projectile : MonoBehaviour
             {
                 // Trigger zones that aren't beings (other abilities' areas, interaction zones) don't stop a projectile.
                 if (other.isTrigger) return;
+                AbilityVfx.Impact(ability, transform.position, userLivingBeing);
                 Destroy(gameObject);
                 return;
             }

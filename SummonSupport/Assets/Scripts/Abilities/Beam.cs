@@ -34,9 +34,9 @@ public class Beam : MonoBehaviour
 
         if (Ability.OnHitEffect != null)
         {
-            GameObject hitEffect = Instantiate(Ability.OnHitEffect, other.transform.position, Quaternion.identity, other.transform);
-            Destroy(hitEffect, 5f);
+            AbilityVfx.PlayPrefab(Ability.OnHitEffect, other.transform.position, Quaternion.identity, other.transform, 5f);
         }
+        AbilityVfx.HitBeing(Ability, target, Caster, ticking: true);
         CombatStatHandler.HandleEffectPackage(Ability, Caster, target, Ability.TargetEffects);
     }
 

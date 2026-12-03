@@ -72,15 +72,8 @@ public class MeleeAbility : Ability
 
     private void SpawnHitEffect(LivingBeing targetLivingBeing)
     {
-        GameObject instance;
-
-        if (OnHitEffect != null)
-        {
-            instance = Instantiate(OnHitEffect, targetLivingBeing.transform.position, Quaternion.identity, targetLivingBeing.transform.transform);
-            //EffectColorChanger.SetImmersiveBleedEffect(instance.GetComponent<ParticleSystem>(), targetLivingBeing);
-            Destroy(instance, 3f);
-        }
-
+        AbilityVfx.PlayPrefab(OnHitEffect, targetLivingBeing.transform.position, Quaternion.identity, targetLivingBeing.transform, 3f);
+        AbilityVfx.HitBeing(this, targetLivingBeing, abilityHandler != null ? abilityHandler.GetComponent<LivingBeing>() : null);
     }
     private void SetEffects(LivingBeing caster, LivingBeing target, Aim aim, ResolvedAbility mods)
     {

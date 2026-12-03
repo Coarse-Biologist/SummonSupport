@@ -201,6 +201,7 @@ public class AbilityHandler : MonoBehaviour
 
             PlayCastSound(ability);
 
+            if (usedAbility) AbilityVfx.Cast(ability, statsHandler, abilitySpawn != null ? abilitySpawn.transform : null);
             if (usedAbility && NetworkSession.IsAuthority) ApplyIonization();
             if (usedAbility) CastPerformed?.Invoke(ability);
             return usedAbility;

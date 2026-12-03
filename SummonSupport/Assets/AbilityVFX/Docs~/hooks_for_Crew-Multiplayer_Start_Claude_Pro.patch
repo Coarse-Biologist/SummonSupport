@@ -1,0 +1,162 @@
+diff --git a/SummonSupport/Assets/Scripts/Abilities/AbilityHandler.cs b/SummonSupport/Assets/Scripts/Abilities/AbilityHandler.cs
+index cfe1387..267189d 100644
+--- a/SummonSupport/Assets/Scripts/Abilities/AbilityHandler.cs
++++ b/SummonSupport/Assets/Scripts/Abilities/AbilityHandler.cs
+@@ -203,6 +203,7 @@ public class AbilityHandler : MonoBehaviour
+ 
+             if (usedAbility && NetworkSession.IsAuthority) ApplyIonization();
+             if (usedAbility) CastPerformed?.Invoke(ability);
++            if (usedAbility) AbilityVfx.Cast(ability, statsHandler, spawn);
+             return usedAbility;
+         }
+         finally
+diff --git a/SummonSupport/Assets/Scripts/Abilities/Aura.cs b/SummonSupport/Assets/Scripts/Abilities/Aura.cs
+index a65fb8e..28f6fb5 100644
+--- a/SummonSupport/Assets/Scripts/Abilities/Aura.cs
++++ b/SummonSupport/Assets/Scripts/Abilities/Aura.cs
+@@ -92,6 +92,7 @@ public class Aura : MonoBehaviour, IEffectHolder
+             : (pierceMod > 0 ? pierceMod : int.MaxValue);
+ 
+         AlterApparentRadius();
++        AbilityVfx.Area(ability, transform.position, Mathf.Max(1f, radius));
+ 
+         // Split auras pick their target first and should only apply effects when they reach it.
+         if (splitAlready <= 0)
+@@ -221,6 +222,7 @@ public class Aura : MonoBehaviour, IEffectHolder
+         if (ability.OnHitEffect != null)
+         {
+             SpawnOnHitEffect(otherLivingBeing, ability.OnHitEffect);
++            AbilityVfx.HitBeing(ability, otherLivingBeing, caster, ticking: true);
+         }
+         heldTargets.Add(otherLivingBeing);
+         CombatStatHandler.HandleEffectPackage(ability, caster, otherLivingBeing, ability.TargetEffects, this);
+diff --git a/SummonSupport/Assets/Scripts/Abilities/Beam.cs b/SummonSupport/Assets/Scripts/Abilities/Beam.cs
+index 70f3cb2..e576044 100644
+--- a/SummonSupport/Assets/Scripts/Abilities/Beam.cs
++++ b/SummonSupport/Assets/Scripts/Abilities/Beam.cs
+@@ -34,8 +34,8 @@ public class Beam : MonoBehaviour
+ 
+         if (Ability.OnHitEffect != null)
+         {
+-            GameObject hitEffect = Instantiate(Ability.OnHitEffect, other.transform.position, Quaternion.identity, other.transform);
+-            Destroy(hitEffect, 5f);
++            AbilityVfx.PlayPrefab(Ability.OnHitEffect, other.transform.position, Quaternion.identity, other.transform, 5f);
++            AbilityVfx.HitBeing(Ability, target, Caster, ticking: true);
+         }
+         CombatStatHandler.HandleEffectPackage(Ability, Caster, target, Ability.TargetEffects);
+     }
+diff --git a/SummonSupport/Assets/Scripts/Abilities/ChargeAbilityMono.cs b/SummonSupport/Assets/Scripts/Abilities/ChargeAbilityMono.cs
+index a7cd666..6b79a3c 100644
+--- a/SummonSupport/Assets/Scripts/Abilities/ChargeAbilityMono.cs
++++ b/SummonSupport/Assets/Scripts/Abilities/ChargeAbilityMono.cs
+@@ -104,7 +104,7 @@ public class ChargeAbilityMono : MonoBehaviour
+         {
+             if (chargeAbility.OnHitEffect != null)
+             {
+-                Instantiate(chargeAbility.OnHitEffect, collision.transform.position, quaternion.identity, collision.transform);
++                AbilityVfx.PlayPrefab(chargeAbility.OnHitEffect, collision.transform.position, Quaternion.identity, collision.transform);
+                 alreadypierced++;
+             }
+             if (alreadypierced > maxPierce)
+diff --git a/SummonSupport/Assets/Scripts/Abilities/Projectile.cs b/SummonSupport/Assets/Scripts/Abilities/Projectile.cs
+index 969b307..1acd0d2 100644
+--- a/SummonSupport/Assets/Scripts/Abilities/Projectile.cs
++++ b/SummonSupport/Assets/Scripts/Abilities/Projectile.cs
+@@ -107,29 +107,27 @@ public class Projectile : MonoBehaviour
+ 
+     private void SpawnEffect(Transform targetTransform = null)
+     {
+-        GameObject instance;
+-        if (ability.OnHitEffect != null)
+-        {
+-            if (targetTransform == transform)
+-                instance = Instantiate(ability.OnHitEffect, targetTransform.position, Quaternion.identity);
+-            else
+-            {
+-                instance = Instantiate(ability.OnHitEffect, targetTransform.position, Quaternion.identity, targetTransform);
+-            }
+-            Destroy(instance, GeneralFunctions.EffectLifetime(instance));
+-        }
++        if (targetTransform == null) targetTransform = transform;
++        bool onSelf = targetTransform == transform;
++        AbilityVfx.PlayPrefab(ability.OnHitEffect, targetTransform.position, Quaternion.identity, onSelf ? null : targetTransform);
++        if (!onSelf && targetTransform.TryGetComponent(out LivingBeing hitBeing))
++            AbilityVfx.HitBeing(ability, hitBeing, userLivingBeing);
++        else
++            AbilityVfx.Impact(ability, transform.position, userLivingBeing);
+     }
+     private void SpawnEffect(Vector3 loc)
+     {
+-        GameObject instance;
+-        if (ability.OnHitEffect != null)
+-        {
+-            instance = Instantiate(ability.OnHitEffect, loc, Quaternion.identity);
+-            Destroy(instance, GeneralFunctions.EffectLifetime(instance));
+-        }
++        AbilityVfx.PlayPrefab(ability.OnHitEffect, loc, Quaternion.identity);
++        AbilityVfx.Impact(ability, loc, userLivingBeing);
+     }
++    private bool kitTrailAttached;
+     public GameObject SetParticleTrailEffects(Vector3 direction) // -user.transform.right
+     {
++        if (!kitTrailAttached)
++        {
++            kitTrailAttached = true;
++            AbilityVfx.AttachProjectile(ability, transform, 1f + Mathf.Max(0, mods.SizeBonus) / 2f);
++        }
+         GameObject particleSystem = null;
+         if (ability.ProjectileParticleSystem != null)
+         {
+@@ -164,6 +162,7 @@ public class Projectile : MonoBehaviour
+             {
+                 // Trigger zones that aren't beings (other abilities' areas, interaction zones) don't stop a projectile.
+                 if (other.isTrigger) return;
++                AbilityVfx.Impact(ability, transform.position, userLivingBeing);
+                 Destroy(gameObject);
+                 return;
+             }
+diff --git a/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/MeleeAbility.cs b/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/MeleeAbility.cs
+index 0dbc4e1..8200d81 100644
+--- a/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/MeleeAbility.cs
++++ b/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/MeleeAbility.cs
+@@ -72,14 +72,8 @@ public class MeleeAbility : Ability
+ 
+     private void SpawnHitEffect(LivingBeing targetLivingBeing)
+     {
+-        GameObject instance;
+-
+-        if (OnHitEffect != null)
+-        {
+-            instance = Instantiate(OnHitEffect, targetLivingBeing.transform.position, Quaternion.identity, targetLivingBeing.transform.transform);
+-            //EffectColorChanger.SetImmersiveBleedEffect(instance.GetComponent<ParticleSystem>(), targetLivingBeing);
+-            Destroy(instance, 3f);
+-        }
++        AbilityVfx.PlayPrefab(OnHitEffect, targetLivingBeing.transform.position, Quaternion.identity, targetLivingBeing.transform, 3f);
++        AbilityVfx.HitBeing(this, targetLivingBeing, null);
+ 
+     }
+     private void SetEffects(LivingBeing caster, LivingBeing target, Aim aim, ResolvedAbility mods)
+diff --git a/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/TargetMouseAbility.cs b/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/TargetMouseAbility.cs
+index b6cfc6c..6077fb9 100644
+--- a/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/TargetMouseAbility.cs
++++ b/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/TargetMouseAbility.cs
+@@ -101,6 +101,7 @@ public class TargetMouseAbility : Ability
+             Destroy(instance, 3f);
+ 
+         }
++        AbilityVfx.HitBeing(this, targetLivingBeing, Caster);
+     }
+ }
+ 
+diff --git a/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/TurretAbility.cs b/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/TurretAbility.cs
+index 077bc56..cecfa30 100644
+--- a/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/TurretAbility.cs
++++ b/SummonSupport/Assets/Scripts/ScriptableObject/Abilities/TurretAbility.cs
+@@ -58,6 +58,7 @@ public class TurretAbility : ProjectileAbility
+     {
+         // Every machine replays the cast, but the turret is a networked being: only the host (or single player) makes it,
+         // and the clients get it when the host spawns it.
++        { Aim vfxAim = caster.abilityHandler.GetAim(); AbilityVfx.Area(this, GetPlacement(caster, vfxAim), 1.6f); }
+         if (!NetworkSession.IsAuthority) return true;
+         if (TurretPrefab == null)
+         {
