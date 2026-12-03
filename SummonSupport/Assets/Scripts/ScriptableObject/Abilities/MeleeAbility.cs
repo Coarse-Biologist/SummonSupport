@@ -34,7 +34,7 @@ public class MeleeAbility : Ability
             {
                 SetEffects(casterStats, target, aim, mods);
                 CombatStatHandler.HandleEffectPackage(this, casterStats, target, TargetEffects);
-                SpawnHitEffect(target);
+                SpawnHitEffect(target, casterStats);
             }
         }
         return true;
@@ -70,10 +70,10 @@ public class MeleeAbility : Ability
         return query;
     }
 
-    private void SpawnHitEffect(LivingBeing targetLivingBeing)
+    private void SpawnHitEffect(LivingBeing targetLivingBeing, LivingBeing caster)
     {
         AbilityVfx.PlayPrefab(OnHitEffect, targetLivingBeing.transform.position, Quaternion.identity, targetLivingBeing.transform, 3f);
-        AbilityVfx.HitBeing(this, targetLivingBeing, abilityHandler != null ? abilityHandler.GetComponent<LivingBeing>() : null);
+        AbilityVfx.HitBeing(this, targetLivingBeing, caster);
     }
     private void SetEffects(LivingBeing caster, LivingBeing target, Aim aim, ResolvedAbility mods)
     {
