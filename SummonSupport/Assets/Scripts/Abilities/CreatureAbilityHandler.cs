@@ -185,6 +185,8 @@ public class CreatureAbilityHandler : AbilityHandler
     /// - its cost (after mods) must fit in the creature's max power, or it could never be cast (see <see cref="UseAbility"/>);
     /// - dashes are movement for players, not something the AI casts.
     /// - turrets are placed by players and minions only (a turret is always on the players' side, see TurretStats).
+    /// - a combined ability follows these rules for each of its parts, and its whole cost (both parts, see
+    ///   AbilityHandler.GetModifiedCost) must fit in the creature's max power.
     /// </summary>
     /// <param name="reason">Why not (for the player), or null.</param>
     public bool CanSlot(Ability ability, out string reason)
@@ -195,6 +197,27 @@ public class CreatureAbilityHandler : AbilityHandler
             reason = "Select an ability first.";
             return false;
         }
+        if (ability is CombinedAbility combo)
+        {
+            bool knowsCombo = Abilities.Contains(combo);
+            if (!CanUsePart(combo.First, knowsCombo, out reason) || !CanUsePart(combo.Second, knowsCombo, out reason)) return false;
+        }
+        else if (!CanUsePart(ability, false, out reason)) return false;
+        float cost = GetModifiedCost(ability);
+        float maxPower = Stats.GetBaseAttribute(AttributeType.MaxPower);
+        if (maxPower < cost)
+        {
+            reason = $"{ability.Name} costs {cost} power, more than {Stats.Name}'s {maxPower} max power.";
+            return false;
+        }
+        return true;
+    }
+
+    // The per-ability part of CanSlot, for an ability on its own or one part of a combo.
+    // alreadyKnown: the creature knows the ability (or the combo it is part of), so no affinity is needed.
+    private bool CanUsePart(Ability ability, bool alreadyKnown, out string reason)
+    {
+        reason = null;
         if (ability is DashAbility)
         {
             reason = $"{ability.Name} is a dash; only players dash.";
@@ -205,16 +228,9 @@ public class CreatureAbilityHandler : AbilityHandler
             reason = $"{ability.Name} places a turret; only players and minions place turrets.";
             return false;
         }
-        if (!Abilities.Contains(ability) && !HasAffinityFor(ability))
+        if (!alreadyKnown && !Abilities.Contains(ability) && !HasAffinityFor(ability))
         {
             reason = $"{Stats.Name} needs at least {AffinityToUseElement} affinity in {ElementList(ability)} to use {ability.Name}.";
-            return false;
-        }
-        float cost = GetModifiedCost(ability);
-        float maxPower = Stats.GetBaseAttribute(AttributeType.MaxPower);
-        if (maxPower < cost)
-        {
-            reason = $"{ability.Name} costs {cost} power, more than {Stats.Name}'s {maxPower} max power.";
             return false;
         }
         return true;
@@ -273,8 +289,13 @@ public class CreatureAbilityHandler : AbilityHandler
 
     private void AddCandidate(List<Ability> candidates, Ability ability)
     {
-        if (ability == null || ability is DashAbility || (ability is TurretAbility && !MayPlaceTurrets) || candidates.Contains(ability)) return;
-        if (!Abilities.Contains(ability) && !HasAffinityFor(ability)) return;
+        if (ability == null || candidates.Contains(ability)) return;
+        if (ability is CombinedAbility combo)
+        {
+            bool knowsCombo = Abilities.Contains(combo);
+            if (!CanUsePart(combo.First, knowsCombo, out _) || !CanUsePart(combo.Second, knowsCombo, out _)) return;
+        }
+        else if (!CanUsePart(ability, false, out _)) return;
         candidates.Add(ability);
     }
 

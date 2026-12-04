@@ -27,7 +27,7 @@ public abstract class Ability : ScriptableObject
     [field: SerializeField] public AbilitySoundPackage Sounds { get; protected set; }
 
 
-    public string DisplayAbilityInfo()
+    public virtual string DisplayAbilityInfo()
     {
         string abilityInfo = $"{Name}";
 

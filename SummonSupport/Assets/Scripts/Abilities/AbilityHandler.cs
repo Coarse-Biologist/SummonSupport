@@ -25,6 +25,10 @@ public class AbilityHandler : MonoBehaviour
     // While a cast runs: where it is aimed (see GetAim).
     private bool casting;
     private Aim castAim;
+    // While a combined ability fires its parts: true for every part but the lead one, so only one animation plays.
+    private bool suppressAnimation;
+    /// <summary>The animator for a cast's animation: none while a combo's non-lead part fires.</summary>
+    private AnimationControllerScript CastAnim => suppressAnimation ? null : anim;
     // The targets this machine's cast picked, to share; and the targets a replayed cast was sent.
     private readonly List<LivingBeing> chosenTargets = new();
     private readonly List<LivingBeing> replayTargets = new();
@@ -175,10 +179,18 @@ public class AbilityHandler : MonoBehaviour
     {
         return ability switch
         {
+            CombinedAbility combo => ActivateTriggeredCombo(combo),
             TeleportAbility teleport => teleport.Activate(statsHandler, transform.position),
             ConjureAbility conjure and not DashAbility => conjure.Activate(statsHandler, transform.rotation),
             _ => ability.Activate(statsHandler)
         };
+    }
+
+    private bool ActivateTriggeredCombo(CombinedAbility combo)
+    {
+        bool used = false;
+        foreach (Ability part in combo.ActivationOrder) used |= ActivateTriggered(part);
+        return used;
     }
 
     /// <summary>The part of a cast that every machine runs: ability objects, animation and sound.</summary>
@@ -202,7 +214,8 @@ public class AbilityHandler : MonoBehaviour
 
             PlayCastSound(ability);
 
-            if (usedAbility) AbilityVfx.Cast(ability, statsHandler, abilitySpawn != null ? abilitySpawn.transform : null);
+            // A combo's parts show their own cast effects (see HandleCombinedAbility).
+            if (usedAbility && ability is not CombinedAbility) AbilityVfx.Cast(ability, statsHandler, abilitySpawn != null ? abilitySpawn.transform : null);
             if (usedAbility && NetworkSession.IsAuthority) ApplyIonization();
             if (usedAbility) CastPerformed?.Invoke(ability);
             return usedAbility;
@@ -231,6 +244,9 @@ public class AbilityHandler : MonoBehaviour
         bool usedAbility = false;
         switch (ability)
         {
+            case CombinedAbility combo:
+                usedAbility = HandleCombinedAbility(combo, targetPosition, rotation);
+                break;
             case TurretAbility turret: // before ProjectileAbility, which it extends
                 usedAbility = HandleTurret(turret);
                 break;
@@ -250,11 +266,11 @@ public class AbilityHandler : MonoBehaviour
                 usedAbility = HandleAuraAbility(auraAbility);
                 break;
             case TeleportAbility teleportAbility:
-                if (anim != null) anim.ChangeLayerAnimation("Buff", 1, 2f, true);
+                if (CastAnim != null) CastAnim.ChangeLayerAnimation("Buff", 1, 2f, true);
                 usedAbility = teleportAbility.Activate(statsHandler, targetPosition);
                 break;
             case MeleeAbility meleeAbility:
-                if (anim != null) anim.ChangeLayerAnimation("Buff", 1, 2f, true);
+                if (CastAnim != null) CastAnim.ChangeLayerAnimation("Buff", 1, 2f, true);
                 usedAbility = meleeAbility.Activate(statsHandler);
                 break;
             case BeamAbility beamAbility:
@@ -270,6 +286,35 @@ public class AbilityHandler : MonoBehaviour
         }
         return usedAbility;
     }
+    /// <summary>
+    /// Fires a combined ability's parts in the same frame, in its activation order (buffs, then strikes, with the
+    /// movement part first or last; see CombinedAbility). Only the lead part animates; each part plays its own sound
+    /// and cast effect. Cost and cooldown are the combo's own, paid once by CastAbility; the parts' cooldowns are
+    /// left alone. The combo counts as used if any part did something.
+    /// </summary>
+    private bool HandleCombinedAbility(CombinedAbility combo, Vector3 targetPosition, Quaternion rotation)
+    {
+        bool used = false;
+        bool wasSuppressed = suppressAnimation;
+        Transform spawn = abilitySpawn != null ? abilitySpawn.transform : null;
+        try
+        {
+            foreach (Ability part in combo.ActivationOrder)
+            {
+                suppressAnimation = wasSuppressed || part != combo.LeadPart;
+                if (!HandleAbilityType(part, targetPosition, rotation)) continue;
+                used = true;
+                PlayCastSound(part);
+                AbilityVfx.Cast(part, statsHandler, spawn);
+            }
+        }
+        finally
+        {
+            suppressAnimation = wasSuppressed;
+        }
+        return used;
+    }
+
     private bool HandleBeamAbility(BeamAbility beamAbility, LivingBeing statsHandler)
     {
         GameObject beamInstance;
@@ -341,6 +386,9 @@ public class AbilityHandler : MonoBehaviour
     public virtual float GetModifiedCost(Ability ability)
     {
         if (ability == null) return 0f;
+        // A combo costs both parts' costs (after their mods) times the combined cast scalar.
+        if (ability is CombinedAbility combo)
+            return (GetModifiedCost(combo.First) + GetModifiedCost(combo.Second)) * BalanceSettings_SO.Current.CombinedCastScalar;
         return Mathf.Max(0f, ability.Cost + ResolvedAbility.For(ability, statsHandler).Cost);
     }
 
@@ -356,9 +404,9 @@ public class AbilityHandler : MonoBehaviour
     // Projectiles are thrown with alternating hands, so quick casts read as a flurry.
     bool HandleProjectile(ProjectileAbility ability)
     {
-        if (anim != null)
+        if (CastAnim != null)
         {
-            anim.PlayAbilityThenReload(castWithLeftHand ? "CastProjectileL" : "CastProjectileR");
+            CastAnim.PlayAbilityThenReload(castWithLeftHand ? "CastProjectileL" : "CastProjectileR");
             castWithLeftHand = !castWithLeftHand;
         }
 
@@ -368,14 +416,14 @@ public class AbilityHandler : MonoBehaviour
     // Placing a turret is a two-handed heave; a turret's own shots (see TurretAbility) have no animation.
     bool HandleTurret(TurretAbility ability)
     {
-        if (anim != null) anim.PlayAbilityThenReload("ThrowTurret");
+        if (CastAnim != null) CastAnim.PlayAbilityThenReload("ThrowTurret");
 
         return ability.Activate(statsHandler);
     }
 
     bool HandlePointAndClick(TargetMouseAbility ability)
     {
-        if (anim != null) anim.PlayAbilityThenReload("BuffStart");
+        if (CastAnim != null) CastAnim.PlayAbilityThenReload("BuffStart");
 
         return ability.Activate(statsHandler);
     }
@@ -383,19 +431,19 @@ public class AbilityHandler : MonoBehaviour
     // Conjured objects are thrown out like turrets.
     bool HandleConjureAbility(ConjureAbility ability, Vector3 targetPosition, Quaternion rotation)
     {
-        if (anim != null) anim.PlayAbilityThenReload("ThrowTurret");
+        if (CastAnim != null) CastAnim.PlayAbilityThenReload("ThrowTurret");
 
         return ability.Activate(statsHandler, rotation);
     }
 
     bool HandleDashAbility(DashAbility dashAbility)
     {
-        if (anim != null) anim.ChangeLayerAnimation("Sprint", 1, .1f);
+        if (CastAnim != null) CastAnim.ChangeLayerAnimation("Sprint", 1, .1f);
         return dashAbility.Activate(statsHandler);
     }
     bool HandleAuraAbility(AuraAbility auraAbility)
     {
-        if (anim != null) anim.PlayAbilityThenReload("BuffStart");
+        if (CastAnim != null) CastAnim.PlayAbilityThenReload("BuffStart");
 
         return auraAbility.Activate(statsHandler);
     }
@@ -456,9 +504,16 @@ public class AbilityHandler : MonoBehaviour
     /// <summary>The ability's cooldown, plus its mods and the caster's lethargy.</summary>
     public float GetCooldownDuration(Ability ability)
     {
-        float modCooldown = ResolvedAbility.For(ability, statsHandler).Cooldown;
         float lethargy = statsHandler != null && statsHandler.SE_Handler != null ? statsHandler.SE_Handler.GetStatusEffectValue(StatusEffectType.Lethargic) : 0f;
-        return ability.Cooldown + modCooldown + lethargy;
+        return GetBaseCooldown(ability) + lethargy;
+    }
+
+    // The cooldown with mods; a combo's is the longer of its parts' (with their mods).
+    private float GetBaseCooldown(Ability ability)
+    {
+        if (ability is CombinedAbility combo)
+            return Mathf.Max(GetBaseCooldown(combo.First), GetBaseCooldown(combo.Second));
+        return ability.Cooldown + ResolvedAbility.For(ability, statsHandler).Cooldown;
     }
 
     protected virtual bool IsOnCoolDown(Ability ability)

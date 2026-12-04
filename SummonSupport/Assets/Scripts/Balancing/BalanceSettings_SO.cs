@@ -199,6 +199,15 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float learnCorePerStrength = 2f;
     #endregion
 
+    #region Combined abilities
+    [Header("Combined abilities (Combine at the alchemy bench)")]
+    [Tooltip("Core Power to combine two abilities into one: (learn cost of the first + learn cost of the second) x this. " +
+             "The learn cost is the one the bench charges to concoct each ability on its own.")]
+    [SerializeField, Min(0)] private float combinedCostScalar = 1.5f;
+    [Tooltip("Power one cast of a combined ability costs: (cast cost of the first + cast cost of the second, each after mods) x this.")]
+    [SerializeField, Min(0)] private float combinedCastScalar = 1f;
+    #endregion
+
     #region Accessors
     public float HealthPerOrganMass => healthPerOrganMass;
     public int PowerPerAbilitySlot => powerPerAbilitySlot;
@@ -251,6 +260,9 @@ public class BalanceSettings_SO : ScriptableObject
     public int BenchCorePerPlayerLevel => benchCorePerPlayerLevel;
     public int BeamLearnCostMultiplier => beamLearnCostMultiplier;
     public float LearnCorePerStrength => learnCorePerStrength;
+
+    public float CombinedCostScalar => combinedCostScalar;
+    public float CombinedCastScalar => combinedCastScalar;
 
     /// <summary>Crafting potential an ingredient is worth (before tool bonuses); 0 if it isn't listed.</summary>
     public int PotentialValue(AlchemyLoot loot) => FindLoot(loot)?.Potential ?? 0;

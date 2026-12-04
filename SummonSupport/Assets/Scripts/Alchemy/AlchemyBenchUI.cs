@@ -343,9 +343,10 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ClearAllPanels(true);
         ResetVars();
 
-        SetInstructionsText("Would you like to concoct new abilities, modify them, or control their use slots?");
+        SetInstructionsText("Would you like to concoct new abilities, combine two into one, modify them, or control their use slots?");
 
         Button craftButton = CreateButton("Concoct", centerPanel);
+        CreateButton("Combine", centerPanel, ShowAbilityCombineOptions);
         Button abilityModButton = CreateButton("Modify", centerPanel);
         Button abilitySlotButton = CreateButton("Set Slot", centerPanel);
         Button backButton = CreateButton("Back", centerPanel);
@@ -475,6 +476,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ShowUI(bottomLeftPanel);
         foreach (Ability ability in playerAbilityHandler.Abilities)
         {
+            if (ability is CombinedAbility) continue; // a combo is modded through its parts
             ///Ability potentiallySelectedAbility = ability;
             Button button = CreateButton($"{ability.Name}", bottomLeftPanel);
             button.clicked += () => SetSelectedAbility(ability);
@@ -485,6 +487,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             if (minion.TryGetComponent(out CreatureAbilityHandler creatureAbilityHandler))
                 foreach (Ability ability in creatureAbilityHandler.Abilities)
                 {
+                    if (ability is CombinedAbility) continue;
                     Ability potentiallySelectedAbility = ability;
                     Button button = CreateButton($"{ability.Name}", bottomLeftPanel);
                     button.clicked += () => SetSelectedAbility(potentiallySelectedAbility);
@@ -847,6 +850,141 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         selectedAbility = ability;
     }
 
+    #endregion
+
+    #region Combining abilities
+    private Ability comboFirst;
+    private Ability comboSecond;
+    private ComboOrder comboOrder;
+    private bool comboOrderChosen;
+
+    /// <summary>
+    /// The Combine screen: pick two of the player's known abilities and, when one of them moves the caster, whether
+    /// it moves before or after the other fires. Confirming pays (learn cost A + learn cost B) x CombinedCostScalar
+    /// Core Power and teaches the player the combined ability, which then goes in a slot like any other.
+    /// </summary>
+    private void ShowAbilityCombineOptions()
+    {
+        ClearAllPanels();
+        ResetVars();
+        comboFirst = null;
+        comboSecond = null;
+        comboOrderChosen = false;
+        RefreshCombineScreen();
+    }
+
+    private void RefreshCombineScreen()
+    {
+        ClearAllPanels();
+        ShowUI(bottomLeftPanel);
+        ShowUI(topRightPanel);
+
+        List<Ability> combinable = playerAbilityHandler.Abilities
+            .Where(ability => ability != null && ability is not CombinedAbility && ability is not BeamAbility && AbilityRegistry.IndexOf(ability) >= 0)
+            .ToList();
+
+        SpawnComboPartRow("First ability", combinable, comboFirst, ability =>
+        {
+            comboFirst = ability == comboFirst ? null : ability;
+            if (comboSecond == comboFirst) comboSecond = null;
+            comboOrderChosen = false;
+        });
+        SpawnComboPartRow("Second ability", combinable.Where(ability => ability != comboFirst), comboSecond, ability =>
+        {
+            comboSecond = ability == comboSecond ? null : ability;
+            comboOrderChosen = false;
+        });
+
+        if (comboFirst != null && comboSecond != null && !comboOrderChosen) comboOrder = CombinedAbility.DefaultOrder(comboFirst, comboSecond);
+        CombinedAbility combo = CombinedAbility.Get(comboFirst, comboSecond, comboOrder, out string reason);
+
+        if (combo != null && combo.HasReposition)
+        {
+            VisualElement orderRow = CreateButtonRow(bottomLeftPanel, "Order");
+            foreach (ComboOrder order in new[] { ComboOrder.MoveThenCast, ComboOrder.CastThenMove })
+            {
+                ComboOrder option = order;
+                string label = option == ComboOrder.MoveThenCast ? "Move, then cast" : "Cast, then move";
+                Button orderButton = CreateButton(label, orderRow, () =>
+                {
+                    comboOrder = option;
+                    comboOrderChosen = true;
+                    RefreshCombineScreen();
+                });
+                SetButtonHighlighted(orderButton, option == comboOrder);
+            }
+        }
+
+        CreateButton("Confirm", topRightPanel, ConfirmCombine);
+        CreateButton("Clear Selection", topRightPanel, ShowAbilityCombineOptions);
+        CreateButton("Back", topRightPanel, ShowAbilityManagementOptions);
+
+        int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
+        if (comboFirst == null || comboSecond == null)
+        {
+            SetInstructionsText($"Select two of your abilities to combine into one, which fires both at once from a single slot. You have {corePower} core power.");
+            return;
+        }
+        if (combo == null)
+        {
+            SetInstructionsText(reason);
+            return;
+        }
+
+        int price = CombinedAbility.GetConcoctPrice(comboFirst, comboSecond);
+        string preview = combo.DisplayAbilityInfo();
+        preview += $"\n\nYour cast cost: {playerAbilityHandler.GetModifiedCost(combo):0.#} power. Cooldown: {playerAbilityHandler.GetCooldownDuration(combo):0.#} seconds.";
+        preview += playerAbilityHandler.Abilities.Contains(combo)
+            ? "\nYou already know this combination."
+            : $"\nConfirm to combine for {price} core power. You have {corePower}.";
+        SetInstructionsText(preview);
+    }
+
+    private void SpawnComboPartRow(string title, IEnumerable<Ability> abilities, Ability selected, Action<Ability> onSelect)
+    {
+        VisualElement row = CreateButtonRow(bottomLeftPanel, title);
+        foreach (Ability ability in abilities)
+        {
+            Ability option = ability;
+            Button button = CreateButton(option.Name, row, () =>
+            {
+                onSelect(option);
+                RefreshCombineScreen();
+            });
+            SetButtonHighlighted(button, option == selected);
+        }
+    }
+
+    private void ConfirmCombine()
+    {
+        CombinedAbility combo = CombinedAbility.Get(comboFirst, comboSecond, comboOrder, out string reason);
+        if (combo == null)
+        {
+            SetInstructionsText(reason);
+            return;
+        }
+        if (playerAbilityHandler.Abilities.Contains(combo))
+        {
+            SetInstructionsText($"You already know {combo.Name}.");
+            return;
+        }
+
+        int price = CombinedAbility.GetConcoctPrice(comboFirst, comboSecond);
+        int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
+        if (corePower < price)
+        {
+            SetInstructionsText($"Combining {comboFirst.Name} and {comboSecond.Name} costs {price} core power; you have {corePower}.");
+            return;
+        }
+
+        AlchemyInventory.Local.ExpendCraftingPotential(CraftingPotential.CorePower, price);
+        EventDeclarer.PlayerLearnedAbility?.Invoke(combo);
+        comboFirst = null;
+        comboSecond = null;
+        comboOrderChosen = false;
+        RefreshCombineScreen();
+        SetInstructionsText($"You have combined them into {combo.Name} for {price} core power! Place it in a slot under Set Slot.");
+    }
     #endregion
 
     #region Ability slot control
