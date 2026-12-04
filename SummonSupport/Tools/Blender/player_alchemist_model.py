@@ -484,10 +484,11 @@ def unpose(obj, arm):
 
 
 # ---------------------------------------------------------------- the outfit, modelled with the arms hanging
-def build_belt(gear_part, clearance):
-    """Alchemy belt round the hips, with potion holsters on both hips where the poncho is cut short."""
+def build_belt(gear_part, waist):
+    """Alchemy belt round the hips, with potion holsters on both hips where the poncho is cut short.
+    waist is the clearance of the torso and trousers only, so the belt sits on them and not round the hands."""
     z0, z1 = 0.968, 1.018
-    rs = [max(clearance.r(k, (z0 + z1) / 2, 0.03) - 0.018, 0.12) for k in range(N_COLS)]  # 3 cm margin -> 1.2 cm
+    rs = [max(waist.r(k, (z0 + z1) / 2, 0.03) - 0.018, 0.12) for k in range(N_COLS)]  # 3 cm margin -> 1.2 cm
     rs = [(rs[k - 1] + 2 * rs[k] + rs[(k + 1) % N_COLS]) / 4 for k in range(N_COLS)]
     verts, faces = [], []
     for k in range(N_COLS):
@@ -998,8 +999,13 @@ def run(save=True, do_export=True):
                          ("Body_Hands", 0.03)):
         sample_posed(bpy.data.objects[name], clearance, margin)
 
+    # The belt hugs the torso and trousers alone: the hands hang at its height and would push it out past them.
+    waist = Clearance()
+    for name in ("Body_Chest", "Body_Legs"):
+        sample_posed(bpy.data.objects[name], waist, 0.03)
+
     gear_part = Part()
-    build_belt(gear_part, clearance)
+    build_belt(gear_part, waist)
     for p in gear_part.v: clearance.add(p, 0.015)
 
     poncho = to_object("Alch_Poncho", build_poncho(clearance, upper_arms), ref, arm, mats)
