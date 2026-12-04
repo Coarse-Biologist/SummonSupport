@@ -137,6 +137,16 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
         ChangeLayerAnimation(animationName, layerIndex, LayerBlendIn, true);
     }
 
+    /// <summary>
+    /// Plays an ability state that runs into Reload on the ability layer. Reload puts the cast potion back on the belt
+    /// (FootStepSoundInvoker.TriggerPotionReturnToBelt) and its last event (ResetAnimLayerWeight) clears the layer,
+    /// so the layer is held until then instead of being blended out when the ability's own clip ends.
+    /// </summary>
+    public void PlayAbilityThenReload(string animationName)
+    {
+        HoldLayer(animationName, AbilityLayer);
+    }
+
     /// <summary>Length in seconds of the controller's clip with this name (the new states are named after their clips).</summary>
     public float ClipLength(string clipName)
     {
