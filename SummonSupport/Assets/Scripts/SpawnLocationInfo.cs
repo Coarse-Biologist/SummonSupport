@@ -12,6 +12,8 @@ public class SpawnLocationInfo : MonoBehaviour
     [field: SerializeField] public float CreaturStrengthScalar { get; private set; } = 1f; //multiplied with their resistences, affinities, and regen
 
     [field: SerializeField] public Element PreferedElement { get; private set; } = Element.None;
+    [field: SerializeField] public bool RandomElement { get; private set; } = false;
+
     [field: SerializeField] public PhysicalType PreferedPhysical { get; private set; } = PhysicalType.None;
 
     [field: SerializeField] public GameObject[] Creatures { get; private set; } = new GameObject[3];

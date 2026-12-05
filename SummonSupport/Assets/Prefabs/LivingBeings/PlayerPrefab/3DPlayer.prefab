@@ -142,9 +142,6 @@ MonoBehaviour:
   <Abilities>k__BackingField:
   - {fileID: 11400000, guid: 9c57ed916a2e3d544bd66fb65d46f187, type: 2}
   - {fileID: 11400000, guid: e8348c845d1aef245aef6c00a376ed90, type: 2}
-  - {fileID: 11400000, guid: 73c1648e0ef4cb3438df843250a37d85, type: 2}
-  - {fileID: 11400000, guid: 67c1a4553a588834f899dfa1ae5de678, type: 2}
-  - {fileID: 11400000, guid: 143c955b1ca54194d9489bcc8fa998f0, type: 2}
   <SlottedAbilities>k__BackingField: []
   currentAnimation: 
 --- !u!114 &5469552160048565923
@@ -267,7 +264,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1080228953
+  GlobalObjectIdHash: 1742900785
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

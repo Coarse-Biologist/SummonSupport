@@ -449,8 +449,12 @@ public static partial class BalanceReport
         }
         return new FightResult
         {
-            Scenario = scenario, Variant = variant, Opponents = $"{WavesInARow} Novice waves in a row", Fights = waves.Count,
-            MeanWavesSurvived = waves.Average(), ShareSurvivingAllWaves = waves.Count(w => w >= WavesInARow) / (double)waves.Count
+            Scenario = scenario,
+            Variant = variant,
+            Opponents = $"{WavesInARow} Novice waves in a row",
+            Fights = waves.Count,
+            MeanWavesSurvived = waves.Average(),
+            ShareSurvivingAllWaves = waves.Count(w => w >= WavesInARow) / (double)waves.Count
         };
     }
 
@@ -608,8 +612,8 @@ public static partial class BalanceReport
     private static List<Fighter> NoviceWave(Inputs inputs)
     {
         // As EnemySpawnHandler: the minimum per wave plus a level roll, each creature with its own level.
-        int count = Mathf.Max(1, inputs.SpawnInfo.MinimumCreaturesPerWave) + EnemySpawnHandler.CreatureLevelForRoll(Difficulty.Novice, Random.Range(0, 100));
-        return Enumerable.Range(0, count).Select(_ => EnemyFighter(inputs, RandomCreature(inputs), EnemySpawnHandler.CreatureLevelForRoll(Difficulty.Novice, Random.Range(0, 100)))).ToList();
+        int count = Mathf.Max(1, inputs.SpawnInfo.MinimumCreaturesPerWave) + BalanceSettings_SO.Current.CreatureLevelForRoll(Difficulty.Novice, Random.Range(0, 100));
+        return Enumerable.Range(0, count).Select(_ => EnemyFighter(inputs, RandomCreature(inputs), BalanceSettings_SO.Current.CreatureLevelForRoll(Difficulty.Novice, Random.Range(0, 100)))).ToList();
     }
 
     private static FightResult RunRow(string scenario, string variant, string opponents, System.Func<(List<Fighter> allies, List<Fighter> enemies)> setup,

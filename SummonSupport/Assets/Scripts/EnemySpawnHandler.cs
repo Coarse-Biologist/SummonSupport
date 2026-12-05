@@ -8,6 +8,10 @@ using UnityEngine;
 public class EnemySpawnHandler : MonoBehaviour
 {
     [field: SerializeField] public bool Active { get; private set; } = false;
+    [field: SerializeField] public bool Ramping { get; private set; } = false;
+    [field: SerializeField] public int RoundsSpawned { get; private set; } = 0;
+
+
 
     [field: SerializeField] public GameObject[] enemyPrefab { get; private set; } = new GameObject[3];
     [field: SerializeField] public GameObject SpawnCenter { get; private set; } = null;
@@ -64,8 +68,11 @@ public class EnemySpawnHandler : MonoBehaviour
                 foreach (Vector3 loc in spawnLocs)
                 {
                     GameObject SpawnedCreature = Instantiate(spawnInfo.Creatures[UnityEngine.Random.Range(0, spawnInfo.Creatures.Length)], loc, Quaternion.identity);
+
                     LivingBeing livingBeing = SpawnedCreature.GetComponent<LivingBeing>();
-                    int level = GetNumBasedOnDifficulty();
+
+                    int level = Balance.CreatureLevelForRoll(CurrentDifficulty, UnityEngine.Random.Range(0, 100));
+
                     ModifyCreatureStats(level, livingBeing, spawnInfo);
                     // destroyWithScene: a reloaded level (e.g. Restart) starts without the previous level's creatures.
                     if (NetworkSession.IsOnline) SpawnedCreature.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
@@ -78,10 +85,23 @@ public class EnemySpawnHandler : MonoBehaviour
                         MoveTowardTarget(lb, spawnInfo.TargetLocation.position);
                     }
                 }
+                // increment Rounds of enemies spawned.
+                IncrementRoundsSpawned(true);
                 yield return new WaitForSeconds(spawnInfo.SecondsPerWave);
             }
         }
         else Debug.Log($"The invoked spawn center {spawnInfo} contains no creatures.");
+    }
+    private void IncrementRoundsSpawned(bool increase)
+    {
+        RoundsSpawned += increase ? 1 : -1;
+    }
+    private int RampDesiredSpawns(int prerampSpawns)
+    {
+        prerampSpawns += (int)(RoundsSpawned * Balance.SpawnRampScalar);
+        Debug.Log($"Spawn being increased by {RoundsSpawned} x {Balance.SpawnRampScalar} = ({prerampSpawns}). balance scalar = ({Balance.SpawnRampScalar})");
+
+        return prerampSpawns;
     }
 
     private void MoveTowardTarget(LivingBeing creature, Vector3 loc)
@@ -98,11 +118,10 @@ public class EnemySpawnHandler : MonoBehaviour
 
     private List<Vector3> GetSpawnLocations(Vector3 origin, float radius, int desiredSpawns)
     {
-        if (desiredSpawns == 0)
-        {
-            desiredSpawns += GetNumBasedOnDifficulty() + 1;
-        }
-        else desiredSpawns += GetNumBasedOnDifficulty();
+        if (Ramping) desiredSpawns = RampDesiredSpawns(desiredSpawns); // Increase creature spawn by rounds x rampscalar.
+        desiredSpawns = Math.Max(desiredSpawns, 1); // Assure min of 1 spawn.
+
+        desiredSpawns += GetNumBasedOnDifficulty();
         List<Vector3> spawnLocs = new();
         for (int i = 0; i < desiredSpawns; i++)
         {
@@ -115,6 +134,15 @@ public class EnemySpawnHandler : MonoBehaviour
     {
         return UnityEngine.Random.Range(-radius, radius);
     }
+
+    //returns random int between 0 (inclusive) and CurrentDifficulty (between 0 and 4)
+    private int GetNumBasedOnDifficulty()
+    {
+        int spawnNumBydifficulty = UnityEngine.Random.Range(0, (int)CurrentDifficulty + 1);
+        Debug.Log($"Spawn being increased by {(int)CurrentDifficulty}({CurrentDifficulty})");
+        return spawnNumBydifficulty;
+    }
+
 
     #endregion
 
@@ -160,9 +188,9 @@ public class EnemySpawnHandler : MonoBehaviour
 
     private Element SelectCreatureElement(SpawnLocationInfo spawnInfo = null)
     {
-        if (spawnInfo.PreferedElement == Element.None)
+        if (spawnInfo.RandomElement)
         {
-            if (UnityEngine.Random.Range(0, 100) < spawnInfo.ElementChance)
+            if (spawnInfo.ElementChance > UnityEngine.Random.Range(0, 100))
                 return GeneralFunctions.GetRandomElement();
             else return Element.None;
         }
@@ -184,37 +212,8 @@ public class EnemySpawnHandler : MonoBehaviour
     }
 
 
-    private int GetNumBasedOnDifficulty() => CreatureLevelForRoll(CurrentDifficulty, UnityEngine.Random.Range(0, 100));
 
-    /// <summary>The creature level (0 to 3) a roll of 0 to 99 gives at a difficulty (balance settings).</summary>
-    public static int CreatureLevelForRoll(Difficulty difficulty, int roll) => Balance.CreatureLevelForRoll(difficulty, roll);
+
 
     #endregion
 }
-//private void SpawnEnemies()
-//{
-//    SpawnLocationInfo spawnInfo = SpawnCenter.GetComponentInChildren<SpawnLocationInfo>();
-//    if (spawnInfo == null) throw new Exception("Spawn info doesnt exist for the function: (Spawn waves of enemies)!");
-//
-//    if (spawnInfo != null & spawnInfo.Creatures.Length > 0)
-//    {
-//        List<GameObject> spawnedCreatures = new();
-//
-//        List<Vector3> spawnLocs = GetSpawnLocations(SpawnCenter.transform.position, spawnInfo.Radius, spawnInfo.MinimumCreaturesPerWave);
-//        foreach (Vector3 loc in spawnLocs)
-//        {
-//            GameObject SpawnedCreature = Instantiate(spawnInfo.Creatures[UnityEngine.Random.Range(0, spawnInfo.Creatures.Length)], loc, Quaternion.identity);
-//            int level = GetNumBasedOnDifficulty();
-//            ModifyCreatureStats(level, SpawnedCreature.GetComponent<LivingBeing>(), spawnInfo);
-//            spawnedCreatures.Add(SpawnedCreature);
-//        }
-//        if (spawnInfo.MoveTowardLocation && spawnInfo.TargetLocation != null)
-//        {
-//            foreach (GameObject creature in spawnedCreatures)
-//            {
-//                MoveTowardTarget(creature, spawnInfo.TargetLocation.position);
-//            }
-//        }
-//    }
-//}
-

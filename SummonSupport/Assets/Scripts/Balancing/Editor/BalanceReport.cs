@@ -266,7 +266,7 @@ public static partial class BalanceReport
     private static Spawned SpawnRandom(Inputs inputs, Difficulty difficulty)
     {
         Creature creature = inputs.Pool[Random.Range(0, inputs.Pool.Count)];
-        return Spawn(inputs, creature, EnemySpawnHandler.CreatureLevelForRoll(difficulty, Random.Range(0, 100)));
+        return Spawn(inputs, creature, BalanceSettings_SO.Current.CreatureLevelForRoll(difficulty, Random.Range(0, 100)));
     }
 
     /// <summary>What one defeat gives a player who picks everything up.</summary>
@@ -320,7 +320,7 @@ public static partial class BalanceReport
         y.EtherDropRate /= samples; y.AnyDropRate /= samples;
 
         // As EnemySpawnHandler.GetSpawnLocations: the minimum per wave plus a level roll (at least one).
-        double extra = Enumerable.Range(0, 100).Average(r => EnemySpawnHandler.CreatureLevelForRoll(difficulty, r));
+        double extra = Enumerable.Range(0, 100).Average(r => BalanceSettings_SO.Current.CreatureLevelForRoll(difficulty, r));
         int minimum = inputs.SpawnInfo.MinimumCreaturesPerWave;
         y.CreaturesPerWave = minimum == 0 ? extra + 1 : minimum + extra;
         y.KillsPerMinute = y.CreaturesPerWave * 60.0 / Mathf.Max(1, inputs.SpawnInfo.SecondsPerWave);
@@ -431,7 +431,7 @@ public static partial class BalanceReport
                     if (d.Organ + d.Core + d.Ether > 0) any++;
                 }
                 double n = SamplesPerCreatureLevel;
-                IEnumerable<object> levelChances = Difficulties.Select(d => (object)F(Enumerable.Range(0, 100).Count(r => EnemySpawnHandler.CreatureLevelForRoll(d, r) == level) / 100.0));
+                IEnumerable<object> levelChances = Difficulties.Select(d => (object)F(Enumerable.Range(0, 100).Count(r => BalanceSettings_SO.Current.CreatureLevelForRoll(d, r) == level) / 100.0));
                 sb.AppendLine(Csv(new object[] { creature.Name, level, F(first.MaxHP, 0), F(first.MaxPower, 0), F(creature.XP, 0), F(creature.Affinity.Values.Max(), 0), F(affinity / n, 1) }
                     .Concat(levelChances)
                     .Concat(new object[] { F(organ / n), F(core / n), F(ether / n), F(etherRate / n, 3), F(know / n, 3), F(any / n, 3) })));

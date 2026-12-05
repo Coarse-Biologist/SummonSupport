@@ -20,7 +20,7 @@ MonoBehaviour:
   toolBonusPerTool: 0.05
   elementalMinionAffinity: 50
   affinityToSlotElement: 50
-  greaterMinionThreshold: 500
+  greaterMinionThreshold: 600
   greaterMinionScale: 2
   craftingKnowledgeRate: 0.03
   knowledgePerLuckyDefeat: 1
@@ -114,3 +114,5 @@ MonoBehaviour:
   benchCorePerPlayerLevel: 100
   beamLearnCostMultiplier: 4
   learnCorePerStrength: 2
+  combinedCostScalar: 1.5
+  combinedCastScalar: 1

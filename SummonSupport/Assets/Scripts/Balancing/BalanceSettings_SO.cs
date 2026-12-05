@@ -36,6 +36,7 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Max hitpoints a crafted minion gains per point of Organ Mass put into it (before tool bonuses).")]
     [SerializeField, Min(0)] private float healthPerOrganMass = 1f;
 
+
     [Tooltip("Max power a creature needs for each ability slot: 100 means 1 slot at 100 max power, 2 at 200. " +
              "Each Core Power point crafted into a minion adds 1 max power. Tools lower this (see Tool bonus).")]
     [SerializeField, Min(1)] private int powerPerAbilitySlot = 100;
@@ -86,7 +87,8 @@ public class BalanceSettings_SO : ScriptableObject
 
     [Tooltip("What each kind of loot is worth when picked up: crafting potential (organs give Organ Mass, cores Core Power, " +
              "ethers Ether Density) and, for ethers, knowledge of the ether's element.")]
-    [SerializeField] private List<LootValue> lootValues = new()
+    [SerializeField]
+    private List<LootValue> lootValues = new()
     {
         new(AlchemyLoot.WretchedOrgans, 2, 0), new(AlchemyLoot.FunctionalOrgans, 4, 0), new(AlchemyLoot.HulkingOrgans, 8, 0),
         new(AlchemyLoot.WeakCore, 1, 0), new(AlchemyLoot.SolidCore, 2, 0), new(AlchemyLoot.PowerfulCore, 4, 0), new(AlchemyLoot.HulkingCore, 6, 0),
@@ -122,14 +124,19 @@ public class BalanceSettings_SO : ScriptableObject
     [Header("Spawned creatures")]
     [Tooltip("Chance in % that a spawned creature is level 0, 1, 2 or 3, for each difficulty. Each row should add up to 100. " +
              "The same chances, rolled again, add 0 to 3 extra creatures to each wave.")]
-    [SerializeField] private List<LevelChances> levelChances = new()
+    [SerializeField]
+    private List<LevelChances> levelChances = new()
     {
         new(Difficulty.Novice, 90, 4, 3, 3),
-        new(Difficulty.Apprentice, 80, 5, 10, 5),
+        new(Difficulty.Apprentice, 80, 10, 5, 5),
         new(Difficulty.Journeyman, 70, 10, 10, 10),
         new(Difficulty.Master, 60, 10, 10, 20),
         new(Difficulty.Legend, 50, 15, 10, 25)
     };
+
+    [Tooltip("Multiplied by Round number to increase spawns by round.")]
+    [SerializeField, Min(1)] private float spawnRampScalar = 1.2f;
+
 
     [Tooltip("A creature of level L (1 to 3) has its prefab's max HP times this times L. Level 0 keeps the prefab's.")]
     [SerializeField, Min(0)] private float hitpointsScalePerLevel = 1.25f;
@@ -234,7 +241,7 @@ public class BalanceSettings_SO : ScriptableObject
     public int SolidCoreRoll => solidCoreRoll;
     public int PowerfulCoreRoll => powerfulCoreRoll;
     public int HulkingCoreRoll => hulkingCoreRoll;
-
+    public float SpawnRampScalar => spawnRampScalar;
     public float HitpointsScalePerLevel => hitpointsScalePerLevel;
     public float PowerScalePerLevel => powerScalePerLevel;
     public float RegenerationScalePerLevel => regenerationScalePerLevel;
@@ -335,6 +342,8 @@ public class BalanceSettings_SO : ScriptableObject
         }
 
         public Difficulty Difficulty => difficulty;
+
+
         public int ChanceOf(int level) => level switch { 0 => level0, 1 => level1, 2 => level2, 3 => level3, _ => 0 };
     }
 }
