@@ -17,8 +17,8 @@ MonoBehaviour:
   <Icon>k__BackingField: {fileID: 0}
   <Cooldown>k__BackingField: 2
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 9
-  <Range>k__BackingField: 2
+  <Cost>k__BackingField: 15
+  <Range>k__BackingField: 10
   <Duration>k__BackingField: 3
   <AbilityTypeTag>k__BackingField: 0
   <ListUsableOn>k__BackingField: 00000000
@@ -60,7 +60,7 @@ MonoBehaviour:
     type: 3}
   <Sounds>k__BackingField: {fileID: 0}
   <Angle>k__BackingField: 0
-  <Width>k__BackingField: 3
+  <Width>k__BackingField: 5
   <SpawnLocEnum>k__BackingField: 0
   <Shape>k__BackingField: 2
   <MeleeParticleSystem>k__BackingField: {fileID: 7418358774842603446, guid: bd97673f52127cb448b52fb00741f85b,
