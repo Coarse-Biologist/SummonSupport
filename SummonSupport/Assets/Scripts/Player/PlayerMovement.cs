@@ -226,10 +226,9 @@ public class PlayerMovement : MovementScript
         if (playerStats.Dead || paused) return;
         Vector3 cameraForward = Camera.main.transform.forward;
         Vector3 adjustedForward = new Vector3(cameraForward.x, cameraForward.y + .15f, cameraForward.z);
-
         // The nearest hostile being in a 2 m wide line ahead, found the same way abilities find targets.
         Transform spawn = playerStats.abilityHandler.abilitySpawn.transform;
-        TargetQuery query = TargetQuery.Line(new Aim(playerStats.transform.position, spawn.forward, spawn.position + spawn.forward * CommandRange), CommandRange, 2f, 0);
+        TargetQuery query = TargetQuery.Line(new Aim(spawn.position, spawn.forward, spawn.position + spawn.forward * CommandRange), CommandRange, 2f, 0);
         query.Order = TargetOrder.Nearest;
         Targeting.Find(playerStats, null, query, commandCandidates);
         LivingBeing target = commandCandidates.Find(being => Relationships.Between(playerStats, being) == Relation.Hostile);
@@ -237,8 +236,7 @@ public class PlayerMovement : MovementScript
 
         if (target != null)
             CommandMinion.CommandMinionToAttack(target);
-
-        else if (Physics.Raycast(new Ray(Camera.main.transform.position, adjustedForward), out RaycastHit hit, 300))
+        else if (Physics.Raycast(new Ray(spawn.position, adjustedForward), out RaycastHit hit, 300))
         {
             CommandMinion.HandleCommand(hit);
         }
