@@ -1,4 +1,5 @@
 
+using MCPForUnity.Editor.Models;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -15,6 +16,7 @@ public class AIObedienceState : AIState
     //can be command + game object, command + location
     private NavMeshAgent navMesh;
     private AnimationControllerScript anim;
+    private PlayerStats OwnerPlayer = null;
 
     public void Awake()
     {
@@ -26,6 +28,8 @@ public class AIObedienceState : AIState
 
         rb = GetComponent<Rigidbody>();
         anim = GetComponent<AnimationControllerScript>();
+
+        OwnerPlayer = PlayerStats.Instance;
     }
 
     public override AIState RunCurrentState()
@@ -50,7 +54,11 @@ public class AIObedienceState : AIState
 
         if (command == MinionCommands.FocusTarget && commandTarget != null && !commandTarget.Dead)
             return FocusTarget();
-
+        if (command == MinionCommands.Follow)
+        {
+            FollowPlayer();
+            return States.Obedience;
+        }
         currentCommand = MinionCommands.None;
         minionStats.SetCommand(MinionCommands.None);
         return States.Peace;
@@ -82,9 +90,20 @@ public class AIObedienceState : AIState
         //Instantiate(minionStats.locSphere, loc, Quaternion.identity);
         commandLoc = loc;
     }
+    public void SetCommandFollow()
+    {
+        currentCommand = MinionCommands.Follow;
+    }
     public void SetCommandTarget(LivingBeing target)
     {
         commandTarget = target;
+    }
+
+    public void FollowPlayer()
+    {
+
+        if (OwnerPlayer != null)
+            navMesh.SetDestination(OwnerPlayer.transform.position);
     }
 
     /// <summary>

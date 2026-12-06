@@ -249,4 +249,5 @@ public enum MinionCommands
     GoTo,
     FocusTarget,
     Interact,
+    Follow,
 }

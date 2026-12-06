@@ -6,17 +6,28 @@ public static class CommandMinion
 {
 
 
-    public static List<LivingBeing> selectedMinions { private set; get; } = new();
+    public static List<MinionStats> selectedMinions { private set; get; } = new();
+    public static MinionCommands CurrentCommand { private set; get; } = MinionCommands.None;
 
-    public static void AddSelectedMinion(LivingBeing minionObject)
+    public static void AddSelectedMinion(MinionStats minionObject)
     {
         if (!selectedMinions.Contains(minionObject))
             selectedMinions.Add(minionObject);
     }
 
+    public static void SetCurrentCommand(MinionCommands command)
+    {
+        CurrentCommand = command;
+        foreach (MinionStats minion in LiveMinions())
+        {
+            IssueCommand(minion, MinionCommands.Follow, Vector3.back, null);
+        }
+    }
+
 
     public static void HandleCommand(RaycastHit hit)
     {
+
         Vector3 loc = hit.point;
         if (AlchemyHandler.Instance.activeMinions != null)
         {
@@ -113,6 +124,11 @@ public static class CommandMinion
                 obedienceState.SetCommandLoc(loc);
                 minion.SetCommand(MinionCommands.GoTo);
                 break;
+            case MinionCommands.Follow:
+                obedienceState.SetCommandFollow();
+                minion.SetCommand(MinionCommands.Follow);
+                break;
+
         }
     }
 
