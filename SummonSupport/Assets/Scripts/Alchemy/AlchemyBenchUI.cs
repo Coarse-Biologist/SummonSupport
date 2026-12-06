@@ -24,7 +24,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private VisualTreeAsset UIPrefabAssets;
     [SerializeField] Sprite alchemyBackground;
     [Tooltip("Elemental knowledge needed before an element can be selected for crafting minions.")]
-    [SerializeField] private int minKnowledgeForElementToggle = 50;
+    [SerializeField] private int minKnowledgeForElementToggle = 10;
 
     #endregion
 
@@ -62,7 +62,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     };
 
     //private Dictionary<AlchemyLoot, int> selectedIngredients = new();
-    private List<Element> selectedElements = new List<Element>();
+    private Element selectedElement = Element.None;
     private MinionStats minionToUpgrade;
     private MinionStats minionToRecycle;
 
@@ -263,7 +263,11 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         foreach (LevelRewards reward in LevelUpHandler.RewardsCostDict.Keys)
         {
+
             Button button = CreateButton(LevelUpHandler.RewardsDescriptionDict[reward], bottomLeftPanel);
+            if (button.text.Contains("Affinity"))
+                button.clicked += () => ShowElementToggles(bottomLeftPanel);
+
             button.clicked += () => TryAddSelectedPlayerUpgrade(reward);
             button.clicked += () => SetPlayerUpgradeInfo();
         }
@@ -272,7 +276,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         PlayerStats.Instance.ExpendSkillPoints(selectedUpgradeCost);
         SetInstructionsText($"Upgrade successful! \nYou have {PlayerStats.Instance.SkillPoints} skill-points.");
-        PlayerStats.Instance.GainLevelRewards(selectedPlayerUpgrades);
+        PlayerStats.Instance.GainLevelRewards(selectedPlayerUpgrades, selectedElement);
         ClearSelectedPlayerUpgrades();
     }
 
@@ -304,12 +308,12 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         string text = $"Select upgrades. Remaining Skill-Points: {PlayerStats.Instance.SkillPoints - selectedUpgradeCost}. Currently selected upgrades:";
         foreach (var rewardKvp in selectedPlayerUpgrades)
         {
-
             if (rewardKvp.Value != 0)
             {
                 text += $"\n{LevelUpHandler.RewardsDescriptionDict[rewardKvp.Key]} x {rewardKvp.Value}";
             }
         }
+
         SetInstructionsText(text);
     }
 
@@ -425,14 +429,12 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         if (minionToUpgrade == null) return;
         int maxEtherUse = 0;
-        foreach (Element element in selectedElements)
-        {
-            maxEtherUse += 200 - minionToUpgrade.GetBaseAffinity(element);
-        }
+
+        maxEtherUse += 200 - minionToUpgrade.GetBaseAffinity(selectedElement);
+
         selectedCraftingPotential[CraftingPotential.EtherDensity] = Math.Min(maxEtherUse, selectedCraftingPotential[CraftingPotential.EtherDensity]);
 
-        alchemyHandler.UpgradeMinion(minionToUpgrade, selectedCraftingPotential, selectedElements);
-        AlchemyInventory.Local.ExpendCraftingPotential(selectedCraftingPotential);
+        alchemyHandler.UpgradeMinion(minionToUpgrade, selectedCraftingPotential, selectedElement);
         ClearCraftingSelection();
         HandleUpgradeDisplay();
     }
@@ -598,7 +600,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         if (CheckUsingCoresandOrgans())
         {
-            SetInstructionsText(alchemyHandler.HandleCraftingResults(selectedCraftingPotential, selectedElements));
+            SetInstructionsText(alchemyHandler.HandleCraftingResults(selectedCraftingPotential, selectedElement));
             ClearCraftingSelection();
             ShowCraftingOptions();
         }
@@ -675,6 +677,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ShowUI(panel);
         if (!elementsGenerated)
         {
+
             elementsGenerated = true;
             if (AlchemyInventory.Local == null)
             {
@@ -683,11 +686,11 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             }
             List<Element> elementsList = Enum.GetValues(typeof(Element)).Cast<Element>().ToList();
             int shown = 0;
-
             foreach (Element element in elementsList)
             {
                 if (element != Element.None && AlchemyInventory.Local.GetElementalKnowledge(element) >= minKnowledgeForElementToggle)
                 {
+
                     shown++;
                     TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
 
@@ -710,16 +713,15 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             }
             if (shown == 0)
             {
-                Label hint = new($"No elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}");
-                hint.style.whiteSpace = WhiteSpace.Normal;
-                panel.Add(hint);
+                string elementalKnowedledgeHint = $"No elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}";
+                SetInstructionsText(elementalKnowedledgeHint, true);
             }
         }
     }
 
     private void ClearCraftingSelection()
     {
-        selectedElements = new List<Element>();
+        selectedElement = Element.None;
         selectedCraftingPotential[CraftingPotential.OrganMass] = 0;
         selectedCraftingPotential[CraftingPotential.CorePower] = 0;
         selectedCraftingPotential[CraftingPotential.EtherDensity] = 0;
@@ -728,8 +730,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     }
     private void ToggleSelectedElement(Element element)
     {
-        if (!selectedElements.Contains(element)) selectedElements.Add(element);
-        else selectedElements.Remove(element);
+        if (selectedElement != element) selectedElement = element;
+        else selectedElement = Element.None;
     }
 
 
@@ -922,7 +924,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
         if (comboFirst == null || comboSecond == null)
         {
-            SetInstructionsText($"Select two of your abilities to combine into one, which fires both at once from a single slot. You have {corePower} core power.");
+            SetInstructionsText($"Select two of your abilities to combine into one. You have {corePower} core power.");
             return;
         }
         if (combo == null)
@@ -1337,7 +1339,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         SetSelectedAbility(null);
         elementsGenerated = false;
-        selectedElements.Clear();
+        selectedElement = Element.None;
         selectedModType = AbilityModTypes.None;
         selectedCraftingPotential[CraftingPotential.OrganMass] = 0;
         selectedCraftingPotential[CraftingPotential.CorePower] = 0;

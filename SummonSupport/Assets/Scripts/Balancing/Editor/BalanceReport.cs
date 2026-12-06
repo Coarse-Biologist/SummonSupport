@@ -372,7 +372,7 @@ public static partial class BalanceReport
                 organ += d.Organ; core += d.Core; ether += d.Ether;
                 if (d.Element != Element.None) knowledge[d.Element] += d.KnowledgeFromEther + d.KnowledgeFromKill;
                 int bestKnowledge = inputs.StartingKnowledge + knowledge.Values.Max();
-                int bestAffinityCraft = AlchemyHandler.EtherAffinityGain(ether, bestKnowledge, 1);
+                int bestAffinityCraft = AlchemyHandler.EtherAffinityGain(ether, bestKnowledge);
 
                 bool[] now =
                 {
@@ -507,13 +507,13 @@ public static partial class BalanceReport
         sb.AppendLine(Csv(new object[] { "Elements", "Knowledge" }.Concat(ether.Select(e => (object)$"Ether {e}"))));
         foreach (int elements in new[] { 1, 2, 3 })
             foreach (int k in knowledge)
-                sb.AppendLine(Csv(new object[] { elements, k }.Concat(ether.Select(e => (object)AlchemyHandler.EtherAffinityGain(e, k, elements)))));
+                sb.AppendLine(Csv(new object[] { elements, k }.Concat(ether.Select(e => (object)AlchemyHandler.EtherAffinityGain(e, k)))));
         sb.AppendLine();
         sb.AppendLine($"Ether needed for {CreatureAbilityHandler.AffinityToUseElement} affinity (one element)");
         sb.AppendLine(Csv(new object[] { "Knowledge", "EtherNeeded" }));
         foreach (int k in knowledge)
         {
-            int needed = Enumerable.Range(1, 5000).FirstOrDefault(e => AlchemyHandler.EtherAffinityGain(e, k, 1) >= CreatureAbilityHandler.AffinityToUseElement);
+            int needed = Enumerable.Range(1, 5000).FirstOrDefault(e => AlchemyHandler.EtherAffinityGain(e, k) >= CreatureAbilityHandler.AffinityToUseElement);
             sb.AppendLine(Csv(new object[] { k, needed == 0 ? ">5000" : needed.ToString(Inv) }));
         }
         return sb.ToString();

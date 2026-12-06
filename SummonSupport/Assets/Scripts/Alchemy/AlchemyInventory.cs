@@ -75,11 +75,10 @@ public class AlchemyInventory : MonoBehaviour
         Debug.Log($"element {element} knowledge gained: {amount}");
     }
 
-    public int GainKnowledge(List<Element> elementsList, Dictionary<CraftingPotential, int> usedPotential)
+    public int GainKnowledge(Element element, Dictionary<CraftingPotential, int> usedPotential)
     {
         int total = KnowledgeFromCraft(usedPotential);
-        foreach (Element element in elementsList)
-            IncrementElementalKnowledge(element, total);
+        IncrementElementalKnowledge(element, total);
         return total;
     }
 

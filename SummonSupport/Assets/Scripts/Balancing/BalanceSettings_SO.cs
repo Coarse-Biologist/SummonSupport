@@ -36,6 +36,9 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Max hitpoints a crafted minion gains per point of Organ Mass put into it (before tool bonuses).")]
     [SerializeField, Min(0)] private float healthPerOrganMass = 1f;
 
+    [Tooltip("Scalar for affecting the effciency of affinity gain from player knowledge. .01 means that knowledge 0 knowledge gives 0% efficiency, 100 gives 100%, and 200 knowledge doubles affinity gain. ")]
+    [SerializeField, Min(0)] private float knowledgeToAffinity = .01f;
+
 
     [Tooltip("Max power a creature needs for each ability slot: 100 means 1 slot at 100 max power, 2 at 200. " +
              "Each Core Power point crafted into a minion adds 1 max power. Tools lower this (see Tool bonus).")]
@@ -217,6 +220,7 @@ public class BalanceSettings_SO : ScriptableObject
 
     #region Accessors
     public float HealthPerOrganMass => healthPerOrganMass;
+    public float KnowledgeToAffinity => knowledgeToAffinity;
     public int PowerPerAbilitySlot => powerPerAbilitySlot;
     public int MinPowerPerAbilitySlot => minPowerPerAbilitySlot;
     public int CorePowerPerHealthRegen => corePowerPerHealthRegen;

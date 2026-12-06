@@ -92,13 +92,14 @@ MonoBehaviour:
     level1: 15
     level2: 10
     level3: 25
+  spawnRampScalar: 1.5
   hitpointsScalePerLevel: 1.25
   powerScalePerLevel: 1.5
   regenerationScalePerLevel: 1.5
   affinityPerLevel: 15
   physicalResistancePerLevel: 5
   scaleEnemyAbilitiesWithPartyLevel: 1
-  baseElementAffinity: 10
+  baseElementAffinity: 50
   affinityForFullElementalDamage: 100
   minElementalDamageScale: 0.4
   powerPerStrength: 0.4

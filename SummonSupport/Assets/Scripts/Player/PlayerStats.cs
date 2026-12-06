@@ -116,7 +116,7 @@ public class PlayerStats : LivingBeing
         CurrentXP = 0;
         MaxXP *= 2;
         // The skill point of a level up is one of its rewards (see LevelUpHandler.GetLevelRewards).
-        GainLevelRewards(LevelUpHandler.GetLevelRewards(CurrentLevel));
+        GainLevelRewards(LevelUpHandler.GetLevelRewards(CurrentLevel), Element.None);
         EventDeclarer.PlayerLevelUp?.Invoke(LevelUpHandler.GetLevelRewardString(CurrentLevel));
     }
     public void SetLevel(int level)
@@ -133,22 +133,21 @@ public class PlayerStats : LivingBeing
     }
 
     /// <summary>Grants each reward in the list once (a reward listed twice is granted twice).</summary>
-    public void GainLevelRewards(List<LevelRewards> rewards)
+    public void GainLevelRewards(List<LevelRewards> rewards, Element element)
     {
         if (rewards == null) return;
         Dictionary<LevelRewards, int> counts = new();
         foreach (LevelRewards reward in rewards)
             counts[reward] = counts.TryGetValue(reward, out int count) ? count + 1 : 1;
-        GainLevelRewards(counts);
+        GainLevelRewards(counts, element);
     }
     /// <summary>
     /// The element the affinity level-up reward goes to: the player's strongest affinity, or with no affinity yet,
     /// the element they know most about, or with no knowledge either, a random element.
     /// </summary>
-    private Element GetAffinityRewardElement()
+    private Element GetAffinityRewardElement(Element element)
     {
-        Element element = GetHighestAffinity(out float _);
-        if (element != Element.None) return element;
+        //if (element != Element.None) return element;
 
         int bestKnowledge = 0;
         foreach (SS_Structs.ElementKnowledge entry in Alchemy.Knowledge)
@@ -167,8 +166,9 @@ public class PlayerStats : LivingBeing
         return elements.Count > 0 ? elements[UnityEngine.Random.Range(0, elements.Count)] : Element.None;
     }
 
+
     /// <summary>Grants each reward the given number of times. The one place level-up and bench rewards are applied.</summary>
-    public void GainLevelRewards(Dictionary<LevelRewards, int> rewards)
+    public void GainLevelRewards(Dictionary<LevelRewards, int> rewards, Element element)
     {
         if (rewards == null) return;
         foreach (KeyValuePair<LevelRewards, int> reward in rewards)
@@ -198,7 +198,7 @@ public class PlayerStats : LivingBeing
                     AddControllableMinions(times);
                     break;
                 case LevelRewards.ElementalAffinity:
-                    ChangeAffinity(GetAffinityRewardElement(), 10 * times);
+                    ChangeAffinity(element, 10 * times);
                     break;
                 default:
                     Debug.LogWarning($"There is no behavior implimented for the level up reward {reward.Key}");

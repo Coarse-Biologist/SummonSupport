@@ -171,8 +171,8 @@ public class EnemySpawnHandler : MonoBehaviour
     public static float ScaledMaxHitpoints(float baseHitpoints, int level) => level > 0 ? baseHitpoints * Balance.HitpointsScalePerLevel * level : baseHitpoints;
     public static float ScaledMaxPower(float basePower, int level) => level > 0 ? basePower * Balance.PowerScalePerLevel * level : basePower;
     /// <summary>Affinity in its element that a creature of the level, spawned with an element, gains.</summary>
-    public static float ElementAffinityGain(int level, SpawnLocationInfo spawnInfo) =>
-        spawnInfo.CreaturStrengthScalar * (Balance.BaseElementAffinity + Balance.AffinityPerLevel * level);
+    public static int ElementAffinityGain(int level, SpawnLocationInfo spawnInfo) =>
+        (int)(spawnInfo.CreaturStrengthScalar * (Balance.BaseElementAffinity + Balance.AffinityPerLevel * level));
     /// <summary>
     /// The most Core Power an extra ability of a spawned creature may cost to learn: what the bench offers a player of the
     /// party's average level, plus the creature's level - 1 (balance settings). No limit when the setting is off.

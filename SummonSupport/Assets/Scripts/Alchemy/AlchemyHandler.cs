@@ -43,7 +43,7 @@ public class AlchemyHandler : MonoBehaviour
 
     // Online crafting: what the local player paid for each minion it asked the host to spawn.
     private uint nextCraftRequestId;
-    private readonly Dictionary<uint, (Dictionary<CraftingPotential, int> potential, List<Element> elements)> pendingCrafts = new();
+    private readonly Dictionary<uint, (Dictionary<CraftingPotential, int> potential, Element element)> pendingCrafts = new();
     // Saved minions that the host is spawning for the local player; built from their profile instead of a craft.
     private readonly Dictionary<uint, MinionProfileData> pendingSavedMinions = new();
 
@@ -79,7 +79,7 @@ public class AlchemyHandler : MonoBehaviour
     /// <param name="elementList">The list of elements which the ether will affect.</param>
     /// <returns> A description string of the resuls of crafting.</returns>
     /// 
-    public string HandleCraftingResults(Dictionary<CraftingPotential, int> combinedPotential, List<Element> elementList)
+    public string HandleCraftingResults(Dictionary<CraftingPotential, int> combinedPotential, Element element)
     {
         string craftingResults = "";
 
@@ -95,15 +95,15 @@ public class AlchemyHandler : MonoBehaviour
                 Vector3 spawnPos = PlayerStats.Instance.transform.position;
                 if (SpawnLocation != null) spawnPos = SpawnLocation.position;
 
-                if (NetworkSession.IsOnline) return RequestNetworkCraft(combinedPotential, elementList, spawnPos);
+                if (NetworkSession.IsOnline) return RequestNetworkCraft(combinedPotential, element, spawnPos);
 
                 craftedMinion = Instantiate(minionPrefab, spawnPos, Quaternion.identity);
                 MinionStats minionStats = craftedMinion.GetComponent<MinionStats>();
-                craftingResults += UpgradeMinion(minionStats, combinedPotential, elementList);
+                craftingResults += UpgradeMinion(minionStats, combinedPotential, element);
 
                 AddActiveMinion(minionStats);
 
-                int knowledgeGain = AlchemyInventory.Local.GainKnowledge(elementList, combinedPotential);
+                int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
 
                 EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
 
@@ -120,16 +120,16 @@ public class AlchemyHandler : MonoBehaviour
     /// Online: asks the host to spawn a minion that belongs to the local player. When it arrives, the minion is
     /// built from what the player paid (<see cref="CompleteNetworkCraft"/>), and the result is sent to everyone.
     /// </summary>
-    private string RequestNetworkCraft(Dictionary<CraftingPotential, int> combinedPotential, List<Element> elementList, Vector3 spawnPos)
+    private string RequestNetworkCraft(Dictionary<CraftingPotential, int> combinedPotential, Element element, Vector3 spawnPos)
     {
         NetworkPlayer requester = PlayerStats.Instance.GetComponent<NetworkPlayer>();
         if (requester == null) throw new Exception("The local player has no NetworkPlayer, so the minion cannot be crafted online.");
 
         uint requestId = ++nextCraftRequestId;
-        pendingCrafts[requestId] = (new Dictionary<CraftingPotential, int>(combinedPotential), new List<Element>(elementList));
+        pendingCrafts[requestId] = (new Dictionary<CraftingPotential, int>(combinedPotential), element);
         requester.RequestCraftMinion(spawnPos, requestId);
 
-        int knowledgeGain = AlchemyInventory.Local.GainKnowledge(elementList, combinedPotential);
+        int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
         return $"Your minion is taking shape by the bench.\nYou have gained {knowledgeGain} alchemic knowledge.\n";
     }
@@ -161,7 +161,7 @@ public class AlchemyHandler : MonoBehaviour
         if (!pendingCrafts.TryGetValue(requestId, out var craft)) return;
         pendingCrafts.Remove(requestId);
 
-        string results = UpgradeMinion(minionStats, craft.potential, craft.elements);
+        string results = UpgradeMinion(minionStats, craft.potential, craft.element);
         AddActiveMinion(minionStats);
         Debug.Log($"Crafted {minionStats.Name}:\n{results}");
         if (FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.DisplayGoldenLetters($"{minionStats.Name} has been crafted!", 2f);
@@ -200,6 +200,7 @@ public class AlchemyHandler : MonoBehaviour
     private int HandleOrganUse(MinionStats stats, int value)
     {
         int healthUpgrade = 0;
+        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.OrganMass, -value);
 
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.OrganMassUsed, value);
         healthUpgrade += Mathf.RoundToInt(value * HealthScalar);
@@ -222,7 +223,7 @@ public class AlchemyHandler : MonoBehaviour
         int powerUpgrade = 0;
 
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.CorePowerUsed, value); //#TODO this should be elswehere
-
+        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.CorePower, -value);
         stats.ChangeAttribute(AttributeType.MaxPower, value);
         stats.ChangeHealthRegeneration(value / (float)ManaToRegenRatio);
         powerUpgrade += value;
@@ -233,30 +234,33 @@ public class AlchemyHandler : MonoBehaviour
     /// Affinity a crafted minion gains in one of the craft's elements: the ether used, scaled by the crafter's knowledge
     /// of that element (100 knowledge = full value) and shared between the craft's elements.
     /// </summary>
-    public static int EtherAffinityGain(int etherUsed, int knowledge, int elementCount)
+    public static int EtherAffinityGain(int etherUsed, int knowledge)
     {
-        if (elementCount <= 0) return 0;
-        return (int)(etherUsed * (knowledge / 100f)) / elementCount;
+        return (int)(etherUsed * (knowledge * Balance.KnowledgeToAffinity) + 1);
     }
 
-    private int HandleEtherUse(MinionStats stats, int value, List<Element> elementList)
+    private int HandleEtherUse(MinionStats stats, int value, Element element)
     {
-        if (elementList.Count() == 0) return 0;
+        if (element == Element.None) return 0;
+        Debug.Log($"trying to upgrade {stats.Name} {element} affinity by {value}");
+
 
         int elementUpgrade = 0;
 
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.EtherDensityUsed, value); // #TODO this ought be elswhere
-        foreach (Element element in elementList)
-        {
-            int moddedValue = EtherAffinityGain(value, AlchemyInventory.Local.GetElementalKnowledge(element), elementList.Count);
-            stats.ChangeAffinity(element, moddedValue);
-            elementUpgrade += moddedValue;
-        }
+
+        int moddedValue = EtherAffinityGain(value, AlchemyInventory.Local.GetElementalKnowledge(element));
+        int surplus = stats.ChangeAffinity(element, moddedValue);
+        elementUpgrade += moddedValue;
+        value -= surplus;
+        AlchemyInventory.Local.IncrementElementalKnowledge(element, (int)(Balance.CraftingKnowledgeRate * value));
+        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.EtherDensity, -value);
+
 
         return elementUpgrade;
     }
 
-    public string UpgradeMinion(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, List<Element> elementList)
+    public string UpgradeMinion(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element)
     {
         string upgradeResults = "";
         int healthUpgrade = 0;
@@ -266,7 +270,7 @@ public class AlchemyHandler : MonoBehaviour
         healthUpgrade += HandleOrganUse(minionStats, potentialUsed[CraftingPotential.OrganMass]);
         powerUpgrade += HandleCoreUse(minionStats, potentialUsed[CraftingPotential.CorePower]);
 
-        elementUpgrade += HandleEtherUse(minionStats, potentialUsed[CraftingPotential.EtherDensity], elementList);
+        elementUpgrade += HandleEtherUse(minionStats, potentialUsed[CraftingPotential.EtherDensity], element);
 
         upgradeResults += $"Health upgraded by {healthUpgrade} \n";
         upgradeResults += $"Power upgraded by {powerUpgrade} \n";

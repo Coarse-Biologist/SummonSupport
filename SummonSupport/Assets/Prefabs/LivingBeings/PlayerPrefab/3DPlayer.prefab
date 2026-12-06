@@ -176,7 +176,7 @@ MonoBehaviour:
   <Air>k__BackingField: 0
   <Electricity>k__BackingField: 0
   <Poison>k__BackingField: 0
-  <Acid>k__BackingField: 100
+  <Acid>k__BackingField: 0
   <Bacteria>k__BackingField: 0
   <Fungi>k__BackingField: 0
   <Plant>k__BackingField: 0
