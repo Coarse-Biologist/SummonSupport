@@ -394,16 +394,20 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void ShowCraftingInfo()
     {
         string craftingInfo = "";
-        SetInstructionsText("Combine Cores, Ether and Body Parts to make minons of selected Elemental Affinity.");
-        if (!CheckUsingCoresandOrgans()) SetInstructionsText($"\nYou must use cores and organs in order to craft a minion.", true);
+        SetInstructionsText("Organs contribute to health, Core Power to mana and ability slots, and Ether to their elemental strength.");
+        if (!CheckUsingCoresandOrgans()) SetInstructionsText($"\nYou must at least use cores and organs in order to craft a minion.", true);
 
-        craftingInfo += "\nSelected Ingredients: ";
+        bool someIngredientsPresent = false;
 
         foreach (KeyValuePair<CraftingPotential, int> kvp in selectedCraftingPotential)
         {
             if (kvp.Value > 0)
+            {
                 craftingInfo += $"{GeneralFunctions.GetCleanEnumString(kvp.Key)}: {kvp.Value}. ";
+                someIngredientsPresent = true;
+            }
         }
+        if (someIngredientsPresent) craftingInfo += "\nSelected Ingredients: ";
         SetInstructionsText(craftingInfo, true);
 
 
@@ -713,7 +717,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             }
             if (shown == 0)
             {
-                string elementalKnowedledgeHint = $"No elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}";
+                string elementalKnowedledgeHint = $"\nNo elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}";
                 SetInstructionsText(elementalKnowedledgeHint, true);
             }
         }

@@ -306,7 +306,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   alchemyMaterial: 1
   Element: 0
-  <LootedParticleSystem>k__BackingField: {fileID: 3796755947014395768, guid: 7d730150f47aa1047ac08515d78d696d,
+  <LootedParticleSystem>k__BackingField: {fileID: 6254874057816512933, guid: ef76aa2cd33d61048b1a67c3d41c8ace,
     type: 3}
 --- !u!136 &3458895705514319933
 CapsuleCollider:

@@ -604,8 +604,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 765115143853730191}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.39551356, y: 0.5861476, z: -0.58608, w: -0.39561376}
-  m_LocalPosition: {x: -0.10884131, y: -0.04380612, z: 0.0000000068574297}
+  m_LocalRotation: {x: -0.6577995, y: -0.25942224, z: 0.25899473, w: 0.65796787}
+  m_LocalPosition: {x: -1.9062936, y: 0.5653745, z: -2.869891e-10}
   m_LocalScale: {x: 0.1, y: 0.1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -26339,8 +26339,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.4
-      minScalar: 0.1
+      scalar: 0.3
+      minScalar: 0.2
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -26604,7 +26604,7 @@ ParticleSystem:
     startRotation:
       serializedVersion: 2
       minMaxState: 3
-      scalar: -3.1415925
+      scalar: 0
       minScalar: 0
       maxCurve:
         serializedVersion: 2

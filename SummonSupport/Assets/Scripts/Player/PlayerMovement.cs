@@ -100,7 +100,8 @@ public class PlayerMovement : MovementScript
     {
         // A / Cross also presses menu buttons; it only dashes when no menu has the controller.
         if (playerStats.Dead || paused || MenuNavigation.HasMenuFocus()) return;
-
+        if (Math.Abs(moveInput.x) <= .2 && Math.Abs(moveInput.y) <= .2) return;
+        //if (Math.Abs(input.x) <= .2 || Math.Abs(input.y) <= .2) return;
         if (canDash)
         {
             canDash = false;
@@ -167,7 +168,7 @@ public class PlayerMovement : MovementScript
     {
         moveInput = context.ReadValue<Vector2>();
     }
-    private void HandleMove()
+    private void HandleMove1()
     {
 
         if (Math.Abs(moveInput.x) > .01 || Math.Abs(moveInput.y) > .01)
@@ -181,12 +182,44 @@ public class PlayerMovement : MovementScript
             Vector3 moveDirection = transform.TransformDirection(new Vector3(moveInput.x, 0, moveInput.y)).normalized;
             anim.ChangeMovementAnimation(moveInput.x, moveInput.y);
 
-            Vector3 force = moveDirection * calculatedSpeed * 100f;
-            rb.AddForce(force, ForceMode.Acceleration);
+            //Vector3 force = moveDirection * calculatedSpeed * 100f;
+            //rb.AddForce(force, ForceMode.Acceleration);
+            Vector3 velocity = rb.linearVelocity;
 
+            velocity.x = moveDirection.x * calculatedSpeed;
+            velocity.z = moveDirection.z * calculatedSpeed;
         }
         else anim.ChangeAnimation("Idle", .2f);
 
+    }
+    private void HandleMove()
+    {
+        Vector3 velocity = rb.linearVelocity;
+
+        if (Math.Abs(moveInput.x) > .01f || Math.Abs(moveInput.y) > .01f)
+        {
+            float calculatedSpeed = dashing
+                ? MovementSpeed + DashBoost
+                : MovementSpeed;
+
+            Vector3 moveDirection = transform.TransformDirection(
+                new Vector3(moveInput.x, 0, moveInput.y)
+            ).normalized;
+
+            anim.ChangeMovementAnimation(moveInput.x, moveInput.y);
+
+            velocity.x = moveDirection.x * calculatedSpeed * MovementSpeed;
+            velocity.z = moveDirection.z * calculatedSpeed * MovementSpeed;
+        }
+        else
+        {
+            velocity.x = 0f;
+            velocity.z = 0f;
+
+            anim.ChangeAnimation("Idle", .2f);
+        }
+
+        rb.linearVelocity = velocity;
     }
 
 

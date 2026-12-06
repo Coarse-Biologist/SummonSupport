@@ -17225,7 +17225,7 @@ GameObject:
   - component: {fileID: 1759083896}
   - component: {fileID: 1759083900}
   m_Layer: 13
-  m_Name: Plane
+  m_Name: Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -21518,7 +21518,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 279.0296, y: 97.66036}
+  m_LightCookieOffset: {x: 99.43273, y: 34.801453}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0
