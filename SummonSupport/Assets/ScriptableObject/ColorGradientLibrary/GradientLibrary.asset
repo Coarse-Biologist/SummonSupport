@@ -12,6 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b43e6b690e8c9de4fa1d30b5d48519b5, type: 3}
   m_Name: GradientLibrary
   m_EditorClassIdentifier: 
+  simpleColorEntries:
+  - Element: 0
+    SimpleColor: {r: 1, g: 1, b: 1, a: 1}
+  - Element: 1
+    SimpleColor: {r: 0, g: 0.9012568, b: 1, a: 1}
+  - Element: 2
+    SimpleColor: {r: 0.01166962, g: 0.022906104, b: 0.5622641, a: 1}
+  - Element: 3
+    SimpleColor: {r: 0.4415095, g: 0.13817087, b: 0.109127805, a: 1}
+  - Element: 4
+    SimpleColor: {r: 0.9411765, g: 0.09603422, b: 0, a: 1}
+  - Element: 5
+    SimpleColor: {r: 0.8867924, g: 0.5069775, b: 0.74428, a: 1}
+  - Element: 6
+    SimpleColor: {r: 0.90115607, g: 1, b: 0, a: 1}
+  - Element: 7
+    SimpleColor: {r: 0.04835314, g: 0.4627451, b: 0, a: 1}
+  - Element: 8
+    SimpleColor: {r: 0.41434947, g: 0.1347169, b: 0.5999999, a: 1}
+  - Element: 9
+    SimpleColor: {r: 0.23999494, g: 0.3433962, b: 0.15226057, a: 1}
+  - Element: 10
+    SimpleColor: {r: 0.4641509, g: 0.03065141, b: 0.03065141, a: 1}
+  - Element: 11
+    SimpleColor: {r: 0, g: 0.5169811, b: 0.026564296, a: 1}
+  - Element: 12
+    SimpleColor: {r: 0.46526787, g: 0.645283, b: 0.10592378, a: 1}
+  - Element: 13
+    SimpleColor: {r: 1, g: 0.37854266, b: 0, a: 1}
+  - Element: 14
+    SimpleColor: {r: 1, g: 0.8766038, b: 0.3830188, a: 1}
+  - Element: 15
+    SimpleColor: {r: 0.6830188, g: 0, b: 0.5971617, a: 1}
   entries:
   - Element: 1
     gradient:

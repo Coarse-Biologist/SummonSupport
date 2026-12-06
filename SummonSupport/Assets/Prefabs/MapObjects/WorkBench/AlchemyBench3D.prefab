@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 6906799228848153104}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.62, y: 0, z: 2.85}
+  m_LocalPosition: {x: 0.48, y: 0, z: 2.81}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -85,6 +85,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   alchemyBackground: {fileID: 6354081651602289010, guid: 2b35821e7ac7d76408f87818270e1fc5,
     type: 3}
+  minKnowledgeForElementToggle: 10
 --- !u!114 &4958059305299819429
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -99,10 +100,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   minionPrefab: {fileID: 2442994578383176847, guid: 4234196dba3d8d14195068062b6f93d4,
     type: 3}
-  <ManaToAbilityRatio>k__BackingField: 50
-  <RecycleExchangeRate>k__BackingField: 0.05
-  <KnowledgeGainRate>k__BackingField: 1
-  <HealthScalar>k__BackingField: 2
   <SizeScalar>k__BackingField: 50
   activeMinions: []
   <SpawnLocation>k__BackingField: {fileID: 7701255566347907629}
@@ -125,8 +122,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 6.8380036, y: 3.3481731, z: 6.8334064}
-  m_Center: {x: 0.024008036, y: 0, z: 0}
+  m_Size: {x: 6.8380036, y: 3.3481731, z: 5.250644}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!208 &-6117285153829651014
 NavMeshObstacle:
   m_ObjectHideFlags: 0
@@ -158,12 +155,12 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
-  m_Size: {x: 1.1772838, y: 3, z: 2.7833102}
-  m_Center: {x: -0.21897244, y: 0, z: -0.10834497}
+  m_Size: {x: 3.8798988, y: 3.3481731, z: 5.2470403}
+  m_Center: {x: 1.5030605, y: 0, z: -0.7931831}
 --- !u!114 &3093637593682660254
 MonoBehaviour:
   m_ObjectHideFlags: 0

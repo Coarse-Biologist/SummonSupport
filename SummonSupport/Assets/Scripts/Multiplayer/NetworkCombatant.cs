@@ -230,8 +230,8 @@ public abstract class NetworkCombatant : NetworkBehaviour
             statusEffectHandler.ApplyReplicatedStatusEffect(effect, add, hasSource ? source : (Vector3?)null);
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RequestActiveBeamsServerRpc(ServerRpcParams rpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestActiveBeamsServerRpc(RpcParams rpcParams = default)
     {
         if (Handler == null) return;
 

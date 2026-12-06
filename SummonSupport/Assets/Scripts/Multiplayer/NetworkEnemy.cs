@@ -251,8 +251,8 @@ public class NetworkEnemy : NetworkCombatant
         else SubmitMinionProfileServerRpc(profile);
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void SubmitMinionProfileServerRpc(MinionProfileData profile, ServerRpcParams rpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void SubmitMinionProfileServerRpc(MinionProfileData profile, RpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
         lastProfile = profile;
@@ -260,8 +260,8 @@ public class NetworkEnemy : NetworkCombatant
         MinionProfileClientRpc(profile);
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RequestMinionProfileServerRpc(ServerRpcParams rpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestMinionProfileServerRpc(RpcParams rpcParams = default)
     {
         if (!lastProfile.HasValue) return; // not crafted yet; the profile comes to everyone when it is
         ClientRpcParams toRequester = new ClientRpcParams
@@ -291,8 +291,8 @@ public class NetworkEnemy : NetworkCombatant
         RestoreResourcesServerRpc(lastProfile.Value);
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RestoreResourcesServerRpc(MinionProfileData profile, ServerRpcParams rpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RestoreResourcesServerRpc(MinionProfileData profile, RpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
         lastProfile = profile;
@@ -314,8 +314,8 @@ public class NetworkEnemy : NetworkCombatant
         CommandServerRpc(command, location, targetReference);
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void CommandServerRpc(MinionCommands command, Vector3 location, NetworkObjectReference targetReference, ServerRpcParams rpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void CommandServerRpc(MinionCommands command, Vector3 location, NetworkObjectReference targetReference, RpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
 
@@ -332,8 +332,8 @@ public class NetworkEnemy : NetworkCombatant
         if (IsSpawned) RecycleServerRpc();
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void RecycleServerRpc(ServerRpcParams rpcParams = default)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RecycleServerRpc(RpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
         minionStats.TrueDeath();
@@ -345,7 +345,7 @@ public class NetworkEnemy : NetworkCombatant
         if (IsSpawned) ResurrectServerRpc();
     }
 
-    [ServerRpc(RequireOwnership = false)]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void ResurrectServerRpc()
     {
         if (minionStats.Dead) minionStats.Resurrect();

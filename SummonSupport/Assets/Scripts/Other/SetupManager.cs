@@ -9,6 +9,8 @@ public class SetupManager : MonoBehaviour
     [field: Header("Setup particle effect color handler")]
     public static SetupManager Instance { get; private set; }
     [field: SerializeField] public ParticleSystem BleedEffect { get; private set; } = null;
+    [field: SerializeField] public Light DefaultLight { get; private set; } = null;
+
     [field: SerializeField] public GradientLibraryAsset colorGradientLibrary { get; private set; } = null;
     [field: SerializeField] public Material[] GlowMaterials { get; private set; } = null;
 

@@ -116,4 +116,10 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
                 sliderImage[i].color = sliderNormalColors[i];
         }
     }
+
+    public void AlterHPBarColorForPlayer(Color color)
+    {
+        hpSlider.fillRect.GetComponent<Graphic>().color = color;
+        hpSlider.handleRect.GetComponent<Graphic>().color = color;
+    }
 }

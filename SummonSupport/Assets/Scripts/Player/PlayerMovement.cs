@@ -168,30 +168,7 @@ public class PlayerMovement : MovementScript
     {
         moveInput = context.ReadValue<Vector2>();
     }
-    private void HandleMove1()
-    {
 
-        if (Math.Abs(moveInput.x) > .01 || Math.Abs(moveInput.y) > .01)
-        {
-            float calculatedSpeed;
-            if (dashing)
-                calculatedSpeed = MovementSpeed + DashBoost;
-            else
-                calculatedSpeed = MovementSpeed;
-
-            Vector3 moveDirection = transform.TransformDirection(new Vector3(moveInput.x, 0, moveInput.y)).normalized;
-            anim.ChangeMovementAnimation(moveInput.x, moveInput.y);
-
-            //Vector3 force = moveDirection * calculatedSpeed * 100f;
-            //rb.AddForce(force, ForceMode.Acceleration);
-            Vector3 velocity = rb.linearVelocity;
-
-            velocity.x = moveDirection.x * calculatedSpeed;
-            velocity.z = moveDirection.z * calculatedSpeed;
-        }
-        else anim.ChangeAnimation("Idle", .2f);
-
-    }
     private void HandleMove()
     {
         Vector3 velocity = rb.linearVelocity;

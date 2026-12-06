@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Melee_Heal
   m_EditorClassIdentifier: Assembly-CSharp::MeleeAbility
   <Name>k__BackingField: First-Aid
-  <Description>k__BackingField: Applies heal to an ally directly in front of you.
+  <Description>k__BackingField: Applies heal to an ally directly in front of the
+    caster.
   <Icon>k__BackingField: {fileID: 0}
   <Cooldown>k__BackingField: 2
   <CostType>k__BackingField: 4
