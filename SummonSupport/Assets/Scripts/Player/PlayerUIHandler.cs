@@ -33,7 +33,7 @@ public class PlayerUIHandler : MonoBehaviour
 
 
     [SerializeField] public List<GameObject> minions;// = new List<GameObject>();
-    private Dictionary<MinionStats, ProgressBar> HPDict = new Dictionary<MinionStats, ProgressBar>();
+    private Dictionary<LivingBeing, ProgressBar> HPDict = new Dictionary<LivingBeing, ProgressBar>();
     void Awake()
     {
         if (NetworkSession.IsOnline) return;
@@ -116,24 +116,24 @@ public class PlayerUIHandler : MonoBehaviour
         playerXP_Bar.highValue = playerStats.MaxXP;
     }
 
-    public void AddMinionHP(MinionStats minion)
+    public void AddMinionHP(LivingBeing livingBeing)
     {
         //Debug.Log($"adding health bar for {livingBeing}");
         TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
 
         ProgressBar minionHP = prefabContainer.Q<ProgressBar>("HealthbarPrefab");
 
-        if (HPDict.TryAdd(minion, minionHP))
+        if (HPDict.TryAdd(livingBeing, minionHP))
         {
             if (minionHP == null) minionHP = new ProgressBar();
-            ShowMinionHitpoints(minionHP, minion);
+            ShowMinionHitpoints(minionHP, livingBeing);
             if (minionHPBars == null) Debug.Log("Error: minion HP visual element doesnt exist");
             minionHPBars.Add(minionHP);
             minionHP.RegisterCallback<ClickEvent>(evt => OnMinionSelect(minionHP));
         }
         //else Debug.Log("The minion HP progress bar is already present ");
     }
-    private void SetMinionName(MinionStats minionStats)
+    private void SetMinionName(LivingBeing minionStats)
     {
         if (HPDict.TryGetValue(minionStats, out ProgressBar minionHP))
             ShowMinionHitpoints(minionHP, minionStats);
@@ -141,24 +141,24 @@ public class PlayerUIHandler : MonoBehaviour
     }
 
 
-    public void RemoveMinionHP(GameObject minionObs)
+    public void RemoveMinionHP(GameObject minion)
     {
-        if (minionObs.TryGetComponent(out MinionStats minion))
+        if (minion.TryGetComponent(out LivingBeing livingBeing))
         {
             CommandMinion.ForgetSelectedMinion(livingBeing);
             ProgressBar minionHP = GetLivingBeingHPBar(livingBeing);
             if (minionHP != null)
             {
-                HPDict.Remove(minion);
+                HPDict.Remove(livingBeing);
                 minionHPBars.Remove(minionHP);
             }
         }
 
     }
-    private MinionStats GetLivingBeingFromHPBar(ProgressBar minionHP)
+    private LivingBeing GetLivingBeingFromHPBar(ProgressBar minionHP)
     {
-        MinionStats minion = null;
-        foreach (KeyValuePair<MinionStats, ProgressBar> kvp in HPDict)
+        LivingBeing minion = null;
+        foreach (KeyValuePair<LivingBeing, ProgressBar> kvp in HPDict)
             if (HPDict[kvp.Key] == minionHP)
             {
                 minion = kvp.Key;
@@ -167,7 +167,7 @@ public class PlayerUIHandler : MonoBehaviour
         return minion;
     }
 
-    private ProgressBar GetLivingBeingHPBar(MinionStats minion)
+    private ProgressBar GetLivingBeingHPBar(LivingBeing minion)
     {
         if (HPDict.TryGetValue(minion, out ProgressBar bar))
             return bar;
@@ -202,13 +202,13 @@ public class PlayerUIHandler : MonoBehaviour
         }
         else if (livingBeing.CharacterTag == CharacterTag.Minion)
         {
-            SetMinionHealthBar((MinionStats)livingBeing);
+            SetMinionHealthBar(livingBeing);
         }
     }
-    private void SetMinionHealthBar(MinionStats minion)
+    private void SetMinionHealthBar(LivingBeing livingBeing)
     {
-        ProgressBar hpBar = GetLivingBeingHPBar(minion);
-        if (hpBar != null) ShowMinionHitpoints(hpBar, minion);
+        ProgressBar hpBar = GetLivingBeingHPBar(livingBeing);
+        if (hpBar != null) ShowMinionHitpoints(hpBar, livingBeing);
     }
 
     // The bar's maximum is the minion's maximum hitpoints (temporary changes included), set every time, so it

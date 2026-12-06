@@ -71,8 +71,6 @@ public class PlayerMovement : MovementScript
         inputActions.Player.Dash.performed += OnUseDash;
         inputActions.Player.LookDirection.performed += OnLook;
         inputActions.Player.CommandMinion.performed += SendMinionCommandContext;
-        inputActions.Player.Retreat.performed += CommandMinionRetreat;
-
         inputActions.Player.TogglePauseGame.performed += ToggleGamePause;
 
     }
@@ -91,10 +89,7 @@ public class PlayerMovement : MovementScript
         inputActions.Player.Dash.performed -= OnUseDash;
         inputActions.Player.LookDirection.performed -= OnLook;
         inputActions.Player.CommandMinion.performed -= SendMinionCommandContext;
-        inputActions.Player.Retreat.performed -= CommandMinionRetreat;
-
         inputActions.Player.TogglePauseGame.performed -= ToggleGamePause;
-
 
         inputActions.Player.Disable();
     }
@@ -225,10 +220,7 @@ public class PlayerMovement : MovementScript
 
     private const float CommandRange = 20f;
     private readonly List<LivingBeing> commandCandidates = new();
-    private void CommandMinionRetreat(InputAction.CallbackContext context)
-    {
-        CommandMinion.SetCurrentCommand(MinionCommands.Follow);
-    }
+
     private void SendMinionCommandContext(InputAction.CallbackContext context)
     {
         if (playerStats.Dead || paused) return;

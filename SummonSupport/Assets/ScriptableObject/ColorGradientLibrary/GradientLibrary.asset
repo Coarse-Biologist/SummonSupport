@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   simpleColorEntries:
   - Element: 0
-    SimpleColor: {r: 0.16527584, g: 0.5245282, b: 0.17184608, a: 1}
+    SimpleColor: {r: 1, g: 1, b: 1, a: 1}
   - Element: 1
     SimpleColor: {r: 0, g: 0.9012568, b: 1, a: 1}
   - Element: 2
