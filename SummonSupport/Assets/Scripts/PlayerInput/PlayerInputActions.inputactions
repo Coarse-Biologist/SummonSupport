@@ -122,6 +122,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "Retreat",
+                    "type": "Button",
+                    "id": "8f699c07-5ad2-4ac8-956e-b289ab38ba44",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -227,7 +236,7 @@
                 {
                     "name": "",
                     "id": "e705387d-db71-4edd-b166-f8da28ac8755",
-                    "path": "<Keyboard>/tab",
+                    "path": "<Keyboard>/p",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -358,6 +367,17 @@
                 },
                 {
                     "name": "",
+                    "id": "26fb3e50-c991-46a9-8dbb-e28dc74ed504",
+                    "path": "<Keyboard>/tab",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "TogglePauseGame",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "be9a2ab3-091d-4a00-8e75-a7c20f6b980f",
                     "path": "<Gamepad>/buttonWest",
                     "interactions": "",
@@ -452,6 +472,17 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "AbilityF",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a73f493f-fcb4-4a69-ba37-dd8bae8e2409",
+                    "path": "<Keyboard>/r",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Keyboard&Mouse",
+                    "action": "Retreat",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

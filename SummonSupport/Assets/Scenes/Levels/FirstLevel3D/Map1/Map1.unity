@@ -16327,6 +16327,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   <BleedEffect>k__BackingField: {fileID: 1306431799049322698, guid: ad3ebfe5da0c21f43a7253ff8277fd9c,
     type: 3}
+  <DefaultLight>k__BackingField: {fileID: 7983016309698739370, guid: f92c9feccb1dee84bb16982597608e45,
+    type: 3}
   <colorGradientLibrary>k__BackingField: {fileID: 11400000, guid: ee63455fb16bda24eace41db2d9f1c16,
     type: 2}
   <GlowMaterials>k__BackingField:
@@ -21556,7 +21558,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 387.59927, y: 135.65974}
+  m_LightCookieOffset: {x: 1256.4603, y: 439.7611}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0

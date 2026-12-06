@@ -12,6 +12,7 @@ public class AIObedienceState : AIState
     private MinionInteractionHandler interactionHandler;
     private NavMeshAgent navMesh;
     private AnimationControllerScript anim;
+    private PlayerStats OwnerPlayer = null;
 
     public void Awake()
     {
@@ -20,6 +21,8 @@ public class AIObedienceState : AIState
         interactionHandler = GetComponent<MinionInteractionHandler>();
         navMesh = GetComponent<NavMeshAgent>();
         anim = GetComponent<AnimationControllerScript>();
+
+        OwnerPlayer = PlayerStats.Instance;
     }
 
     public override AIState RunCurrentState()

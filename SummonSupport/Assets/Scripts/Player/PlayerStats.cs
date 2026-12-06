@@ -44,10 +44,7 @@ public class PlayerStats : LivingBeing
         if (!NetworkSession.IsOnline) Instance = this;
         UiHandler = GetComponent<PlayerUIHandler>();
     }
-    protected override void Start()
-    {
-        base.Start();
-    }
+
 
     void OnEnable()
     {
