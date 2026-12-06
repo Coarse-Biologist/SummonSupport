@@ -1,35 +1,81 @@
 using UnityEngine;
 
+/// <summary>
+/// Lets a minion use one <see cref="I_Interactable"/> on command. This is not a mode: the order state calls
+/// <see cref="TryInteract"/> once, the interaction either happens or it does not, and the order ends.
+/// </summary>
 public class MinionInteractionHandler : MonoBehaviour
 {
-    [SerializeField] public bool CommandedToInteract { get; private set; } = false;
+    [SerializeField, Min(0.1f)] private float interactRange = 3f;
 
-    public void SetCommandToInteract(bool isCommanded)
+    private readonly Collider[] overlapBuffer = new Collider[32];
+
+    /// <summary>
+    /// Interacts with the object the player clicked, or with the nearest usable interactable at
+    /// <paramref name="point"/> when no specific object was sent (for example from a networked command).
+    /// </summary>
+    public bool TryInteract(Vector3 point, GameObject interactableObject)
     {
-        Debug.Log($"{gameObject.name} has been commanded to interact : {isCommanded}");
-        CommandedToInteract = isCommanded;
+        I_Interactable target = null;
+        if (interactableObject != null)
+            target = interactableObject.GetComponentInParent<I_Interactable>();
+
+        if (!IsUsable(target))
+            target = FindNearest(point);
+
+        if (!IsUsable(target) || !InRange(target)) return false;
+
+        target.Interact(gameObject);
+        return true;
     }
 
-    public void OnTriggerEnter(Collider collision)
+    private I_Interactable FindNearest(Vector3 point)
     {
-        if (CommandedToInteract)
+        int count = Physics.OverlapSphereNonAlloc(point, interactRange, overlapBuffer, Physics.AllLayers, QueryTriggerInteraction.Collide);
+        I_Interactable nearest = null;
+        float nearestDistance = float.MaxValue;
+
+        for (int i = 0; i < count; i++)
         {
-            if (collision.gameObject.TryGetComponent(out I_Interactable interactInterfaceInstance))
-            {
-                if (!collision.gameObject.TryGetComponent(out AlchemyHandler undesiredComponent)) // make sure this isnt the alchemy bench
+            Collider hit = overlapBuffer[i];
+            if (hit == null) continue;
 
-                    InteractIfPossible(interactInterfaceInstance);
-            }
+            I_Interactable candidate = hit.GetComponentInParent<I_Interactable>();
+            if (!IsUsable(candidate)) continue;
+
+            Component component = candidate as Component;
+            float distance = (component.transform.position - point).sqrMagnitude;
+            if (distance >= nearestDistance) continue;
+
+            nearestDistance = distance;
+            nearest = candidate;
         }
-    }
-    private void InteractIfPossible(I_Interactable interactInterfaceInstance)
-    {
-        ShowInteractionAnimation();
-        interactInterfaceInstance.Interact(this.gameObject);
+
+        return nearest;
     }
 
-    private void ShowInteractionAnimation()
+    private bool InRange(I_Interactable interactable)
     {
-        Logging.Info("Showing Interaction animation");
+        Component component = interactable as Component;
+        if (component == null) return false;
+
+        Collider body = component.GetComponentInParent<Collider>();
+        Vector3 closest = body != null ? body.bounds.ClosestPoint(transform.position) : component.transform.position;
+        return (closest - transform.position).sqrMagnitude <= interactRange * interactRange;
+    }
+
+    private static bool IsUsable(I_Interactable interactable)
+    {
+        if (interactable == null || interactable.Equals(null)) return false;
+
+        Component component = interactable as Component;
+        if (component == null) return false;
+
+        // The bench and NPCs open the local player's UI; a minion must not do that.
+        if (component.GetComponentInParent<AlchemyHandler>() != null) return false;
+        if (component.GetComponentInParent<AlchemyBenchUI>() != null) return false;
+        if (component.GetComponentInParent<NPC_UI_Handler>() != null) return false;
+
+        return true;
     }
 }

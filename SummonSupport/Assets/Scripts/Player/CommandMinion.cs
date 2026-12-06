@@ -1,121 +1,147 @@
 using System.Collections.Generic;
-using SummonSupportEvents;
 using UnityEngine;
 
+/// <summary>
+/// Turns the player's command input into minion orders and sends them to the machine that runs minion AI
+/// (the host online, this machine offline). It does not decide AI behaviour; the minion brain owns the order.
+/// </summary>
 public static class CommandMinion
 {
+    private static readonly List<MinionStats> liveMinions = new();
+    private static readonly List<MinionStats> selectedLiveMinions = new();
+    private static readonly List<LivingBeing> selectedMinions = new();
 
+    /// <summary>The minions the player has selected, if any. Empty means "all of the player's minions".</summary>
+    public static IReadOnlyList<LivingBeing> SelectedMinions => selectedMinions;
 
-    public static List<LivingBeing> selectedMinions { private set; get; } = new();
-
-    public static void AddSelectedMinion(LivingBeing minionObject)
+    /// <summary>Adds or removes a minion from the selection. Returns true when it is now selected.</summary>
+    public static bool ToggleSelectedMinion(LivingBeing minion)
     {
-        if (!selectedMinions.Contains(minionObject))
-            selectedMinions.Add(minionObject);
+        if (minion == null) return false;
+        if (selectedMinions.Remove(minion)) return false;
+        selectedMinions.Add(minion);
+        return true;
     }
 
+    public static void ForgetSelectedMinion(LivingBeing minion)
+    {
+        if (minion != null) selectedMinions.Remove(minion);
+    }
 
     public static void HandleCommand(RaycastHit hit)
     {
+        if (hit.collider == null) return;
+
         Vector3 loc = hit.point;
-        if (AlchemyHandler.Instance.activeMinions != null)
+
+        EnemyStats enemy = hit.collider.GetComponentInParent<EnemyStats>();
+        if (enemy != null)
         {
-            if (hit.collider.TryGetComponent(out EnemyStats targetLivingBeing))
-            {
-                SetupManager.Instance.DebugLocation(loc, Color.red, 2);
-
-                CommandMinionToAttack(targetLivingBeing);
-            }
-
-            else if (hit.collider.TryGetComponent(out I_Interactable interactable))
-            {
-                SetupManager.Instance.DebugLocation(loc, Color.green, 2);
-
-                SendMinionToInteract(hit.collider.gameObject.transform.position);
-            }
-
-            else
-            {
-                SetupManager.Instance.DebugLocation(loc, Color.black, 2);
-
-                CommandMinionToGoToLoc(loc);
-            }
+            DebugLocation(loc, Color.red);
+            CommandMinionToAttack(enemy);
+            return;
         }
 
-    }
-
-
-    // The local player's minions, without any that were destroyed.
-    private static List<MinionStats> LiveMinions()
-    {
-        List<MinionStats> minions = AlchemyHandler.Instance.activeMinions;
-        minions.RemoveAll(minion => minion == null);
-        return minions;
-    }
-
-    private static void SendMinionToInteract(Vector3 loc)
-    {
-        List<MinionStats> minions = LiveMinions();
-        if (minions.Count > 0)
+        I_Interactable interactable = hit.collider.GetComponentInParent<I_Interactable>();
+        if (interactable != null)
         {
-            MinionStats minion = minions[0];
-            {
-                IssueCommand(minion, MinionCommands.Interact, loc, null);
-            }
-
+            DebugLocation(loc, Color.green);
+            SendMinionToInteract(loc, interactable);
+            return;
         }
+
+        DebugLocation(loc, Color.black);
+        CommandMinionToGoToLoc(loc);
     }
+
+    private static void DebugLocation(Vector3 loc, Color color)
+    {
+        if (SetupManager.Instance != null) SetupManager.Instance.DebugLocation(loc, color, 2);
+    }
+
+    /// <summary>The player's live minions, filtered by the current selection when there is one.</summary>
+    private static List<MinionStats> Recipients()
+    {
+        liveMinions.Clear();
+        if (AlchemyHandler.Instance != null)
+        {
+            foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
+                if (minion != null) liveMinions.Add(minion);
+        }
+
+        // A selected minion that died or was recycled no longer receives orders.
+        selectedMinions.RemoveAll(minion => minion == null);
+        if (selectedMinions.Count == 0) return liveMinions;
+
+        selectedLiveMinions.Clear();
+        foreach (MinionStats minion in liveMinions)
+            if (selectedMinions.Contains(minion)) selectedLiveMinions.Add(minion);
+
+        return selectedLiveMinions.Count > 0 ? selectedLiveMinions : liveMinions;
+    }
+
+    private static void SendMinionToInteract(Vector3 loc, I_Interactable interactable)
+    {
+        List<MinionStats> minions = Recipients();
+        if (minions.Count == 0) return;
+
+        // One minion does the interacting; pick the one already closest to the object.
+        MinionStats nearest = null;
+        float nearestDistance = float.MaxValue;
+        foreach (MinionStats minion in minions)
+        {
+            float distance = (minion.transform.position - loc).sqrMagnitude;
+            if (distance >= nearestDistance) continue;
+            nearestDistance = distance;
+            nearest = minion;
+        }
+
+        if (nearest == null) return;
+        GameObject interactableObject = interactable is Component component ? component.gameObject : null;
+        IssueOrder(nearest, MinionOrder.Interact(loc, interactableObject));
+    }
+
     public static void CommandMinionToGoToLoc(Vector3 loc)
     {
-        foreach (MinionStats minion in LiveMinions())
-        {
-            IssueCommand(minion, MinionCommands.GoTo, loc, null);
-            //Logging.Info($"{stats.Name} is going to location {obedienceState.commandLoc}");
-        }
+        foreach (MinionStats minion in Recipients())
+            IssueOrder(minion, MinionOrder.MoveTo(loc));
     }
 
     public static void CommandMinionToAttack(LivingBeing enemy)
     {
         if (enemy == null) return;
         enemy.resourceBarInterface?.HighlightHealthbar(5f);
-        foreach (MinionStats minion in LiveMinions())
-        {
-            IssueCommand(minion, MinionCommands.FocusTarget, enemy.transform.position, enemy);
-            //Logging.Info($"{stats.Name} is seeking {obedienceState.commandTarget} at location {obedienceState.commandLoc}");
-        }
+        foreach (MinionStats minion in Recipients())
+            IssueOrder(minion, MinionOrder.Attack(enemy));
     }
 
-    /// <summary>Gives a command to one of the local player's minions. Online, the host runs minion AI, so it goes there.</summary>
-    private static void IssueCommand(MinionStats minion, MinionCommands command, Vector3 loc, LivingBeing target)
+    /// <summary>Gives an order to one of the local player's minions. Online, the host runs minion AI, so it goes there.</summary>
+    private static void IssueOrder(MinionStats minion, MinionOrder order)
     {
-        if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && minion.TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
-            networkEnemy.SendCommand(command, loc, target);
-        else
-            ApplyCommand(minion, command, loc, target);
-    }
+        if (minion == null) return;
 
-    /// <summary>Points a minion's AI at a location or target. Runs where the minion's AI runs.</summary>
-    public static void ApplyCommand(MinionStats minion, MinionCommands command, Vector3 loc, LivingBeing target)
-    {
-        AIObedienceState obedienceState = minion.GetComponent<AIObedienceState>();
-        switch (command)
+        if (NetworkSession.IsClientOnly)
         {
-            case MinionCommands.GoTo:
-                obedienceState.SetCommandLoc(loc);
-                minion.SetCommand(MinionCommands.GoTo);
-                break;
-            case MinionCommands.FocusTarget:
-                obedienceState.SetCommandTarget(target);
-                minion.SetCommand(MinionCommands.FocusTarget);
-                break;
-            case MinionCommands.Interact:
-                minion.GetComponent<MinionInteractionHandler>().SetCommandToInteract(true);
-                obedienceState.SetCommandLoc(loc);
-                minion.SetCommand(MinionCommands.GoTo);
-                break;
+            if (minion.TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
+                networkEnemy.SendOrder(order);
+            else
+                Logging.Error($"Cannot command {minion.Name}: no spawned NetworkEnemy on this client.");
+            return;
         }
+
+        ApplyOrder(minion, order);
     }
 
+    /// <summary>Points a minion's AI at an order. Runs where the minion's AI runs.</summary>
+    public static void ApplyOrder(MinionStats minion, MinionOrder order)
+    {
+        if (minion == null) return;
+        if (!minion.TryGetComponent(out AIStateHandler stateHandler))
+        {
+            Logging.Error($"Cannot command {minion.Name}: it has no {nameof(AIStateHandler)}.");
+            return;
+        }
 
-
+        stateHandler.SetOrder(order);
+    }
 }

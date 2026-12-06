@@ -7,7 +7,6 @@ public class AIChaseState : AIState
     #region Class variables
     private AIStateHandler stateHandler;
     private AIPeacefulState peaceState;
-    private AIObedienceState obedienceState;
     private CreatureAbilityHandler abilityHandler;
     private bool targetIsInRange;
     private Rigidbody rb;
@@ -24,7 +23,6 @@ public class AIChaseState : AIState
     {
         stateHandler = gameObject.GetComponent<AIStateHandler>();
         peaceState = gameObject.GetComponent<AIPeacefulState>();
-        obedienceState = gameObject.GetComponent<AIObedienceState>();
 
         rb = gameObject.GetComponent<Rigidbody>();
         livingBeing = GetComponent<LivingBeing>();
@@ -34,11 +32,8 @@ public class AIChaseState : AIState
 
     public override AIState RunCurrentState()
     {
-        // if minion and has a command to focus a target, set target to be the commanded target 
-        if (stateHandler.minionStats != null && stateHandler.minionStats.CurrentCommand == MinionCommands.FocusTarget
-            && obedienceState.commandTarget != null && !obedienceState.commandTarget.Dead)
-            stateHandler.SetTarget(obedienceState.commandTarget);
-        // The dead are no longer worth chasing.
+        // The dead are no longer worth chasing. A commanded target is already in stateHandler.target
+        // (see AIStateHandler.SetOrder and AIPeacefulState.CheckTargetInRange).
         if (stateHandler.target != null && stateHandler.target.Dead) stateHandler.SetTarget(null);
 
         if (stateHandler.target != null) // still has a target?
@@ -50,9 +45,13 @@ public class AIChaseState : AIState
             }
             else
             {
-                //Debug.Log($"Chasing because field of view check was false. going to last seen location: {stateHandler.lastSeenLoc}");
                 EndAttackRoutine();
-                Chase(stateHandler.lastSeenLoc, null);
+                // A commanded target that is not in sight yet is followed to where it is now; the last-seen
+                // location is only meaningful for targets the creature picked itself.
+                Vector3 destination = IsCommandedTarget(stateHandler.target)
+                    ? stateHandler.target.transform.position
+                    : stateHandler.lastSeenLoc;
+                Chase(destination, null);
             }
             return this;
         }
@@ -63,9 +62,14 @@ public class AIChaseState : AIState
         }
     }
 
+    private bool IsCommandedTarget(LivingBeing being)
+    {
+        return stateHandler.Order.Kind == MinionOrderKind.Attack && stateHandler.Order.Target == being;
+    }
+
     /// <summary>
     /// Moves towards a target that is in sight until it is within the selected ability's range, and keeps the attack
-    /// loop running. The obedience state uses this too once a commanded target is in sight.
+    /// loop running.
     /// </summary>
     public void ChaseVisibleTarget(LivingBeing target)
     {

@@ -5,11 +5,8 @@ using UnityEngine.AI;
 public class AIStateHandler : MonoBehaviour
 {
     #region creature behavior settings
-    [field: SerializeField] public int FollowRadius = 5; // The distance a summon follows behind a player
     [field: SerializeField] public int DetectionRadius = 50; // the radius in which summons will recognize and try to chase or attack
-    [field: SerializeField] public int AngleOfSight = 360;
     [field: SerializeField] public int InterestRadius = 80; // radius beyond which a summon will lose interest in attacking
-    [field: SerializeField] public int Cowardice = 0; // At what HP percentage a summon may try to retreat
     #endregion 
     [field: SerializeField] public bool Dead = false; // is creature dead?
 
@@ -19,10 +16,13 @@ public class AIStateHandler : MonoBehaviour
     #region states
     public AIState currentState { get; private set; }
     //[SerializeField] public AI_CC_State ccState;
-    [SerializeField] public AIState peaceState { private set; get; }
-    [SerializeField] public AIState chaseState { private set; get; }
-    [SerializeField] public AIState obedienceState { private set; get; }
+    [SerializeField] public AIPeacefulState peaceState { private set; get; }
+    [SerializeField] public AIChaseState chaseState { private set; get; }
+    [SerializeField] public AIObedienceState obedienceState { private set; get; }
     #endregion
+
+    /// <summary>The order this minion is carrying out. Replaced as a whole through <see cref="SetOrder"/>.</summary>
+    public MinionOrder Order { get; private set; } = MinionOrder.Follow;
     [SerializeField] public LivingBeing livingBeing { private set; get; }
     public MovementScript movementScript { get; private set; }
     private StatusEffectHandler statusEffects;
@@ -104,6 +104,55 @@ public class AIStateHandler : MonoBehaviour
         //Debug.Log($"Setting target to {newlyAssignedTarget.Name}");
         target = newlyAssignedTarget;
     }
+
+    /// <summary>
+    /// Replaces this minion's order and points the brain at the state that carries it out. Attack goes
+    /// straight to the chase state; walking and interacting use the obedience state; following is peaceful.
+    /// </summary>
+    public void SetOrder(MinionOrder order)
+    {
+        Order = order;
+
+        if (order.Kind == MinionOrderKind.Attack)
+        {
+            if (order.Target == null)
+            {
+                ClearOrder();
+                return;
+            }
+
+            SetTarget(order.Target);
+            if (chaseState != null) currentState = chaseState;
+            return;
+        }
+
+        // Anything that is not an attack stops the attack loop and forgets the old target.
+        if (chaseState != null) chaseState.EndAttackRoutine();
+        SetTarget(null);
+
+        if (order.Kind == MinionOrderKind.MoveTo || order.Kind == MinionOrderKind.Interact)
+        {
+            if (obedienceState != null) currentState = obedienceState;
+            else ClearOrder();
+            return;
+        }
+
+        currentState = peaceState;
+    }
+
+    /// <summary>Returns the minion to following its leader.</summary>
+    public void ClearOrder()
+    {
+        SetOrder(MinionOrder.Follow);
+    }
+
+    // A commanded target that died ends the order; the minion goes back to following.
+    private void TickOrder()
+    {
+        if (Order.Kind == MinionOrderKind.Attack && (Order.Target == null || Order.Target.Dead))
+            ClearOrder();
+    }
+
     private void SetCharType(CharacterTag tag)
     {
         charType = tag;
@@ -187,17 +236,15 @@ public class AIStateHandler : MonoBehaviour
     {
         while (true)
         {
-
-            if (Dead) yield return stateMachineDead;
-            else
+            if (Dead)
             {
-                yield return currentMachineSpeed;
-
-                AIState stateToRun;
-                if (minionStats == null || minionStats.CurrentCommand == MinionCommands.None) stateToRun = currentState;
-                else stateToRun = charType == CharacterTag.Minion ? obedienceState : peaceState;
-                RunState(stateToRun);
+                yield return stateMachineDead;
+                continue;
             }
+
+            yield return currentMachineSpeed;
+            TickOrder();
+            RunState(currentState);
         }
     }
 

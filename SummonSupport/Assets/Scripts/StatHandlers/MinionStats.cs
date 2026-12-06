@@ -9,7 +9,6 @@ public class MinionStats : LivingBeing
 {
     [SerializeField] public Dictionary<string, int> SlottedAbilities { private set; get; } = new Dictionary<string, int>(); //This will store the slot in which an ability is contained. the string is a placeholder until we decide the object type of an ability
     [SerializeField] public List<AlchemyLoot> Loot { private set; get; } = new List<AlchemyLoot>();
-    [SerializeField] public MinionCommands CurrentCommand { private set; get; } = MinionCommands.None;
     /// <summary>How much crafting has grown the minion, relative to its prefab size.</summary>
     public float BodyScale { private set; get; } = 1f;
     private Vector3 prefabScale;
@@ -43,10 +42,6 @@ public class MinionStats : LivingBeing
         }
     }
 
-    public void SetCommand(MinionCommands command)
-    {
-        CurrentCommand = command;
-    }
     protected override void Start()
     {
         base.Start();
@@ -240,13 +235,4 @@ public class MinionStats : LivingBeing
         if (ragdollScript != null) ragdollScript.ReverseDestruction();
     }
 
-}
-
-
-public enum MinionCommands
-{
-    None,
-    GoTo,
-    FocusTarget,
-    Interact,
 }

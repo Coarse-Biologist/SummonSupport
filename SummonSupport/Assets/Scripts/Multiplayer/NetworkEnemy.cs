@@ -305,25 +305,61 @@ public class NetworkEnemy : NetworkCombatant
 
     #region Minion commands, recycling and resurrection
 
-    /// <summary>Crafter side: sends a command for this minion to the host, which runs its AI.</summary>
-    public void SendCommand(MinionCommands command, Vector3 location, LivingBeing target)
+    /// <summary>Crafter side: sends an order for this minion to the host, which runs its AI.</summary>
+    public void SendOrder(MinionOrder order)
     {
         if (!IsSpawned) return;
-        NetworkObjectReference targetReference = default;
-        if (target != null && target.TryGetComponent(out NetworkObject targetObject) && targetObject.IsSpawned) targetReference = targetObject;
-        CommandServerRpc(command, location, targetReference);
+
+        NetworkObjectReference targetReference = ReferenceTo(order.Target != null ? order.Target.gameObject : null);
+        NetworkObjectReference interactableReference = ReferenceTo(order.Interactable);
+        OrderServerRpc(order.Kind, order.Destination, targetReference, interactableReference);
+    }
+
+    // Scene interactables (doors, benches) are not NetworkObjects, so they arrive as a default reference and the
+    // host finds the nearest one at the order's destination.
+    private static NetworkObjectReference ReferenceTo(GameObject gameObject)
+    {
+        if (gameObject != null && gameObject.TryGetComponent(out NetworkObject networkObject) && networkObject.IsSpawned)
+            return networkObject;
+        return default;
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void CommandServerRpc(MinionCommands command, Vector3 location, NetworkObjectReference targetReference, RpcParams rpcParams = default)
+    private void OrderServerRpc(MinionOrderKind kind, Vector3 destination, NetworkObjectReference targetReference,
+        NetworkObjectReference interactableReference, RpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
 
         LivingBeing target = null;
-        if (targetReference.TryGet(out NetworkObject targetObject)) target = targetObject.GetComponent<LivingBeing>();
-        if (command == MinionCommands.FocusTarget && target == null) return;
+        if (targetReference.TryGet(out NetworkObject targetObject))
+            target = targetObject.GetComponent<LivingBeing>();
 
-        CommandMinion.ApplyCommand(minionStats, command, location, target);
+        GameObject interactable = null;
+        if (interactableReference.TryGet(out NetworkObject interactableObject))
+            interactable = interactableObject.gameObject;
+
+        MinionOrder order;
+        switch (kind)
+        {
+            case MinionOrderKind.Attack:
+                if (target == null || target.Dead) return;
+                order = MinionOrder.Attack(target);
+                break;
+
+            case MinionOrderKind.MoveTo:
+                order = MinionOrder.MoveTo(destination);
+                break;
+
+            case MinionOrderKind.Interact:
+                order = MinionOrder.Interact(destination, interactable);
+                break;
+
+            default:
+                order = MinionOrder.Follow;
+                break;
+        }
+
+        CommandMinion.ApplyOrder(minionStats, order);
     }
 
     /// <summary>Crafter side: has the host remove this minion for good after the crafter recycled it.</summary>

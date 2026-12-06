@@ -145,6 +145,7 @@ public class PlayerUIHandler : MonoBehaviour
     {
         if (minion.TryGetComponent(out LivingBeing livingBeing))
         {
+            CommandMinion.ForgetSelectedMinion(livingBeing);
             ProgressBar minionHP = GetLivingBeingHPBar(livingBeing);
             if (minionHP != null)
             {
@@ -178,27 +179,19 @@ public class PlayerUIHandler : MonoBehaviour
     private void OnMinionSelect(ProgressBar minionHP)
     {
         LivingBeing minionStats = GetLivingBeingFromHPBar(minionHP);
-        ToggleHPGlow(minionHP);
+        if (minionStats == null) return;
 
-        CommandMinion.AddSelectedMinion(minionStats);
+        bool selected = CommandMinion.ToggleSelectedMinion(minionStats);
+        SetHPGlow(minionHP, selected);
     }
 
-    private void ToggleHPGlow(ProgressBar minionHP)
+    private void SetHPGlow(ProgressBar minionHP, bool glow)
     {
-        if (minionHP.style.borderBottomColor != Color.yellow)
-        {
-            minionHP.style.borderBottomColor = Color.yellow;
-            minionHP.style.borderRightColor = Color.yellow;
-            minionHP.style.borderLeftColor = Color.yellow;
-            minionHP.style.borderTopColor = Color.yellow;
-        }
-        else
-        {
-            minionHP.style.borderBottomColor = Color.clear;
-            minionHP.style.borderRightColor = Color.clear;
-            minionHP.style.borderLeftColor = Color.clear;
-            minionHP.style.borderTopColor = Color.clear;
-        }
+        Color color = glow ? Color.yellow : Color.clear;
+        minionHP.style.borderBottomColor = color;
+        minionHP.style.borderRightColor = color;
+        minionHP.style.borderLeftColor = color;
+        minionHP.style.borderTopColor = color;
     }
 
     public void UpdateResourceBar(LivingBeing livingBeing, AttributeType attributeType)

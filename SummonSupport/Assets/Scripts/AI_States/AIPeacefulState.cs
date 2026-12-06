@@ -28,7 +28,6 @@ public class AIPeacefulState : AIState
     private float nextRetargetTime;
     private readonly List<LivingBeing> candidates = new();
     private readonly List<(LivingBeing being, float weight)> candidateWeights = new();
-    private AIObedienceState obedienceState;
     #endregion
 
 
@@ -42,7 +41,6 @@ public class AIPeacefulState : AIState
         }
         stateHandler = gameObject.GetComponent<AIStateHandler>();
         chaseState = gameObject.GetComponent<AIChaseState>();
-        obedienceState = gameObject.GetComponent<AIObedienceState>();
         rb = GetComponent<Rigidbody>();
         StartCoroutine(FOVRoutine());
     }
@@ -81,16 +79,12 @@ public class AIPeacefulState : AIState
     /// </summary>
     public LivingBeing CheckTargetInRange()
     {
-        // A minion told to focus a target fights that one.
-        if (stateHandler.minionStats != null && stateHandler.minionStats.CurrentCommand == MinionCommands.FocusTarget)
+        // A commanded target outranks the autonomous weighted pick.
+        if (stateHandler.Order.Kind == MinionOrderKind.Attack && IsAlive(stateHandler.Order.Target))
         {
-            LivingBeing commanded = obedienceState != null ? obedienceState.commandTarget : null;
-            if (IsAlive(commanded))
-            {
-                hostileTarget = commanded;
-                stateHandler.SetTarget(commanded);
-                return commanded;
-            }
+            hostileTarget = stateHandler.Order.Target;
+            stateHandler.SetTarget(hostileTarget);
+            return hostileTarget;
         }
 
         bool currentValid = IsValidHostile(hostileTarget, stateHandler.InterestRadius);

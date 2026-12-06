@@ -1,125 +1,100 @@
-
 using UnityEngine;
 using UnityEngine.AI;
 
+/// <summary>
+/// Carries out the orders that are not combat: walking to a point and interacting with something.
+/// Attack orders send the brain straight to the chase state; following is the peaceful state.
+/// </summary>
 public class AIObedienceState : AIState
 {
     private AIStateHandler stateHandler;
-    private AIChaseState chaseState;
     private AIPeacefulState peaceState;
-    private Rigidbody rb;
-    public MinionCommands currentCommand;
-    public Vector3 commandLoc { private set; get; }
-    public LivingBeing commandTarget { private set; get; }
-    private MinionStats minionStats;
-    //can be command + game object, command + location
+    private MinionInteractionHandler interactionHandler;
     private NavMeshAgent navMesh;
     private AnimationControllerScript anim;
 
     public void Awake()
     {
         stateHandler = GetComponent<AIStateHandler>();
-        chaseState = GetComponent<AIChaseState>();
         peaceState = GetComponent<AIPeacefulState>();
-        minionStats = GetComponent<MinionStats>();
+        interactionHandler = GetComponent<MinionInteractionHandler>();
         navMesh = GetComponent<NavMeshAgent>();
-
-        rb = GetComponent<Rigidbody>();
         anim = GetComponent<AnimationControllerScript>();
     }
 
     public override AIState RunCurrentState()
     {
-        currentCommand = minionStats.CurrentCommand;
-        States state = ObeyCommand(currentCommand);
+        MinionOrder order = stateHandler.Order;
 
-        if (state == States.Obedience) return this;
-        if (state == States.Peace) return peaceState;
-        if (state == States.Chase) return chaseState;
+        switch (order.Kind)
+        {
+            case MinionOrderKind.MoveTo:
+                return MoveTo(order.Destination);
 
-        else return this;
+            case MinionOrderKind.Interact:
+                return Interact(order);
+
+            default:
+                stateHandler.ClearOrder();
+                return peaceState;
+        }
     }
 
-    private States ObeyCommand(MinionCommands command)
+    private AIState MoveTo(Vector3 destination)
     {
-        if (command == MinionCommands.GoTo)
+        if (HasArrived(destination))
         {
-            chaseState.EndAttackRoutine(); // walking somewhere, not fighting
-            return GoToLocation();
+            Arrive();
+            stateHandler.ClearOrder();
+            return peaceState;
         }
 
-        if (command == MinionCommands.FocusTarget && commandTarget != null && !commandTarget.Dead)
-            return FocusTarget();
-
-        currentCommand = MinionCommands.None;
-        minionStats.SetCommand(MinionCommands.None);
-        return States.Peace;
-    }
-
-    /// <summary>
-    /// Fights the commanded target until it dies. This state only decides who the target is: once the minion can see
-    /// it, the chase state moves to it and attacks with its abilities' ranges. Until then the minion walks to it.
-    /// The command stays active the whole time, so the peaceful and chase states keep this target too.
-    /// </summary>
-    private States FocusTarget()
-    {
-        stateHandler.SetTarget(commandTarget);
-        if (peaceState.FieldOfViewCheck())
-        {
-            chaseState.ChaseVisibleTarget(commandTarget);
-            return States.Chase;
-        }
-
-        chaseState.EndAttackRoutine();
-        commandLoc = commandTarget.transform.position;
-        navMesh.SetDestination(commandLoc);
+        navMesh.SetDestination(destination);
         anim.ChangeAnimation("Run", .2f);
-        return States.Obedience;
+        return this;
     }
 
-    public void SetCommandLoc(Vector3 loc)
+    private AIState Interact(MinionOrder order)
     {
-        //Instantiate(minionStats.locSphere, loc, Quaternion.identity);
-        commandLoc = loc;
-    }
-    public void SetCommandTarget(LivingBeing target)
-    {
-        commandTarget = target;
-    }
-
-    /// <summary>
-    /// How close counts as having arrived at a commanded location. The agent's stopping distance can be tiny (or 0),
-    /// which the agent never quite reaches, so arriving also allows its own radius and a small margin.
-    /// </summary>
-    private float ArrivalDistance => Mathf.Max(navMesh.stoppingDistance, navMesh.radius + ArrivalMargin);
-    private const float ArrivalMargin = .5f;
-
-    private States GoToLocation()
-    {
-        Vector3 direction = commandLoc - transform.position;
-        direction.y = 0f; // the agent's height above the clicked ground doesn't count
-        if (direction.magnitude > ArrivalDistance)
+        if (!HasArrived(order.Destination))
         {
-            //Debug.Log($"traveling to commanded loc {commandLoc}. distance to target = {direction.sqrMagnitude}");
-            navMesh.SetDestination(commandLoc);
+            navMesh.SetDestination(order.Destination);
             anim.ChangeAnimation("Run", .2f);
-
-            return States.Obedience;
+            return this;
         }
 
+        Arrive();
+        if (interactionHandler != null)
+        {
+            if (!interactionHandler.TryInteract(order.Destination, order.Interactable))
+                Logging.Warning($"{name} arrived to interact but found nothing usable at {order.Destination}.");
+        }
+        else
+        {
+            Logging.Error($"{name} was ordered to interact but has no {nameof(MinionInteractionHandler)}.");
+        }
+
+        stateHandler.ClearOrder();
+        return peaceState;
+    }
+
+    private void Arrive()
+    {
         anim.ChangeAnimation("Idle", .2f);
         navMesh.ResetPath();
-        minionStats.SetCommand(MinionCommands.None);
-        stateHandler.SetTarget(null);
-        return States.Peace;
     }
-    private enum States
+
+    /// <summary>
+    /// How close counts as having arrived at a commanded location. The agent's stopping distance can be tiny
+    /// (or 0), which the agent never quite reaches, so arriving also allows its own radius and a small margin.
+    /// </summary>
+    private bool HasArrived(Vector3 destination)
     {
-        None,
-        Obedience,
-        Peace,
-        Chase,
+        Vector3 direction = destination - transform.position;
+        direction.y = 0f; // the agent's height above the clicked ground doesn't count
+        return direction.magnitude <= ArrivalDistance;
     }
 
+    private float ArrivalDistance => Mathf.Max(navMesh.stoppingDistance, navMesh.radius + ArrivalMargin);
+    private const float ArrivalMargin = .5f;
 }
-
