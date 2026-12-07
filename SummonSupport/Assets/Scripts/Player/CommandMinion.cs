@@ -144,4 +144,17 @@ public static class CommandMinion
 
         stateHandler.SetOrder(order);
     }
+
+    public static void SetMinionHPColor(Element element)
+    {
+        foreach (MinionStats minion in Recipients())
+        {
+            //get I_HPBArInteractable
+            if (minion.TryGetComponent(out I_ResourceBar resourceBar))
+            {
+                resourceBar.AlterHPBarColorForPlayer(SetupManager.Instance.colorGradientLibrary.GetColorByElement(element));
+            }
+            //set slider and handle olor of element 
+        }
+    }
 }

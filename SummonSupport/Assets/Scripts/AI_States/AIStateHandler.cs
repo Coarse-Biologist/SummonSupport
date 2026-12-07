@@ -238,7 +238,7 @@ public class AIStateHandler : MonoBehaviour
         {
             if (Dead)
             {
-                yield return stateMachineDead;
+                yield return currentMachineSpeed; // hmm
                 continue;
             }
 

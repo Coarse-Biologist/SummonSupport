@@ -64,6 +64,8 @@ public class PlayerUIHandler : MonoBehaviour
         EventDeclarer.newMinionAdded?.RemoveListener(AddMinionHP);
         EventDeclarer.minionRecycled?.RemoveListener(RemoveMinionHP);
         EventDeclarer.minionDied?.RemoveListener(RemoveMinionHP);
+        EventDeclarer.QuestStarted?.RemoveListener(AddActiveQuest);
+        EventDeclarer.QuestCompleted?.RemoveListener(RemoveActiveQuest);
 
     }
 
@@ -131,6 +133,7 @@ public class PlayerUIHandler : MonoBehaviour
             minionHPBars.Add(minionHP);
             minionHP.RegisterCallback<ClickEvent>(evt => OnMinionSelect(minionHP));
         }
+        CommandMinion.SetMinionHPColor(playerStats.GetHighestAffinity(out float dontCare, 1));
         //else Debug.Log("The minion HP progress bar is already present ");
     }
     private void SetMinionName(LivingBeing minionStats)
