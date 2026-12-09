@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cca18bb5bf018fd4ab12b378ac8018b8, type: 3}
+  m_Name: AbilityLibrary_Enemy
+  m_EditorClassIdentifier: Assembly-CSharp::Ability_Library_Enemy
+  defaultAttack: {fileID: 11400000, guid: 3337106cf4bfdde46942d591edb51689, type: 2}
+  EnemyAbilities:
+  - Element: 1
+    Ability:
+    - {fileID: 11400000, guid: 435a4cd008351a74ba70ae9cd9b0573a, type: 2}
+    - {fileID: 11400000, guid: ca5718e7db91e7146848dcc373845813, type: 2}
+    - {fileID: 11400000, guid: c6be8dda30d3e7b479eefb5f0b4429b0, type: 2}
+  - Element: 2
+    Ability:
+    - {fileID: 11400000, guid: 58cdec15d80052e45b0302ed23e98ae8, type: 2}
+    - {fileID: 11400000, guid: 03de50a8a488e5e4896c4ac565450c6e, type: 2}
+    - {fileID: 11400000, guid: 844b23686f17f6b4ba6a7dd02c1b3cc6, type: 2}
+  - Element: 3
+    Ability:
+    - {fileID: 11400000, guid: dd058391d94e92e408ab64f16df72817, type: 2}
+    - {fileID: 11400000, guid: 797fdf832d0244b4390f0ecab108988a, type: 2}
+    - {fileID: 11400000, guid: 17282e2c5cd50154f9cf99bd59ec6a79, type: 2}
+  - Element: 4
+    Ability:
+    - {fileID: 11400000, guid: da5d26e9c0611d145b6c998f7d59ab12, type: 2}
+    - {fileID: 11400000, guid: 69c62b768f65a3748a99ff19760171e0, type: 2}
+    - {fileID: 11400000, guid: c18d7c63bc62c484c973de2129fda5df, type: 2}
+  - Element: 5
+    Ability:
+    - {fileID: 11400000, guid: c413549ecdc5e3d4f9bb150de2d46487, type: 2}
+    - {fileID: 11400000, guid: e36f25744b2721c42934223fb475f02d, type: 2}
+    - {fileID: 11400000, guid: 515fbf8a3e6c8fc4aa1d23e5dd6ec3e7, type: 2}
+  - Element: 6
+    Ability:
+    - {fileID: 11400000, guid: 4d2addf0e7c1bf244af2aea50ab069b7, type: 2}
+    - {fileID: 11400000, guid: 8d30e9bed9a7ede499798a4cd308ab46, type: 2}
+    - {fileID: 11400000, guid: 313ae7f686408ef439123cfe2a8c0dd1, type: 2}
+  - Element: 7
+    Ability:
+    - {fileID: 11400000, guid: 9bb933c759d843341a72202b4cb7f3b8, type: 2}
+    - {fileID: 11400000, guid: d72560ce4fb72084695c2064e3b1a27e, type: 2}
+    - {fileID: 11400000, guid: 90e8c14d06220bd4b9ed309d51dfb08b, type: 2}
+  - Element: 8
+    Ability:
+    - {fileID: 11400000, guid: e9114709fcc6f6f409d6a1ede566ea76, type: 2}
+    - {fileID: 11400000, guid: 3e160a4b28633a547afccb9fb332f114, type: 2}
+    - {fileID: 11400000, guid: d7af7a87803e8084da716e27c321d2e9, type: 2}
+  - Element: 9
+    Ability:
+    - {fileID: 11400000, guid: 438a8ab1f253fc144823e7115abd3666, type: 2}
+    - {fileID: 11400000, guid: f9f63b32420fb414594c517707d8cee3, type: 2}
+    - {fileID: 11400000, guid: 88e6a177039712843be6cd5b21d104f6, type: 2}
+  - Element: 10
+    Ability:
+    - {fileID: 11400000, guid: 9858be0d147f03843863eb679d2f71fc, type: 2}
+    - {fileID: 11400000, guid: 558477721dabcd74e8bc65102617a5fa, type: 2}
+    - {fileID: 11400000, guid: cd5fdcbb63e733e44b35419786719b49, type: 2}
+  - Element: 11
+    Ability:
+    - {fileID: 11400000, guid: b2791c60ec161314e8016b40a9ac27f0, type: 2}
+    - {fileID: 11400000, guid: 59e6db740b49a9b4b8502c0dbcf9ff4f, type: 2}
+    - {fileID: 11400000, guid: 9b92a1435f76fb340924f00cd0bc1fb7, type: 2}
+  - Element: 12
+    Ability:
+    - {fileID: 11400000, guid: 41a2733d6b2ed694b9dd864ac305916a, type: 2}
+    - {fileID: 11400000, guid: e1c0d883140a825449dac1323b977ba9, type: 2}
+    - {fileID: 11400000, guid: 905c6380969d9ba4184e5dd4e52dce7e, type: 2}
+  - Element: 13
+    Ability:
+    - {fileID: 11400000, guid: b2a26a39541289142a0b504f89d3dc75, type: 2}
+    - {fileID: 11400000, guid: e657895c1417ac34ba514d778bf64502, type: 2}
+    - {fileID: 11400000, guid: 08ac91ac1cda76343bf17feeef7b4aed, type: 2}
+  - Element: 14
+    Ability:
+    - {fileID: 11400000, guid: d73cc2ce221f8b64b811351257737f2c, type: 2}
+    - {fileID: 11400000, guid: c9d69963d6c412549bb0d83cde83eb8f, type: 2}
+    - {fileID: 11400000, guid: ef00f015c661b1a4aa7865105b42c0bc, type: 2}
+  - Element: 15
+    Ability:
+    - {fileID: 11400000, guid: f18ab7d086050a74292ab39d5e4e7bda, type: 2}
+    - {fileID: 11400000, guid: 0f4e755e959579d48bb904c149c72ccc, type: 2}
+    - {fileID: 11400000, guid: daff86f8ebf44584bb47ff9f77b460fd, type: 2}

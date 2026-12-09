@@ -17,6 +17,7 @@ public class SetupManager : MonoBehaviour
 
 
     [field: Header("Setup ability library")]
+    [field: SerializeField] public Ability_Library_Enemy Enemy_Ability_SO { get; private set; } = null;
 
     [field: SerializeField] public AbilityLibrary_SO ElementToAbilityLibrary_SO { get; private set; } = null;
     [field: SerializeField] public List<Ability> AllAbilities { get; private set; } = null;
@@ -48,10 +49,17 @@ public class SetupManager : MonoBehaviour
         else throw new System.Exception("there were too few Glow shaders to initialize");
 
         if (ElementToAbilityLibrary_SO != null)
-        {
+
             AbilityLibrary.SetAbilityLibrary(ElementToAbilityLibrary_SO);
+        else throw new System.Exception("Ability library asset for enemies is not set in in the Setup manager.");
+
+
+        if (Enemy_Ability_SO != null)
+        {
+            AbilityLibrary.SetAbilityLibrary(Enemy_Ability_SO);
         }
         else throw new System.Exception("The ability library scriptable object is not loaded into the SetupManager");
+
         if (StatusEffectsLibrary.entries.Count() != 0)
         {
             AbilityLibrary.SetStatusEffectLibrary(StatusEffectsLibrary);

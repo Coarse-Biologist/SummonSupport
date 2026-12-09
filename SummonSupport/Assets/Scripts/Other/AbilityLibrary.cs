@@ -7,6 +7,9 @@ public static class AbilityLibrary
 {
 
     public static AbilityLibrary_SO abilityLibrary { get; private set; } = null;
+
+    public static Ability_Library_Enemy Enemy_Ability_Library { get; private set; } = null;
+
     public static PlayerAbilitiesByLevel playerAbilitiesByLevel { get; private set; } = new();
     [field: SerializeField] public static StatusEffectsLibrary StatusEffectsLibrary { get; private set; }
 
@@ -30,7 +33,10 @@ public static class AbilityLibrary
             throw new SystemException($"Status Effect type {statusType} had no pair found in the Status effect library");
         }
     }
-
+    public static void SetAbilityLibrary(Ability_Library_Enemy library_SO)
+    {
+        Enemy_Ability_Library = library_SO;
+    }
     public static void SetAbilityLibrary(AbilityLibrary_SO library_SO)
     {
         abilityLibrary = library_SO;
