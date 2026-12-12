@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using SummonSupportEvents;
 using System;
 using System.Collections.Generic;
+using Unity.Burst.CompilerServices;
 
 
 public class PlayerMovement : MovementScript
@@ -25,11 +26,12 @@ public class PlayerMovement : MovementScript
     public bool usingUI { private set; get; } = false;
     private AnimationControllerScript anim;
 
-    private UnityEngine.CapsuleCollider playerCollider;
-    private float colliderRadius;
+    private UnityEngine.BoxCollider playerCollider;
+    private Vector3 colliderSize;
 
     private const float DashFieldOfViewKick = 7f;
     private const float DashFieldOfViewSettle = .35f;
+    private const int dashColliderScalar = 10;
 
 
 
@@ -43,8 +45,8 @@ public class PlayerMovement : MovementScript
         Cursor.visible = false;
         rb = GetComponent<Rigidbody>();
 
-        playerCollider = GetComponent<CapsuleCollider>();
-        colliderRadius = playerCollider.radius;
+        playerCollider = GetComponent<BoxCollider>();
+        colliderSize = playerCollider.size;
 
         mainCamera = Camera.main;
         inputActions = new PlayerInputActions();
@@ -71,6 +73,8 @@ public class PlayerMovement : MovementScript
         inputActions.Player.Dash.performed += OnUseDash;
         inputActions.Player.LookDirection.performed += OnLook;
         inputActions.Player.CommandMinion.performed += SendMinionCommandContext;
+        inputActions.Player.MinionFollowPlayer.performed += SendRequestToFollowPlayer;
+
         inputActions.Player.TogglePauseGame.performed += ToggleGamePause;
 
     }
@@ -89,6 +93,8 @@ public class PlayerMovement : MovementScript
         inputActions.Player.Dash.performed -= OnUseDash;
         inputActions.Player.LookDirection.performed -= OnLook;
         inputActions.Player.CommandMinion.performed -= SendMinionCommandContext;
+        inputActions.Player.MinionFollowPlayer.performed -= SendRequestToFollowPlayer;
+
         inputActions.Player.TogglePauseGame.performed -= ToggleGamePause;
 
         inputActions.Player.Disable();
@@ -106,7 +112,7 @@ public class PlayerMovement : MovementScript
         {
             canDash = false;
             dashing = true;
-            playerCollider.radius = .01f; // make collider slippery thin
+            playerCollider.size /= dashColliderScalar; // make collider slippery thin
             Invoke("ReturnToNormalSpeed", DashDuration);
             Invoke("ReadyDash", DashCoolDown);
             if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.PunchFieldOfView(DashFieldOfViewKick, DashFieldOfViewSettle);
@@ -138,7 +144,7 @@ public class PlayerMovement : MovementScript
     private void ReturnToNormalSpeed()
     {
         dashing = false;
-        playerCollider.radius = colliderRadius;
+        playerCollider.size = colliderSize;
 
     }
 
@@ -220,6 +226,10 @@ public class PlayerMovement : MovementScript
 
     private const float CommandRange = 20f;
     private readonly List<LivingBeing> commandCandidates = new();
+    private void SendRequestToFollowPlayer(InputAction.CallbackContext context)
+    {
+        CommandMinion.CommandMinionToFollowPlayer(playerStats);
+    }
 
     private void SendMinionCommandContext(InputAction.CallbackContext context)
     {

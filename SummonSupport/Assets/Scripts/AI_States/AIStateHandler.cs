@@ -130,7 +130,7 @@ public class AIStateHandler : MonoBehaviour
         if (chaseState != null) chaseState.EndAttackRoutine();
         SetTarget(null);
 
-        if (order.Kind == MinionOrderKind.MoveTo || order.Kind == MinionOrderKind.Interact)
+        if (order.Kind == MinionOrderKind.MoveTo || order.Kind == MinionOrderKind.Follow || order.Kind == MinionOrderKind.Interact)
         {
             if (obedienceState != null) currentState = obedienceState;
             else ClearOrder();

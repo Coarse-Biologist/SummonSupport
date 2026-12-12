@@ -106,6 +106,11 @@ public static class CommandMinion
         foreach (MinionStats minion in Recipients())
             IssueOrder(minion, MinionOrder.MoveTo(loc));
     }
+    public static void CommandMinionToFollowPlayer(LivingBeing ownerPlayer)
+    {
+        foreach (MinionStats minion in Recipients())
+            IssueOrder(minion, new MinionOrder(MinionOrderKind.Follow, ownerPlayer.transform.position, ownerPlayer, null));
+    }
 
     public static void CommandMinionToAttack(LivingBeing enemy)
     {

@@ -52,15 +52,6 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "UseSelectedAbility",
-                    "type": "Button",
-                    "id": "0685bba7-c3a2-4a16-aabd-7761a3f8ebc3",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
                     "name": "Ability1",
                     "type": "Button",
                     "id": "4e572c99-60c0-4450-b0f0-0420689cf647",
@@ -118,6 +109,15 @@
                     "name": "Interact",
                     "type": "Button",
                     "id": "cc4ccca0-e67c-42f8-adaa-d8bd44a21d81",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "MinionFollowPlayer",
+                    "type": "Button",
+                    "id": "1d114c02-704c-4989-969d-58989a59d4c5",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -237,19 +237,8 @@
                 },
                 {
                     "name": "",
-                    "id": "189ee065-ed00-4f8e-934d-4e467754111c",
-                    "path": "<Mouse>/leftButton",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "UseSelectedAbility",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "0e798b57-259a-4d3e-81f6-7b973ac3a83e",
-                    "path": "<Keyboard>/1",
+                    "path": "<Mouse>/leftButton",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -260,7 +249,7 @@
                 {
                     "name": "",
                     "id": "6b2aa599-cd80-422a-92cf-05d992f82fc0",
-                    "path": "<Keyboard>/2",
+                    "path": "<Mouse>/rightButton",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -271,7 +260,7 @@
                 {
                     "name": "",
                     "id": "e8ef2064-edca-4b1a-a137-117702840297",
-                    "path": "<Keyboard>/3",
+                    "path": "<Keyboard>/1",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -358,19 +347,8 @@
                 },
                 {
                     "name": "",
-                    "id": "be9a2ab3-091d-4a00-8e75-a7c20f6b980f",
-                    "path": "<Gamepad>/buttonWest",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Gamepad",
-                    "action": "Interact",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "132e796d-2fde-44b3-b32e-18a61109d54c",
-                    "path": "<Gamepad>/dpad/down",
+                    "path": "<Gamepad>/dpad/up",
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
@@ -452,6 +430,28 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "AbilityF",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "edfcce91-9fc8-4161-b06f-e2887756f997",
+                    "path": "<Keyboard>/x",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "MinionFollowPlayer",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7b730589-6072-4acc-8cf1-bd137fe5f741",
+                    "path": "<Gamepad>/dpad/down",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Gamepad",
+                    "action": "MinionFollowPlayer",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

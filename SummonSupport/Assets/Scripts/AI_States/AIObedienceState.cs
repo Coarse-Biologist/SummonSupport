@@ -25,11 +25,13 @@ public class AIObedienceState : AIState
     public override AIState RunCurrentState()
     {
         MinionOrder order = stateHandler.Order;
-
+        if (order.Target == null) order = MinionOrder.MoveTo(order.Destination);
         switch (order.Kind)
         {
             case MinionOrderKind.MoveTo:
                 return MoveTo(order.Destination);
+            case MinionOrderKind.Follow:
+                return FollowPlayer(order.Target);
 
             case MinionOrderKind.Interact:
                 return Interact(order);
@@ -51,6 +53,12 @@ public class AIObedienceState : AIState
 
         navMesh.SetDestination(destination);
         anim.ChangeAnimation("Run", .2f);
+        return this;
+    }
+
+    private AIState FollowPlayer(LivingBeing ownerPlayer)
+    {
+        navMesh.SetDestination(ownerPlayer.transform.position);
         return this;
     }
 

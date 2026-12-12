@@ -138,7 +138,7 @@ public class BalanceSettings_SO : ScriptableObject
     };
 
     [Tooltip("Multiplied by Round number to increase spawns by round.")]
-    [SerializeField, Min(1)] private float spawnRampScalar = 1.2f;
+    [SerializeField, Min(.01f)] private float spawnRampScalar = .2f;
 
 
     [Tooltip("A creature of level L (1 to 3) has its prefab's max HP times this times L. Level 0 keeps the prefab's.")]

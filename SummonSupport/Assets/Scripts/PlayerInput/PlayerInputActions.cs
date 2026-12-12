@@ -138,15 +138,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""UseSelectedAbility"",
-                    ""type"": ""Button"",
-                    ""id"": ""0685bba7-c3a2-4a16-aabd-7761a3f8ebc3"",
-                    ""expectedControlType"": """",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false
-                },
-                {
                     ""name"": ""Ability1"",
                     ""type"": ""Button"",
                     ""id"": ""4e572c99-60c0-4450-b0f0-0420689cf647"",
@@ -204,6 +195,15 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""name"": ""Interact"",
                     ""type"": ""Button"",
                     ""id"": ""cc4ccca0-e67c-42f8-adaa-d8bd44a21d81"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""MinionFollowPlayer"",
+                    ""type"": ""Button"",
+                    ""id"": ""1d114c02-704c-4989-969d-58989a59d4c5"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -323,19 +323,8 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""189ee065-ed00-4f8e-934d-4e467754111c"",
-                    ""path"": ""<Mouse>/leftButton"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": ""Keyboard&Mouse"",
-                    ""action"": ""UseSelectedAbility"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
                     ""id"": ""0e798b57-259a-4d3e-81f6-7b973ac3a83e"",
-                    ""path"": ""<Keyboard>/1"",
+                    ""path"": ""<Mouse>/leftButton"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
@@ -346,7 +335,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 {
                     ""name"": """",
                     ""id"": ""6b2aa599-cd80-422a-92cf-05d992f82fc0"",
-                    ""path"": ""<Keyboard>/2"",
+                    ""path"": ""<Mouse>/rightButton"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
@@ -357,7 +346,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 {
                     ""name"": """",
                     ""id"": ""e8ef2064-edca-4b1a-a137-117702840297"",
-                    ""path"": ""<Keyboard>/3"",
+                    ""path"": ""<Keyboard>/1"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
@@ -444,19 +433,8 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""be9a2ab3-091d-4a00-8e75-a7c20f6b980f"",
-                    ""path"": ""<Gamepad>/buttonWest"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": ""Gamepad"",
-                    ""action"": ""Interact"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
                     ""id"": ""132e796d-2fde-44b3-b32e-18a61109d54c"",
-                    ""path"": ""<Gamepad>/dpad/down"",
+                    ""path"": ""<Gamepad>/dpad/up"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Gamepad"",
@@ -540,6 +518,28 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""action"": ""AbilityF"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""edfcce91-9fc8-4161-b06f-e2887756f997"",
+                    ""path"": ""<Keyboard>/x"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""MinionFollowPlayer"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""7b730589-6072-4acc-8cf1-bd137fe5f741"",
+                    ""path"": ""<Gamepad>/dpad/down"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""MinionFollowPlayer"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -581,7 +581,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Player_LookDirection = m_Player.FindAction("LookDirection", throwIfNotFound: true);
         m_Player_CommandMinion = m_Player.FindAction("CommandMinion", throwIfNotFound: true);
         m_Player_TogglePauseGame = m_Player.FindAction("TogglePauseGame", throwIfNotFound: true);
-        m_Player_UseSelectedAbility = m_Player.FindAction("UseSelectedAbility", throwIfNotFound: true);
         m_Player_Ability1 = m_Player.FindAction("Ability1", throwIfNotFound: true);
         m_Player_Ability2 = m_Player.FindAction("Ability2", throwIfNotFound: true);
         m_Player_Ability3 = m_Player.FindAction("Ability3", throwIfNotFound: true);
@@ -589,6 +588,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Player_AbilityE = m_Player.FindAction("AbilityE", throwIfNotFound: true);
         m_Player_AbilityF = m_Player.FindAction("AbilityF", throwIfNotFound: true);
         m_Player_Interact = m_Player.FindAction("Interact", throwIfNotFound: true);
+        m_Player_MinionFollowPlayer = m_Player.FindAction("MinionFollowPlayer", throwIfNotFound: true);
     }
 
     ~@PlayerInputActions()
@@ -674,7 +674,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_LookDirection;
     private readonly InputAction m_Player_CommandMinion;
     private readonly InputAction m_Player_TogglePauseGame;
-    private readonly InputAction m_Player_UseSelectedAbility;
     private readonly InputAction m_Player_Ability1;
     private readonly InputAction m_Player_Ability2;
     private readonly InputAction m_Player_Ability3;
@@ -682,6 +681,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_AbilityE;
     private readonly InputAction m_Player_AbilityF;
     private readonly InputAction m_Player_Interact;
+    private readonly InputAction m_Player_MinionFollowPlayer;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -714,10 +714,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @TogglePauseGame => m_Wrapper.m_Player_TogglePauseGame;
         /// <summary>
-        /// Provides access to the underlying input action "Player/UseSelectedAbility".
-        /// </summary>
-        public InputAction @UseSelectedAbility => m_Wrapper.m_Player_UseSelectedAbility;
-        /// <summary>
         /// Provides access to the underlying input action "Player/Ability1".
         /// </summary>
         public InputAction @Ability1 => m_Wrapper.m_Player_Ability1;
@@ -745,6 +741,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/Interact".
         /// </summary>
         public InputAction @Interact => m_Wrapper.m_Player_Interact;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/MinionFollowPlayer".
+        /// </summary>
+        public InputAction @MinionFollowPlayer => m_Wrapper.m_Player_MinionFollowPlayer;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -786,9 +786,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @TogglePauseGame.started += instance.OnTogglePauseGame;
             @TogglePauseGame.performed += instance.OnTogglePauseGame;
             @TogglePauseGame.canceled += instance.OnTogglePauseGame;
-            @UseSelectedAbility.started += instance.OnUseSelectedAbility;
-            @UseSelectedAbility.performed += instance.OnUseSelectedAbility;
-            @UseSelectedAbility.canceled += instance.OnUseSelectedAbility;
             @Ability1.started += instance.OnAbility1;
             @Ability1.performed += instance.OnAbility1;
             @Ability1.canceled += instance.OnAbility1;
@@ -810,6 +807,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Interact.started += instance.OnInteract;
             @Interact.performed += instance.OnInteract;
             @Interact.canceled += instance.OnInteract;
+            @MinionFollowPlayer.started += instance.OnMinionFollowPlayer;
+            @MinionFollowPlayer.performed += instance.OnMinionFollowPlayer;
+            @MinionFollowPlayer.canceled += instance.OnMinionFollowPlayer;
         }
 
         /// <summary>
@@ -836,9 +836,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @TogglePauseGame.started -= instance.OnTogglePauseGame;
             @TogglePauseGame.performed -= instance.OnTogglePauseGame;
             @TogglePauseGame.canceled -= instance.OnTogglePauseGame;
-            @UseSelectedAbility.started -= instance.OnUseSelectedAbility;
-            @UseSelectedAbility.performed -= instance.OnUseSelectedAbility;
-            @UseSelectedAbility.canceled -= instance.OnUseSelectedAbility;
             @Ability1.started -= instance.OnAbility1;
             @Ability1.performed -= instance.OnAbility1;
             @Ability1.canceled -= instance.OnAbility1;
@@ -860,6 +857,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Interact.started -= instance.OnInteract;
             @Interact.performed -= instance.OnInteract;
             @Interact.canceled -= instance.OnInteract;
+            @MinionFollowPlayer.started -= instance.OnMinionFollowPlayer;
+            @MinionFollowPlayer.performed -= instance.OnMinionFollowPlayer;
+            @MinionFollowPlayer.canceled -= instance.OnMinionFollowPlayer;
         }
 
         /// <summary>
@@ -962,13 +962,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnTogglePauseGame(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "UseSelectedAbility" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-        /// </summary>
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnUseSelectedAbility(InputAction.CallbackContext context);
-        /// <summary>
         /// Method invoked when associated input action "Ability1" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
@@ -1017,5 +1010,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnInteract(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "MinionFollowPlayer" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnMinionFollowPlayer(InputAction.CallbackContext context);
     }
 }

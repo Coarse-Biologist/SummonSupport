@@ -16479,7 +16479,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   <Active>k__BackingField: 0
-  <Ramping>k__BackingField: 0
+  <Ramping>k__BackingField: 1
   <RoundsSpawned>k__BackingField: 0
   <enemyPrefab>k__BackingField:
   - {fileID: 1906500619}
@@ -16812,7 +16812,7 @@ MonoBehaviour:
   <CharacterCreationProfile>k__BackingField: {fileID: 11400000, guid: 6cf0e9805e0c42fcb9d2840d7ac64564,
     type: 2}
   <KnowledgeOverride>k__BackingField: 0
-  <CraftingPotentialOverride>k__BackingField: 500
+  <CraftingPotentialOverride>k__BackingField: 0
   <DebugMode>k__BackingField: 0
   <LocSphere>k__BackingField: {fileID: 2348392144360596245, guid: 0eadd3dda22abf8478968ace02e90721,
     type: 3}
@@ -21906,7 +21906,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 5.2917643, y: 1.8521174}
+  m_LightCookieOffset: {x: 35.75187, y: 12.513153}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0
@@ -23981,7 +23981,7 @@ PrefabInstance:
     - target: {fileID: 6558628166124916185, guid: 0ef514e756e1bd540af0884298fc436d,
         type: 3}
       propertyPath: <SecondsPerWave>k__BackingField
-      value: 20
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 6558628166124916185, guid: 0ef514e756e1bd540af0884298fc436d,
         type: 3}

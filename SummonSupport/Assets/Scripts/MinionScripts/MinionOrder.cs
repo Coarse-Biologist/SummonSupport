@@ -21,7 +21,7 @@ public readonly struct MinionOrder
     /// find the nearest interactable at <see cref="Destination"/> instead.</summary>
     public GameObject Interactable { get; }
 
-    private MinionOrder(MinionOrderKind kind, Vector3 destination, LivingBeing target, GameObject interactable)
+    public MinionOrder(MinionOrderKind kind, Vector3 destination, LivingBeing target, GameObject interactable)
     {
         Kind = kind;
         Destination = destination;

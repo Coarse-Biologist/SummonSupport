@@ -99,7 +99,8 @@ public class EnemySpawnHandler : MonoBehaviour
     private int RampDesiredSpawns(int prerampSpawns)
     {
         prerampSpawns += (int)(RoundsSpawned * Balance.SpawnRampScalar);
-        Debug.Log($"Spawn being increased by {RoundsSpawned} x {Balance.SpawnRampScalar} = ({prerampSpawns}). balance scalar = ({Balance.SpawnRampScalar})");
+        int increase = (int)(RoundsSpawned * Balance.SpawnRampScalar);
+        Debug.Log($"Spawn being increased by {RoundsSpawned} x {Balance.SpawnRampScalar} = ({increase}). total is now {prerampSpawns}. balance scalar = ({Balance.SpawnRampScalar})");
 
         return prerampSpawns;
     }

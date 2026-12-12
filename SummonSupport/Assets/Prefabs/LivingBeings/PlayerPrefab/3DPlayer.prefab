@@ -9,11 +9,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6707783455156688924}
-  - component: {fileID: 8485429338424738276}
-  - component: {fileID: 1549572368035487864}
+  - component: {fileID: 5469552160048565923}
   - component: {fileID: 3587660070194886959}
   - component: {fileID: 5700169036039766404}
-  - component: {fileID: 5469552160048565923}
+  - component: {fileID: 7731905316402258614}
   - component: {fileID: 8215957815775318066}
   - component: {fileID: 2381431553521449507}
   - component: {fileID: 485068674075403870}
@@ -27,8 +26,8 @@ GameObject:
   - component: {fileID: -8268903097701127060}
   - component: {fileID: 3591880783169632947}
   - component: {fileID: 7250088273868879979}
-  - component: {fileID: 7731905316402258614}
   - component: {fileID: 3418827613006271533}
+  - component: {fileID: 1549572368035487864}
   - component: {fileID: 1119015334276549147}
   m_Layer: 3
   m_Name: 3DPlayer
@@ -56,95 +55,6 @@ Transform:
   - {fileID: 3370207643532325684}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!136 &8485429338424738276
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5369172574488311089}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 0
-  serializedVersion: 2
-  m_Radius: 1
-  m_Height: 2
-  m_Direction: 1
-  m_Center: {x: 0, y: 0.2, z: 0}
---- !u!54 &1549572368035487864
-Rigidbody:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5369172574488311089}
-  serializedVersion: 5
-  m_Mass: 1
-  m_LinearDamping: 0
-  m_AngularDamping: 0
-  m_CenterOfMass: {x: 0, y: 0, z: 0}
-  m_InertiaTensor: {x: 1, y: 1, z: 1}
-  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
-  m_Interpolate: 0
-  m_Constraints: 80
-  m_CollisionDetection: 1
---- !u!114 &3587660070194886959
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5369172574488311089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 936c0bdb5b28308449dcc0d8515586f0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  baseMovementSpeed: 3
-  baseAttackSpeed: 1
-  baseDashBoost: 7
-  baseDashCoolDown: 1
-  baseDashDuration: 0.4
-  baseWeight: 0.1
-  mainCamera: {fileID: 0}
-  <DashDust>k__BackingField: {fileID: 169964125273157245, guid: 86f911b403dc6d84a85da2e9d6e6b234,
-    type: 3}
---- !u!114 &5700169036039766404
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5369172574488311089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1d757f5b75087c43b396ba3bf7177cc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerAbilityHandler
-  <abilitySpawn>k__BackingField: {fileID: 7538319549239340809}
-  <Abilities>k__BackingField:
-  - {fileID: 11400000, guid: 9c57ed916a2e3d544bd66fb65d46f187, type: 2}
-  - {fileID: 11400000, guid: e8348c845d1aef245aef6c00a376ed90, type: 2}
-  <SlottedAbilities>k__BackingField: []
-  currentAnimation: 
 --- !u!114 &5469552160048565923
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -201,6 +111,96 @@ MonoBehaviour:
   - {fileID: 1204149067408519451}
   - {fileID: 714116217470156800}
   - {fileID: 8808961786137364729}
+--- !u!114 &3587660070194886959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 936c0bdb5b28308449dcc0d8515586f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
+  baseMovementSpeed: 3
+  baseAttackSpeed: 1
+  baseDashBoost: 7
+  baseDashCoolDown: 1
+  baseDashDuration: 0.4
+  baseWeight: 0.1
+  mainCamera: {fileID: 0}
+  <DashDust>k__BackingField: {fileID: 169964125273157245, guid: 86f911b403dc6d84a85da2e9d6e6b234,
+    type: 3}
+--- !u!114 &5700169036039766404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1d757f5b75087c43b396ba3bf7177cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAbilityHandler
+  <abilitySpawn>k__BackingField: {fileID: 7538319549239340809}
+  <Abilities>k__BackingField:
+  - {fileID: 11400000, guid: 9c57ed916a2e3d544bd66fb65d46f187, type: 2}
+  - {fileID: 11400000, guid: e8348c845d1aef245aef6c00a376ed90, type: 2}
+  <SlottedAbilities>k__BackingField: []
+  currentAnimation: 
+--- !u!114 &7731905316402258614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5097e7aa315aba4488ea7c6a483bec95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AlchemyInventory
+  knowledge:
+  - elementType: 1
+    value: 0
+  - elementType: 2
+    value: 0
+  - elementType: 3
+    value: 0
+  - elementType: 4
+    value: 0
+  - elementType: 5
+    value: 0
+  - elementType: 6
+    value: 0
+  - elementType: 7
+    value: 0
+  - elementType: 8
+    value: 0
+  - elementType: 9
+    value: 0
+  - elementType: 10
+    value: 0
+  - elementType: 11
+    value: 0
+  - elementType: 12
+    value: 0
+  - elementType: 13
+    value: 0
+  - elementType: 14
+    value: 0
+  - elementType: 15
+    value: 0
+  craftingPotential:
+  - craftingPotential: 0
+    value: 10
+  - craftingPotential: 1
+    value: 10
+  - craftingPotential: 2
+    value: 10
+  knownTools: 
 --- !u!114 &8215957815775318066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -265,7 +265,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1742900785
+  GlobalObjectIdHash: 1080228953
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -529,57 +529,6 @@ MonoBehaviour:
   powerTolerance: 1
   leftHandPath: PlayerAlchemist/Armature/Root_M/Spine1_M/Spine2_M/Chest_M/Scapula_L/Shoulder_L/Elbow_L/Wrist_L/MiddleFinger1_L
   rightHandPath: PlayerAlchemist/Armature/Root_M/Spine1_M/Spine2_M/Chest_M/Scapula_R/Shoulder_R/Elbow_R/Wrist_R/MiddleFinger1_R
---- !u!114 &7731905316402258614
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5369172574488311089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5097e7aa315aba4488ea7c6a483bec95, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AlchemyInventory
-  knowledge:
-  - elementType: 1
-    value: 0
-  - elementType: 2
-    value: 0
-  - elementType: 3
-    value: 0
-  - elementType: 4
-    value: 0
-  - elementType: 5
-    value: 0
-  - elementType: 6
-    value: 0
-  - elementType: 7
-    value: 0
-  - elementType: 8
-    value: 0
-  - elementType: 9
-    value: 0
-  - elementType: 10
-    value: 0
-  - elementType: 11
-    value: 0
-  - elementType: 12
-    value: 0
-  - elementType: 13
-    value: 0
-  - elementType: 14
-    value: 0
-  - elementType: 15
-    value: 0
-  craftingPotential:
-  - craftingPotential: 0
-    value: 10
-  - craftingPotential: 1
-    value: 10
-  - craftingPotential: 2
-    value: 10
-  knownTools: 
 --- !u!114 &3418827613006271533
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -624,6 +573,33 @@ MonoBehaviour:
     type: 3}
   handOffset: {x: 0, y: 0, z: 0}
   handRotation: {x: 0, y: 0, z: 0}
+--- !u!54 &1549572368035487864
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 80
+  m_CollisionDetection: 1
 --- !u!65 &1119015334276549147
 BoxCollider:
   m_ObjectHideFlags: 0

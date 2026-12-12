@@ -53,7 +53,6 @@ public class PlayerAbilityHandler : AbilityHandler
         inputActions.Player.AbilityF.performed += OnAbilityF;
         inputActions.Player.TogglePauseGame.performed += OnTogglePauseGame;
 
-        inputActions.Player.UseSelectedAbility.performed += OnSelectedAbility;
         EventDeclarer.SlotChanged?.AddListener(SlotAbility);
 
     }
@@ -70,7 +69,6 @@ public class PlayerAbilityHandler : AbilityHandler
         inputActions.Player.AbilityE.performed -= OnAbilityE;
         inputActions.Player.AbilityF.performed -= OnAbilityF;
         inputActions.Player.TogglePauseGame.performed -= OnTogglePauseGame;
-        inputActions.Player.UseSelectedAbility.performed -= OnSelectedAbility;
         EventDeclarer.SlotChanged?.RemoveListener(SlotAbility);
 
 
@@ -123,36 +121,7 @@ public class PlayerAbilityHandler : AbilityHandler
         abilitiesOnCooldown.TryAdd(ability, false);
         SlotsChanged?.Invoke();
     }
-    //private void ChangeAbilitySlot(int index, Ability ability)
-    //{
-    //    SS_Structs.SlottedAbilities abilityStruct = default;
-    //    SS_Structs.SlottedAbilities oldAbilityStruct = default;
-    //
-    //    //    SS_Structs.SlottedAbilities newAbilityStruct = new()
-    //    {
-    //        slot = index,
-    //        ability = ability
-    //    };
-    //
-    //    //    for (int i = 0; i > SlottedAbilities.Count; i++)
-    //    {
-    //        if (SlottedAbilities[i].ability == ability)
-    //        {
-    //            SlottedAbilities[i] = abilityStruct;
-    //        }
-    //        if (SlottedAbilities[i].slot == index)
-    //        {
-    //            oldAbilityStruct = newAbilityStruct;
-    //        }
-    //    }
-    //    oldAbilityStruct.ability = newAbilityStruct.ability;
-    //
-    //    //    if (Abilities.Contains(ability))
-    //        Abilities[Abilities.IndexOf(ability)] = null;
-    //    while (Abilities.Count < index + 1)
-    //        Abilities.Add(null);
-    //    Abilities[index] = ability;
-    //}
+
     // Every slot gets an entry; a slot nothing was put in starts with the known ability of the same number.
     private void SetAllAbilitySlots()
     {

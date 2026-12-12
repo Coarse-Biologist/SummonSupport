@@ -513,9 +513,19 @@ public class PauseGameHandler : MonoBehaviour
             Button saveButton = AddButtons("Save Game", InfoElement, 50, 25);
             saveButton.clicked += () => ShowSaveScreen();
         }
+        Button controlsButton = AddButtons("Controls", InfoElement, 50, 25);
+
         Button joinCodeButton = AddButtons("Join Code", InfoElement, 50, 25);
         joinCodeButton.clicked += () => ShowJoinCode();
+        controlsButton.clicked += () => ShowControls();
     }
+
+    private static void ShowControls()
+    {
+        InfoElement.Clear();
+        InfoElement.text = "Ability 1: Left Mouse Click  /   Right Bumper \nAbility 2: Right mouse Click   /   Left Bumper\n Ability 3: E   /   Right Trigger\n Ability 4: F   /   Left Trigger\n Ability 5: Q   /   Y (Triangle)\n Ability 6: 1   /   B (Circle)\n Command Minion: Mouse Wheel   /   Press Right Thumbstick \n Command Minions Follow Player: X   /   D-Pad Down\n Interact: Z   /   D-Pad up\n";
+    }
+
 
     private static void ShowJoinCode()
     {

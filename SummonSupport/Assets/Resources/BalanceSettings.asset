@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: BalanceSettings
   m_EditorClassIdentifier: Assembly-CSharp::BalanceSettings_SO
   healthPerOrganMass: 1
+  knowledgeToAffinity: 0.01
   powerPerAbilitySlot: 100
   minPowerPerAbilitySlot: 25
   corePowerPerHealthRegen: 100
@@ -92,7 +93,7 @@ MonoBehaviour:
     level1: 15
     level2: 10
     level3: 25
-  spawnRampScalar: 1.5
+  spawnRampScalar: 0.1
   hitpointsScalePerLevel: 1.25
   powerScalePerLevel: 1.5
   regenerationScalePerLevel: 1.5
