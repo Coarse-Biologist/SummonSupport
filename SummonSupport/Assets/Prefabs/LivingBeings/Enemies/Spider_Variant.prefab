@@ -164,6 +164,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Spider_Variant
       objectReference: {fileID: 0}
+    - target: {fileID: 1939827535205034015, guid: 6eb2daf00740bba47aac2befdc6b070e,
+        type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 4074228469
+      objectReference: {fileID: 0}
     - target: {fileID: 3814510259495128087, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
       propertyPath: m_LocalPosition.y
@@ -399,7 +404,7 @@ PrefabInstance:
     - target: {fileID: 6881935197926149321, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
       propertyPath: m_Size.y
-      value: 0.76088715
+      value: 1.6267576
       objectReference: {fileID: 0}
     - target: {fileID: 6881935197926149321, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
@@ -414,7 +419,7 @@ PrefabInstance:
     - target: {fileID: 6881935197926149321, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
       propertyPath: m_Center.y
-      value: 0.17093849
+      value: 0.6038737
       objectReference: {fileID: 0}
     - target: {fileID: 6881935197926149321, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}

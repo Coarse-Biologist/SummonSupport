@@ -20,6 +20,10 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
         if (current == null) return;
         if (defaultRigidbodies == null)
         {
+            if (gameObject.TryGetComponent(out MinionStats ms))
+            {
+                Debug.Log($"Collider found: {ms}");
+            }
             defaultAnimator = animator;
             defaultRigidbodies = new List<Rigidbody>(rigidbodies);
             defaultColliders = new List<Collider>(colliders);
@@ -66,19 +70,35 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
         if (colliders.Count != 0)
             foreach (Collider collider in colliders)
             {
-                collider.enabled = isRagdoll;
+                if (collider == null)
+                {
+                    Debug.Log($"Collider of {gameObject} not found: {collider}");
+                }
+                else
+                {
+                    Debug.Log($"Collider of {gameObject} found: {collider}");
+
+                    collider.enabled = isRagdoll;
+                }
             }
         if (rigidbodies.Count == 0) return;
 
         else foreach (Rigidbody rb in rigidbodies)
         {
-            rb.isKinematic = !isRagdoll;
-            rb.useGravity = isRagdoll;
-            if (isRagdoll)
+            if (rb != null)
             {
-                Vector3 randomDirection = Random.insideUnitSphere.normalized;
-                rb.AddForce(randomDirection * 3, ForceMode.Impulse);
+                Debug.Log($"Rigid Body of {gameObject} found: {rb}");
+                rb.isKinematic = !isRagdoll;
+                rb.useGravity = isRagdoll;
+                if (isRagdoll)
+                {
+                    Vector3 randomDirection = Random.insideUnitSphere.normalized;
+                    rb.AddForce(randomDirection * 3, ForceMode.Impulse);
+                }
             }
+            else Debug.Log($"Rigid Body of {gameObject} not found: {rb}");
+
+
         }
     }
     private void EnableMainCollider()
