@@ -59,19 +59,49 @@ public class MultiplayerSmokeTest : MonoBehaviour
             yield return new WaitForSeconds(8f);
             EventDeclarer.SpawnEnemies?.Invoke(null);
             Log("host triggered enemy spawn");
-            yield return new WaitForSeconds(7f);
+            // Realtime: the client pauses the game for everyone near the end.
+            yield return new WaitForSecondsRealtime(20f);
             Report(nm);
         }
         else
         {
-            yield return new WaitForSeconds(clientDelay);
+            yield return new WaitForSecondsRealtime(clientDelay);
             nm.StartClient();
             Log("client started");
-            yield return new WaitForSeconds(15f);
+            yield return new WaitForSecondsRealtime(10f);
+            UseSharedSystems();
+            yield return new WaitForSecondsRealtime(3f);
+            PauseGameHandler.RequestPauseMenu(true);
+            Log("client asked to pause");
+            yield return new WaitForSecondsRealtime(3f);
             Report(nm);
         }
 
         Application.Quit(0);
+    }
+
+    // Client side: things whose result every machine must see (door, ability mod, crafted minion).
+    private static void UseSharedSystems()
+    {
+        PlayerStats player = PlayerStats.Instance;
+        DoorHandler door = FindFirstObjectByType<DoorHandler>();
+        if (player != null && door != null)
+        {
+            door.Interact(player.gameObject);
+            Log($"client toggled door {door.name}");
+        }
+        Ability ability = player != null && player.abilityHandler.Abilities.Count > 0 ? player.abilityHandler.Abilities[0] : null;
+        if (ability != null && AbilityModHandler.Instance != null)
+        {
+            AbilityModHandler.Instance.RequestModAttribute(ability, AbilityModTypes.Damage, 10);
+            Log($"client modded {ability.name}");
+        }
+        if (player != null && AlchemyHandler.Instance != null)
+        {
+            MinionProfileData profile = new() { maxHitpoints = 100, maxPower = 100, bodyScale = 1, name = "SmokeMinion" };
+            AlchemyHandler.Instance.RestoreSavedMinion(new MinionData { profile = profile, location = player.transform.position + Vector3.forward * 2f, rotation = Quaternion.identity });
+            Log("client asked for a minion");
+        }
     }
 
     private IEnumerator StatusLoop(NetworkManager nm)
@@ -99,6 +129,13 @@ public class MultiplayerSmokeTest : MonoBehaviour
             foreach (MonoBehaviour behaviour in enemy.GetComponents<MonoBehaviour>())
                 if (behaviour.enabled && behaviour.GetType().Name.StartsWith("AI")) aiEnabled++;
         Log($"enemies={enemies.Length} spawned={enemies.Count(e => e.IsSpawned)} aiComponentsEnabled={aiEnabled}");
+
+        int doorsOpen = FindObjectsByType<DoorHandler>(FindObjectsSortMode.None).Count(d => d.Open);
+        string mods = AbilityModHandler.Instance == null ? "no handler" : string.Join(",", AbilityModHandler.Instance.ModdedAbilities
+            .Where(m => AbilityModHandler.Instance.GetModAttributeByType(m.Key, AbilityModTypes.Damage) != 0)
+            .Select(m => $"{m.Key.name}:{AbilityModHandler.Instance.GetModAttributeByType(m.Key, AbilityModTypes.Damage)}"));
+        int clientMinions = enemies.Count(e => e.GetComponent<MinionStats>() != null && e.CrafterClientId != NetworkManager.ServerClientId);
+        Log($"SHARED doorsOpen={doorsOpen} damageMods=[{mods}] paused={PauseGameHandler.paused} clientMinions={clientMinions} activeQuests={QuestHandler.ActiveQuests.Count}");
         Log($"RESULT role={role} players={players.Length} localOwned={owned} enemies={enemies.Length} aiEnabled={aiEnabled}");
     }
 

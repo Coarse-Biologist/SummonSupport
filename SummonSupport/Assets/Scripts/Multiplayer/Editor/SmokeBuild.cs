@@ -6,7 +6,9 @@ public static class SmokeBuild
 {
     public static void BuildAndExit()
     {
-        string folder = "C:/Users/crew3/AppData/Local/Temp/opencode/mp-build-" + System.DateTime.Now.ToString("yyyyMMdd-HHmm");
+        // Project rule: test builds go to Builds/Multiplayer_TestBuilds, one folder per build named by date and time.
+        string folder = System.IO.Path.GetFullPath(UnityEngine.Application.dataPath + "/../Builds/Multiplayer_TestBuilds/"
+            + System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm"));
         System.IO.Directory.CreateDirectory(folder);
         string outputPath = folder + "/SummonSupport.exe";
         string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
