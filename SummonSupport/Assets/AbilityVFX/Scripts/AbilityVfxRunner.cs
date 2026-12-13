@@ -42,8 +42,11 @@ public class AbilityVfxRunner : MonoBehaviour
         public GameObject Prefab;
         public GameObject Instance;
         public ParticleSystem[] Systems;
+        public float[] BaseSpeeds;      // each system's simulation speed on the prefab
         public Transform Follow;
-        public Vector3 Offset;
+        public bool Attached;           // moves and turns with Follow as if parented to it; otherwise only moves
+        public Vector3 Offset;          // from Follow: in world space, or in Follow's own space when attached
+        public Quaternion LocalRotation;
         public float ExpiresAt;
     }
     readonly Dictionary<GameObject, bool> poolablePrefabs = new();
@@ -158,6 +161,25 @@ public class AbilityVfxRunner : MonoBehaviour
         if (returnToPool) free[fx.Kind].Push(fx);
     }
 
+    /// <summary>
+    /// Effects following <paramref name="target"/> stop emitting and fade out, as when it is destroyed. Pooled objects
+    /// (projectiles) call this when they are put away, so a reused one never carries its last trail.
+    /// </summary>
+    public void Unfollow(Transform target)
+    {
+        float now = Time.time;
+        foreach (VfxInstance fx in active)
+            if (fx.Follow == target && !fx.Stopped) StopFollowing(fx, now);
+    }
+
+    void StopFollowing(VfxInstance fx, float now)
+    {
+        fx.Stopped = true;
+        fx.Follow = null;
+        for (int s = 0; s < fx.Systems.Length; s++) fx.Systems[s].Stop(false, ParticleSystemStopBehavior.StopEmitting);
+        fx.ExpiresAt = now + fx.Linger;
+    }
+
     // ---------------------------------------------------------------- impact lights
 
     public void FlashLight(Vector3 position, Color color, float range, float peak, float duration)
@@ -207,12 +229,21 @@ public class AbilityVfxRunner : MonoBehaviour
     /// Plays an existing on-hit prefab. Prefabs made only of particle systems are pooled; anything with scripts is
     /// Instantiated and Destroyed as before, since its scripts may expect a fresh object.
     /// </summary>
-    public void PlayLegacy(GameObject prefab, Vector3 position, Quaternion rotation, Transform follow, float lifetime)
+    /// <param name="attach">Move and turn with <paramref name="follow"/> as if parented to it, instead of only moving with it.</param>
+    /// <param name="speed">Multiplies the prefab's particle simulation speed.</param>
+    public void PlayLegacy(GameObject prefab, Vector3 position, Quaternion rotation, Transform follow, float lifetime,
+        bool attach = false, float speed = 1f)
     {
         if (prefab == null) return;
         if (!IsPoolable(prefab))
         {
             GameObject spawned = follow != null ? Instantiate(prefab, position, rotation, follow) : Instantiate(prefab, position, rotation);
+            if (speed != 1f)
+                foreach (ParticleSystem ps in spawned.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    var spawnedMain = ps.main;
+                    spawnedMain.simulationSpeed *= speed;
+                }
             Destroy(spawned, lifetime);
             return;
         }
@@ -238,16 +269,27 @@ public class AbilityVfxRunner : MonoBehaviour
                 GameObject go = Instantiate(prefab, transform);
                 go.SetActive(false);
                 slot = new LegacySlot { Prefab = prefab, Instance = go, Systems = go.GetComponentsInChildren<ParticleSystem>(true) };
+                slot.BaseSpeeds = new float[slot.Systems.Length];
+                for (int i = 0; i < slot.Systems.Length; i++) slot.BaseSpeeds[i] = slot.Systems[i].main.simulationSpeed;
             }
         }
 
         slot.Instance.transform.SetPositionAndRotation(position, rotation);
         slot.Follow = follow;
-        slot.Offset = follow != null ? position - follow.position : Vector3.zero;
+        slot.Attached = attach && follow != null;
+        if (slot.Attached)
+        {
+            slot.Offset = follow.InverseTransformVector(position - follow.position);
+            slot.LocalRotation = Quaternion.Inverse(follow.rotation) * rotation;
+        }
+        else slot.Offset = follow != null ? position - follow.position : Vector3.zero;
         slot.ExpiresAt = Time.time + lifetime;
         slot.Instance.SetActive(true);
-        foreach (ParticleSystem ps in slot.Systems)
+        for (int i = 0; i < slot.Systems.Length; i++)
         {
+            ParticleSystem ps = slot.Systems[i];
+            var main = ps.main;
+            main.simulationSpeed = slot.BaseSpeeds[i] * speed;
             ps.Clear(false);
             ps.Play(false);
         }
@@ -287,9 +329,7 @@ public class AbilityVfxRunner : MonoBehaviour
                 else if (!fx.Stopped)
                 {
                     // The projectile is gone: stop emitting and let the trail finish on its own.
-                    fx.Stopped = true;
-                    for (int s = 0; s < fx.Systems.Length; s++) fx.Systems[s].Stop(false, ParticleSystemStopBehavior.StopEmitting);
-                    fx.ExpiresAt = now + fx.Linger;
+                    StopFollowing(fx, now);
                 }
             }
             if (now >= fx.ExpiresAt) Release(fx);
@@ -303,7 +343,12 @@ public class AbilityVfxRunner : MonoBehaviour
                 legacyActive.RemoveAt(i);
                 continue;
             }
-            if (slot.Follow != null) slot.Instance.transform.position = slot.Follow.position + slot.Offset;
+            if (slot.Follow != null)
+            {
+                if (slot.Attached)
+                    slot.Instance.transform.SetPositionAndRotation(slot.Follow.position + slot.Follow.TransformVector(slot.Offset), slot.Follow.rotation * slot.LocalRotation);
+                else slot.Instance.transform.position = slot.Follow.position + slot.Offset;
+            }
             if (now >= slot.ExpiresAt)
             {
                 slot.Instance.SetActive(false);

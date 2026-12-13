@@ -79,17 +79,10 @@ public class MeleeAbility : Ability
     {
         if (MeleeParticleSystem == null) return;
 
-        GameObject particleSystem = Instantiate(MeleeParticleSystem, GetSpawnLoc(target, aim), Quaternion.LookRotation(aim.Direction), caster.transform);
-
+        // Pooled; moves and turns with the caster like the old child instance did, sped up by speed mods.
         float simulationSpeed = 1f + mods.SpeedBonus * .1f;
-        ParticleSystem system = particleSystem.GetComponentInChildren<ParticleSystem>();
-        if (system != null)
-        {
-            var main = system.main;
-            main.simulationSpeed *= simulationSpeed;
-            Destroy(particleSystem, main.duration / simulationSpeed);
-        }
-        else Destroy(particleSystem, 3f);
+        AbilityVfx.PlayPrefab(MeleeParticleSystem, GetSpawnLoc(target, aim), Quaternion.LookRotation(aim.Direction), caster.transform,
+            attach: true, speed: simulationSpeed);
     }
     private Vector3 GetSpawnLoc(LivingBeing target, Aim aim)
     {

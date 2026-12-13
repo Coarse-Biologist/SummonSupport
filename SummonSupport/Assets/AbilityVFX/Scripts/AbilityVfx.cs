@@ -127,6 +127,14 @@ public static class AbilityVfx
         runner.Play(VfxKind.Trail, projectile.position, Quaternion.identity, PaletteOf(ability), scale, follow: projectile);
     }
 
+    /// <summary>Effects following <paramref name="target"/> fade out, as if it had been destroyed (see AbilityVfxRunner.Unfollow).</summary>
+    public static void Unfollow(Transform target)
+    {
+        if (target == null || !Application.isPlaying) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner != null) runner.Unfollow(target);
+    }
+
     /// <summary>An ability hit a being. Helpful abilities play the heal effect at its feet, others an impact at its centre.</summary>
     /// <param name="ticking">True for sources that hit repeatedly (beams, auras): throttled per target.</param>
     public static void HitBeing(Ability ability, LivingBeing target, LivingBeing caster, bool ticking = false)
@@ -195,14 +203,19 @@ public static class AbilityVfx
     /// Plays one of the abilities' own on-hit prefabs, pooled when it is made only of particle systems. Replaces the
     /// Instantiate + Destroy pairs that used to run on every hit.
     /// </summary>
-    /// <param name="lifetime">Seconds before it is recycled; below 0, the prefab's particle system duration (as before).</param>
-    public static void PlayPrefab(GameObject prefab, Vector3 position, Quaternion rotation, Transform follow = null, float lifetime = -1f)
+    /// <param name="lifetime">Seconds before it is recycled; below 0, the prefab's particle system duration at
+    /// <paramref name="speed"/> (as before).</param>
+    /// <param name="attach">Move and turn with <paramref name="follow"/> as if parented to it (a melee swing), instead of only moving with it.</param>
+    /// <param name="speed">Multiplies the prefab's particle simulation speed (e.g. attack speed mods).</param>
+    public static void PlayPrefab(GameObject prefab, Vector3 position, Quaternion rotation, Transform follow = null, float lifetime = -1f,
+        bool attach = false, float speed = 1f)
     {
         if (prefab == null) return;
+        speed = Mathf.Max(0.01f, speed);
         if (lifetime < 0f)
         {
             ParticleSystem system = prefab.GetComponentInChildren<ParticleSystem>(true);
-            lifetime = system != null ? system.main.duration : 3f;
+            lifetime = system != null ? system.main.duration / speed : 3f;
         }
         AbilityVfxRunner runner = AbilityVfxRunner.Instance;
         if (runner == null)
@@ -210,7 +223,7 @@ public static class AbilityVfx
             Object.Destroy(Object.Instantiate(prefab, position, rotation, follow), lifetime);
             return;
         }
-        runner.PlayLegacy(prefab, position, rotation, follow, lifetime);
+        runner.PlayLegacy(prefab, position, rotation, follow, lifetime, attach, speed);
     }
 
     /// <summary>Shows one impact, heal and area pulse per element in a row; for screenshots and tuning in play mode.</summary>
