@@ -8,8 +8,9 @@ public class BeamAbility : Ability
     //[field: SerializeField] public GameObject SpawnEffectOnHit { get; protected set; }
     [field: SerializeField] public float TickRate { get; private set; } = .5f;
 
-    public override bool Activate(LivingBeing casterStats)
+    public override bool Activate(CastContext cast)
     {
+        LivingBeing casterStats = cast.Caster;
         ToggleBeam(casterStats, casterStats.abilityHandler.abilitySpawn.transform);
         return true;
     }

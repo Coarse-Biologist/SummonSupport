@@ -4,6 +4,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Abilities/Target Mouse Ability")]
 public class TargetMouseAbility : Ability
 {
+    public TargetMouseAbility() => CastAnimation = CastAnimation.BuffStart;
+
     [field: Header("settings")]
     [field: SerializeField] public GameObject SpawnEffectOnHit { get; set; }
     [field: SerializeField] public EffectOrientation EffectOrientation { get; set; } = EffectOrientation.Identity;
@@ -21,8 +23,9 @@ public class TargetMouseAbility : Ability
         return targets;
     }
 
-    public override bool Activate(LivingBeing casterStats)
+    public override bool Activate(CastContext cast)
     {
+        LivingBeing casterStats = cast.Caster;
         //Debug.Log($"Activating the targetMouse ability {this.Name}");
 
         bool usedAbility = false;

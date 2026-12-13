@@ -4,6 +4,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Abilities/Projectile Ability")]
 public class ProjectileAbility : Ability
 {
+    public ProjectileAbility() => CastAnimation = CastAnimation.AlternatingHands;
+
     [field: Header("Projectile settings")]
     [field: SerializeField] public float Speed { get; protected set; }
     [field: SerializeField] public GameObject Projectile { get; protected set; }
@@ -20,8 +22,9 @@ public class ProjectileAbility : Ability
 
     private const float ShotSpreadDegrees = 10f;
 
-    public override bool Activate(LivingBeing casterStats)
+    public override bool Activate(CastContext cast)
     {
+        LivingBeing casterStats = cast.Caster;
         return Shoot(casterStats, casterStats.transform.position);
     }
 

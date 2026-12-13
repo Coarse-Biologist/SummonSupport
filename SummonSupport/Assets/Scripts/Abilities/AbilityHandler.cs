@@ -14,7 +14,8 @@ public class AbilityHandler : MonoBehaviour
 
     public Dictionary<Ability, bool> abilitiesOnCooldown = new();
     protected Dictionary<BeamAbility, GameObject> toggledAbilitiesDict = new();
-    private bool charging = false;
+    /// <summary>True while a charge runs (see ChargeAbilityMono); a being charges once at a time.</summary>
+    public bool Charging { get; set; }
     private bool castWithLeftHand = false;
     public AbilityModHandler modHandler { protected set; get; }
     public AnimationControllerScript anim { private set; get; }
@@ -25,10 +26,6 @@ public class AbilityHandler : MonoBehaviour
     // While a cast runs: where it is aimed (see GetAim).
     private bool casting;
     private Aim castAim;
-    // While a combined ability fires its parts: true for every part but the lead one, so only one animation plays.
-    private bool suppressAnimation;
-    /// <summary>The animator for a cast's animation: none while a combo's non-lead part fires.</summary>
-    private AnimationControllerScript CastAnim => suppressAnimation ? null : anim;
     // The targets this machine's cast picked, to share; and the targets a replayed cast was sent.
     private readonly List<LivingBeing> chosenTargets = new();
     private readonly List<LivingBeing> replayTargets = new();
@@ -126,7 +123,7 @@ public class AbilityHandler : MonoBehaviour
     {
         if (ability == null || !HasCastAuthority) return false;
 
-        bool usedAbility = ActivateTriggered(ability);
+        bool usedAbility = ability.Activate(new CastContext(statsHandler));
         if (usedAbility && networkCombatant != null)
             networkCombatant.ShareCast(ability, transform.position, transform.rotation, AbilityCastKind.Trigger);
         return usedAbility;
@@ -140,7 +137,7 @@ public class AbilityHandler : MonoBehaviour
     public bool ReplayCast(Ability ability, AbilityCastData cast)
     {
         if (cast.kind == AbilityCastKind.Trigger)
-            return ActivateTriggered(ability);
+            return ability.Activate(new CastContext(statsHandler));
 
         // Beams carry their state instead of a toggle, so a copy that missed a cast cannot end up inverted.
         if (ability is BeamAbility beam && toggledAbilitiesDict.ContainsKey(beam) == cast.toggledOn) return false;
@@ -175,24 +172,6 @@ public class AbilityHandler : MonoBehaviour
         statsHandler?.ChangeAttribute(AttributeType.CurrentPower, -GetModifiedCost(ability));
     }
 
-    private bool ActivateTriggered(Ability ability)
-    {
-        return ability switch
-        {
-            CombinedAbility combo => ActivateTriggeredCombo(combo),
-            TeleportAbility teleport => teleport.Activate(statsHandler, transform.position),
-            ConjureAbility conjure and not DashAbility => conjure.Activate(statsHandler, transform.rotation),
-            _ => ability.Activate(statsHandler)
-        };
-    }
-
-    private bool ActivateTriggeredCombo(CombinedAbility combo)
-    {
-        bool used = false;
-        foreach (Ability part in combo.ActivationOrder) used |= ActivateTriggered(part);
-        return used;
-    }
-
     /// <summary>The part of a cast that every machine runs: ability objects, animation and sound.</summary>
     /// <param name="pinnedTargets">The targets the owner picked (a replay), or null to pick them here.</param>
     /// <param name="recordTargets">Receives the targets picked here, or null.</param>
@@ -208,13 +187,20 @@ public class AbilityHandler : MonoBehaviour
         Targeting.BeginCast(pinnedTargets, recordTargets);
         try
         {
-            //when casting a beam which is already toggled on, toggle beam off.
+            // Casting anything but a beam switches the beams off; casting a beam that is on switches it off.
             if (ability is not BeamAbility) StopAllToggledAbilities();
-            bool usedAbility = HandleAbilityType(ability, targetPosition, rotation);
+            CastContext context = new(statsHandler, rotation);
+            PlayCastAnimation(ability.CastAnimation);
+            bool usedAbility = ability switch
+            {
+                BeamAbility beam => ToggleBeam(beam),
+                CombinedAbility combo => ActivateComboParts(combo, context),
+                _ => ability.Activate(context)
+            };
 
             PlayCastSound(ability);
 
-            // A combo's parts show their own cast effects (see HandleCombinedAbility).
+            // A combo's parts show their own cast effects (see ActivateComboParts).
             if (usedAbility && ability is not CombinedAbility) AbilityVfx.Cast(ability, statsHandler, abilitySpawn != null ? abilitySpawn.transform : null);
             if (usedAbility && NetworkSession.IsAuthority) ApplyIonization();
             if (usedAbility) CastPerformed?.Invoke(ability);
@@ -239,83 +225,29 @@ public class AbilityHandler : MonoBehaviour
     }
 
 
-    bool HandleAbilityType(Ability ability, Vector3 targetPosition, Quaternion rotation)
-    {
-        bool usedAbility = false;
-        switch (ability)
-        {
-            case CombinedAbility combo:
-                usedAbility = HandleCombinedAbility(combo, targetPosition, rotation);
-                break;
-            case TurretAbility turret: // before ProjectileAbility, which it extends
-                usedAbility = HandleTurret(turret);
-                break;
-            case ProjectileAbility projectile:
-                usedAbility = HandleProjectile(projectile);
-                break;
-            case TargetMouseAbility pointAndClickAbility:
-                usedAbility = HandlePointAndClick(pointAndClickAbility);
-                break;
-            case DashAbility dashAbility:
-                usedAbility = HandleDashAbility(dashAbility);
-                break;
-            case ConjureAbility conjureAbility:
-                usedAbility = HandleConjureAbility(conjureAbility, targetPosition, rotation);
-                break;
-            case AuraAbility auraAbility:
-                usedAbility = HandleAuraAbility(auraAbility);
-                break;
-            case TeleportAbility teleportAbility:
-                if (CastAnim != null) CastAnim.ChangeLayerAnimation("Buff", 1, 2f, true);
-                usedAbility = teleportAbility.Activate(statsHandler, targetPosition);
-                break;
-            case MeleeAbility meleeAbility:
-                if (CastAnim != null) CastAnim.ChangeLayerAnimation("Buff", 1, 2f, true);
-                usedAbility = meleeAbility.Activate(statsHandler);
-                break;
-            case BeamAbility beamAbility:
-                usedAbility = HandleBeamAbility(beamAbility, statsHandler);
-                break;
-            case ChargeAbility chargeAbility:
-                if (!charging)
-                {
-                    SetCharging(true);
-                    usedAbility = chargeAbility.Activate(statsHandler);
-                }
-                break;
-        }
-        return usedAbility;
-    }
     /// <summary>
     /// Fires a combined ability's parts in the same frame, in its activation order (buffs, then strikes, with the
-    /// movement part first or last; see CombinedAbility). Only the lead part animates; each part plays its own sound
-    /// and cast effect. Cost and cooldown are the combo's own, paid once by CastAbility; the parts' cooldowns are
-    /// left alone. The combo counts as used if any part did something.
+    /// movement part first or last; see CombinedAbility). Only the lead part animates (the combo's CastAnimation is
+    /// the lead part's); each part plays its own sound and cast effect. Cost and cooldown are the combo's own, paid
+    /// once by CastAbility; the parts' cooldowns are left alone. The combo counts as used if any part did something.
+    /// Combos never hold beams (see CombinedAbility.CanCombine).
     /// </summary>
-    private bool HandleCombinedAbility(CombinedAbility combo, Vector3 targetPosition, Quaternion rotation)
+    private bool ActivateComboParts(CombinedAbility combo, CastContext context)
     {
         bool used = false;
-        bool wasSuppressed = suppressAnimation;
         Transform spawn = abilitySpawn != null ? abilitySpawn.transform : null;
-        try
+        foreach (Ability part in combo.ActivationOrder)
         {
-            foreach (Ability part in combo.ActivationOrder)
-            {
-                suppressAnimation = wasSuppressed || part != combo.LeadPart;
-                if (!HandleAbilityType(part, targetPosition, rotation)) continue;
-                used = true;
-                PlayCastSound(part);
-                AbilityVfx.Cast(part, statsHandler, spawn);
-            }
-        }
-        finally
-        {
-            suppressAnimation = wasSuppressed;
+            if (!part.Activate(context)) continue;
+            used = true;
+            PlayCastSound(part);
+            AbilityVfx.Cast(part, statsHandler, spawn);
         }
         return used;
     }
 
-    private bool HandleBeamAbility(BeamAbility beamAbility, LivingBeing statsHandler)
+    /// <summary>Switches a beam on, or off if it is on. Returns true when it was switched on (which costs power).</summary>
+    private bool ToggleBeam(BeamAbility beamAbility)
     {
         GameObject beamInstance;
         //if (IsOnCoolDown(beamAbility)) return false;
@@ -343,11 +275,6 @@ public class AbilityHandler : MonoBehaviour
     /// <summary>The beams that are switched on right now.</summary>
     public IEnumerable<BeamAbility> ActiveBeams => toggledAbilitiesDict.Keys;
 
-    // The charge's own animations are played by ChargeAbilityMono.
-    public void SetCharging(bool alreadyCharging)
-    {
-        charging = alreadyCharging;
-    }
     public void StopAllToggledAbilities()
     {
         if (toggledAbilitiesDict.Count == 0) return;
@@ -401,51 +328,29 @@ public class AbilityHandler : MonoBehaviour
         if (networkCombatant != null) networkCombatant.ShareToggledAbilitiesCleared();
     }
 
-    // Projectiles are thrown with alternating hands, so quick casts read as a flurry.
-    bool HandleProjectile(ProjectileAbility ability)
+    // Charges and beams play their own animations (ChargeAbilityMono, ToggleBeam), so their CastAnimation is None.
+    private void PlayCastAnimation(CastAnimation castAnimation)
     {
-        if (CastAnim != null)
+        if (anim == null) return;
+        switch (castAnimation)
         {
-            CastAnim.PlayAbilityThenReload(castWithLeftHand ? "CastProjectileL" : "CastProjectileR");
-            castWithLeftHand = !castWithLeftHand;
+            case CastAnimation.AlternatingHands:
+                anim.PlayAbilityThenReload(castWithLeftHand ? "CastProjectileL" : "CastProjectileR");
+                castWithLeftHand = !castWithLeftHand;
+                break;
+            case CastAnimation.Throw:
+                anim.PlayAbilityThenReload("ThrowTurret");
+                break;
+            case CastAnimation.BuffStart:
+                anim.PlayAbilityThenReload("BuffStart");
+                break;
+            case CastAnimation.BuffHold:
+                anim.ChangeLayerAnimation("Buff", 1, 2f, true);
+                break;
+            case CastAnimation.Sprint:
+                anim.ChangeLayerAnimation("Sprint", 1, .1f);
+                break;
         }
-
-        return ability.Activate(statsHandler);
-    }
-
-    // Placing a turret is a two-handed heave; a turret's own shots (see TurretAbility) have no animation.
-    bool HandleTurret(TurretAbility ability)
-    {
-        if (CastAnim != null) CastAnim.PlayAbilityThenReload("ThrowTurret");
-
-        return ability.Activate(statsHandler);
-    }
-
-    bool HandlePointAndClick(TargetMouseAbility ability)
-    {
-        if (CastAnim != null) CastAnim.PlayAbilityThenReload("BuffStart");
-
-        return ability.Activate(statsHandler);
-    }
-
-    // Conjured objects are thrown out like turrets.
-    bool HandleConjureAbility(ConjureAbility ability, Vector3 targetPosition, Quaternion rotation)
-    {
-        if (CastAnim != null) CastAnim.PlayAbilityThenReload("ThrowTurret");
-
-        return ability.Activate(statsHandler, rotation);
-    }
-
-    bool HandleDashAbility(DashAbility dashAbility)
-    {
-        if (CastAnim != null) CastAnim.ChangeLayerAnimation("Sprint", 1, .1f);
-        return dashAbility.Activate(statsHandler);
-    }
-    bool HandleAuraAbility(AuraAbility auraAbility)
-    {
-        if (CastAnim != null) CastAnim.PlayAbilityThenReload("BuffStart");
-
-        return auraAbility.Activate(statsHandler);
     }
 
     public void AddAbilityCooldownSlot(Ability ability = null)

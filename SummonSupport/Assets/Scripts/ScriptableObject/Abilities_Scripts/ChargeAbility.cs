@@ -10,8 +10,10 @@ public class ChargeAbility : Ability
 
 
 
-    public override bool Activate(LivingBeing casterStats)
+    public override bool Activate(CastContext cast)
     {
+        LivingBeing casterStats = cast.Caster;
+        if (casterStats.abilityHandler.Charging) return false; // one charge at a time
         //Debug.Log("Charge ability is being activated");
         GameObject instance = Instantiate(chargeMonoObject, casterStats.transform.position, Quaternion.identity, casterStats.transform);
         instance.GetComponent<ChargeAbilityMono>().Charge(casterStats, this);

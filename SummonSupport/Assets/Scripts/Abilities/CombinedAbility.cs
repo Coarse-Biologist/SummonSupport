@@ -24,7 +24,7 @@ public enum ComboPhase
 
 /// <summary>
 /// Two abilities fused at the alchemy bench into one, which takes one slot and is cast with one key. Both parts fire
-/// in the same frame (see AbilityHandler.HandleCombinedAbility), each with its own targeting and mods.
+/// in the same frame (see AbilityHandler.ActivateComboParts), each with its own targeting and mods.
 ///
 /// A combo is not an asset. It is fully described by its two parts and its order, so every machine and every save
 /// builds the same one from its id (see IdBase), and one instance is shared by everyone who knows it.
@@ -204,6 +204,7 @@ public class CombinedAbility : Ability
         List<Ability> sorted = activationOrder.OrderBy(PhaseRank).ToList();
         activationOrder.Clear();
         activationOrder.AddRange(sorted);
+        CastAnimation = LeadPart.CastAnimation; // only the lead part animates
 
         Name = string.Join(" + ", activationOrder.Select(part => part.Name));
         name = $"Combo_{Name}";
@@ -241,11 +242,11 @@ public class CombinedAbility : Ability
     /// Fires both parts without a handler, for code that only has the caster (e.g. an ability set off by another one).
     /// Casts go through AbilityHandler, which also plays the lead part's animation and each part's sound.
     /// </summary>
-    public override bool Activate(LivingBeing caster)
+    public override bool Activate(CastContext cast)
     {
         bool used = false;
         foreach (Ability part in activationOrder)
-            used |= part.Activate(caster);
+            used |= part.Activate(cast);
         return used;
     }
 

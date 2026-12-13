@@ -7,6 +7,8 @@ using System.Collections.Generic;
 
 public class MeleeAbility : Ability
 {
+    public MeleeAbility() => CastAnimation = CastAnimation.BuffHold;
+
     [Header("Melee Ability settings")]
 
 
@@ -18,8 +20,9 @@ public class MeleeAbility : Ability
     [field: SerializeField] public AreaOfEffectShape Shape { get; private set; }
     [field: SerializeField] public GameObject MeleeParticleSystem { get; protected set; }
 
-    public override bool Activate(LivingBeing casterStats)
+    public override bool Activate(CastContext cast)
     {
+        LivingBeing casterStats = cast.Caster;
         ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
         Aim aim = casterStats.abilityHandler.GetAim();
 

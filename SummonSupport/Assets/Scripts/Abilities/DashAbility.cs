@@ -3,8 +3,11 @@ using UnityEngine;
 
 public class DashAbility : ConjureAbility
 {
-    public override bool Activate(LivingBeing casterStats)
+    public DashAbility() => CastAnimation = CastAnimation.Sprint;
+
+    public override bool Activate(CastContext cast)
     {
+        LivingBeing casterStats = cast.Caster;
         CurrentAuraGroup = null;
         Transform originTransform = casterStats.transform;
         Quaternion rotation = originTransform.rotation;
