@@ -106,7 +106,7 @@ public partial class NetworkPlayer : NetworkCombatant
         // Base values: the host applies its own temporary changes on top, and they must not come back as base values.
         for (int i = 0; i < Elements.Length; i++) affinityBuffer[i] = (float)stats.GetBaseAffinity(Elements[i]);
         for (int i = 0; i < PhysicalTypes.Length; i++)
-            physicalBuffer[i] = stats.PhysicalDict.TryGetValue(PhysicalTypes[i], out var entry) ? entry.Get() : 0f;
+            physicalBuffer[i] = stats.GetBasePhysicalResistance(PhysicalTypes[i]);
 
         if (lastAffinities != null && affinityBuffer.AsSpan().SequenceEqual(lastAffinities) && physicalBuffer.AsSpan().SequenceEqual(lastPhysicals)) return;
 
@@ -348,11 +348,8 @@ public partial class NetworkPlayer : NetworkCombatant
         if (affinities.Length != Elements.Length || physicals.Length != PhysicalTypes.Length) return;
 
         PlayerStats stats = GetComponent<PlayerStats>();
-        for (int i = 0; i < Elements.Length; i++)
-            if (Elements[i] != Element.None && stats.Affinities.ContainsKey(Elements[i])) stats.SetAffinity(Elements[i], affinities[i]);
-
-        for (int i = 0; i < PhysicalTypes.Length; i++)
-            if (PhysicalTypes[i] != PhysicalType.None && stats.PhysicalDict.ContainsKey(PhysicalTypes[i])) stats.SetPhysicalResist(PhysicalTypes[i], physicals[i]);
+        for (int i = 0; i < Elements.Length; i++) stats.SetAffinity(Elements[i], affinities[i]);
+        for (int i = 0; i < PhysicalTypes.Length; i++) stats.SetPhysicalResist(PhysicalTypes[i], physicals[i]);
     }
 
     /// <summary>Owner side: shows this player's dash dust to everyone else.</summary>

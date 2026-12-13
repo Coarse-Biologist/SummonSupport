@@ -66,7 +66,6 @@ public static partial class BalanceReport
     private static Creature ReadCreature(GameObject prefab)
     {
         LivingBeing being = prefab.GetComponent<LivingBeing>();
-        SerializedObject so = new(being);
         Creature c = new()
         {
             Name = prefab.name,
@@ -79,16 +78,8 @@ public static partial class BalanceReport
             PowerRegenPerTick = being.PowerRegeneration,
             TickSeconds = Mathf.Max(0.01f, being.TickRateRegenerationInSeconds)
         };
-        foreach (Element e in Elements)
-        {
-            SerializedProperty p = so.FindProperty($"<{e}>k__BackingField");
-            c.Affinity[e] = p != null ? p.floatValue : 0f;
-        }
-        foreach (PhysicalType t in (PhysicalType[])System.Enum.GetValues(typeof(PhysicalType)))
-        {
-            SerializedProperty p = t == PhysicalType.None ? null : so.FindProperty($"<{t}>k__BackingField");
-            c.Armor[t] = p != null ? p.floatValue : 0f;
-        }
+        foreach (Element e in Elements) c.Affinity[e] = being.GetBaseAffinity(e);
+        foreach (PhysicalType t in (PhysicalType[])System.Enum.GetValues(typeof(PhysicalType))) c.Armor[t] = being.GetBasePhysicalResistance(t);
         AbilityHandler handler = prefab.GetComponent<AbilityHandler>();
         if (handler != null)
             foreach (SlottedAbilities slot in handler.SlottedAbilities)

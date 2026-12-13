@@ -41,33 +41,15 @@ public abstract class LivingBeing : MonoBehaviour
 
     //TODO:
 
-    #region Affinity Stats
+    #region Affinity and armor stats
+    private static readonly int ElementCount = Enum.GetValues(typeof(Element)).Length;
+    private static readonly int PhysicalTypeCount = Enum.GetValues(typeof(PhysicalType)).Length;
 
-    [field: Header("Affinity Stats")]
-    [field: SerializeField] protected float Cold { get; private set; } = 0;
-    [field: SerializeField] protected float Water { get; private set; } = 0;
-    [field: SerializeField] protected float Earth { get; private set; } = 0;
-    [field: SerializeField] protected float Heat { get; private set; } = 0;
-    [field: SerializeField] protected float Air { get; private set; } = 0;
-    [field: SerializeField] protected float Electricity { get; private set; } = 0;
-    [field: SerializeField] protected float Poison { get; private set; } = 0;
-    [field: SerializeField] protected float Acid { get; private set; } = 0;
-    [field: SerializeField] protected float Bacteria { get; private set; } = 0;
-    [field: SerializeField] protected float Fungi { get; private set; } = 0;
-    [field: SerializeField] protected float Plant { get; private set; } = 0;
-    [field: SerializeField] protected float Virus { get; private set; } = 0;
-    [field: SerializeField] protected float Radiation { get; private set; } = 0;
-    [field: SerializeField] protected float Light { get; private set; } = 0;
-    [field: SerializeField] protected float Psychic { get; private set; } = 0;
-    #endregion
-
-    #region Armor Stats
-    [field: Header("Armor Stats")]
-
-    [field: SerializeField] protected float Piercing { get; private set; } = 0;
-    [field: SerializeField] protected float Bludgeoning { get; private set; } = 0;
-    [field: SerializeField] protected float Slashing { get; private set; } = 0;
-    public Dictionary<PhysicalType, (Func<float> Get, Action<float> Set)> PhysicalDict { private set; get; } = new();
+    // Base values, indexed by Element and by PhysicalType (index 0, None, is unused). Temporary changes are in Modifiers.
+    [Header("Affinity Stats")]
+    [SerializeField, NamedByEnum(typeof(Element))] private float[] affinities = new float[ElementCount];
+    [Header("Armor Stats")]
+    [SerializeField, NamedByEnum(typeof(PhysicalType))] private float[] physicalResistances = new float[PhysicalTypeCount];
 
     #endregion
 
@@ -77,7 +59,6 @@ public abstract class LivingBeing : MonoBehaviour
     [field: SerializeField] public float XP_OnDeath { get; private set; } = 5f;
     public bool Dead { get; protected set; } = false;
 
-    public Dictionary<Element, (Func<float> Get, Action<float> Set)> Affinities { private set; get; } = new();
     public Dictionary<AttributeType, (Func<float> Get, Action<float> Set)> ResourceAttributesDict { private set; get; } = new();
 
     public I_ResourceBar resourceBarInterface { protected set; get; }
@@ -113,8 +94,9 @@ public abstract class LivingBeing : MonoBehaviour
     protected virtual void Awake()
     {
         InitializeAttributeDict();
-        InitializeAffinityDict();
-        InitializePhysicalDict();
+        // Saved before an element or physical type was added: make room for it.
+        if (affinities.Length != ElementCount) Array.Resize(ref affinities, ElementCount);
+        if (physicalResistances.Length != PhysicalTypeCount) Array.Resize(ref physicalResistances, PhysicalTypeCount);
 
         resourceBarInterface = GetComponent<I_ResourceBar>();
         regenerateTick = RegenerateTick;
@@ -164,34 +146,24 @@ public abstract class LivingBeing : MonoBehaviour
     #endregion
 
     #region Affinity handling
-    /// <summary>No affinity goes above this.</summary>
+    /// <summary>No affinity or physical resistance goes above this.</summary>
     public const int MaxAffinity = 200;
 
+    /// <summary>Adds to the base affinity, up to MaxAffinity. Returns what did not fit.</summary>
     public int ChangeAffinity(Element element, int amount)
     {
         if (element == Element.None) return amount;
-        float curretnAffinity = GetAffinity(element);
-        float newAffinity = Mathf.Min(amount + curretnAffinity, MaxAffinity);
-        if (Affinities.TryGetValue(element, out (Func<float> Get, Action<float> Set) func))
-        {
-            Affinities[element].Set(newAffinity);
-        }
-        Debug.Log($"Change affinity: current Affinity = {newAffinity}");
-        return Math.Max(0, (int)(newAffinity - 200));
-
-
+        float total = affinities[(int)element] + amount;
+        affinities[(int)element] = Mathf.Min(total, MaxAffinity);
+        return Math.Max(0, (int)(total - MaxAffinity));
     }
+
     public void SetAffinity(Element element, float amount)
     {
-        float newAffinity = Mathf.Min(amount, 200);
-        newAffinity = Mathf.Max(newAffinity, 0);
-
-
-        if (Affinities.TryGetValue(element, out (Func<float> Get, Action<float> Set) func))
-        {
-            Affinities[element].Set(newAffinity);
-        }
+        if (element == Element.None) return;
+        affinities[(int)element] = Mathf.Clamp(amount, 0, MaxAffinity);
     }
+
     /// <summary>The affinity right now, including temporary changes. Use <see cref="GetBaseAffinity"/> to save or share it.</summary>
     public int GetAffinity(Element element)
     {
@@ -201,15 +173,14 @@ public abstract class LivingBeing : MonoBehaviour
     /// <summary>The affinity right now, including temporary changes, without rounding.</summary>
     public float GetAffinityValue(Element element)
     {
-        if (element == Element.None || !Affinities.TryGetValue(element, out (Func<float> Get, Action<float> Set) affinity)) return 0;
-        return Mathf.Min(affinity.Get() + Modifiers.Sum(StatKey.Affinity(element)), 200);
+        if (element == Element.None) return 0;
+        return Mathf.Min(BaseValue(affinities, (int)element) + Modifiers.Sum(StatKey.Affinity(element)), MaxAffinity);
     }
 
     /// <summary>The affinity without temporary changes: what the being is, and what is saved and shared.</summary>
     public int GetBaseAffinity(Element element)
     {
-        if (element == Element.None || !Affinities.TryGetValue(element, out (Func<float> Get, Action<float> Set) affinity)) return 0;
-        return (int)affinity.Get();
+        return (int)BaseValue(affinities, (int)element);
     }
 
     /// <summary>Whether the being uses its greater body (see ElementalVisualLibrary.GreaterModel). Only minions grow into one.</summary>
@@ -219,27 +190,18 @@ public abstract class LivingBeing : MonoBehaviour
     public Element GetHighestAffinity(out float value, float min = 0)
     {
         Element highestElement = Element.None;
-        float highestValue = float.MinValue;
-
-        foreach (var affinity in Affinities)
+        value = 0;
+        for (int i = 1; i < affinities.Length; i++)
         {
-            float current = affinity.Value.Get();
-
-            if (current > highestValue)
-            {
-                highestValue = current;
-                highestElement = affinity.Key;
-            }
+            if (affinities[i] <= value) continue;
+            value = affinities[i];
+            highestElement = (Element)i;
         }
-
-        value = highestValue;
-
-        if (value < min || value == 0)
-            return Element.None;
-
-        return highestElement;
+        return value < min ? Element.None : highestElement;
     }
 
+    // Read without assuming Awake ran, for editor tools that read prefabs.
+    private static float BaseValue(float[] values, int index) => index > 0 && index < values.Length ? values[index] : 0f;
 
     #endregion
 
@@ -247,30 +209,27 @@ public abstract class LivingBeing : MonoBehaviour
 
     public void SetPhysicalResist(PhysicalType physicalType, float value)
     {
-        float newResistance = Mathf.Min(value, 200);
-
-        if (PhysicalDict.TryGetValue(physicalType, out (Func<float> Get, Action<float> Set) func))
-        {
-            PhysicalDict[physicalType].Set(newResistance);
-        }
+        if (physicalType == PhysicalType.None) return;
+        physicalResistances[(int)physicalType] = Mathf.Min(value, MaxAffinity);
     }
 
-    /// <summary>The resistance right now, including temporary changes. PhysicalDict holds the base values.</summary>
+    /// <summary>The resistance right now, including temporary changes.</summary>
     public float GetPhysicalResistance(PhysicalType physicalType)
     {
-        if (physicalType == PhysicalType.None || !PhysicalDict.TryGetValue(physicalType, out (Func<float> Get, Action<float> Set) resistance)) return 0;
-        return Mathf.Min(resistance.Get() + Modifiers.Sum(StatKey.Physical(physicalType)), 200);
+        if (physicalType == PhysicalType.None) return 0;
+        return Mathf.Min(BaseValue(physicalResistances, (int)physicalType) + Modifiers.Sum(StatKey.Physical(physicalType)), MaxAffinity);
+    }
+
+    /// <summary>The resistance without temporary changes: what is saved and shared.</summary>
+    public float GetBasePhysicalResistance(PhysicalType physicalType)
+    {
+        return BaseValue(physicalResistances, (int)physicalType);
     }
 
     public void ChangePhysicalResistance(PhysicalType physicalType, float amount)
     {
         if (physicalType == PhysicalType.None) return;
-        float newResistance = Mathf.Min(amount + PhysicalDict[physicalType].Get(), 200);
-
-        if (PhysicalDict.TryGetValue(physicalType, out (Func<float> Get, Action<float> Set) func))
-        {
-            PhysicalDict[physicalType].Set(newResistance);
-        }
+        SetPhysicalResist(physicalType, physicalResistances[(int)physicalType] + amount);
     }
     #endregion
 
@@ -461,40 +420,18 @@ public abstract class LivingBeing : MonoBehaviour
             };
     }
 
-    void InitializeAffinityDict()
-    {
-        Affinities = new Dictionary<Element, (Func<float> Get, Action<float> Set)>
-            {
-                { Element.Cold,            (() => Cold,            v => Cold = v) },
-                { Element.Water,           (() => Water,           v => Water = v) },
-                { Element.Earth,           (() => Earth,           v => Earth = v) },
-                { Element.Heat,            (() => Heat,            v => Heat = v) },
-                { Element.Air,             (() => Air,             v => Air = v) },
-                { Element.Electricity,     (() => Electricity,     v => Electricity = v) },
-                { Element.Poison,          (() => Poison,          v => Poison = v) },
-                { Element.Acid,            (() => Acid,            v => Acid = v) },
-                { Element.Bacteria,        (() => Bacteria,        v => Bacteria = v) },
-                { Element.Fungi,           (() => Fungi,           v => Fungi = v) },
-                { Element.Plant,           (() => Plant,           v => Plant = v) },
-                { Element.Virus,           (() => Virus,           v => Virus = v) },
-                { Element.Radiation,       (() => Radiation,       v => Radiation = v) },
-                { Element.Light,           (() => Light,           v => Light = v) },
-                { Element.Psychic,         (() => Psychic,         v => Psychic = v) }
-            };
-    }
-    void InitializePhysicalDict()
-    {
-        PhysicalDict = new Dictionary<PhysicalType, (Func<float> Get, Action<float> Set)>
-            {
-                { PhysicalType.Piercing,       (() => Piercing,       v => Piercing = v) },
-                { PhysicalType.Bludgeoning,    (() => Bludgeoning,    v => Bludgeoning = v) },
-                { PhysicalType.Slashing,       (() => Slashing,        v => Slashing = v) }
-            };
-    }
-
     #endregion
 
     public abstract void Die();
+
+    /// <summary>One line per element the being has a base affinity for.</summary>
+    protected string GetAffinitiesString()
+    {
+        string affinityString = "";
+        for (int i = 1; i < affinities.Length; i++)
+            if (affinities[i] > 0) affinityString += $"{(Element)i} affinity: {affinities[i]}\n";
+        return affinityString;
+    }
 
     public virtual string GetLivingBeingStats()
     {
@@ -502,11 +439,7 @@ public abstract class LivingBeing : MonoBehaviour
         string statString = "";
         statString += $"Max hitpoints: {GetAttribute(AttributeType.MaxHitpoints)}\n";
         statString += abilityHandler.GetKnownAbilitiesString();
-        foreach (var kvp in Affinities)
-        {
-            if (kvp.Value.Get() > 0)
-                statString += $"{kvp.Key} affinity: {kvp.Value.Get()}\n";
-        }
+        statString += GetAffinitiesString();
 
         return statString;
 

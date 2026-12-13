@@ -126,7 +126,7 @@ public class PlayerProgression : MonoBehaviour
         int bestKnowledge = 0;
         foreach (SS_Structs.ElementKnowledge entry in stats.Alchemy.Knowledge)
         {
-            if (entry.value > bestKnowledge && stats.Affinities.ContainsKey(entry.elementType))
+            if (entry.value > bestKnowledge && entry.elementType != Element.None)
             {
                 bestKnowledge = entry.value;
                 element = entry.elementType;
@@ -134,10 +134,9 @@ public class PlayerProgression : MonoBehaviour
         }
         if (element != Element.None) return element;
 
-        List<Element> elements = new();
-        foreach (Element candidate in stats.Affinities.Keys)
-            if (candidate != Element.None) elements.Add(candidate);
-        return elements.Count > 0 ? elements[UnityEngine.Random.Range(0, elements.Count)] : Element.None;
+        // Any element but None, which comes first.
+        Element[] elements = (Element[])Enum.GetValues(typeof(Element));
+        return elements[UnityEngine.Random.Range(1, elements.Length)];
     }
 
 

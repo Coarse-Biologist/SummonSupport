@@ -79,24 +79,28 @@ MonoBehaviour:
   <TickRateRegenerationInSeconds>k__BackingField: 1
   <HealthRegeneration>k__BackingField: 1
   <PowerRegeneration>k__BackingField: 1
-  <Cold>k__BackingField: 0
-  <Water>k__BackingField: 0
-  <Earth>k__BackingField: 0
-  <Heat>k__BackingField: 0
-  <Air>k__BackingField: 0
-  <Electricity>k__BackingField: 0
-  <Poison>k__BackingField: 0
-  <Acid>k__BackingField: 0
-  <Bacteria>k__BackingField: 0
-  <Fungi>k__BackingField: 0
-  <Plant>k__BackingField: 0
-  <Virus>k__BackingField: 0
-  <Radiation>k__BackingField: 0
-  <Light>k__BackingField: 0
-  <Psychic>k__BackingField: 0
-  <Piercing>k__BackingField: 0
-  <Bludgeoning>k__BackingField: 0
-  <Slashing>k__BackingField: 0
+  affinities:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  physicalResistances:
+  - 0
+  - 0
+  - 0
+  - 0
   <XP_OnDeath>k__BackingField: 5
 --- !u!114 &6420015540202892481
 MonoBehaviour:

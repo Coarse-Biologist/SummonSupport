@@ -171,8 +171,9 @@ public static class SaveHandler
 
         foreach (Element element in Enum.GetValues(typeof(Element)))
             statData.Affinity.Add(new ElementAffinity { elementType = element, value = stats.GetBaseAffinity(element) });
-        foreach (var physical in stats.PhysicalDict)
-            statData.Physical.Add(new PhysicalResistanceData { physicalType = physical.Key, value = physical.Value.Get() });
+        foreach (PhysicalType physical in Enum.GetValues(typeof(PhysicalType)))
+            if (physical != PhysicalType.None)
+                statData.Physical.Add(new PhysicalResistanceData { physicalType = physical, value = stats.GetBasePhysicalResistance(physical) });
 
         foreach (Ability ability in stats.abilityHandler.Abilities)
         {

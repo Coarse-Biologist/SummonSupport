@@ -103,11 +103,7 @@ public class PlayerStats : LivingBeing
         statString += $"Power regeneration: {TotalPowerRegeneration}\n";
 
         statString += GetComponent<AbilityHandler>().GetKnownAbilitiesString();
-        foreach (var kvp in Affinities)
-        {
-            if (kvp.Value.Get() > 0)
-                statString += $"{kvp.Key} affinity: {kvp.Value.Get()}\n";
-        }
+        statString += GetAffinitiesString();
 
         return statString;
 
