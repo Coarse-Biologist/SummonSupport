@@ -28,6 +28,10 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
         for (int i = 0; i < sliderImage.Length; i++) sliderNormalColors[i] = sliderImage[i].color;
     }
 
+    void OnEnable() => livingBeing.ResourceChanged += OnResourceChanged;
+
+    void OnDisable() => livingBeing.ResourceChanged -= OnResourceChanged;
+
     void Start()
     {
         // Only beings that pay power for their abilities show it (turrets' shots are free).
@@ -36,10 +40,10 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
         if (powerBar != null) powerBar.SetActive(usesPower);
         if (!usesPower) powerSlider = null;
 
-        SetHealthBarMaxValue();
-        SetHealthBarValue();
-        SetPowerBarMaxValue();
-        SetPowerBarValue();
+        OnResourceChanged(livingBeing, AttributeType.MaxHitpoints);
+        OnResourceChanged(livingBeing, AttributeType.CurrentHitpoints);
+        OnResourceChanged(livingBeing, AttributeType.MaxPower);
+        OnResourceChanged(livingBeing, AttributeType.CurrentPower);
     }
 
     /// <summary>The slider of the child with this name (active or not), and that child; null if there is none.
@@ -55,25 +59,19 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
         }
         return null;
     }
-    public void SetHealthBarValue(float value = 1)
+    private void OnResourceChanged(LivingBeing being, AttributeType attributeType)
     {
-        if (hpSlider == null) return;
-        hpSlider.value = livingBeing.GetAttribute(AttributeType.CurrentHitpoints);
-    }
-    public void SetHealthBarMaxValue(float value = 1)
-    {
-        if (hpSlider == null) return;
-        hpSlider.maxValue = livingBeing.GetAttribute(AttributeType.MaxHitpoints);
-    }
+        Slider slider = attributeType switch
+        {
+            AttributeType.CurrentHitpoints or AttributeType.MaxHitpoints => hpSlider,
+            AttributeType.CurrentPower or AttributeType.MaxPower => powerSlider,
+            _ => null
+        };
+        if (slider == null) return;
 
-    public void SetPowerBarValue(float value = 1)
-    {
-        if (powerSlider != null) powerSlider.value = livingBeing.GetAttribute(AttributeType.CurrentPower);
-    }
-
-    public void SetPowerBarMaxValue(float value = 1)
-    {
-        if (powerSlider != null) powerSlider.maxValue = livingBeing.GetAttribute(AttributeType.MaxPower);
+        float value = being.GetAttribute(attributeType);
+        if (attributeType == AttributeType.MaxHitpoints || attributeType == AttributeType.MaxPower) slider.maxValue = value;
+        else slider.value = value;
     }
 
     public void AddStatusEffectSymbol(StatusEffects status, int stacks)

@@ -36,6 +36,7 @@ public class PlayerUIHandler : MonoBehaviour
     private Dictionary<LivingBeing, ProgressBar> HPDict = new Dictionary<LivingBeing, ProgressBar>();
     void Awake()
     {
+        playerStats = GetComponent<PlayerStats>();
         if (NetworkSession.IsOnline) return;
         if (Instance == null)
             Instance = this;
@@ -56,6 +57,9 @@ public class PlayerUIHandler : MonoBehaviour
         EventDeclarer.minionDied?.AddListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.AddListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.AddListener(RemoveActiveQuest);
+        playerStats.ResourceChanged += OnPlayerResourceChanged;
+        playerStats.XpChanged += ShowPlayerXP;
+        foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged += OnMinionResourceChanged;
     }
 
     void OnDisable()
@@ -66,16 +70,19 @@ public class PlayerUIHandler : MonoBehaviour
         EventDeclarer.minionDied?.RemoveListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.RemoveListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.RemoveListener(RemoveActiveQuest);
-
+        playerStats.ResourceChanged -= OnPlayerResourceChanged;
+        playerStats.XpChanged -= ShowPlayerXP;
+        foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged -= OnMinionResourceChanged;
     }
 
     void Start()
     {
         SetUpUI();
-        UpdateMaxValueResourceBar(playerStats, AttributeType.CurrentHitpoints);
-        UpdateResourceBar(playerStats, AttributeType.CurrentHitpoints);
-        UpdateResourceBar(playerStats, AttributeType.CurrentPower);
-        SetPlayerXP(playerStats.CurrentXP);
+        OnPlayerResourceChanged(playerStats, AttributeType.MaxHitpoints);
+        OnPlayerResourceChanged(playerStats, AttributeType.CurrentHitpoints);
+        OnPlayerResourceChanged(playerStats, AttributeType.MaxPower);
+        OnPlayerResourceChanged(playerStats, AttributeType.CurrentPower);
+        ShowPlayerXP();
         InvokeRepeating("QuestLocCheckLoop", 10, 5f);
 
     }
@@ -105,17 +112,9 @@ public class PlayerUIHandler : MonoBehaviour
 
         playerUI.style.opacity = 100f;
         craftingUI.style.opacity = 100f;
-        playerStats = PlayerStats.Instance;
 
         // Quests can arrive before this label exists (online, a joining player is sent them as their player spawns).
         if (QuestHandler.ActiveQuests.Count > 0) ShowQuestInfo(QuestHandler.ActiveQuests[0]);
-    }
-
-    void UpdateMaxValueResourceBar(LivingBeing creature, AttributeType attributeType)
-    {
-        playerHealthBar.highValue = playerStats.GetAttribute(AttributeType.MaxHitpoints);
-        playerPowerBar.highValue = playerStats.GetAttribute(AttributeType.MaxPower);
-        playerXP_Bar.highValue = playerStats.MaxXP;
     }
 
     public void AddMinionHP(LivingBeing livingBeing)
@@ -127,6 +126,7 @@ public class PlayerUIHandler : MonoBehaviour
 
         if (HPDict.TryAdd(livingBeing, minionHP))
         {
+            livingBeing.ResourceChanged += OnMinionResourceChanged;
             if (minionHP == null) minionHP = new ProgressBar();
             ShowMinionHitpoints(minionHP, livingBeing);
             if (minionHPBars == null) Debug.Log("Error: minion HP visual element doesnt exist");
@@ -152,6 +152,7 @@ public class PlayerUIHandler : MonoBehaviour
             ProgressBar minionHP = GetLivingBeingHPBar(livingBeing);
             if (minionHP != null)
             {
+                livingBeing.ResourceChanged -= OnMinionResourceChanged;
                 HPDict.Remove(livingBeing);
                 minionHPBars.Remove(minionHP);
             }
@@ -197,21 +198,10 @@ public class PlayerUIHandler : MonoBehaviour
         minionHP.style.borderTopColor = color;
     }
 
-    public void UpdateResourceBar(LivingBeing livingBeing, AttributeType attributeType)
+    private void OnMinionResourceChanged(LivingBeing minion, AttributeType attributeType)
     {
-        if (livingBeing.CharacterTag == CharacterTag.Player)
-        {
-            SetPlayerAttribute(attributeType);
-        }
-        else if (livingBeing.CharacterTag == CharacterTag.Minion)
-        {
-            SetMinionHealthBar(livingBeing);
-        }
-    }
-    private void SetMinionHealthBar(LivingBeing livingBeing)
-    {
-        ProgressBar hpBar = GetLivingBeingHPBar(livingBeing);
-        if (hpBar != null) ShowMinionHitpoints(hpBar, livingBeing);
+        if (attributeType != AttributeType.CurrentHitpoints && attributeType != AttributeType.MaxHitpoints) return;
+        if (HPDict.TryGetValue(minion, out ProgressBar hpBar)) ShowMinionHitpoints(hpBar, minion);
     }
 
     // The bar's maximum is the minion's maximum hitpoints (temporary changes included), set every time, so it
@@ -224,17 +214,22 @@ public class PlayerUIHandler : MonoBehaviour
         hpBar.title = $"{minion.Name} HP: {hp}";
     }
 
-    private void SetPlayerAttribute(AttributeType attributeType)
+    private void OnPlayerResourceChanged(LivingBeing player, AttributeType attributeType)
     {
-        if (playerHealthBar == null || playerPowerBar == null || playerStats == null) return;
-        if (attributeType == AttributeType.CurrentHitpoints)
-            playerHealthBar.value = playerStats.GetAttribute(attributeType);
-        if (attributeType == AttributeType.CurrentPower)
-            playerPowerBar.value = playerStats.GetAttribute(attributeType);
+        if (playerHealthBar == null) return; // the UI is set up in Start
+        float value = player.GetAttribute(attributeType);
+        switch (attributeType)
+        {
+            case AttributeType.CurrentHitpoints: playerHealthBar.value = value; break;
+            case AttributeType.MaxHitpoints: playerHealthBar.highValue = value; break;
+            case AttributeType.CurrentPower: playerPowerBar.value = value; break;
+            case AttributeType.MaxPower: playerPowerBar.highValue = value; break;
+        }
     }
-    public void SetPlayerXP(float playerXP)
+
+    private void ShowPlayerXP()
     {
-        if (playerXP_Bar == null || playerStats == null) return;
+        if (playerXP_Bar == null) return;
         playerXP_Bar.value = playerStats.CurrentXP;
         playerXP_Bar.highValue = playerStats.MaxXP;
     }

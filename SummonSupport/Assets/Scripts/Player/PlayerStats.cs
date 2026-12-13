@@ -17,6 +17,8 @@ public class PlayerStats : LivingBeing
     [field: SerializeField] public float CurrentXP { private set; get; } = 0;
     [field: SerializeField] public float MaxXP { private set; get; } = 100;
     [field: SerializeField] public int SkillPoints { private set; get; } = 100;
+    /// <summary>Current or maximum XP changed.</summary>
+    public event Action XpChanged;
 
     #endregion
 
@@ -27,7 +29,6 @@ public class PlayerStats : LivingBeing
 
     #endregion
     [field: SerializeField] public int TotalControlllableMinions { private set; get; } = 2;
-    public PlayerUIHandler UiHandler { private set; get; }
 
     #region player speciic transforms;
     [field: SerializeField] public List<Transform> AbilityPotionTransformList { private set; get; }
@@ -42,7 +43,6 @@ public class PlayerStats : LivingBeing
         Alchemy = GetComponent<AlchemyInventory>();
         if (Alchemy == null) Debug.LogError($"{name} has no AlchemyInventory component; add one to the player prefab.", this);
         if (!NetworkSession.IsOnline) Instance = this;
-        UiHandler = GetComponent<PlayerUIHandler>();
     }
     protected override void Start()
     {
@@ -101,18 +101,18 @@ public class PlayerStats : LivingBeing
             if (CurrentXP == MaxXP) LevelUp();
         }
 
-        if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.SetPlayerXP(CurrentXP);
+        XpChanged?.Invoke();
     }
     public void SetXp(int xp)
     {
         CurrentXP = xp;
-        if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.SetPlayerXP(CurrentXP);
+        XpChanged?.Invoke();
 
     }
     public void SetMaxXp(int xp)
     {
         MaxXP = xp;
-        if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.SetPlayerXP(CurrentXP);
+        XpChanged?.Invoke();
 
     }
 
@@ -284,31 +284,6 @@ public class PlayerStats : LivingBeing
 
     #endregion
 
-    public override void HandleUIAttrDisplay(AttributeType attributeType, float newValue)
-    {
-        if (UiHandler != null && UiHandler.isActiveAndEnabled) UiHandler.UpdateResourceBar(this, attributeType);
-        switch (attributeType)
-        {
-            case AttributeType.MaxHitpoints:
-                resourceBarInterface?.SetHealthBarMaxValue(GetAttribute(attributeType));
-                break;
-
-            case AttributeType.CurrentHitpoints:
-                resourceBarInterface?.SetHealthBarValue(GetAttribute(attributeType));
-                break;
-
-            case AttributeType.MaxPower:
-                resourceBarInterface?.SetPowerBarMaxValue(GetAttribute(attributeType));
-                break;
-
-            case AttributeType.CurrentPower:
-                resourceBarInterface?.SetPowerBarValue(GetAttribute(attributeType));
-                break;
-            default:
-                break;
-
-        }
-    }
     public override string GetLivingBeingStats()
     {
 

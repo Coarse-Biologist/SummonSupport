@@ -15,33 +15,6 @@ public class MinionStats : LivingBeing
 
     //private I_HealthBar healthbarInterface;
 
-    public override void HandleUIAttrDisplay(AttributeType attributeType, float newValue)
-    {
-        // The minion bars live in the local player's UI; there is none before the local player exists.
-        if (PlayerStats.Instance != null && PlayerStats.Instance.UiHandler != null) PlayerStats.Instance.UiHandler.UpdateResourceBar(this, attributeType);
-        switch (attributeType)
-        {
-            case AttributeType.MaxHitpoints:
-                resourceBarInterface?.SetHealthBarMaxValue(GetAttribute(attributeType));
-                break;
-
-            case AttributeType.CurrentHitpoints:
-                resourceBarInterface?.SetHealthBarValue(GetAttribute(attributeType));
-                break;
-
-            case AttributeType.MaxPower:
-                resourceBarInterface?.SetPowerBarMaxValue(GetAttribute(attributeType));
-                break;
-
-            case AttributeType.CurrentPower:
-                resourceBarInterface?.SetPowerBarValue(GetAttribute(attributeType));
-                break;
-            default:
-                break;
-
-        }
-    }
-
     protected override void Start()
     {
         base.Start();
@@ -60,7 +33,6 @@ public class MinionStats : LivingBeing
         // Online, each player only controls (and sees the health bars of) the minions they crafted.
         if (!NetworkCreature.IsLocalPlayersMinion(this)) yield break;
         EventDeclarer.newMinionAdded?.Invoke(this);
-        PlayerUIHandler.Instance.AddMinionHP(this);
     }
 
     /// <summary>Max hitpoints + max power + strongest base affinity; see <see cref="IsGreaterForm"/>.</summary>
@@ -108,12 +80,12 @@ public class MinionStats : LivingBeing
         if (maxHitpoints > 0 && ResourceAttributesDict.TryGetValue(AttributeType.MaxHitpoints, out var maxHp))
         {
             maxHp.Set(maxHitpoints);
-            HandleUIAttrDisplay(AttributeType.MaxHitpoints, maxHitpoints);
+            NotifyResourceChanged(AttributeType.MaxHitpoints);
         }
         if (maxPower > 0 && ResourceAttributesDict.TryGetValue(AttributeType.MaxPower, out var maxPow))
         {
             maxPow.Set(maxPower);
-            HandleUIAttrDisplay(AttributeType.MaxPower, maxPower);
+            NotifyResourceChanged(AttributeType.MaxPower);
         }
     }
 
@@ -203,8 +175,8 @@ public class MinionStats : LivingBeing
 
                 //Debug.Log("Setting state handler death to false");
             }
-            // Dying took the minion's health bar away (minionDied), so coming back brings it back.
-            if (NetworkCreature.IsLocalPlayersMinion(this) && PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.AddMinionHP(this);
+            // Dying took the minion out of the party (minionDied: its health bar went), so coming back brings it back.
+            if (NetworkCreature.IsLocalPlayersMinion(this)) EventDeclarer.newMinionAdded?.Invoke(this);
 
         }
     }

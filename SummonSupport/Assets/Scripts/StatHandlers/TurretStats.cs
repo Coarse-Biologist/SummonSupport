@@ -64,22 +64,4 @@ public class TurretStats : LivingBeing
         else Destroy(gameObject);
     }
 
-    public override void HandleUIAttrDisplay(AttributeType attributeType, float newValue)
-    {
-        switch (attributeType)
-        {
-            case AttributeType.CurrentHitpoints:
-                resourceBarInterface?.SetHealthBarValue(GetAttribute(attributeType));
-                break;
-            case AttributeType.CurrentPower:
-                resourceBarInterface?.SetPowerBarValue(GetAttribute(attributeType));
-                break;
-            case AttributeType.MaxHitpoints:
-                resourceBarInterface?.SetHealthBarMaxValue(GetAttribute(attributeType));
-                break;
-            case AttributeType.MaxPower:
-                resourceBarInterface?.SetPowerBarMaxValue(GetAttribute(attributeType));
-                break;
-        }
-    }
 }

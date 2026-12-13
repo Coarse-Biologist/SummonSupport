@@ -330,7 +330,7 @@ public abstract class LivingBeing : MonoBehaviour
 
         if (ResourceAttributesDict != null && ResourceAttributesDict.ContainsKey(attributeType))
             ResourceAttributesDict[attributeType].Set(value);
-        HandleUIAttrDisplay(attributeType, value); // make overrides for minions, players and enemies
+        ResourceChanged?.Invoke(this, attributeType);
         if (!Dead && GetAttribute(AttributeType.CurrentHitpoints) <= 0)
             Die();
         else if (attributeType == AttributeType.CurrentPower && value <= 0)
@@ -361,10 +361,10 @@ public abstract class LivingBeing : MonoBehaviour
         if (max.HasValue && ResourceAttributesDict.TryGetValue(AttributeType.MaxHitpoints, out (Func<float> Get, Action<float> Set) maxAttr))
         {
             maxAttr.Set(max.Value);
-            HandleUIAttrDisplay(AttributeType.MaxHitpoints, max.Value);
+            ResourceChanged?.Invoke(this, AttributeType.MaxHitpoints);
         }
         if (ResourceAttributesDict.TryGetValue(AttributeType.CurrentHitpoints, out (Func<float> Get, Action<float> Set) currentAttr)) currentAttr.Set(current);
-        HandleUIAttrDisplay(AttributeType.CurrentHitpoints, current);
+        ResourceChanged?.Invoke(this, AttributeType.CurrentHitpoints);
     }
 
     /// <summary>
@@ -377,15 +377,18 @@ public abstract class LivingBeing : MonoBehaviour
         if (max.HasValue && ResourceAttributesDict.TryGetValue(AttributeType.MaxPower, out (Func<float> Get, Action<float> Set) maxAttr))
         {
             maxAttr.Set(max.Value);
-            HandleUIAttrDisplay(AttributeType.MaxPower, max.Value);
+            ResourceChanged?.Invoke(this, AttributeType.MaxPower);
         }
         current = Math.Max(0, current);
         if (ResourceAttributesDict.TryGetValue(AttributeType.CurrentPower, out (Func<float> Get, Action<float> Set) currentAttr)) currentAttr.Set(current);
-        HandleUIAttrDisplay(AttributeType.CurrentPower, current);
+        ResourceChanged?.Invoke(this, AttributeType.CurrentPower);
         if (current <= 0 && abilityHandler != null) abilityHandler.HandleNoMana();
     }
 
-    public abstract void HandleUIAttrDisplay(AttributeType attributeType, float newValue);
+    /// <summary>A hitpoint or power value (current or maximum) of this being changed. Bars and UI listen to it.</summary>
+    public event Action<LivingBeing, AttributeType> ResourceChanged;
+
+    protected void NotifyResourceChanged(AttributeType attributeType) => ResourceChanged?.Invoke(this, attributeType);
 
     // A temporary change to a maximum shows on the bars, and a maximum that drops takes the current value with it.
     private void OnModifiersChanged(StatKey key)
@@ -397,7 +400,7 @@ public abstract class LivingBeing : MonoBehaviour
                 : maximum == AttributeType.MaxPower ? AttributeType.CurrentPower : AttributeType.None;
             if (current == AttributeType.None) return;
 
-            HandleUIAttrDisplay(maximum, GetAttribute(maximum));
+            ResourceChanged?.Invoke(this, maximum);
             if (GetAttribute(current) > GetAttribute(maximum)) SetAttribute(current, GetAttribute(maximum));
         }
         else if (key.Category == StatCategory.Movement && movementScript != null)
