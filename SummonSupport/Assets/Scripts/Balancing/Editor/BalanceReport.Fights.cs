@@ -280,7 +280,7 @@ public static partial class BalanceReport
         };
     }
 
-    // As LivingBeing.RegenerateRoutine: health (with damage over time), then power, once per tick.
+    // As LivingBeing.RegenerateTick: health (with damage over time), then power, once per tick.
     private static void Regenerate(Fighter f, float t)
     {
         f.NextTick += f.TickSeconds;

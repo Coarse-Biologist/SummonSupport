@@ -49,12 +49,14 @@ public class PlayerStats : LivingBeing
         base.Start();
     }
 
-    void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         EventDeclarer.EnemyDefeated?.AddListener(GainXP);
     }
-    void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         EventDeclarer.EnemyDefeated?.RemoveListener(GainXP);
 
     }

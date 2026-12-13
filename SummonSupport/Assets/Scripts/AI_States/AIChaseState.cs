@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 
 
@@ -12,12 +11,21 @@ public class AIChaseState : AIState
     private Rigidbody rb;
     private LivingBeing livingBeing;
     [SerializeField] GameObject rotationObject;
-    private Coroutine attackCoroutine;
-    private bool runningAttackLoop = false;
-    private WaitForSeconds attackSpeed = new WaitForSeconds(1);
+    private const float AttackInterval = 1f;
+    private System.Func<float> attackTick;
     public float SelectedAbilityAttackRange { private set; get; } = 20f;
 
     #endregion
+
+    void Awake()
+    {
+        attackTick = AttackTick;
+    }
+
+    void OnDisable()
+    {
+        EndAttackRoutine();
+    }
 
     void Start()
     {
@@ -74,15 +82,22 @@ public class AIChaseState : AIState
     public void ChaseVisibleTarget(LivingBeing target)
     {
         Chase(target.transform.position, stateHandler.DistanceTo(target));
-        if (!runningAttackLoop)
-            attackCoroutine = StartCoroutine(HandleAttack());
+        if (!TickManager.IsScheduled(attackTick))
+            StartAttackRoutine();
+    }
+
+    // The attack loop attacks straight away, then every AttackInterval until the target is gone or it is ended.
+    private void StartAttackRoutine()
+    {
+        if (stateHandler.target == null) return;
+        stateHandler.anim.ChangeAnimation("Idle", .2f);
+        float next = AttackTick();
+        if (next >= 0f) TickManager.Schedule(attackTick, next);
     }
 
     public void EndAttackRoutine()
     {
-        runningAttackLoop = false;
-        if (attackCoroutine != null)
-            StopCoroutine(attackCoroutine);
+        TickManager.Cancel(attackTick);
     }
 
     /// <param name="targetLoc">Where to go: the target, or where it was last seen.</param>
@@ -132,49 +147,26 @@ public class AIChaseState : AIState
 
     }
 
-    private IEnumerator HandleAttack()
+    // One step of the attack loop. Returns -1 (stop) once the attacker is dead or the target is gone.
+    private float AttackTick()
     {
-        if (stateHandler.target == null)
+        if (stateHandler.Dead || stateHandler.target == null || stateHandler.target.Dead) return -1f;
+
+        Ability ability = stateHandler.abilityHandler.GetAbilityForTarget(stateHandler.target);
+        if (ability != null)
         {
-            runningAttackLoop = false;
-            yield break;
-        }
+            SetAbilityRange(AIStateHandler.ReachOf(ability));
 
-        stateHandler.anim.ChangeAnimation("Idle", .2f);
-
-
-        runningAttackLoop = true;
-
-        while (runningAttackLoop)
-        {
-            if (stateHandler.Dead || stateHandler.target == null || stateHandler.target.Dead)
+            if (stateHandler.DistanceTo(stateHandler.target) < SelectedAbilityAttackRange || ability is AuraAbility)
             {
-                runningAttackLoop = false;
-                yield break;
+                if (ability is MeleeAbility) stateHandler.anim.ChangeAnimation("Melee");
+                else if (ability is ProjectileAbility) stateHandler.anim.ChangeAnimation("Projectile");
+                else stateHandler.anim.ChangeAnimation("SpecialAbility");
+
+                abilityHandler.UseAbility(stateHandler.target, ability);
             }
-
-            //Debug.Log($"Target is {stateHandler.target.Name} during chse state attack loop");
-
-            Ability ability = stateHandler.abilityHandler.GetAbilityForTarget(stateHandler.target);
-            if (ability != null)
-            {
-                SetAbilityRange(AIStateHandler.ReachOf(ability));
-
-                if (stateHandler.DistanceTo(stateHandler.target) < SelectedAbilityAttackRange || ability is AuraAbility)
-                {
-
-                    if (ability is MeleeAbility) stateHandler.anim.ChangeAnimation("Melee");
-                    else if (ability is ProjectileAbility) stateHandler.anim.ChangeAnimation("Projectile");
-                    else stateHandler.anim.ChangeAnimation("SpecialAbility");
-
-
-                    abilityHandler.UseAbility(stateHandler.target, ability);
-
-                }
-            }
-
-            yield return attackSpeed;
         }
+        return AttackInterval;
     }
 
     public void SetAbilityRange(float range)

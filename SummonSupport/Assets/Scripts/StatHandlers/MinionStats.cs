@@ -161,7 +161,7 @@ public class MinionStats : LivingBeing
         Dead = true;
         abilityHandler.StopAllToggledAbilities();
         EventDeclarer.minionDied?.Invoke(gameObject);
-        // No regeneration change needed: the dead don't regenerate (LivingBeing.RegenerateRoutine).
+        // No regeneration change needed: the dead don't regenerate (LivingBeing.RegenerateTick).
         if (ragdollScript != null) ragdollScript.CauseDestruction(true);
         ToggleDeath(true);
     }
@@ -202,7 +202,6 @@ public class MinionStats : LivingBeing
                 stateHandler.SetDead(false);
 
                 //Debug.Log("Setting state handler death to false");
-                //stateHandler.StartCoroutine(stateHandler.RunStateMachine());
             }
             // Dying took the minion's health bar away (minionDied), so coming back brings it back.
             if (NetworkEnemy.IsLocalPlayersMinion(this) && PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.AddMinionHP(this);

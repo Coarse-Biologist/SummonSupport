@@ -36,14 +36,10 @@ public class AIStateHandler : MonoBehaviour
 
     public Vector3 lastSeenLoc;
     public AnimationControllerScript anim;
-    public WaitForSeconds stateMachineSpeed1 = new WaitForSeconds(.5f);
-    public WaitForSeconds stateMachineSpeed2 = new WaitForSeconds(1.3f);
-    public WaitForSeconds stateMachineSpeed3 = new WaitForSeconds(1.6f);
-    public WaitForSeconds stateMachineSpeed4 = new WaitForSeconds(1.9f);
-    public WaitForSeconds stateMachineSpeed5 = new WaitForSeconds(2.2f);
-    public WaitForSeconds stateMachineDead = new WaitForSeconds(5f);
-
-    public WaitForSeconds currentMachineSpeed { private set; get; }
+    // Seconds between state machine ticks; poison slows the brain down (see SetStateMachineSpeed).
+    private static readonly float[] stateMachineIntervals = { .5f, 1.3f, 1.6f, 1.9f, 2.2f };
+    public float currentMachineSpeed { private set; get; } = stateMachineIntervals[0];
+    private System.Func<float> stateMachineTick;
 
 
     public void SetCurrentState(AIState state)
@@ -79,8 +75,7 @@ public class AIStateHandler : MonoBehaviour
         SetCharType(livingBeing.CharacterTag);
 
         anim = GetComponent<AnimationControllerScript>();
-        currentMachineSpeed = stateMachineSpeed1;
-        if (NetworkSession.IsAuthority) StartCoroutine(RunStateMachine());
+        stateMachineTick = StateMachineTick;
         if (anim == null) throw new System.Exception($"The animator does not exist on {gameObject}");
 
 
@@ -93,6 +88,15 @@ public class AIStateHandler : MonoBehaviour
             return;
         }
 
+    }
+    void OnEnable()
+    {
+        // Only the host (or single player) runs creature brains.
+        if (NetworkSession.IsAuthority) TickManager.Schedule(stateMachineTick, currentMachineSpeed);
+    }
+    void OnDisable()
+    {
+        TickManager.Cancel(stateMachineTick);
     }
     void OnDestroy()
     {
@@ -207,45 +211,23 @@ public class AIStateHandler : MonoBehaviour
         RefreshMoveSpeed();
     }
 
+    /// <summary>Slows the brain down with poison stacks: 1 to 5 stacks pick a slower interval, anything else the normal one.</summary>
     public void SetStateMachineSpeed(int speed)
     {
-        switch (speed)
-        {
-            case 1:
-                currentMachineSpeed = stateMachineSpeed1;
-                break;
-            case 2:
-                currentMachineSpeed = stateMachineSpeed2;
-                break;
-            case 3:
-                currentMachineSpeed = stateMachineSpeed3;
-                break;
-            case 4:
-                currentMachineSpeed = stateMachineSpeed4;
-                break;
-            case 5:
-                currentMachineSpeed = stateMachineSpeed5;
-                break;
-            default:
-                currentMachineSpeed = stateMachineSpeed1;
-                break;
-        }
+        currentMachineSpeed = speed >= 1 && speed <= stateMachineIntervals.Length
+            ? stateMachineIntervals[speed - 1]
+            : stateMachineIntervals[0];
     }
 
-    public IEnumerator RunStateMachine()
+    // One state machine step, run by the TickManager every currentMachineSpeed seconds. The dead think nothing.
+    private float StateMachineTick()
     {
-        while (true)
+        if (!Dead)
         {
-            if (Dead)
-            {
-                yield return currentMachineSpeed; // hmm
-                continue;
-            }
-
-            yield return currentMachineSpeed;
             TickOrder();
             RunState(currentState);
         }
+        return currentMachineSpeed;
     }
 
     // Runs one tick of a state. A state that fails or names no next state leaves the creature in the state it is in

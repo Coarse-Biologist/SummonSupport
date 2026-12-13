@@ -26,7 +26,7 @@ public abstract class LivingBeing : MonoBehaviour
     #region Health regen variables
 
     [field: Header("Attributes - Regenerations")]
-    private WaitForSeconds regenTickRate;
+    private Func<float> regenerateTick;
     [field: SerializeField] public float TickRateRegenerationInSeconds { get; private set; } = .2f;
     [field: SerializeField] public float HealthRegeneration { get; private set; } = 1;
     [field: SerializeField] public float PowerRegeneration { get; private set; } = 1;
@@ -117,7 +117,7 @@ public abstract class LivingBeing : MonoBehaviour
         InitializePhysicalDict();
 
         resourceBarInterface = GetComponent<I_ResourceBar>();
-        regenTickRate = new WaitForSeconds(TickRateRegenerationInSeconds);
+        regenerateTick = RegenerateTick;
 
         audioHandler = GetComponent<LivingBeingAudioHandler>();
         abilityHandler = GetComponent<AbilityHandler>();
@@ -126,10 +126,18 @@ public abstract class LivingBeing : MonoBehaviour
 
     }
 
+    protected virtual void OnEnable()
+    {
+        TickManager.Schedule(regenerateTick, TickRateRegenerationInSeconds);
+    }
+
+    protected virtual void OnDisable()
+    {
+        TickManager.Cancel(regenerateTick);
+    }
+
     protected virtual void Start()
     {
-        StartCoroutine(RegenerateRoutine());
-
         if (TryGetComponent(out StatusEffectHandler se))
         {
             SE_Handler = se;
@@ -401,24 +409,22 @@ public abstract class LivingBeing : MonoBehaviour
     #endregion
 
     #region Handle Regeneration
-    private IEnumerator RegenerateRoutine()
+    // One regeneration step, run by the TickManager every TickRateRegenerationInSeconds while the being is enabled.
+    private float RegenerateTick()
     {
-        while (true)
-        {
-            yield return regenTickRate;
-            // Only the host (or single player) changes hitpoints and power, and the dead don't regenerate.
-            if (!NetworkSession.IsAuthority || Dead) continue;
+        // Only the host (or single player) changes hitpoints and power, and the dead don't regenerate.
+        if (!NetworkSession.IsAuthority || Dead) return TickRateRegenerationInSeconds;
 
-            float newHP = Mathf.Min(CurrentHP + TotalHealthRegeneration, GetAttribute(AttributeType.MaxHitpoints));
-            if (newHP != CurrentHP)
-                SetAttribute(AttributeType.CurrentHitpoints, newHP);
-            if (Dead) continue; // damage over time can kill
+        float newHP = Mathf.Min(CurrentHP + TotalHealthRegeneration, GetAttribute(AttributeType.MaxHitpoints));
+        if (newHP != CurrentHP)
+            SetAttribute(AttributeType.CurrentHitpoints, newHP);
+        if (Dead) return TickRateRegenerationInSeconds; // damage over time can kill
 
-            // The total includes temporary changes, such as a beam's drain.
-            float newPower = Mathf.Min(CurrentPower + TotalPowerRegeneration, GetAttribute(AttributeType.MaxPower));
-            if (newPower != CurrentPower)
-                SetAttribute(AttributeType.CurrentPower, newPower);
-        }
+        // The total includes temporary changes, such as a beam's drain.
+        float newPower = Mathf.Min(CurrentPower + TotalPowerRegeneration, GetAttribute(AttributeType.MaxPower));
+        if (newPower != CurrentPower)
+            SetAttribute(AttributeType.CurrentPower, newPower);
+        return TickRateRegenerationInSeconds;
     }
 
 
