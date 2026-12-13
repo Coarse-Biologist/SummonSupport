@@ -183,7 +183,7 @@ public class QuestHandler : NetworkBehaviour
             AlchemyInventory.Local.ConvertIngredientsToPotential(ingredient, quest.AlchemyLootNum);
         }
         FloatingInfoHandler.Instance.DisplayXPGain(quest.XP_Reward);
-        if (PlayerStats.Instance != null) PlayerStats.Instance.GainXP(quest.XP_Reward);
+        if (PlayerStats.Instance != null) PlayerStats.Instance.Progression.GainXP(quest.XP_Reward);
     }
     public void IncrementIntQuest(RepeatableAccomplishments intQuest, int value = 1)
     {

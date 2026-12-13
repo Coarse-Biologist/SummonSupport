@@ -243,7 +243,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ClearAllPanels(true);
         ResetVars();
 
-        SetInstructionsText($"Use skill-points to purchase upgrades. \nYou have {PlayerStats.Instance.SkillPoints} skill-points.");
+        SetInstructionsText($"Use skill-points to purchase upgrades. \nYou have {PlayerStats.Instance.Progression.SkillPoints} skill-points.");
         Button backButton = CreateButton("Back", centerPanel);
 
         Button confirmButton = CreateButton("Confirm", topRightPanel);
@@ -273,9 +273,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     }
     private void HandleplayerUpgradeAttempt()
     {
-        PlayerStats.Instance.ExpendSkillPoints(selectedUpgradeCost);
-        SetInstructionsText($"Upgrade successful! \nYou have {PlayerStats.Instance.SkillPoints} skill-points.");
-        PlayerStats.Instance.GainLevelRewards(selectedPlayerUpgrades, selectedElement);
+        PlayerStats.Instance.Progression.ExpendSkillPoints(selectedUpgradeCost);
+        SetInstructionsText($"Upgrade successful! \nYou have {PlayerStats.Instance.Progression.SkillPoints} skill-points.");
+        PlayerStats.Instance.Progression.GainLevelRewards(selectedPlayerUpgrades, selectedElement);
         ClearSelectedPlayerUpgrades();
     }
 
@@ -283,7 +283,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         int price = LevelUpHandler.RewardsCostDict[reward];
 
-        if (selectedUpgradeCost + price <= PlayerStats.Instance.SkillPoints)
+        if (selectedUpgradeCost + price <= PlayerStats.Instance.Progression.SkillPoints)
         {
             selectedUpgradeCost += price;
             selectedPlayerUpgrades[reward] += 1;
@@ -304,7 +304,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         //Debug.Log($"trying to add text info");
 
-        string text = $"Select upgrades. Remaining Skill-Points: {PlayerStats.Instance.SkillPoints - selectedUpgradeCost}. Currently selected upgrades:";
+        string text = $"Select upgrades. Remaining Skill-Points: {PlayerStats.Instance.Progression.SkillPoints - selectedUpgradeCost}. Currently selected upgrades:";
         foreach (var rewardKvp in selectedPlayerUpgrades)
         {
             if (rewardKvp.Value != 0)
@@ -826,7 +826,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             abilityButton.clicked += () => SetSelectedAbility(a);
             abilityButton.clicked += () => ShowAbilityCraftingInfo();
         }
-        foreach (Ability ability in GameCatalog.Current.ElementalAbilitiesBelowLevel(PlayerStats.Instance, PlayerStats.Instance.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()))
+        foreach (Ability ability in GameCatalog.Current.ElementalAbilitiesBelowLevel(PlayerStats.Instance, PlayerStats.Instance.Progression.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()))
         {
             Button abilityButton = CreateButton($"{ability.Name}", bottomLeftPanel);
             //Debug.Log("made it this far2");

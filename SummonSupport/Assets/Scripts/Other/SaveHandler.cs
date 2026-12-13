@@ -185,10 +185,10 @@ public static class SaveHandler
             if (index >= 0) saveData.player.abilityData.SlottedAbilities.Add(new SavedAbilitySlot { slot = slotted.slot, ability = index });
         }
 
-        saveData.player.levelData.level = stats.CurrentLevel;
-        saveData.player.levelData.currentXp = (int)stats.CurrentXP;
-        saveData.player.levelData.maxXp = (int)stats.MaxXP;
-        saveData.player.levelData.skillPoints = stats.SkillPoints;
+        saveData.player.levelData.level = stats.Progression.CurrentLevel;
+        saveData.player.levelData.currentXp = (int)stats.Progression.CurrentXP;
+        saveData.player.levelData.maxXp = (int)stats.Progression.MaxXP;
+        saveData.player.levelData.skillPoints = stats.Progression.SkillPoints;
         saveData.player.levelData.controllableMinions = stats.TotalControlllableMinions;
     }
 
@@ -238,10 +238,10 @@ public static class SaveHandler
         if (statData.Physical != null)
             foreach (PhysicalResistanceData physical in statData.Physical) stats.SetPhysicalResist(physical.physicalType, physical.value);
 
-        stats.SetLevel(data.levelData.level);
-        stats.SetMaxXp(data.levelData.maxXp);
-        stats.SetXp(data.levelData.currentXp);
-        stats.SetSkillPoints(data.levelData.skillPoints);
+        stats.Progression.SetLevel(data.levelData.level);
+        stats.Progression.SetMaxXp(data.levelData.maxXp);
+        stats.Progression.SetXp(data.levelData.currentXp);
+        stats.Progression.SetSkillPoints(data.levelData.skillPoints);
         if (data.levelData.controllableMinions >= 0) stats.SetControllableMinions(data.levelData.controllableMinions);
 
         foreach (int index in data.abilityData.knownAbilities)

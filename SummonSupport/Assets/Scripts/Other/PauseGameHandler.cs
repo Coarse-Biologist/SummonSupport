@@ -341,7 +341,7 @@ public class PauseGameHandler : NetworkBehaviour
     #region level up pause
     private static void LevelUpPause(List<string> ImprovedAttributesList)
     {
-        string message = $"Level {PlayerStats.Instance.CurrentLevel}! \n";
+        string message = $"Level {PlayerStats.Instance.Progression.CurrentLevel}! \n";
         foreach (string rewardDescription in ImprovedAttributesList)
             message += $"{rewardDescription} \n";
 

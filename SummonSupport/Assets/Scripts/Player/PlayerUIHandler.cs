@@ -17,6 +17,7 @@ public class PlayerUIHandler : MonoBehaviour
 
 
     PlayerStats playerStats;
+    PlayerProgression progression;
     private VisualElement root;
     private VisualElement minionHPBars;
     private VisualElement playerUI;
@@ -37,6 +38,7 @@ public class PlayerUIHandler : MonoBehaviour
     void Awake()
     {
         playerStats = GetComponent<PlayerStats>();
+        progression = GetComponent<PlayerProgression>();
         if (NetworkSession.IsOnline) return;
         if (Instance == null)
             Instance = this;
@@ -58,7 +60,7 @@ public class PlayerUIHandler : MonoBehaviour
         EventDeclarer.QuestStarted?.AddListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.AddListener(RemoveActiveQuest);
         playerStats.ResourceChanged += OnPlayerResourceChanged;
-        playerStats.XpChanged += ShowPlayerXP;
+        progression.XpChanged += ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged += OnMinionResourceChanged;
     }
 
@@ -71,7 +73,7 @@ public class PlayerUIHandler : MonoBehaviour
         EventDeclarer.QuestStarted?.RemoveListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.RemoveListener(RemoveActiveQuest);
         playerStats.ResourceChanged -= OnPlayerResourceChanged;
-        playerStats.XpChanged -= ShowPlayerXP;
+        progression.XpChanged -= ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged -= OnMinionResourceChanged;
     }
 
@@ -230,8 +232,8 @@ public class PlayerUIHandler : MonoBehaviour
     private void ShowPlayerXP()
     {
         if (playerXP_Bar == null) return;
-        playerXP_Bar.value = playerStats.CurrentXP;
-        playerXP_Bar.highValue = playerStats.MaxXP;
+        playerXP_Bar.value = progression.CurrentXP;
+        playerXP_Bar.highValue = progression.MaxXP;
     }
 
     public void ShowQuestInfo(Quest_SO quest)

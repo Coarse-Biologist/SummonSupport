@@ -401,7 +401,7 @@ public partial class NetworkPlayer : NetworkCombatant
     [Rpc(SendTo.Owner)]
     public void GrantXpRpc(int amount)
     {
-        GetComponent<PlayerStats>().GainXP(amount);
+        GetComponent<PlayerProgression>().GainXP(amount);
     }
 
     /// <summary>

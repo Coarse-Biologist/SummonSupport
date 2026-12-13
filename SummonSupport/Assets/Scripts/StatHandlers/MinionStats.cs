@@ -135,50 +135,7 @@ public class MinionStats : LivingBeing
         EventDeclarer.minionDied?.Invoke(gameObject);
         // No regeneration change needed: the dead don't regenerate (LivingBeing.RegenerateTick).
         if (ragdollScript != null) ragdollScript.CauseDestruction(true);
-        ToggleDeath(true);
-    }
-
-    private bool deathShown;
-
-    // Death and resurrection undo each other exactly, and showing the same one twice does nothing.
-    private void ToggleDeath(bool dead)
-    {
-        if (deathShown == dead) return;
-        deathShown = dead;
-
-        if (dead)
-        {
-            if (!TryGetComponent(out I_InteractResurrect _)) gameObject.AddComponent<I_InteractResurrect>();
-            if (TryGetComponent(out BoxCollider collider))
-            {
-                collider.isTrigger = true;
-                collider.size *= 3f;
-            }
-            if (gameObject.TryGetComponent(out AIStateHandler stateHandler))
-            {
-                stateHandler.SetDead(true);
-            }
-        }
-        else
-        {
-            if (gameObject.TryGetComponent(out I_InteractResurrect resurrectScript))
-                Destroy(resurrectScript);
-            if (TryGetComponent(out BoxCollider collider))
-            {
-                collider.isTrigger = false;
-                collider.size /= 3f;
-
-            }
-            if (gameObject.TryGetComponent(out AIStateHandler stateHandler))
-            {
-                stateHandler.SetDead(false);
-
-                //Debug.Log("Setting state handler death to false");
-            }
-            // Dying took the minion out of the party (minionDied: its health bar went), so coming back brings it back.
-            if (NetworkCreature.IsLocalPlayersMinion(this)) EventDeclarer.newMinionAdded?.Invoke(this);
-
-        }
+        Revivable.SetDown(this, true);
     }
 
     public void Resurrect()
@@ -191,19 +148,18 @@ public class MinionStats : LivingBeing
             return;
         }
 
-        //Debug.Log($"Resurrecting minion {Name}");
-        ToggleDeath(false);
-        SetDead(false);
+        ApplyReplicatedResurrection();
         ChangeAttribute(AttributeType.CurrentHitpoints, 50f);
-        if (ragdollScript != null) ragdollScript.ReverseDestruction();
     }
 
     /// <summary>Client side: shows a resurrection the host made. The host also sends the new hitpoints.</summary>
     public void ApplyReplicatedResurrection()
     {
-        ToggleDeath(false);
+        Revivable.SetDown(this, false);
         SetDead(false);
         if (ragdollScript != null) ragdollScript.ReverseDestruction();
+        // Dying took the minion out of the party (minionDied: its health bar went), so coming back brings it back.
+        if (NetworkCreature.IsLocalPlayersMinion(this)) EventDeclarer.newMinionAdded?.Invoke(this);
     }
 
 }

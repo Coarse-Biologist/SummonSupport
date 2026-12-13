@@ -10,24 +10,9 @@ public class PlayerStats : LivingBeing
     /// <summary>This player's alchemy inventory. Only the local player's is live (see AlchemyInventory.Local).</summary>
     public AlchemyInventory Alchemy { get; private set; }
 
-    [Header("Experience Info")]
+    /// <summary>This player's experience, level and skill points.</summary>
+    public PlayerProgression Progression { get; private set; }
 
-    #region Experience Variables
-    [field: SerializeField] public int CurrentLevel { private set; get; } = 1;
-    [field: SerializeField] public float CurrentXP { private set; get; } = 0;
-    [field: SerializeField] public float MaxXP { private set; get; } = 100;
-    [field: SerializeField] public int SkillPoints { private set; get; } = 100;
-    /// <summary>Current or maximum XP changed.</summary>
-    public event Action XpChanged;
-
-    #endregion
-
-    #region Ressurrection Variables
-    [SerializeField] public float ResurrectTime { private set; get; } = 5f;
-    [SerializeField] public float ResurrectRange { private set; get; } = 2f;
-    private WaitForSeconds resurrectionIncrement = new WaitForSeconds(.5f);
-
-    #endregion
     [field: SerializeField] public int TotalControlllableMinions { private set; get; } = 2;
 
     #region player speciic transforms;
@@ -42,23 +27,8 @@ public class PlayerStats : LivingBeing
         base.Awake();
         Alchemy = GetComponent<AlchemyInventory>();
         if (Alchemy == null) Debug.LogError($"{name} has no AlchemyInventory component; add one to the player prefab.", this);
+        Progression = GetComponent<PlayerProgression>();
         if (!NetworkSession.IsOnline) Instance = this;
-    }
-    protected override void Start()
-    {
-        base.Start();
-    }
-
-    protected override void OnEnable()
-    {
-        base.OnEnable();
-        EventDeclarer.EnemyDefeated?.AddListener(GainXP);
-    }
-    protected override void OnDisable()
-    {
-        base.OnDisable();
-        EventDeclarer.EnemyDefeated?.RemoveListener(GainXP);
-
     }
     #endregion
 
@@ -78,151 +48,16 @@ public class PlayerStats : LivingBeing
         TotalControlllableMinions = Math.Max(0, value);
     }
 
-    #region xp and level 
-    private void GainXP(LivingBeing defeatedEnemy)
-    {
-        if (NetworkSession.IsOnline) return;
-        GainXP((int)defeatedEnemy.XP_OnDeath);
-    }
-    public void GainXP(int amount)
-    {
-        int XpToGain = amount;
-        //Debug.Log($"Xp to gain = {XpToGain}");
-        while (XpToGain > 0) // While we have enough XP to level up
-        {
-            CurrentXP += XpToGain;
-            if (CurrentXP > MaxXP)
-            {
-                XpToGain = (int)(CurrentXP - MaxXP);
-                CurrentXP = MaxXP;
-            }
-            else XpToGain = 0;
-
-            if (CurrentXP == MaxXP) LevelUp();
-        }
-
-        XpChanged?.Invoke();
-    }
-    public void SetXp(int xp)
-    {
-        CurrentXP = xp;
-        XpChanged?.Invoke();
-
-    }
-    public void SetMaxXp(int xp)
-    {
-        MaxXP = xp;
-        XpChanged?.Invoke();
-
-    }
-
-    private void LevelUp()
-    {
-        CurrentLevel += 1;
-        CurrentXP = 0;
-        MaxXP *= 2;
-        // The skill point of a level up is one of its rewards (see LevelUpHandler.GetLevelRewards).
-        GainLevelRewards(LevelUpHandler.GetLevelRewards(CurrentLevel), Element.None);
-        EventDeclarer.PlayerLevelUp?.Invoke(LevelUpHandler.GetLevelRewardString(CurrentLevel));
-    }
-    public void SetLevel(int level)
-    {
-        CurrentLevel = level;
-    }
-    public void SetSkillPoints(int value)
-    {
-        SkillPoints = value;
-    }
-    public void ExpendSkillPoints(int value = 1)
-    {
-        SkillPoints -= value;
-    }
-
-    /// <summary>Grants each reward in the list once (a reward listed twice is granted twice).</summary>
-    public void GainLevelRewards(List<LevelRewards> rewards, Element element)
-    {
-        if (rewards == null) return;
-        Dictionary<LevelRewards, int> counts = new();
-        foreach (LevelRewards reward in rewards)
-            counts[reward] = counts.TryGetValue(reward, out int count) ? count + 1 : 1;
-        GainLevelRewards(counts, element);
-    }
-    /// <summary>
-    /// The element the affinity level-up reward goes to: the player's strongest affinity, or with no affinity yet,
-    /// the element they know most about, or with no knowledge either, a random element.
-    /// </summary>
-    private Element GetAffinityRewardElement(Element element)
-    {
-        //if (element != Element.None) return element;
-
-        int bestKnowledge = 0;
-        foreach (SS_Structs.ElementKnowledge entry in Alchemy.Knowledge)
-        {
-            if (entry.value > bestKnowledge && Affinities.ContainsKey(entry.elementType))
-            {
-                bestKnowledge = entry.value;
-                element = entry.elementType;
-            }
-        }
-        if (element != Element.None) return element;
-
-        List<Element> elements = new();
-        foreach (Element candidate in Affinities.Keys)
-            if (candidate != Element.None) elements.Add(candidate);
-        return elements.Count > 0 ? elements[UnityEngine.Random.Range(0, elements.Count)] : Element.None;
-    }
-
-
-    /// <summary>Grants each reward the given number of times. The one place level-up and bench rewards are applied.</summary>
-    public void GainLevelRewards(Dictionary<LevelRewards, int> rewards, Element element)
-    {
-        if (rewards == null) return;
-        foreach (KeyValuePair<LevelRewards, int> reward in rewards)
-        {
-            int times = reward.Value;
-            if (times <= 0) continue;
-            switch (reward.Key)
-            {
-                case LevelRewards.SkillPoint:
-                    SkillPoints += times;
-                    break;
-                case LevelRewards.MaximumHealth:
-                    ChangeAttribute(AttributeType.MaxHitpoints, GetBaseAttribute(AttributeType.MaxHitpoints) * times / 100f);
-                    RestoreResources();
-                    break;
-                case LevelRewards.MaximumPower:
-                    ChangeAttribute(AttributeType.MaxPower, GetBaseAttribute(AttributeType.MaxPower) * times / 100f);
-                    RestoreResources();
-                    break;
-                case LevelRewards.HealthRegeneration:
-                    ChangeHealthRegeneration(times);
-                    break;
-                case LevelRewards.PowerRegeneration:
-                    ChangePowerRegeneration(times);
-                    break;
-                case LevelRewards.TotalControlllableMinions:
-                    AddControllableMinions(times);
-                    break;
-                case LevelRewards.ElementalAffinity:
-                    ChangeAffinity(element, 10 * times);
-                    break;
-                default:
-                    Debug.LogWarning($"There is no behavior implimented for the level up reward {reward.Key}");
-                    break;
-            }
-        }
-    }
-    #endregion
 
     #region death and resurrection handling
     // A player who falls is downed: any living player or a commanded minion can resurrect them
-    // (I_InteractResurrect). The death screen only comes once every player is down.
+    // (Revivable). The death screen only comes once every player is down.
     public override void Die()
     {
         if (Dead) return;
         SetDead(true);
         abilityHandler.StopAllToggledAbilities();
-        SetDowned(true);
+        Revivable.SetDown(this, true);
         if (this == Instance && NetworkSession.IsOnline && FloatingInfoHandler.Instance != null)
             FloatingInfoHandler.Instance.DisplayGoldenLetters("You have fallen. An ally or a minion can resurrect you.", 4f);
         if (NetworkSession.IsAuthority) Invoke(nameof(DelayedDeath), 2f);
@@ -245,8 +80,7 @@ public class PlayerStats : LivingBeing
             return;
         }
         CancelInvoke(nameof(DelayedDeath));
-        SetDead(false);
-        SetDowned(false);
+        ApplyReplicatedResurrection();
         SetAttribute(AttributeType.CurrentHitpoints, Mathf.Max(1, GetAttribute(AttributeType.MaxHitpoints) / 2));
     }
 
@@ -254,33 +88,8 @@ public class PlayerStats : LivingBeing
     public void ApplyReplicatedResurrection()
     {
         SetDead(false);
-        SetDowned(false);
+        Revivable.SetDown(this, false);
     }
-
-    private const float DownedInteractRadius = 2.5f;
-    private SphereCollider downedTrigger;
-
-    // A downed player gets a trigger around them, so the living can reach them to resurrect them.
-    private void SetDowned(bool downed)
-    {
-        if (downed)
-        {
-            if (!TryGetComponent(out I_InteractResurrect _)) gameObject.AddComponent<I_InteractResurrect>();
-            if (downedTrigger == null)
-            {
-                downedTrigger = gameObject.AddComponent<SphereCollider>();
-                downedTrigger.isTrigger = true;
-                downedTrigger.radius = DownedInteractRadius;
-            }
-        }
-        else
-        {
-            if (TryGetComponent(out I_InteractResurrect resurrectScript)) Destroy(resurrectScript);
-            if (downedTrigger != null) Destroy(downedTrigger);
-            downedTrigger = null;
-        }
-    }
-
 
     #endregion
 
