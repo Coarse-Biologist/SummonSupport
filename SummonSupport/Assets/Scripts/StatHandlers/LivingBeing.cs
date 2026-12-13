@@ -496,11 +496,6 @@ public abstract class LivingBeing : MonoBehaviour
 
     public abstract void Die();
 
-
-    protected void ViciousDeathExplosion()
-    {
-        //EventDeclarer.ViciousDeath?.Invoke(this);
-    }
     public virtual string GetLivingBeingStats()
     {
 

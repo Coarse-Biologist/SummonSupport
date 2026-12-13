@@ -31,7 +31,7 @@ public class EnemyStats : LivingBeing
             Dead = true;
 
             EventDeclarer.EnemyDefeated?.Invoke(this);
-            if (SE_Handler != null && SE_Handler.GetStatusEffectValue(StatusEffectType.Overheated) > 1) EventDeclarer.ViciousDeath?.Invoke(this);
+            if (SE_Handler != null) SE_Handler.SpawnDeathEffects();
 
             if (gameObject.TryGetComponent(out AIStateHandler stateHandler))
             {

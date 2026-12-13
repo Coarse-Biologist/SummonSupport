@@ -1,12 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
-using SummonSupportEvents;
 using UnityEngine;
 
 public class PullScript : MonoBehaviour
 {
     [field: SerializeField] public float Duration = 4f;
     [field: SerializeField] public float PullStrength = 6f;
+    [SerializeField, Tooltip("Shown for a few seconds on each creature the vines grab.")] private GameObject grabbedEffect;
 
     private List<Rigidbody> targets = new();
     private WaitForSeconds waitTime = new WaitForSeconds(.1f);
@@ -23,7 +23,7 @@ public class PullScript : MonoBehaviour
                 if (!targets.Contains(rb))
                 {
                     targets.Add(rb);
-                    EventDeclarer.PlantAttack?.Invoke(rb);
+                    if (grabbedEffect != null) Destroy(Instantiate(grabbedEffect, rb.transform.position, Quaternion.identity, rb.transform), 3f);
                 }
             }
         }

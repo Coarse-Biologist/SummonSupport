@@ -16391,7 +16391,6 @@ GameObject:
   - component: {fileID: 1724141754}
   - component: {fileID: 1724141755}
   - component: {fileID: 1724141756}
-  - component: {fileID: 1724141757}
   - component: {fileID: 1724141758}
   m_Layer: 0
   m_Name: LevelManagerObj
@@ -16594,44 +16593,6 @@ MonoBehaviour:
   flashing: 0
   flashDelay: 5
   counter: 0
---- !u!114 &1724141757
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1724141744}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0af570b8019bca948838982b3183efbf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ExplosionHandler
-  ExplosionObject: {fileID: 6168741503744869238, guid: 3d3fda254b1285f40be4cd3046f526e3,
-    type: 3}
-  IceCubeObject: {fileID: 7918154803457884069, guid: 394b1df6304c5ad41a304a195e69215c,
-    type: 3}
-  VineGrabObject: {fileID: 5484546440298584752, guid: c4fb597138e059a4b8e7050d8c2812ab,
-    type: 3}
-  PulledObject: {fileID: 5005864844744066183, guid: 4abfee1134a924843a0c2d8f0b92357e,
-    type: 3}
-  VirusObject: {fileID: 2464407915240570631, guid: b09d5c43dc25db747aae97f01b2b6d40,
-    type: 3}
-  PoisonedEffect: {fileID: 1847413739128325886, guid: 1f5b696009be5754e91bc3e1b94af7b7,
-    type: 3}
-  IonizedEffect: {fileID: 1847413739128325886, guid: 830db95daa93b6f4cae93aa6d4b33d0b,
-    type: 3}
-  ChilledEffect: {fileID: 8554696951228805582, guid: 04a0e3d9ceed1e0489e4f5e4785af120,
-    type: 3}
-  OverheatedEffect: {fileID: 5291799827672474129, guid: 2f4ef90fa0ee1b3479aea395590a7cbb,
-    type: 3}
-  MadnessEffect: {fileID: 8554696951228805582, guid: 7bfcb6e9a8dfc5544ae6f2975f7ebf45,
-    type: 3}
-  CharmedEffect: {fileID: 1847413739128325886, guid: af3daea78fb84b541a9b871b3917d9a9,
-    type: 3}
-  PlantEffect: {fileID: 7277465248836924825, guid: 4fcd455923319b440b13cec1be7f6612,
-    type: 3}
-  SlippingObject: {fileID: 7058932874190952975, guid: a02036310a462b64a9e96d309f035381,
-    type: 3}
 --- !u!114 &1724141758
 MonoBehaviour:
   m_ObjectHideFlags: 0

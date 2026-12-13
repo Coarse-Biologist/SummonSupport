@@ -18,3 +18,10 @@ MonoBehaviour:
     type: 3}
   <EffectType>k__BackingField: 9
   <Duration>k__BackingField: 5
+  <Visual>k__BackingField: {fileID: 7918154803457884069, guid: 394b1df6304c5ad41a304a195e69215c, type: 3}
+  <VisualMinStacks>k__BackingField: 5
+  <VisualLifetime>k__BackingField: 5
+  <VisualFollowsCreature>k__BackingField: 0
+  <VisualOffset>k__BackingField: {x: 0, y: -1, z: 0}
+  <DeathEffect>k__BackingField: {fileID: 0}
+  <DeathEffectMinStacks>k__BackingField: 1

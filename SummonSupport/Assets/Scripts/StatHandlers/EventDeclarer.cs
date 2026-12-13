@@ -54,23 +54,5 @@ namespace SummonSupportEvents
 
 
         public static UnityEvent<float> ShakeCamera = new();
-
-        #region status effects
-        public static UnityEvent<LivingBeing> ViciousDeath = new();
-        public static UnityEvent<LivingBeing> FrozenSolid = new();
-        public static UnityEvent<LivingBeing> GraspingVines = new();
-        public static UnityEvent<LivingBeing> SpreadVirus = new();
-        public static UnityEvent<LivingBeing> IonizedAttack = new();
-        public static UnityEvent<Rigidbody> PlantAttack = new();
-        public static UnityEvent<LivingBeing> Overheating = new();
-        public static UnityEvent<LivingBeing> Slipping = new();
-
-
-
-
-
-
-
-        #endregion
     }
 }

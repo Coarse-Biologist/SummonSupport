@@ -220,7 +220,7 @@ public class AbilityHandler : MonoBehaviour
         if (ionizationValue > 0)
         {
             statsHandler.ChangeAttributeByPercent(AttributeType.CurrentHitpoints, (float)-.01 * ionizationValue);
-            EventDeclarer.IonizedAttack?.Invoke(statsHandler);
+            statsHandler.SE_Handler.ShowVisual(GameCatalog.StatusEffectOfType(StatusEffectType.Ionized));
         }
     }
 

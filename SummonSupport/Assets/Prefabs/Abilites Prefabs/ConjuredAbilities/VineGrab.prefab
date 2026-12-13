@@ -321,6 +321,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d2ad6d779c0f204ea3d9ef6b37e5d73, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PullScript
+  grabbedEffect: {fileID: 7277465248836924825, guid: 4fcd455923319b440b13cec1be7f6612, type: 3}
 --- !u!1 &7174450167000049052
 GameObject:
   m_ObjectHideFlags: 0

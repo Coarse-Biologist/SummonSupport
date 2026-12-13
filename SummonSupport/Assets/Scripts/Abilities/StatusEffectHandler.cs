@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using SummonSupportEvents;
 using UnityEngine;
-using UnityEngine.Animations;
 
 public class StatusEffectHandler : MonoBehaviour
 {
@@ -63,51 +61,37 @@ public class StatusEffectHandler : MonoBehaviour
         // One-off reactions when an effect lands.
         if (add)
         {
-            switch (status.EffectType)
-            {
-                case StatusEffectType.Chilled:
-                    {
-                        if (GetStatusEffectValue(StatusEffectType.Chilled) > 4)
-                            EventDeclarer.FrozenSolid?.Invoke(livingBeing);
-                        break;
-                    }
-                case StatusEffectType.Overheated:
-                    {
-                        EventDeclarer.Overheating?.Invoke(livingBeing);
-                        break;
-                    }
-                case StatusEffectType.KnockBack:
-                    {
-                        KnockInTheAir();
-                        break;
-                    }
-                case StatusEffectType.Pulled:
-                    {
-                        if (GetStatusEffectValue(StatusEffectType.Pulled) > 0)
-                        {
-                            EventDeclarer.GraspingVines?.Invoke(livingBeing);
-                        }
-                        break;
-                    }
-                case StatusEffectType.Infected:
-                    {
-                        if (GetStatusEffectValue(StatusEffectType.Infected) > 4)
-                        {
-                            EventDeclarer.SpreadVirus?.Invoke(livingBeing);
-                        }
-                        break;
-                    }
-                case StatusEffectType.Slipping:
-                    {
-                        if (GetStatusEffectValue(StatusEffectType.Slipping) > 3)
-                        {
-                            EventDeclarer.Slipping?.Invoke(livingBeing);
-                        }
-                        break;
-                    }
-            }
+            if (GetStatusEffectValue(status.EffectType) >= status.VisualMinStacks) ShowVisual(status);
+            if (status.EffectType == StatusEffectType.KnockBack) KnockInTheAir();
         }
         RefreshLastingEffects();
+    }
+
+    /// <summary>Spawns the effect's visual on this creature (see StatusEffects.Visual).</summary>
+    public void ShowVisual(StatusEffects status)
+    {
+        if (status.Visual == null) return;
+        Vector3 position = transform.position + status.VisualOffset;
+        GameObject visual = status.VisualFollowsCreature
+            ? Instantiate(status.Visual, position, Quaternion.identity, transform)
+            : Instantiate(status.Visual, position, Quaternion.identity);
+        if (status.VisualLifetime > 0f) Destroy(visual, status.VisualLifetime);
+        Begin(visual, livingBeing);
+    }
+
+    /// <summary>Spawns the death effect of every effect the creature dies with enough stacks of (see StatusEffects.DeathEffect).</summary>
+    public void SpawnDeathEffects()
+    {
+        foreach (StatusEffects status in GameCatalog.Current.StatusEffects)
+        {
+            if (status == null || status.DeathEffect == null || GetStatusEffectValue(status.EffectType) < status.DeathEffectMinStacks) continue;
+            Begin(Instantiate(status.DeathEffect, transform.position, Quaternion.identity), livingBeing);
+        }
+    }
+
+    private static void Begin(GameObject effect, LivingBeing creature)
+    {
+        foreach (I_StatusEffectVisual part in effect.GetComponentsInChildren<I_StatusEffectVisual>()) part.Begin(creature);
     }
 
     /// <summary>
