@@ -16392,6 +16392,7 @@ GameObject:
   - component: {fileID: 1724141755}
   - component: {fileID: 1724141756}
   - component: {fileID: 1724141757}
+  - component: {fileID: 1724141758}
   m_Layer: 0
   m_Name: LevelManagerObj
   m_TagString: Untagged
@@ -16457,6 +16458,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d04ec7a99fab9134ca869c4be558c48d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
   sceneStartingQuest: {fileID: 11400000, guid: dc21ef7a537ac6a4f85a2b854c97365e, type: 2}
   Questline_Chain:
   - CompletedQuest: {fileID: 11400000, guid: 3c1194575657cb1438cd3916b67df92e, type: 2}
@@ -16561,6 +16563,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e546f90877e7c0347a6c7de2695c52ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PauseGameHandler
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &1724141755
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16629,6 +16632,33 @@ MonoBehaviour:
     type: 3}
   SlippingObject: {fileID: 7058932874190952975, guid: a02036310a462b64a9e96d309f035381,
     type: 3}
+--- !u!114 &1724141758
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1724141744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2082017751
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1725400226
 GameObject:
   m_ObjectHideFlags: 0
@@ -21752,6 +21782,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1863413859}
     m_Modifications:
+    - target: {fileID: 696743257155775239, guid: 2a2faa22d123bd843a6b6a254d32c29c,
+        type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 696743257155775239, guid: 2a2faa22d123bd843a6b6a254d32c29c,
+        type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 3596541963
+      objectReference: {fileID: 0}
+    - target: {fileID: 696743257155775239, guid: 2a2faa22d123bd843a6b6a254d32c29c,
+        type: 3}
+      propertyPath: SceneMigrationSynchronization
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 880194937676124175, guid: 2a2faa22d123bd843a6b6a254d32c29c,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -23091,6 +23136,26 @@ PrefabInstance:
         type: 3}
       propertyPath: m_IsTrigger
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2234131672446313472, guid: 7328986a125173a4c8c04b292083f431,
+        type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2234131672446313472, guid: 7328986a125173a4c8c04b292083f431,
+        type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 578958403
+      objectReference: {fileID: 0}
+    - target: {fileID: 2234131672446313472, guid: 7328986a125173a4c8c04b292083f431,
+        type: 3}
+      propertyPath: SceneMigrationSynchronization
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2234131672446313472, guid: 7328986a125173a4c8c04b292083f431,
+        type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 701750516
       objectReference: {fileID: 0}
     - target: {fileID: 4779541210934257891, guid: 7328986a125173a4c8c04b292083f431,
         type: 3}

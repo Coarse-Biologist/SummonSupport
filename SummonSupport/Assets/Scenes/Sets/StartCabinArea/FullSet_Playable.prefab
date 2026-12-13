@@ -43338,6 +43338,7 @@ GameObject:
   - component: {fileID: 532245408479901483}
   - component: {fileID: 1299903020117985464}
   - component: {fileID: 5491788629627312555}
+  - component: {fileID: 696743257155775239}
   m_Layer: 0
   m_Name: 3DDoor
   m_TagString: Untagged
@@ -43394,12 +43395,40 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 056bc8d3d32b7004397e3179ce5dc59e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DoorHandler
+  ShowTopMostFoldoutHeaderGroup: 1
   Locked: 0
   <QuestToUnlock>k__BackingField: {fileID: 0}
   elementalRequisite: 0
   difficulty: 1
   <DestinationDoor>k__BackingField: {fileID: 0}
   <canvasSpawnLoc>k__BackingField: {fileID: 0}
+--- !u!114 &696743257155775239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6820895100515141478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 0
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &6898586054565864436
 GameObject:
   m_ObjectHideFlags: 0
