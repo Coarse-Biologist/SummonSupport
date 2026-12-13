@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3c13530f7208ff4eb2390a91d90efc5, type: 3}
   m_Name: Flash Heal
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 160
   <Name>k__BackingField: Flash Heal
   <Description>k__BackingField: 
   <Icon>k__BackingField: {fileID: -5213843486968170516, guid: 71d4e6f2bf9eae84f9b9d55dc9f41410,

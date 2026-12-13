@@ -8,6 +8,8 @@ using UnityEngine;
 
 public abstract class Ability : ScriptableObject
 {
+    /// <summary>Saves and network messages name the ability by this (see GameCatalog). Given out by GameCatalogSync; -1 until then.</summary>
+    [field: SerializeField, HideInInspector] public int Id { get; protected set; } = -1;
     [field: SerializeField] public string Name { get; protected set; }
     [field: SerializeField] public string Description { get; protected set; }
 

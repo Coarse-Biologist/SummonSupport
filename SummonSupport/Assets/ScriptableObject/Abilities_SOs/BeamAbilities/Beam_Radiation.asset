@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f56b7f0861db714c9f7f04ae6193671, type: 3}
   m_Name: Beam_Radiation
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 136
   <Name>k__BackingField: Gamma Beam
   <Description>k__BackingField: Creates a ranged beam which continually inflicts
     its effects.

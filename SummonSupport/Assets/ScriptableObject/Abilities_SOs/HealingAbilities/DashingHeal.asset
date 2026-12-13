@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9233c6d0ccf75cc41a933f83d9ae5cfb, type: 3}
   m_Name: DashingHeal
   m_EditorClassIdentifier: Assembly-CSharp::DashAbility
+  <Id>k__BackingField: 46
   <Name>k__BackingField: Dashing Heal
   <Description>k__BackingField: Leave behind a healing surface in addition to dashing.
   <Icon>k__BackingField: {fileID: 0}

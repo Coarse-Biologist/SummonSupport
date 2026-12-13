@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b9ffa2e179a9bb49a963240e203c93d, type: 3}
   m_Name: turret_W_Fungi
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 215
   <Name>k__BackingField: Fungi Wave Turret
   <Description>k__BackingField: Places a turret within 3 meters that sends Fungal
     Wave at enemies in range for 20 seconds. It has your health and scales with your

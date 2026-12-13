@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fceeef8cfafe41444bf6aa890ebad1b7, type: 3}
   m_Name: Lightning Ball
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 70
   <Name>k__BackingField: Lightning Ball
   <Description>k__BackingField: Ranged projectile ability
   <Icon>k__BackingField: {fileID: 6499692489935122731, guid: badfaf6775b237f458f28e356d130946,

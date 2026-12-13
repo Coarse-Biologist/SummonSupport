@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System;
 using System.Linq;
 using SummonSupportEvents;
-using static StatusEffectsLibrary;
 using SS_Structs;
 
 
@@ -524,7 +523,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void ShowStatusEffectOptionScreen()
     {
         ClearPanel(bottomLeftPanel);
-        StatusEffectType releventStatusEffect = StatusEffectsLibrary.GetStatusEffect(selectedAbility);
+        StatusEffectType releventStatusEffect = GameCatalog.StatusEffectTypeFor(selectedAbility);
         if (releventStatusEffect == StatusEffectType.None)
         {
             SetInstructionsText($"{selectedAbility.Name} has no element, so it has no status effect to add.");
@@ -542,8 +541,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         selectedModType = modType;
         if (status != StatusEffectType.None)
         {
-            Element element = selectedAbility.ElementTypes.Count > 0 ? selectedAbility.ElementTypes[0] : Element.None;
-            selectedStatusEffect = AbilityLibrary.GetStatusEffects(element, status);
+            selectedStatusEffect = GameCatalog.StatusEffectOfType(status);
             if (selectedStatusEffect == null) return;
             //Debug.Log($"Selected status effect is being set to {selectedStatusEffect} for ability self");
             SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}");
@@ -820,7 +818,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void SpawnCraftablePlayerAbilities()
     {
         TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
-        foreach (Ability a in SetupManager.Instance.AllHealAbilities)
+        foreach (Ability a in GameCatalog.Current.HealingAbilities)
         {
             Button abilityButton = CreateButton($"{a.Name}", bottomLeftPanel);
             //Debug.Log("made it this far2");
@@ -828,7 +826,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             abilityButton.clicked += () => SetSelectedAbility(a);
             abilityButton.clicked += () => ShowAbilityCraftingInfo();
         }
-        foreach (Ability ability in AbilityLibrary.abilityLibrary.GetElementalAbilitiesBelowLevel(PlayerStats.Instance.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()))
+        foreach (Ability ability in GameCatalog.Current.ElementalAbilitiesBelowLevel(PlayerStats.Instance, PlayerStats.Instance.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()))
         {
             Button abilityButton = CreateButton($"{ability.Name}", bottomLeftPanel);
             //Debug.Log("made it this far2");
@@ -886,7 +884,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         ShowUI(topRightPanel);
 
         List<Ability> combinable = playerAbilityHandler.Abilities
-            .Where(ability => ability != null && ability is not CombinedAbility && ability is not BeamAbility && AbilityRegistry.IndexOf(ability) >= 0)
+            .Where(ability => ability != null && ability is not CombinedAbility && ability is not BeamAbility && ability.Id >= 0)
             .ToList();
 
         SpawnComboPartRow("First ability", combinable, comboFirst, ability =>

@@ -34,7 +34,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
     private uint nextCastSequence;
     private readonly List<(uint sequence, float cost)> pendingCasts = new();
 
-    // Host side: when each ability (by registry index) comes off cooldown for this being's client casts.
+    // Host side: when each ability (by id) comes off cooldown for this being's client casts.
     private readonly Dictionary<int, float> serverCooldownEnds = new();
 
     /// <summary>Host side: the sequence number of the last cast this being's owner sent that the host has handled.</summary>
@@ -64,10 +64,10 @@ public abstract class NetworkCombatant : NetworkBehaviour
     {
         if (!IsSpawned || !IsOwner) return;
 
-        int abilityIndex = AbilityRegistry.IndexOf(ability);
+        int abilityIndex = GameCatalog.IdOf(ability);
         if (abilityIndex < 0)
         {
-            Debug.LogWarning($"{name} cast {ability.name}, but it is not in SetupManager.AllAbilities, so other players will not see it. Save the scene or run SummonSupport > Refresh Ability Registry to add it.");
+            Debug.LogWarning($"{name} cast {ability.name}, but it has no catalog id, so other players will not see it. Run SummonSupport > Refresh Game Catalog to give it one.");
             return;
         }
 
@@ -162,7 +162,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
     {
         if (cast.sequence > LastHandledCastSequence) LastHandledCastSequence = cast.sequence;
 
-        Ability ability = AbilityRegistry.AbilityAt(cast.abilityIndex);
+        Ability ability = GameCatalog.AbilityById(cast.abilityIndex);
         if (ability == null) return;
 
         if (!CanCastOnServer(ability, cast, out string reason))
@@ -188,7 +188,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
         // The host already ran this cast, and the owner ran it when it was cast.
         if (IsServer || IsOwner) return;
 
-        Ability ability = AbilityRegistry.AbilityAt(cast.abilityIndex);
+        Ability ability = GameCatalog.AbilityById(cast.abilityIndex);
         if (ability != null) Replay(cast, ability);
     }
 
@@ -211,7 +211,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
     {
         if (!IsSpawned || !IsServer) return;
 
-        int effectIndex = AbilityRegistry.IndexOf(effect);
+        int effectIndex = GameCatalog.IdOf(effect);
         if (effectIndex < 0)
         {
             Debug.LogWarning($"{effect.name} on {name} is not in the status effect library, so clients will not see it.");
@@ -225,7 +225,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
     {
         if (IsServer) return;
 
-        StatusEffects effect = AbilityRegistry.StatusEffectAt(effectIndex);
+        StatusEffects effect = GameCatalog.StatusEffectById(effectIndex);
         if (effect != null && TryGetComponent(out StatusEffectHandler statusEffectHandler))
             statusEffectHandler.ApplyReplicatedStatusEffect(effect, add, hasSource ? source : (Vector3?)null);
     }
@@ -238,7 +238,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
         List<int> beamIndices = new List<int>();
         foreach (BeamAbility beam in Handler.ActiveBeams)
         {
-            int index = AbilityRegistry.IndexOf(beam);
+            int index = GameCatalog.IdOf(beam);
             if (index >= 0) beamIndices.Add(index);
         }
         if (beamIndices.Count == 0) return;
@@ -257,7 +257,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
 
         foreach (int index in beamIndices)
         {
-            if (AbilityRegistry.AbilityAt(index) is not BeamAbility beam) continue;
+            if (GameCatalog.AbilityById(index) is not BeamAbility beam) continue;
 
             // Beams follow the caster's ability spawn point, so the caster's current pose is all they need.
             AbilityCastData cast = new AbilityCastData

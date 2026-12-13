@@ -176,12 +176,12 @@ public static class SaveHandler
 
         foreach (Ability ability in stats.abilityHandler.Abilities)
         {
-            int index = AbilityRegistry.IndexOf(ability);
+            int index = GameCatalog.IdOf(ability);
             if (index >= 0) saveData.player.abilityData.knownAbilities.Add(index);
         }
         foreach (SlottedAbilities slotted in stats.abilityHandler.SlottedAbilities)
         {
-            int index = AbilityRegistry.IndexOf(slotted.ability);
+            int index = GameCatalog.IdOf(slotted.ability);
             if (index >= 0) saveData.player.abilityData.SlottedAbilities.Add(new SavedAbilitySlot { slot = slotted.slot, ability = index });
         }
 
@@ -245,9 +245,9 @@ public static class SaveHandler
         if (data.levelData.controllableMinions >= 0) stats.SetControllableMinions(data.levelData.controllableMinions);
 
         foreach (int index in data.abilityData.knownAbilities)
-            if (AbilityRegistry.AbilityAt(index) is Ability ability) stats.abilityHandler.LearnAbility(ability);
+            if (GameCatalog.AbilityById(index) is Ability ability) stats.abilityHandler.LearnAbility(ability);
         foreach (SavedAbilitySlot slot in data.abilityData.SlottedAbilities)
-            if (AbilityRegistry.AbilityAt(slot.ability) is Ability ability) EventDeclarer.SlotChanged?.Invoke(slot.slot, ability);
+            if (GameCatalog.AbilityById(slot.ability) is Ability ability) EventDeclarer.SlotChanged?.Invoke(slot.slot, ability);
 
         if (NetworkSession.IsOnline)
         {

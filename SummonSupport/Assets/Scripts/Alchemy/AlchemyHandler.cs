@@ -290,8 +290,8 @@ public class AlchemyHandler : MonoBehaviour
         int powerInt = abilityHandler.MaxAbilitySlots - abilityHandler.SlottedAbilities.Count;
         Element element = minionStats.GetHighestAffinity(out float dontCare);
         if (element != Element.None)
-            AbilityLibrary.AddElementalAbilities(powerInt, minionStats, element);
-        else AbilityLibrary.AddPhysicalAbilities(powerInt, minionStats, PhysicalType.Slashing);
+            abilityHandler.LearnElementalAbilities(powerInt, element);
+        else abilityHandler.LearnPhysicalAbilities(powerInt, PhysicalType.Slashing);
 
 
     }

@@ -207,17 +207,14 @@ public class EnemySpawnHandler : MonoBehaviour
     {
         CreatureAbilityHandler abilityHandler = (CreatureAbilityHandler)livingBeing.abilityHandler;
         int budget = AbilityCoreBudget(level, NetworkPlayer.AveragePartyLevel());
-        if (element != Element.None) foreach (Ability ability in AbilityLibrary.Enemy_Ability_Library.GetAbilityForElementAndLevel(element, level))
+        if (element != Element.None) foreach (Ability ability in GameCatalog.Current.EnemyAbilitiesFor(element, level))
         {
             abilityHandler.AddNextAbilitySlot(ability);
         }
 
-        else abilityHandler.AddNextAbilitySlot(AbilityLibrary.Enemy_Ability_Library.defaultAttack);
+        else abilityHandler.AddNextAbilitySlot(GameCatalog.Current.EnemyDefaultAttack);
     }
 
-    //abilityHandler.LearnAbility(SetupManager.Instance.Enemy_Ability_SO.defaultAttack);
-    //AbilityLibrary.AddElementalAbilities(level, livingBeing, element, budget);
-    //if (physical != PhysicalType.None) AbilityLibrary.AddPhysicalAbilities(level, livingBeing, physical, budget);
 
     #endregion
 }

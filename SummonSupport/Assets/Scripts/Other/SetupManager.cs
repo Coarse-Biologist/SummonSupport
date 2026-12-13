@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 
 using UnityEngine;
@@ -16,14 +15,6 @@ public class SetupManager : MonoBehaviour
 
 
 
-    [field: Header("Setup ability library")]
-    [field: SerializeField] public Ability_Library_Enemy Enemy_Ability_SO { get; private set; } = null;
-
-    [field: SerializeField] public AbilityLibrary_SO ElementToAbilityLibrary_SO { get; private set; } = null;
-    [field: SerializeField] public List<Ability> AllAbilities { get; private set; } = null;
-    [field: SerializeField] public List<Ability> AllHealAbilities { get; private set; } = null;
-
-    [field: SerializeField] public StatusEffectsLibrary StatusEffectsLibrary { get; private set; }
     [field: SerializeField] public GameObject PlayerPrefab { get; private set; }
     [field: SerializeField] public CharacterCreationProfile_SO CharacterCreationProfile { get; private set; }
     [field: Tooltip("Testing: while above 0, the player's knowledge of every element is at least this (new and loaded characters; it gets saved).")]
@@ -48,23 +39,6 @@ public class SetupManager : MonoBehaviour
         }
         else throw new System.Exception("there were too few Glow shaders to initialize");
 
-        if (ElementToAbilityLibrary_SO != null)
-
-            AbilityLibrary.SetAbilityLibrary(ElementToAbilityLibrary_SO);
-        else throw new System.Exception("Ability library asset for enemies is not set in in the Setup manager.");
-
-
-        if (Enemy_Ability_SO != null)
-        {
-            AbilityLibrary.SetAbilityLibrary(Enemy_Ability_SO);
-        }
-        else throw new System.Exception("The ability library scriptable object is not loaded into the SetupManager");
-
-        if (StatusEffectsLibrary.entries.Count() != 0)
-        {
-            AbilityLibrary.SetStatusEffectLibrary(StatusEffectsLibrary);
-        }
-        else throw new System.Exception("The status effects scriptable objects are not loaded into the SetupManager");
 
         Debug.Log($"[SetupManager] online={NetworkSession.IsOnline} playerInstance={(PlayerStats.Instance != null)}");
         if (!NetworkSession.IsOnline && PlayerStats.Instance == null && PlayerPrefab != null)
@@ -77,10 +51,6 @@ public class SetupManager : MonoBehaviour
         // Offline, load the character from the save chosen on the start screen, or make a new one. Online, NetworkPlayer does it.
         if (!NetworkSession.IsOnline) StartCoroutine(CharacterCreationPipeline.LoadOrCreateWhenReady(GameSession.TakeHostCharacter()));
 
-    }
-    public StatusEffectsLibrary GetStatusEffectLibrary()
-    {
-        return StatusEffectsLibrary;
     }
     public void DebugLocation(Vector3 loc, Color specialColorRequest, int duration = 2)
     {

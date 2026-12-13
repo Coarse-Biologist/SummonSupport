@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6f72222c874821e41bccb5f49eee621c, type: 3}
   m_Name: Healing Spores
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 163
   <Name>k__BackingField: Healing Spores
   <Description>k__BackingField: Creates a healing surface at the location of an ally.
   <Icon>k__BackingField: {fileID: 3009121960904003764, guid: 950a793d476a8e94ca34e5d515470651,

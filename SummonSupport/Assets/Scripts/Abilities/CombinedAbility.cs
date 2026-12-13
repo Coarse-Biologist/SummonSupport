@@ -27,18 +27,12 @@ public enum ComboPhase
 /// in the same frame (see AbilityHandler.HandleCombinedAbility), each with its own targeting and mods.
 ///
 /// A combo is not an asset. It is fully described by its two parts and its order, so every machine and every save
-/// builds the same one from its id (see AbilityRegistry), and one instance is shared by everyone who knows it.
+/// builds the same one from its id (see IdBase), and one instance is shared by everyone who knows it.
 /// Firing it pays its own cost and starts its own cooldown; it does nothing to its parts' cooldowns.
 /// </summary>
 public class CombinedAbility : Ability
 {
-    /// <summary>Registry index of the first part (always the lower of the two indices).</summary>
-    public int FirstIndex { get; private set; }
-    /// <summary>Registry index of the second part.</summary>
-    public int SecondIndex { get; private set; }
     public ComboOrder Order { get; private set; }
-    /// <summary>The id this combo is saved and sent over the network with (see AbilityRegistry).</summary>
-    public int RegistryId { get; private set; }
 
     public Ability First { get; private set; }
     public Ability Second { get; private set; }
@@ -55,6 +49,34 @@ public class CombinedAbility : Ability
 
     #region Building and finding combos
 
+    /// <summary>
+    /// Ids at and above this are combined abilities. A combo's id (its Id) encodes its two parts' ids (first the lower
+    /// one) and its order, so any machine or save can rebuild the same combo from it.
+    /// </summary>
+    public const int IdBase = 1 << 28;
+    // Parts need ids below this, or combo ids would collide.
+    private const int IdStride = 1 << 12;
+
+    private static int EncodeId(int first, int second, ComboOrder order)
+    {
+        if (first < 0 || second < 0 || first >= IdStride || second >= IdStride)
+            throw new System.ArgumentOutOfRangeException(nameof(first), $"Combined abilities need both parts' ids below {IdStride}.");
+        return IdBase + (((first * IdStride) + second) << 1 | (int)order);
+    }
+
+    private static bool TryDecodeId(int id, out int first, out int second, out ComboOrder order)
+    {
+        first = second = -1;
+        order = ComboOrder.CastThenMove;
+        if (id < IdBase) return false;
+        int value = id - IdBase;
+        order = (ComboOrder)(value & 1);
+        value >>= 1;
+        first = value / IdStride;
+        second = value % IdStride;
+        return first < IdStride && first != second;
+    }
+
     private static readonly Dictionary<int, CombinedAbility> cache = new();
 
     // Combos are runtime objects held only by this cache; play mode without a domain reload must not keep the last session's.
@@ -68,40 +90,38 @@ public class CombinedAbility : Ability
     public static CombinedAbility Get(Ability a, Ability b, ComboOrder order, out string reason)
     {
         if (!CanCombine(a, b, out reason)) return null;
-        int indexA = AbilityRegistry.IndexOf(a);
-        int indexB = AbilityRegistry.IndexOf(b);
-        return GetByIndices(Mathf.Min(indexA, indexB), Mathf.Max(indexA, indexB), order);
+        return GetByIds(Mathf.Min(a.Id, b.Id), Mathf.Max(a.Id, b.Id), order);
     }
 
-    /// <summary>The combo with this registry id, or null if the id is not a valid combo.</summary>
-    public static CombinedAbility FromRegistryId(int id)
+    /// <summary>The combo with this id, or null if the id is not a valid combo.</summary>
+    public static CombinedAbility FromId(int id)
     {
-        if (!AbilityRegistry.TryDecodeCombo(id, out int first, out int second, out ComboOrder order)) return null;
+        if (!TryDecodeId(id, out int first, out int second, out ComboOrder order)) return null;
         if (cache.TryGetValue(id, out CombinedAbility cached) && cached != null) return cached;
-        Ability a = AbilityRegistry.AbilityAt(first);
-        Ability b = AbilityRegistry.AbilityAt(second);
+        Ability a = GameCatalog.AbilityById(first);
+        Ability b = GameCatalog.AbilityById(second);
         if (!CanCombine(a, b, out string reason))
         {
             Debug.LogWarning($"Combined ability {id} could not be rebuilt: {reason}");
             return null;
         }
-        return GetByIndices(first, second, order);
+        return GetByIds(first, second, order);
     }
 
-    private static CombinedAbility GetByIndices(int first, int second, ComboOrder order)
+    private static CombinedAbility GetByIds(int first, int second, ComboOrder order)
     {
-        Ability a = AbilityRegistry.AbilityAt(first);
-        Ability b = AbilityRegistry.AbilityAt(second);
+        Ability a = GameCatalog.AbilityById(first);
+        Ability b = GameCatalog.AbilityById(second);
         // Without a movement part the order changes nothing, so both orders are the same combo.
         if (GetPhase(a) != ComboPhase.Reposition && GetPhase(b) != ComboPhase.Reposition) order = ComboOrder.CastThenMove;
 
-        int id = AbilityRegistry.EncodeCombo(first, second, order);
+        int id = EncodeId(first, second, order);
         if (cache.TryGetValue(id, out CombinedAbility cached) && cached != null) return cached;
 
         CombinedAbility combo = CreateInstance<CombinedAbility>();
         // Not an asset: never saved with a scene, and never unloaded while the cache holds it.
         combo.hideFlags = HideFlags.HideAndDontSave;
-        combo.Setup(a, b, first, second, order, id);
+        combo.Setup(a, b, order, id);
         cache[id] = combo;
         return combo;
     }
@@ -138,9 +158,9 @@ public class CombinedAbility : Ability
             reason = $"{a.Name} and {b.Name} both move you; a combined ability can only have one movement.";
             return false;
         }
-        if (AbilityRegistry.IndexOf(a) < 0 || AbilityRegistry.IndexOf(b) < 0)
+        if (a.Id < 0 || b.Id < 0)
         {
-            reason = $"{(AbilityRegistry.IndexOf(a) < 0 ? a.Name : b.Name)} is not in the ability registry (SetupManager.AllAbilities), so it cannot be combined.";
+            reason = $"{(a.Id < 0 ? a.Name : b.Name)} has no catalog id yet (SummonSupport > Refresh Game Catalog), so it cannot be combined.";
             return false;
         }
         return true;
@@ -170,19 +190,17 @@ public class CombinedAbility : Ability
 
     #endregion
 
-    private void Setup(Ability a, Ability b, int first, int second, ComboOrder order, int id)
+    private void Setup(Ability a, Ability b, ComboOrder order, int id)
     {
         First = a;
         Second = b;
-        FirstIndex = first;
-        SecondIndex = second;
         Order = order;
-        RegistryId = id;
+        Id = id;
 
         activationOrder.Clear();
         activationOrder.Add(a);
         activationOrder.Add(b);
-        // Buffs before strikes; the movement part first or last as chosen. A stable sort keeps registry order otherwise.
+        // Buffs before strikes; the movement part first or last as chosen. A stable sort keeps id order otherwise.
         List<Ability> sorted = activationOrder.OrderBy(PhaseRank).ToList();
         activationOrder.Clear();
         activationOrder.AddRange(sorted);

@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6f72222c874821e41bccb5f49eee621c, type: 3}
   m_Name: Ice Wall
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 158
   <Name>k__BackingField: Ice Wall
   <Description>k__BackingField: Creates an ice wall ahead of the caster.
   <Icon>k__BackingField: {fileID: -3500884675973611128, guid: d181781105797df4595eaa56fb20fb5b,

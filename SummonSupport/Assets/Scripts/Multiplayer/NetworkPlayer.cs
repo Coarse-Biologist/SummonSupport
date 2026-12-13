@@ -336,7 +336,7 @@ public partial class NetworkPlayer : NetworkCombatant
     // The host checks a client's casts against the abilities it has learned (KnowsAbility), so it is told what they are.
     private void PushKnownAbilities(PlayerStats stats)
     {
-        int[] known = stats.abilityHandler.Abilities.Select(ability => AbilityRegistry.IndexOf(ability)).Where(index => index >= 0).OrderBy(index => index).ToArray();
+        int[] known = stats.abilityHandler.Abilities.Select(ability => GameCatalog.IdOf(ability)).Where(index => index >= 0).OrderBy(index => index).ToArray();
         if (lastKnownAbilities != null && known.SequenceEqual(lastKnownAbilities)) return;
         lastKnownAbilities = known;
         SubmitKnownAbilitiesServerRpc(known);
@@ -347,7 +347,7 @@ public partial class NetworkPlayer : NetworkCombatant
     {
         AbilityHandler handler = GetComponent<PlayerStats>().abilityHandler;
         foreach (int index in abilityIndices)
-            if (AbilityRegistry.AbilityAt(index) is Ability ability) handler.LearnAbility(ability);
+            if (GameCatalog.AbilityById(index) is Ability ability) handler.LearnAbility(ability);
         knownAbilitiesReceived = true;
     }
 
@@ -375,7 +375,7 @@ public partial class NetworkPlayer : NetworkCombatant
     [ServerRpc]
     public void SubmitAttributeModServerRpc(int abilityIndex, int modType, float changeValue)
     {
-        Ability ability = AbilityRegistry.AbilityAt(abilityIndex);
+        Ability ability = GameCatalog.AbilityById(abilityIndex);
         if (ability == null) return;
 
         AbilityModHandler.Instance.ModAttributeByType(ability, (AbilityModTypes)modType, changeValue);
@@ -387,7 +387,7 @@ public partial class NetworkPlayer : NetworkCombatant
     {
         if (IsServer) return;
 
-        Ability ability = AbilityRegistry.AbilityAt(abilityIndex);
+        Ability ability = GameCatalog.AbilityById(abilityIndex);
         if (ability == null) return;
         AbilityModHandler.Instance.ModAttributeByType(ability, (AbilityModTypes)modType, changeValue);
     }
@@ -395,8 +395,8 @@ public partial class NetworkPlayer : NetworkCombatant
     [ServerRpc]
     public void SubmitStatusModServerRpc(int abilityIndex, int effectIndex)
     {
-        Ability ability = AbilityRegistry.AbilityAt(abilityIndex);
-        StatusEffects effect = AbilityRegistry.StatusEffectAt(effectIndex);
+        Ability ability = GameCatalog.AbilityById(abilityIndex);
+        StatusEffects effect = GameCatalog.StatusEffectById(effectIndex);
         if (ability == null || effect == null) return;
 
         AbilityModHandler.Instance.AddStatusEffectToAbility(ability, effect);
@@ -408,8 +408,8 @@ public partial class NetworkPlayer : NetworkCombatant
     {
         if (IsServer) return;
 
-        Ability ability = AbilityRegistry.AbilityAt(abilityIndex);
-        StatusEffects effect = AbilityRegistry.StatusEffectAt(effectIndex);
+        Ability ability = GameCatalog.AbilityById(abilityIndex);
+        StatusEffects effect = GameCatalog.StatusEffectById(effectIndex);
         if (ability == null || effect == null) return;
         AbilityModHandler.Instance.AddStatusEffectToAbility(ability, effect);
     }

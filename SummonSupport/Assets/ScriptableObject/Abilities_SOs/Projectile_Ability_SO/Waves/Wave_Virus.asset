@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fceeef8cfafe41444bf6aa890ebad1b7, type: 3}
   m_Name: Wave_Virus
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 187
   <Name>k__BackingField: Pestulant Wave
   <Description>k__BackingField: Creates a wide wavefront which travels away from
     the caster in the direction they are aiming.

@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b73d0250f3b3594d9e0893d56bbd378, type: 3}
   m_Name: Charge_Bacteria
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 109
   <Name>k__BackingField: Rapid Infection
   <Description>k__BackingField: Caster charges with enhanced speed, affecting all
     creatures in their path.

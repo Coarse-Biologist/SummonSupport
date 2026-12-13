@@ -27,11 +27,11 @@ public static class NetworkAbilityMods
             return;
         }
 
-        int abilityIndex = AbilityRegistry.IndexOf(ability);
+        int abilityIndex = GameCatalog.IdOf(ability);
         NetworkPlayer requester = PlayerStats.Instance.GetComponent<NetworkPlayer>();
         if (abilityIndex < 0 || requester == null)
         {
-            Debug.LogWarning($"Mod for {ability.name} could not be shared; it is not in SetupManager.AllAbilities.");
+            Debug.LogWarning($"Mod for {ability.name} could not be shared; it has no catalog id (SummonSupport > Refresh Game Catalog).");
             return;
         }
         requester.SubmitAttributeModServerRpc(abilityIndex, (int)modType, changeValue);
@@ -45,7 +45,7 @@ public static class NetworkAbilityMods
 
         foreach (KeyValuePair<Ability, Mod_Base> modded in AbilityModHandler.Instance.ModdedAbilities)
         {
-            int abilityIndex = AbilityRegistry.IndexOf(modded.Key);
+            int abilityIndex = GameCatalog.IdOf(modded.Key);
             if (abilityIndex < 0) continue;
 
             foreach (var attribute in modded.Value.Base_Mods)
@@ -55,7 +55,7 @@ public static class NetworkAbilityMods
             }
             foreach (StatusEffects effect in modded.Value.GetStatusEffects())
             {
-                int effectIndex = AbilityRegistry.IndexOf(effect);
+                int effectIndex = GameCatalog.IdOf(effect);
                 if (effectIndex >= 0) statuses.Add(new AbilityStatusModData { abilityIndex = abilityIndex, effectIndex = effectIndex });
             }
         }
@@ -72,13 +72,13 @@ public static class NetworkAbilityMods
 
         foreach (AbilityAttributeModData mod in attributeMods)
         {
-            Ability ability = AbilityRegistry.AbilityAt(mod.abilityIndex);
+            Ability ability = GameCatalog.AbilityById(mod.abilityIndex);
             if (ability != null) modHandler.ModAttributeByType(ability, mod.modType, mod.value);
         }
         foreach (AbilityStatusModData mod in statusMods)
         {
-            Ability ability = AbilityRegistry.AbilityAt(mod.abilityIndex);
-            StatusEffects effect = AbilityRegistry.StatusEffectAt(mod.effectIndex);
+            Ability ability = GameCatalog.AbilityById(mod.abilityIndex);
+            StatusEffects effect = GameCatalog.StatusEffectById(mod.effectIndex);
             if (ability != null && effect != null && !modHandler.GetModStatusEffects(ability).Contains(effect))
                 modHandler.AddStatusEffectToAbility(ability, effect);
         }
@@ -92,8 +92,8 @@ public static class NetworkAbilityMods
             return;
         }
 
-        int abilityIndex = AbilityRegistry.IndexOf(ability);
-        int effectIndex = AbilityRegistry.IndexOf(effect);
+        int abilityIndex = GameCatalog.IdOf(ability);
+        int effectIndex = GameCatalog.IdOf(effect);
         NetworkPlayer requester = PlayerStats.Instance.GetComponent<NetworkPlayer>();
         if (abilityIndex < 0 || effectIndex < 0 || requester == null)
         {

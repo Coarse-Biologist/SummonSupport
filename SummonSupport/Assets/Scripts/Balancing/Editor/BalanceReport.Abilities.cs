@@ -38,7 +38,7 @@ public static partial class BalanceReport
         return sb.ToString();
     }
 
-    // The first player level at which the bench offers an ability with this learn cost (AbilityLibrary_SO).
+    // The first player level at which the bench offers an ability with this learn cost (GameCatalog.ElementalAbilitiesBelowLevel).
     private static int BenchLevel(int learnCost) => Mathf.Max(1, Mathf.CeilToInt(learnCost / (float)BalanceSettings_SO.Current.BenchCorePerPlayerLevel));
 
     private static string CostChange(float cost, float suggested)

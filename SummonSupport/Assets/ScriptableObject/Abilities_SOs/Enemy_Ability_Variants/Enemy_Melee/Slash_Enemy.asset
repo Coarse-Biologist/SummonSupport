@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7d1854101543804bb043f80b060a821, type: 3}
   m_Name: Slash_Enemy
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 246
   <Name>k__BackingField: Slash
   <Description>k__BackingField: 
   <Icon>k__BackingField: {fileID: 0}

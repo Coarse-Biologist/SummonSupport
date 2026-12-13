@@ -258,6 +258,40 @@ public class CreatureAbilityHandler : AbilityHandler
     }
 
     /// <summary>
+    /// Learns and slots the element's melee ability (the default attack if it has none) and
+    /// <paramref name="level"/> - 1 random abilities of the element.
+    /// </summary>
+    /// <param name="maxCoreCost">The random abilities are only those whose Core Power cost to learn is at most this.</param>
+    public void LearnElementalAbilities(int level, Element element, int maxCoreCost = int.MaxValue)
+    {
+        GameCatalog catalog = GameCatalog.Current;
+        Ability melee = catalog.MeleeAbilityFor(element);
+        if (melee == null) melee = catalog.defaultAttack; // elements without a melee ability fight with the default attack
+        if (melee != null)
+        {
+            LearnAbility(melee);
+            AddNextAbilitySlot(melee);
+        }
+        LearnAndSlot(catalog.RandomAbilities(element, level - 1, maxCoreCost));
+    }
+
+    /// <summary>Learns and slots the default attack and <paramref name="level"/> - 1 random abilities of the physical type.</summary>
+    /// <param name="maxCoreCost">The random abilities are only those whose Core Power cost to learn is at most this.</param>
+    public void LearnPhysicalAbilities(int level, PhysicalType physical, int maxCoreCost = int.MaxValue)
+    {
+        GameCatalog catalog = GameCatalog.Current;
+        LearnAbility(catalog.defaultAttack);
+        AddNextAbilitySlot(catalog.defaultAttack);
+        LearnAndSlot(catalog.RandomAbilities(physical, level - 1, maxCoreCost));
+    }
+
+    private void LearnAndSlot(List<Ability> abilities)
+    {
+        foreach (Ability ability in abilities)
+            if (TryLearnAbility(ability)) AddNextAbilitySlot(ability);
+    }
+
+    /// <summary>
     /// The abilities to offer when choosing what this creature slots: what it knows, every library ability of an
     /// element it has enough affinity in, and those of <paramref name="offered"/> (e.g. the abilities its player knows)
     /// it has the affinity for. Whether each one fits its power is up to <see cref="CanSlot"/>.
@@ -267,14 +301,14 @@ public class CreatureAbilityHandler : AbilityHandler
         List<Ability> candidates = new();
         foreach (Ability ability in Abilities) AddCandidate(candidates, ability);
 
-        AbilityLibrary_SO library = AbilityLibrary.abilityLibrary;
-        if (library != null)
+        GameCatalog catalog = GameCatalog.Current;
+        if (catalog != null)
         {
-            if (library.MeleeEntries != null)
-                foreach (AbilityLibrary_SO.MeleeCategories category in library.MeleeEntries)
+            if (catalog.MeleeEntries != null)
+                foreach (GameCatalog.ElementCategories category in catalog.MeleeEntries)
                     if (Stats.GetBaseAffinity(category.Element) >= AffinityToUseElement) AddCandidates(candidates, category.Abilities);
-            if (library.ElementalEntries != null)
-                foreach (AbilityLibrary_SO.ElementCategories category in library.ElementalEntries)
+            if (catalog.ElementalEntries != null)
+                foreach (GameCatalog.ElementCategories category in catalog.ElementalEntries)
                     if (Stats.GetBaseAffinity(category.Element) >= AffinityToUseElement) AddCandidates(candidates, category.Abilities);
         }
         if (offered != null) AddCandidates(candidates, offered);

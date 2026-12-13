@@ -60,7 +60,7 @@ public static partial class BalanceReport
         public int KnowledgeOverride, CraftingPotentialOverride; // SetupManager test values, not modelled here
         public Creature Player;
         public CharacterCreationProfile_SO Profile;
-        public AbilityLibrary_SO Library;
+        public GameCatalog Library;
     }
 
     private static Creature ReadCreature(GameObject prefab)
@@ -216,15 +216,10 @@ public static partial class BalanceReport
             if (AssetDatabase.LoadAssetAtPath<Ability>(AssetDatabase.GUIDToAssetPath(guid)) is Ability ability) inputs.Abilities.Add(ability);
         inputs.Abilities = inputs.Abilities.OrderBy(a => a.Name).ToList();
 
-        foreach (string guid in AssetDatabase.FindAssets("t:AbilityLibrary_SO"))
-        {
-            AbilityLibrary_SO library = AssetDatabase.LoadAssetAtPath<AbilityLibrary_SO>(AssetDatabase.GUIDToAssetPath(guid));
-            if (library == null) continue;
-            inputs.Library ??= library;
-            if (library.ElementalEntries == null) continue;
-            foreach (AbilityLibrary_SO.ElementCategories category in library.ElementalEntries)
+        inputs.Library = Resources.Load<GameCatalog>(GameCatalog.ResourceName);
+        if (inputs.Library != null && inputs.Library.ElementalEntries != null)
+            foreach (GameCatalog.ElementCategories category in inputs.Library.ElementalEntries)
                 if (category.Abilities != null) foreach (Ability a in category.Abilities) if (a != null) inputs.ElementLibrary.Add(a);
-        }
         return inputs;
     }
 
