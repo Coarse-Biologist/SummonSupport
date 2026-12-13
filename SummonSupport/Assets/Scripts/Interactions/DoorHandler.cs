@@ -1,26 +1,25 @@
-using System.Collections.Generic;
 using Quest;
 using SummonSupportEvents;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
 /// A door anyone can open or close. Online, the player's machine checks the lock (it has their real affinities),
-/// then NetworkPlayer.RequestDoorToggle asks the host, which tells everyone the new state (see NetworkPlayer.Doors.cs).
-/// Doors are scene objects, not network objects: each finds the same DoorId on every machine from its place in the scene.
+/// then asks the host, which changes the shared state; every machine, including players who join later, follows it.
 /// </summary>
-public class DoorHandler : MonoBehaviour, I_Interactable
+public class DoorHandler : NetworkBehaviour, I_Interactable
 {
-    [SerializeField] public bool Open { get; private set; } = false;
-
+    /// <summary>Whether the door is open on this machine.</summary>
+    public bool Open { get; private set; } = false;
+    // Online: whether the door is open for everyone. Only the host changes it.
+    private readonly NetworkVariable<bool> sharedOpen = new();
 
     private int readyCooldownTime = 1;
     private float nextToggleTime; // this machine: stops a held Z from toggling (or asking the host) again straight away
     private float nextHostToggleTime; // host: the cooldown that counts online, so two players can't toggle at once
     private bool localPlayerInRange; // whether the local player is being shown this door's prompt
 
-    private static readonly Dictionary<int, DoorHandler> doors = new();
-    public int DoorId { get; private set; }
     [SerializeField] public bool Locked = false;
 
     [field: SerializeField] public Quest_SO QuestToUnlock { private set; get; } = null;
@@ -39,41 +38,21 @@ public class DoorHandler : MonoBehaviour, I_Interactable
         startRotation = transform.rotation;
         doorCollider = GetComponent<Collider>();
         if (canvasSpawnLoc == null) canvasSpawnLoc = transform;
-        Register();
     }
 
-    void OnDestroy()
+    public override void OnNetworkSpawn()
     {
-        if (doors.TryGetValue(DoorId, out DoorHandler registered) && registered == this) doors.Remove(DoorId);
+        sharedOpen.OnValueChanged += OnSharedOpenChanged;
+        ApplyOpen(sharedOpen.Value, false); // a player who joins sees the doors as they are
     }
 
-    public static bool TryGetDoor(int doorId, out DoorHandler door)
+    public override void OnNetworkDespawn()
     {
-        return doors.TryGetValue(doorId, out door) && door != null;
+        sharedOpen.OnValueChanged -= OnSharedOpenChanged;
     }
 
-    public static IEnumerable<DoorHandler> AllDoors => doors.Values;
+    private void OnSharedOpenChanged(bool previous, bool next) => ApplyOpen(next, false);
 
-    // The id comes from the scene and the door's path in it, so every machine that loads the scene finds the same one.
-    private void Register()
-    {
-        string path = gameObject.scene.name;
-        for (Transform t = transform; t != null; t = t.parent)
-            path += "/" + t.GetSiblingIndex() + ":" + t.name;
-
-        uint hash = 2166136261; // FNV-1a: string.GetHashCode isn't guaranteed to match between machines
-        foreach (char c in path)
-        {
-            hash ^= c;
-            hash *= 16777619;
-        }
-        DoorId = (int)hash;
-
-        // A copy left over from before the scene reloaded is replaced; two doors in the same scene would be a real clash.
-        if (TryGetDoor(DoorId, out DoorHandler other) && other != this && other.gameObject.scene == gameObject.scene)
-            Debug.LogWarning($"{name} and {other.name} have the same door id, so only one of them is kept in step online.");
-        else doors[DoorId] = this;
-    }
     void OnEnable()
     {
         EventDeclarer.QuestCompleted?.AddListener(CheckQuestRelatedDoor);
@@ -92,24 +71,33 @@ public class DoorHandler : MonoBehaviour, I_Interactable
         if (Time.time < nextToggleTime || !interactor.TryGetComponent(out LivingBeing livingBeing)) return;
         if (Locked && !HasElementalRequisite(livingBeing)) return;
 
-        if (NetworkSession.IsOnline && interactor.TryGetComponent(out NetworkPlayer networkPlayer) && networkPlayer.IsSpawned)
+        if (IsSpawned)
         {
             nextToggleTime = Time.time + readyCooldownTime;
-            networkPlayer.RequestDoorToggle(this);
+            ToggleRpc();
         }
         else ApplyOpen(!Open, true);
     }
 
-    /// <summary>Host side: true if the door may change now, and starts its cooldown.</summary>
-    public bool TryStartHostToggle()
+    [Rpc(SendTo.Server)]
+    private void ToggleRpc(RpcParams rpcParams = default)
     {
-        if (Time.time < nextHostToggleTime) return false;
+        // The host's cooldown, so two players can't toggle it at once.
+        if (Time.time < nextHostToggleTime) return;
         nextHostToggleTime = Time.time + readyCooldownTime;
-        return true;
+        sharedOpen.Value = !sharedOpen.Value;
+        if (sharedOpen.Value && DestinationDoor != null) GoThroughRpc(RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
     }
 
-    /// <summary>Opens or closes the door on this machine. Only the player who opened it goes through to DestinationDoor.</summary>
-    public void ApplyOpen(bool open, bool teleportLocalPlayer)
+    // Only the player who opened the door goes through to DestinationDoor.
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void GoThroughRpc(RpcParams rpcParams)
+    {
+        if (PlayerStats.Instance != null) PlayerStats.Instance.transform.position = DestinationDoor.position;
+    }
+
+    /// <summary>Opens or closes the door on this machine. Offline, the player who opened it goes through to DestinationDoor.</summary>
+    private void ApplyOpen(bool open, bool teleportLocalPlayer)
     {
         nextToggleTime = Time.time + readyCooldownTime;
         if (open == Open) return;

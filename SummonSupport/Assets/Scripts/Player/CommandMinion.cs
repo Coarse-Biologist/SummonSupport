@@ -127,10 +127,10 @@ public static class CommandMinion
 
         if (NetworkSession.IsClientOnly)
         {
-            if (minion.TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
-                networkEnemy.SendOrder(order);
+            if (minion.TryGetComponent(out NetworkCreature networkCreature) && networkCreature.IsSpawned)
+                networkCreature.SendOrder(order);
             else
-                Logging.Error($"Cannot command {minion.Name}: no spawned NetworkEnemy on this client.");
+                Logging.Error($"Cannot command {minion.Name}: no spawned NetworkCreature on this client.");
             return;
         }
 

@@ -13,7 +13,7 @@ using UnityEngine.AI;
 /// (MinionProfileData) and sends it to the host, which passes it on to everyone; the crafter commands,
 /// recycles and upgrades its own minions through the host.
 /// </summary>
-public class NetworkEnemy : NetworkCombatant
+public class NetworkCreature : NetworkCombatant
 {
     private const float ProfilePushInterval = 0.5f;
 
@@ -27,7 +27,7 @@ public class NetworkEnemy : NetworkCombatant
     // Matches a minion to the crafting request that made it, so the crafter knows which minion to build.
     private readonly NetworkVariable<uint> craftRequestId = new();
 
-    private static readonly List<NetworkEnemy> spawnedMinions = new();
+    private static readonly List<NetworkCreature> spawnedMinions = new();
 
     private MinionStats minionStats;
     private bool craftStarted;
@@ -78,7 +78,7 @@ public class NetworkEnemy : NetworkCombatant
         {
             spawnedMinions.Add(this);
             TryStartCrafting();
-            if (!IsServer && !IsCraftedByLocalPlayer) RequestMinionProfileServerRpc();
+            if (!IsServer && !IsCraftedByLocalPlayer) RequestMinionProfileRpc();
         }
 
         if (IsServer) return;
@@ -176,17 +176,17 @@ public class NetworkEnemy : NetworkCombatant
     public static bool IsLocalPlayersMinion(LivingBeing minion)
     {
         if (minion == null) return false;
-        if (!NetworkSession.IsOnline || !minion.TryGetComponent(out NetworkEnemy networkEnemy) || !networkEnemy.IsSpawned) return true;
-        return networkEnemy.IsCraftedByLocalPlayer;
+        if (!NetworkSession.IsOnline || !minion.TryGetComponent(out NetworkCreature networkCreature) || !networkCreature.IsSpawned) return true;
+        return networkCreature.IsCraftedByLocalPlayer;
     }
 
     /// <summary>The player a minion follows and protects: its crafter's player on the host, the local player otherwise.</summary>
     public static PlayerStats LeaderOf(LivingBeing minion)
     {
         if (minion != null && NetworkSession.IsOnline && NetworkManager.Singleton.IsServer
-            && minion.TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
+            && minion.TryGetComponent(out NetworkCreature networkCreature) && networkCreature.IsSpawned)
         {
-            NetworkObject crafterPlayer = NetworkManager.Singleton.SpawnManager.GetPlayerNetworkObject(networkEnemy.CrafterClientId);
+            NetworkObject crafterPlayer = NetworkManager.Singleton.SpawnManager.GetPlayerNetworkObject(networkCreature.CrafterClientId);
             if (crafterPlayer != null && crafterPlayer.TryGetComponent(out PlayerStats crafterStats)) return crafterStats;
         }
         return PlayerStats.Instance;
@@ -196,10 +196,10 @@ public class NetworkEnemy : NetworkCombatant
     public static List<LivingBeing> FellowMinionsOf(LivingBeing minion)
     {
         List<LivingBeing> fellows = new();
-        if (minion != null && NetworkSession.IsOnline && minion.TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
+        if (minion != null && NetworkSession.IsOnline && minion.TryGetComponent(out NetworkCreature networkCreature) && networkCreature.IsSpawned)
         {
-            foreach (NetworkEnemy other in spawnedMinions)
-                if (other.CrafterClientId == networkEnemy.CrafterClientId) fellows.Add(other.minionStats);
+            foreach (NetworkCreature other in spawnedMinions)
+                if (other.CrafterClientId == networkCreature.CrafterClientId) fellows.Add(other.minionStats);
             return fellows;
         }
         if (AlchemyHandler.Instance != null) fellows.AddRange(AlchemyHandler.Instance.activeMinions);
@@ -247,34 +247,31 @@ public class NetworkEnemy : NetworkCombatant
         if (lastProfile.HasValue && lastProfile.Value.Equals(profile)) return;
         lastProfile = profile;
 
-        if (IsServer) MinionProfileClientRpc(profile);
-        else SubmitMinionProfileServerRpc(profile);
+        if (IsServer) MinionProfileRpc(profile, RpcTarget.NotServer);
+        else SubmitMinionProfileRpc(profile);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void SubmitMinionProfileServerRpc(MinionProfileData profile, RpcParams rpcParams = default)
+    private void SubmitMinionProfileRpc(MinionProfileData profile, RpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
         lastProfile = profile;
         ApplyMinionProfile(profile);
-        MinionProfileClientRpc(profile);
+        MinionProfileRpc(profile, RpcTarget.NotServer);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RequestMinionProfileServerRpc(RpcParams rpcParams = default)
+    private void RequestMinionProfileRpc(RpcParams rpcParams = default)
     {
         if (!lastProfile.HasValue) return; // not crafted yet; the profile comes to everyone when it is
-        ClientRpcParams toRequester = new ClientRpcParams
-        {
-            Send = new ClientRpcSendParams { TargetClientIds = new[] { rpcParams.Receive.SenderClientId } }
-        };
-        MinionProfileClientRpc(lastProfile.Value, toRequester);
+        MinionProfileRpc(lastProfile.Value, RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
     }
 
-    [ClientRpc]
-    private void MinionProfileClientRpc(MinionProfileData profile, ClientRpcParams rpcParams = default)
+    // To clients only: the host has applied it already.
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void MinionProfileRpc(MinionProfileData profile, RpcParams rpcParams)
     {
-        if (IsServer || IsCraftedByLocalPlayer) return;
+        if (IsCraftedByLocalPlayer) return;
         ApplyMinionProfile(profile);
     }
 
@@ -288,17 +285,17 @@ public class NetworkEnemy : NetworkCombatant
     {
         if (!IsSpawned || IsServer || !IsMinion || !IsCraftedByLocalPlayer) return;
         lastProfile = MinionProfileData.Read(minionStats);
-        RestoreResourcesServerRpc(lastProfile.Value);
+        RestoreResourcesRpc(lastProfile.Value);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RestoreResourcesServerRpc(MinionProfileData profile, RpcParams rpcParams = default)
+    private void RestoreResourcesRpc(MinionProfileData profile, RpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
         lastProfile = profile;
         ApplyMinionProfile(profile);
         minionStats.RestoreResources();
-        MinionProfileClientRpc(profile);
+        MinionProfileRpc(profile, RpcTarget.NotServer);
     }
 
     #endregion
@@ -312,11 +309,11 @@ public class NetworkEnemy : NetworkCombatant
 
         NetworkObjectReference targetReference = ReferenceTo(order.Target != null ? order.Target.gameObject : null);
         NetworkObjectReference interactableReference = ReferenceTo(order.Interactable);
-        OrderServerRpc(order.Kind, order.Destination, targetReference, interactableReference);
+        OrderRpc(order.Kind, order.Destination, targetReference, interactableReference);
     }
 
-    // Scene interactables (doors, benches) are not NetworkObjects, so they arrive as a default reference and the
-    // host finds the nearest one at the order's destination.
+    // Interactables that are not NetworkObjects arrive as a default reference, and the host finds the nearest one
+    // at the order's destination.
     private static NetworkObjectReference ReferenceTo(GameObject gameObject)
     {
         if (gameObject != null && gameObject.TryGetComponent(out NetworkObject networkObject) && networkObject.IsSpawned)
@@ -325,7 +322,7 @@ public class NetworkEnemy : NetworkCombatant
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void OrderServerRpc(MinionOrderKind kind, Vector3 destination, NetworkObjectReference targetReference,
+    private void OrderRpc(MinionOrderKind kind, Vector3 destination, NetworkObjectReference targetReference,
         NetworkObjectReference interactableReference, RpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
@@ -365,11 +362,11 @@ public class NetworkEnemy : NetworkCombatant
     /// <summary>Crafter side: has the host remove this minion for good after the crafter recycled it.</summary>
     public void RequestRecycle()
     {
-        if (IsSpawned) RecycleServerRpc();
+        if (IsSpawned) RecycleRpc();
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RecycleServerRpc(RpcParams rpcParams = default)
+    private void RecycleRpc(RpcParams rpcParams = default)
     {
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
         minionStats.TrueDeath();
@@ -378,11 +375,11 @@ public class NetworkEnemy : NetworkCombatant
     /// <summary>Any player can resurrect a dead minion; the host does it, and everyone sees it.</summary>
     public void RequestResurrect()
     {
-        if (IsSpawned) ResurrectServerRpc();
+        if (IsSpawned) ResurrectRpc();
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void ResurrectServerRpc()
+    private void ResurrectRpc()
     {
         if (minionStats.Dead) minionStats.Resurrect();
     }

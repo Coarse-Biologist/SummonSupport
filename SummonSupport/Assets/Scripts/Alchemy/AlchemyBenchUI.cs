@@ -568,14 +568,14 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             }
             int statusPrice = AbilityModHandler.GetModCost(AbilityModTypes.StatusEffect);
             if (!TryPayCorePower(statusPrice)) return;
-            NetworkAbilityMods.AddStatusEffect(selectedAbility, selectedStatusEffect);
+            ModHandler.RequestAddStatusEffect(selectedAbility, selectedStatusEffect);
             SetInstructionsText($"{selectedAbility.Name} now causes {selectedStatusEffect.name}, at the cost of {statusPrice} core power.");
             return;
         }
 
         int price = AbilityModHandler.GetModCost(selectedModType);
         if (!TryPayCorePower(price)) return;
-        NetworkAbilityMods.ModAttribute(selectedAbility, selectedModType, AbilityModHandler.GetModIncrementValue(selectedModType));
+        ModHandler.RequestModAttribute(selectedAbility, selectedModType, AbilityModHandler.GetModIncrementValue(selectedModType));
         SetInstructionsText($"You have modified the {GeneralFunctions.GetCleanEnumString(selectedModType)} of {selectedAbility.Name} by {AbilityModHandler.GetModIncrementValue(selectedModType)} at the cost of {price} core power.");
     }
 

@@ -19,7 +19,7 @@ using UnityEngine.AI;
 public class TurretAbility : ProjectileAbility
 {
     [field: Header("Turret settings")]
-    [field: SerializeField, Tooltip("Needs TurretStats, TurretAbilityHandler and TurretAI (and a NetworkObject and NetworkEnemy to work online).")]
+    [field: SerializeField, Tooltip("Needs TurretStats, TurretAbilityHandler and TurretAI (and a NetworkObject and NetworkCreature to work online).")]
     public GameObject TurretPrefab { get; protected set; }
     [field: SerializeField, Min(0), Tooltip("The turret is placed at most this far from the caster, towards the aim.")]
     public float PlacementDistance { get; protected set; } = 3f;

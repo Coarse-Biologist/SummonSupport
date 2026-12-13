@@ -28,9 +28,9 @@ public class AIStateHandler : MonoBehaviour
     private StatusEffectHandler statusEffects;
     [SerializeField] public MinionStats minionStats { private set; get; }
     public CreatureAbilityHandler abilityHandler { private set; get; }
-    // A minion follows and protects the player who crafted it (see NetworkEnemy.LeaderOf).
+    // A minion follows and protects the player who crafted it (see NetworkCreature.LeaderOf).
     public GameObject player => playerStats != null ? playerStats.gameObject : null;
-    public LivingBeing playerStats => livingBeing is MinionStats ? NetworkEnemy.LeaderOf(livingBeing) : PlayerStats.Instance;
+    public LivingBeing playerStats => livingBeing is MinionStats ? NetworkCreature.LeaderOf(livingBeing) : PlayerStats.Instance;
     public LivingBeing target { protected set; get; }
     public CharacterTag charType { protected set; get; }
 

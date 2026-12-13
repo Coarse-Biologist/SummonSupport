@@ -7,7 +7,7 @@ using Unity.Netcode;
 /// Everything about a crafted minion that its crafter decides: its maximums, regeneration, affinities,
 /// abilities, size and name. The crafter's machine works these out (crafting, upgrades, learning and slotting
 /// abilities at the bench) and sends them to the host, which applies them and passes them on to every other
-/// player (see NetworkEnemy). Saves store minions in the same form (see SaveHandler).
+/// player (see NetworkCreature). Saves store minions in the same form (see SaveHandler).
 /// </summary>
 [Serializable]
 public struct MinionProfileData : INetworkSerializable, IEquatable<MinionProfileData>

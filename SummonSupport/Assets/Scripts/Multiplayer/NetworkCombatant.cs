@@ -55,7 +55,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         // A client that joins while this being has a beam on never saw it start, so it asks the host.
-        if (!IsServer && !IsOwner) RequestActiveBeamsServerRpc();
+        if (!IsServer && !IsOwner) RequestActiveBeamsRpc();
     }
 
     /// <param name="cost">The power the owner paid for this cast, so it can be predicted until the host confirms it.</param>
@@ -86,12 +86,12 @@ public abstract class NetworkCombatant : NetworkBehaviour
 
         if (IsServer)
         {
-            BroadcastCastClientRpc(cast);
+            CastRpc(cast);
             return;
         }
 
         if (cost > 0f) pendingCasts.Add((cast.sequence, cost));
-        RequestCastServerRpc(cast);
+        RequestCastRpc(cast);
     }
 
     /// <summary>
@@ -111,8 +111,8 @@ public abstract class NetworkCombatant : NetworkBehaviour
     {
         if (!IsSpawned || !IsOwner) return;
 
-        if (IsServer) BroadcastToggledAbilitiesClearedClientRpc();
-        else RequestToggledAbilitiesClearedServerRpc();
+        if (IsServer) ToggledAbilitiesClearedRpc();
+        else RequestToggledAbilitiesClearedRpc();
     }
 
     /// <summary>Host-side check before a client's cast is accepted.</summary>
@@ -157,8 +157,8 @@ public abstract class NetworkCombatant : NetworkBehaviour
     /// <summary>Host side: whether this being may cast the ability at all. Players override it with what they have learned.</summary>
     protected virtual bool KnowsAbility(Ability ability) => true;
 
-    [ServerRpc]
-    private void RequestCastServerRpc(AbilityCastData cast)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void RequestCastRpc(AbilityCastData cast)
     {
         if (cast.sequence > LastHandledCastSequence) LastHandledCastSequence = cast.sequence;
 
@@ -179,30 +179,30 @@ public abstract class NetworkCombatant : NetworkBehaviour
             serverCooldownEnds[cast.abilityIndex] = Time.time + Handler.GetCooldownDuration(ability);
         }
 
-        BroadcastCastClientRpc(cast);
+        CastRpc(cast);
     }
 
-    [ClientRpc]
-    private void BroadcastCastClientRpc(AbilityCastData cast)
+    // The host already ran this cast.
+    [Rpc(SendTo.NotServer)]
+    private void CastRpc(AbilityCastData cast)
     {
-        // The host already ran this cast, and the owner ran it when it was cast.
-        if (IsServer || IsOwner) return;
+        if (IsOwner) return; // the owner ran it when it was cast
 
         Ability ability = GameCatalog.AbilityById(cast.abilityIndex);
         if (ability != null) Replay(cast, ability);
     }
 
-    [ServerRpc]
-    private void RequestToggledAbilitiesClearedServerRpc()
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void RequestToggledAbilitiesClearedRpc()
     {
         if (Handler != null) Handler.StopAllToggledAbilities();
-        BroadcastToggledAbilitiesClearedClientRpc();
+        ToggledAbilitiesClearedRpc();
     }
 
-    [ClientRpc]
-    private void BroadcastToggledAbilitiesClearedClientRpc()
+    [Rpc(SendTo.NotServer)]
+    private void ToggledAbilitiesClearedRpc()
     {
-        if (IsServer || IsOwner) return;
+        if (IsOwner) return;
         if (Handler != null) Handler.StopAllToggledAbilities();
     }
 
@@ -214,24 +214,22 @@ public abstract class NetworkCombatant : NetworkBehaviour
         int effectIndex = GameCatalog.IdOf(effect);
         if (effectIndex < 0)
         {
-            Debug.LogWarning($"{effect.name} on {name} is not in the status effect library, so clients will not see it.");
+            Debug.LogWarning($"{effect.name} on {name} has no catalog id, so clients will not see it.");
             return;
         }
-        StatusEffectChangedClientRpc(effectIndex, add, source.HasValue, source ?? Vector3.zero);
+        StatusEffectChangedRpc(effectIndex, add, source.HasValue, source ?? Vector3.zero);
     }
 
-    [ClientRpc]
-    private void StatusEffectChangedClientRpc(int effectIndex, bool add, bool hasSource, Vector3 source)
+    [Rpc(SendTo.NotServer)]
+    private void StatusEffectChangedRpc(int effectIndex, bool add, bool hasSource, Vector3 source)
     {
-        if (IsServer) return;
-
         StatusEffects effect = GameCatalog.StatusEffectById(effectIndex);
         if (effect != null && TryGetComponent(out StatusEffectHandler statusEffectHandler))
             statusEffectHandler.ApplyReplicatedStatusEffect(effect, add, hasSource ? source : (Vector3?)null);
     }
 
-    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RequestActiveBeamsServerRpc(RpcParams rpcParams = default)
+    [Rpc(SendTo.Server)]
+    private void RequestActiveBeamsRpc(RpcParams rpcParams = default)
     {
         if (Handler == null) return;
 
@@ -243,17 +241,14 @@ public abstract class NetworkCombatant : NetworkBehaviour
         }
         if (beamIndices.Count == 0) return;
 
-        ClientRpcParams toRequester = new ClientRpcParams
-        {
-            Send = new ClientRpcSendParams { TargetClientIds = new[] { rpcParams.Receive.SenderClientId } }
-        };
-        ActiveBeamsClientRpc(beamIndices.ToArray(), toRequester);
+        ActiveBeamsRpc(beamIndices.ToArray(), RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
     }
 
-    [ClientRpc]
-    private void ActiveBeamsClientRpc(int[] beamIndices, ClientRpcParams rpcParams = default)
+    // To a machine that neither runs nor owns this being, so it sees the beams already on.
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void ActiveBeamsRpc(int[] beamIndices, RpcParams rpcParams)
     {
-        if (IsServer || IsOwner || Handler == null) return;
+        if (Handler == null) return;
 
         foreach (int index in beamIndices)
         {

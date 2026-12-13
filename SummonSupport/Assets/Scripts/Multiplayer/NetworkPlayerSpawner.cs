@@ -63,7 +63,7 @@ public class NetworkPlayerSpawner : MonoBehaviour
     {
         if (networkManager == null || !networkManager.IsListening || !networkManager.IsServer) return;
 
-        ulong killer = enemy.GetComponent<NetworkEnemy>() is NetworkEnemy networkEnemy ? networkEnemy.LastAttackerClientId : NetworkManager.ServerClientId;
+        ulong killer = enemy.GetComponent<NetworkCreature>() is NetworkCreature networkCreature ? networkCreature.LastAttackerClientId : NetworkManager.ServerClientId;
         float baseXp = enemy.XP_OnDeath;
 
         foreach (ulong clientId in networkManager.ConnectedClientsIds)
@@ -72,8 +72,7 @@ public class NetworkPlayerSpawner : MonoBehaviour
             NetworkObject playerObject = networkManager.SpawnManager.GetPlayerNetworkObject(clientId);
             if (playerObject == null) continue;
 
-            if (clientId == NetworkManager.ServerClientId) playerObject.GetComponent<PlayerStats>().GainXP(amount);
-            else playerObject.GetComponent<NetworkPlayer>().GrantXp(amount, clientId);
+            playerObject.GetComponent<NetworkPlayer>().GrantXpRpc(amount);
         }
     }
 

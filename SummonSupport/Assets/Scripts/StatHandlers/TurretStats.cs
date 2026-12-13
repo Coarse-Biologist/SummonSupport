@@ -7,7 +7,7 @@ using UnityEngine;
 ///
 /// The host (or single player) sets it up from its caster when placing it: the caster's max hitpoints and affinities
 /// (so its elemental damage scales like the caster's), and the time it stands. Clients get its hitpoints and look
-/// through NetworkEnemy, and see its shots as replayed casts.
+/// through NetworkCreature, and see its shots as replayed casts.
 /// </summary>
 public class TurretStats : LivingBeing
 {

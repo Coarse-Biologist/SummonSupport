@@ -92,7 +92,7 @@ public class CreatureAbilityHandler : AbilityHandler
     }
     /// <summary>
     /// Replaces what the creature knows and has slotted, for example with a crafted minion's abilities sent by
-    /// its crafter (see NetworkEnemy).
+    /// its crafter (see NetworkCreature).
     /// </summary>
     public void ReplaceAbilities(List<Ability> known, List<(int slot, Ability ability)> slotted)
     {

@@ -58,7 +58,7 @@ public class MinionStats : LivingBeing
         yield return null; // wartet 1 Frame – nach allen Start()-Methoden
 
         // Online, each player only controls (and sees the health bars of) the minions they crafted.
-        if (!NetworkEnemy.IsLocalPlayersMinion(this)) yield break;
+        if (!NetworkCreature.IsLocalPlayersMinion(this)) yield break;
         EventDeclarer.newMinionAdded?.Invoke(this);
         PlayerUIHandler.Instance.AddMinionHP(this);
     }
@@ -121,7 +121,7 @@ public class MinionStats : LivingBeing
     {
         base.RestoreResources();
         // Online, the host's hitpoints and power are the real ones, so it has to fill them too.
-        if (NetworkSession.IsOnline && TryGetComponent(out NetworkEnemy networkEnemy)) networkEnemy.RequestRestoreResources();
+        if (NetworkSession.IsOnline && TryGetComponent(out NetworkCreature networkCreature)) networkCreature.RequestRestoreResources();
     }
 
     private bool removed;
@@ -204,7 +204,7 @@ public class MinionStats : LivingBeing
                 //Debug.Log("Setting state handler death to false");
             }
             // Dying took the minion's health bar away (minionDied), so coming back brings it back.
-            if (NetworkEnemy.IsLocalPlayersMinion(this) && PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.AddMinionHP(this);
+            if (NetworkCreature.IsLocalPlayersMinion(this) && PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.AddMinionHP(this);
 
         }
     }
@@ -212,10 +212,10 @@ public class MinionStats : LivingBeing
     public void Resurrect()
     {
         if (!Dead) return;
-        // Online, the host resurrects the minion and every machine sees it come back (see NetworkEnemy).
-        if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
+        // Online, the host resurrects the minion and every machine sees it come back (see NetworkCreature).
+        if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && TryGetComponent(out NetworkCreature networkCreature) && networkCreature.IsSpawned)
         {
-            networkEnemy.RequestResurrect();
+            networkCreature.RequestResurrect();
             return;
         }
 

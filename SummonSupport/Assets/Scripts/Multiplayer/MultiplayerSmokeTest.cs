@@ -93,9 +93,9 @@ public class MultiplayerSmokeTest : MonoBehaviour
             if (player.IsOwner) owned++;
             Log($"player owner={player.OwnerClientId} isOwner={player.IsOwner} pos={player.transform.position}");
         }
-        NetworkEnemy[] enemies = FindObjectsByType<NetworkEnemy>(FindObjectsSortMode.None);
+        NetworkCreature[] enemies = FindObjectsByType<NetworkCreature>(FindObjectsSortMode.None);
         int aiEnabled = 0;
-        foreach (NetworkEnemy enemy in enemies)
+        foreach (NetworkCreature enemy in enemies)
             foreach (MonoBehaviour behaviour in enemy.GetComponents<MonoBehaviour>())
                 if (behaviour.enabled && behaviour.GetType().Name.StartsWith("AI")) aiEnabled++;
         Log($"enemies={enemies.Length} spawned={enemies.Count(e => e.IsSpawned)} aiComponentsEnabled={aiEnabled}");

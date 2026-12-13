@@ -5,11 +5,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System;
 using SummonSupportEvents;
+using Unity.Netcode;
 
 
 
 #endregion
-public class AlchemyHandler : MonoBehaviour
+public class AlchemyHandler : NetworkBehaviour
 {
     #region Class Variables
     public string minionPrefabAddress { private set; get; } = "Assets/Prefabs/AIPrefab/MinionPrefab2.prefab";
@@ -122,30 +123,29 @@ public class AlchemyHandler : MonoBehaviour
     /// </summary>
     private string RequestNetworkCraft(Dictionary<CraftingPotential, int> combinedPotential, Element element, Vector3 spawnPos)
     {
-        NetworkPlayer requester = PlayerStats.Instance.GetComponent<NetworkPlayer>();
-        if (requester == null) throw new Exception("The local player has no NetworkPlayer, so the minion cannot be crafted online.");
-
         uint requestId = ++nextCraftRequestId;
         pendingCrafts[requestId] = (new Dictionary<CraftingPotential, int>(combinedPotential), element);
-        requester.RequestCraftMinion(spawnPos, requestId);
+        RequestCraftMinionRpc(spawnPos, requestId);
 
         int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
         return $"Your minion is taking shape by the bench.\nYou have gained {knowledgeGain} alchemic knowledge.\n";
     }
 
-    /// <summary>Host side: spawns a crafted minion that belongs to the player who crafted it.</summary>
-    public void SpawnNetworkedMinion(Vector3 spawnPos, ulong crafterClientId, uint requestId)
+    /// <summary>Host side: spawns a crafted minion that belongs to the player who asked for it.</summary>
+    [Rpc(SendTo.Server)]
+    private void RequestCraftMinionRpc(Vector3 spawnPos, uint requestId, RpcParams rpcParams = default)
     {
+        ulong crafterClientId = rpcParams.Receive.SenderClientId;
         if (minionPrefab == null) throw new Exception($"Minion prefab was null when trying to craft minion");
 
         GameObject minion = Instantiate(minionPrefab, spawnPos, Quaternion.identity);
-        if (!minion.TryGetComponent(out NetworkEnemy networkEnemy) || !minion.TryGetComponent(out Unity.Netcode.NetworkObject networkObject))
+        if (!minion.TryGetComponent(out NetworkCreature networkCreature) || !minion.TryGetComponent(out Unity.Netcode.NetworkObject networkObject))
         {
             Destroy(minion);
-            throw new Exception($"{minionPrefab.name} needs a NetworkObject and a NetworkEnemy to be crafted online.");
+            throw new Exception($"{minionPrefab.name} needs a NetworkObject and a NetworkCreature to be crafted online.");
         }
-        networkEnemy.SetCrafter(crafterClientId, requestId);
+        networkCreature.SetCrafter(crafterClientId, requestId);
         networkObject.Spawn(destroyWithScene: true); // minions belong to the level; a restart rebuilds them from the save
     }
 
@@ -183,8 +183,8 @@ public class AlchemyHandler : MonoBehaviour
         AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.OrganMass, (int)(minionHP * RecycleExchangeRate));
 
         // Recycled minions are gone for good (not knocked down). Online, the host runs the minion, so it removes it.
-        if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && minionStats.TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
-            networkEnemy.RequestRecycle();
+        if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && minionStats.TryGetComponent(out NetworkCreature networkCreature) && networkCreature.IsSpawned)
+            networkCreature.RequestRecycle();
         else
             minionStats.TrueDeath();
     }
@@ -348,11 +348,9 @@ public class AlchemyHandler : MonoBehaviour
     {
         if (NetworkSession.IsOnline)
         {
-            NetworkPlayer requester = PlayerStats.Instance != null ? PlayerStats.Instance.GetComponent<NetworkPlayer>() : null;
-            if (requester == null) return;
             uint requestId = ++nextCraftRequestId;
             pendingSavedMinions[requestId] = minionData.profile;
-            requester.RequestCraftMinion(minionData.location, requestId);
+            RequestCraftMinionRpc(minionData.location, requestId);
             return;
         }
 

@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Drops loot when an enemy is defeated.
 ///
-/// Online, the host rolls the drops and every machine shows them (see NetworkEnemy.ShareDefeatLoot). Each drop
+/// Online, the host rolls the drops and every machine shows them (see NetworkCreature.ShareDefeatLoot). Each drop
 /// has an id that is the same on every machine. Any player can pick one up: their machine asks the host
 /// (NetworkPlayer.RequestLoot), the host gives it to the first player who asks, and every machine then removes
 /// it and adds it to its own player's inventory (<see cref="CollectLoot"/>).
@@ -71,8 +71,8 @@ public class LootSpawnHandler : MonoBehaviour
         RollKnowledge(strongestElement, value);
         SpawnDrops(drops);
 
-        if (NetworkSession.IsOnline && enemyStats.TryGetComponent(out NetworkEnemy networkEnemy))
-            networkEnemy.ShareDefeatLoot(strongestElement, value, drops);
+        if (NetworkSession.IsOnline && enemyStats.TryGetComponent(out NetworkCreature networkCreature))
+            networkCreature.ShareDefeatLoot(strongestElement, value, drops);
     }
 
     /// <summary>Client side: shows the loot of an enemy the host defeated, and rolls this player's knowledge.</summary>

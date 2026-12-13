@@ -36,13 +36,9 @@ public partial class NetworkPlayer : NetworkCombatant
     private bool knownAbilitiesReceived;
     private Vector4? lastResourceProfile;
 
-    // Host side: the pause menu is shared, so the host keeps whether it is open for everyone.
-    private static bool sharedPaused;
-    private static string sharedPausedBy;
-
     // The host's values are the real ones for current hitpoints and power.
     // Maximums and regeneration rates are the owner's: they come from its own level-ups and upgrades,
-    // so the owner sends them to the host (SubmitResourceProfileServerRpc) instead of taking them from it.
+    // so the owner sends them to the host (SubmitResourceProfileRpc) instead of taking them from it.
     private readonly NetworkVariable<NetworkVitals> vitals = new();
     private readonly NetworkVariable<NetworkPower> power = new();
     // Temporary changes are made on the host; the owner mirrors their totals (see ApplyModifierTotals).
@@ -63,25 +59,12 @@ public partial class NetworkPlayer : NetworkCombatant
             ApplyPower(power.Value);
         }
 
-        if (IsServer)
-        {
-            if (IsOwner) sharedPaused = false; // the host's own player spawning starts a new session
-            else if (sharedPaused) SharedPauseClientRpc(true, sharedPausedBy, ToOwner());
-            if (!IsOwner)
-            {
-                SendOpenDoorsToOwner();
-                SendQuestProgressToOwner();
-            }
-        }
-
         StartCharacterName();
         StartSaveSession();
 
         if (IsOwner)
         {
             AttachLocalPlayer();
-            // Mods belong to everyone in the game, so a joining player takes the ones made before they joined.
-            if (!IsServer) RequestAllModsServerRpc();
             return;
         }
 
@@ -130,7 +113,7 @@ public partial class NetworkPlayer : NetworkCombatant
         // Only a real change makes new arrays: the ones sent are kept as "last sent".
         lastAffinities = (float[])affinityBuffer.Clone();
         lastPhysicals = (float[])physicalBuffer.Clone();
-        SubmitCombatProfileServerRpc(lastAffinities, lastPhysicals);
+        SubmitCombatProfileRpc(lastAffinities, lastPhysicals);
     }
 
     private void PushVitals()
@@ -206,11 +189,11 @@ public partial class NetworkPlayer : NetworkCombatant
     /// <summary>Any player or minion can resurrect a downed player; the host does it, and everyone sees it.</summary>
     public void RequestResurrect()
     {
-        if (IsSpawned) ResurrectServerRpc();
+        if (IsSpawned) ResurrectRpc();
     }
 
-    [ServerRpc(RequireOwnership = false)]
-    private void ResurrectServerRpc()
+    [Rpc(SendTo.Server)]
+    private void ResurrectRpc()
     {
         GetComponent<PlayerStats>().Resurrect();
     }
@@ -252,11 +235,11 @@ public partial class NetworkPlayer : NetworkCombatant
             if (!player.GetComponent<PlayerStats>().Dead) return;
             messenger ??= player;
         }
-        if (messenger != null) messenger.AllPlayersDownClientRpc();
+        if (messenger != null) messenger.AllPlayersDownRpc();
     }
 
-    [ClientRpc]
-    private void AllPlayersDownClientRpc()
+    [Rpc(SendTo.ClientsAndHost)]
+    private void AllPlayersDownRpc()
     {
         EventDeclarer.PlayerDead?.Invoke(true);
     }
@@ -284,7 +267,7 @@ public partial class NetworkPlayer : NetworkCombatant
         Vector4 profile = ReadResourceProfile(stats);
         if (lastResourceProfile.HasValue && lastResourceProfile.Value == profile) return;
         lastResourceProfile = profile;
-        SubmitResourceProfileServerRpc(profile);
+        SubmitResourceProfileRpc(profile);
     }
 
     private static Vector4 ReadResourceProfile(PlayerStats stats)
@@ -296,8 +279,8 @@ public partial class NetworkPlayer : NetworkCombatant
             stats.PowerRegeneration);
     }
 
-    [ServerRpc]
-    private void SubmitResourceProfileServerRpc(Vector4 profile)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void SubmitResourceProfileRpc(Vector4 profile)
     {
         ApplyResourceProfile(profile);
     }
@@ -323,11 +306,11 @@ public partial class NetworkPlayer : NetworkCombatant
         if (!IsSpawned || !IsOwner || IsServer) return;
         PlayerStats stats = GetComponent<PlayerStats>();
         lastResourceProfile = ReadResourceProfile(stats);
-        RestoreResourcesServerRpc(lastResourceProfile.Value);
+        RestoreResourcesRpc(lastResourceProfile.Value);
     }
 
-    [ServerRpc]
-    private void RestoreResourcesServerRpc(Vector4 profile)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void RestoreResourcesRpc(Vector4 profile)
     {
         ApplyResourceProfile(profile);
         GetComponent<PlayerStats>().RestoreResources();
@@ -339,11 +322,11 @@ public partial class NetworkPlayer : NetworkCombatant
         int[] known = stats.abilityHandler.Abilities.Select(ability => GameCatalog.IdOf(ability)).Where(index => index >= 0).OrderBy(index => index).ToArray();
         if (lastKnownAbilities != null && known.SequenceEqual(lastKnownAbilities)) return;
         lastKnownAbilities = known;
-        SubmitKnownAbilitiesServerRpc(known);
+        SubmitKnownAbilitiesRpc(known);
     }
 
-    [ServerRpc]
-    private void SubmitKnownAbilitiesServerRpc(int[] abilityIndices)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void SubmitKnownAbilitiesRpc(int[] abilityIndices)
     {
         AbilityHandler handler = GetComponent<PlayerStats>().abilityHandler;
         foreach (int index in abilityIndices)
@@ -359,8 +342,8 @@ public partial class NetworkPlayer : NetworkCombatant
         return handler == null || handler.Abilities.Contains(ability) || ability is DashAbility;
     }
 
-    [ServerRpc]
-    public void SubmitCombatProfileServerRpc(float[] affinities, float[] physicals)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void SubmitCombatProfileRpc(float[] affinities, float[] physicals)
     {
         if (affinities.Length != Elements.Length || physicals.Length != PhysicalTypes.Length) return;
 
@@ -372,67 +355,15 @@ public partial class NetworkPlayer : NetworkCombatant
             if (PhysicalTypes[i] != PhysicalType.None && stats.PhysicalDict.ContainsKey(PhysicalTypes[i])) stats.SetPhysicalResist(PhysicalTypes[i], physicals[i]);
     }
 
-    [ServerRpc]
-    public void SubmitAttributeModServerRpc(int abilityIndex, int modType, float changeValue)
-    {
-        Ability ability = GameCatalog.AbilityById(abilityIndex);
-        if (ability == null) return;
-
-        AbilityModHandler.Instance.ModAttributeByType(ability, (AbilityModTypes)modType, changeValue);
-        BroadcastAttributeModClientRpc(abilityIndex, modType, changeValue);
-    }
-
-    [ClientRpc]
-    public void BroadcastAttributeModClientRpc(int abilityIndex, int modType, float changeValue)
-    {
-        if (IsServer) return;
-
-        Ability ability = GameCatalog.AbilityById(abilityIndex);
-        if (ability == null) return;
-        AbilityModHandler.Instance.ModAttributeByType(ability, (AbilityModTypes)modType, changeValue);
-    }
-
-    [ServerRpc]
-    public void SubmitStatusModServerRpc(int abilityIndex, int effectIndex)
-    {
-        Ability ability = GameCatalog.AbilityById(abilityIndex);
-        StatusEffects effect = GameCatalog.StatusEffectById(effectIndex);
-        if (ability == null || effect == null) return;
-
-        AbilityModHandler.Instance.AddStatusEffectToAbility(ability, effect);
-        BroadcastStatusModClientRpc(abilityIndex, effectIndex);
-    }
-
-    [ClientRpc]
-    public void BroadcastStatusModClientRpc(int abilityIndex, int effectIndex)
-    {
-        if (IsServer) return;
-
-        Ability ability = GameCatalog.AbilityById(abilityIndex);
-        StatusEffects effect = GameCatalog.StatusEffectById(effectIndex);
-        if (ability == null || effect == null) return;
-        AbilityModHandler.Instance.AddStatusEffectToAbility(ability, effect);
-    }
-
     /// <summary>Owner side: shows this player's dash dust to everyone else.</summary>
     public void ShareDashDust(Vector3 position, Quaternion rotation)
     {
-        if (!IsSpawned || !IsOwner) return;
-        if (IsServer) DashDustClientRpc(position, rotation);
-        else DashDustServerRpc(position, rotation);
+        if (IsSpawned && IsOwner) DashDustRpc(position, rotation);
     }
 
-    [ServerRpc]
-    private void DashDustServerRpc(Vector3 position, Quaternion rotation)
+    [Rpc(SendTo.NotOwner)]
+    private void DashDustRpc(Vector3 position, Quaternion rotation)
     {
-        GetComponent<PlayerMovement>().SpawnDashDust(position, rotation);
-        DashDustClientRpc(position, rotation);
-    }
-
-    [ClientRpc]
-    private void DashDustClientRpc(Vector3 position, Quaternion rotation)
-    {
-        if (IsServer || IsOwner) return;
         GetComponent<PlayerMovement>().SpawnDashDust(position, rotation);
     }
 
@@ -466,94 +397,10 @@ public partial class NetworkPlayer : NetworkCombatant
         LootSpawnHandler.Instance.CollectLoot(lootId);
     }
 
-    [ServerRpc]
-    private void RequestAllModsServerRpc()
+    /// <summary>Host side: experience for this player, which their own machine adds.</summary>
+    [Rpc(SendTo.Owner)]
+    public void GrantXpRpc(int amount)
     {
-        if (AbilityModHandler.Instance == null) return;
-        NetworkAbilityMods.CollectAllMods(out AbilityAttributeModData[] attributeMods, out AbilityStatusModData[] statusMods);
-
-        ClientRpcParams toOwner = new ClientRpcParams
-        {
-            Send = new ClientRpcSendParams { TargetClientIds = new[] { OwnerClientId } }
-        };
-        AllModsClientRpc(attributeMods, statusMods, toOwner);
-    }
-
-    [ClientRpc]
-    private void AllModsClientRpc(AbilityAttributeModData[] attributeMods, AbilityStatusModData[] statusMods, ClientRpcParams rpcParams = default)
-    {
-        if (IsServer || !IsOwner || AbilityModHandler.Instance == null) return;
-        NetworkAbilityMods.ApplyAllMods(attributeMods, statusMods);
-    }
-
-    /// <summary>Owner side: asks the host to spawn a minion this player crafted (see AlchemyHandler).</summary>
-    public void RequestCraftMinion(Vector3 spawnPosition, uint requestId)
-    {
-        if (!IsSpawned || !IsOwner) return;
-        if (IsServer) SpawnCraftedMinion(spawnPosition, requestId);
-        else RequestCraftMinionServerRpc(spawnPosition, requestId);
-    }
-
-    [ServerRpc]
-    private void RequestCraftMinionServerRpc(Vector3 spawnPosition, uint requestId)
-    {
-        SpawnCraftedMinion(spawnPosition, requestId);
-    }
-
-    private void SpawnCraftedMinion(Vector3 spawnPosition, uint requestId)
-    {
-        if (AlchemyHandler.Instance == null) return;
-        AlchemyHandler.Instance.SpawnNetworkedMinion(spawnPosition, OwnerClientId, requestId);
-    }
-
-    /// <summary>Owner side: opens or closes the pause menu for everyone, through the host.</summary>
-    public void RequestSharedPause(bool open)
-    {
-        if (!IsSpawned || !IsOwner) return;
-        if (IsServer) SetSharedPause(open);
-        else RequestSharedPauseServerRpc(open);
-    }
-
-    [ServerRpc]
-    private void RequestSharedPauseServerRpc(bool open)
-    {
-        SetSharedPause(open);
-    }
-
-    private void SetSharedPause(bool open)
-    {
-        sharedPaused = open;
-        sharedPausedBy = GetComponent<PlayerStats>().Name;
-        SharedPauseClientRpc(open, sharedPausedBy);
-    }
-
-    [ClientRpc]
-    private void SharedPauseClientRpc(bool open, string pausedBy, ClientRpcParams rpcParams = default)
-    {
-        PauseGameHandler.ApplyPauseMenu(open, pausedBy);
-    }
-
-    private ClientRpcParams ToOwner()
-    {
-        return new ClientRpcParams
-        {
-            Send = new ClientRpcSendParams { TargetClientIds = new[] { OwnerClientId } }
-        };
-    }
-
-    public void GrantXp(int amount, ulong clientId)
-    {
-        ClientRpcParams targetOwner = new ClientRpcParams
-        {
-            Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } }
-        };
-        GrantXpClientRpc(amount, targetOwner);
-    }
-
-    [ClientRpc]
-    public void GrantXpClientRpc(int amount, ClientRpcParams rpcParams = default)
-    {
-        if (!IsOwner) return;
         GetComponent<PlayerStats>().GainXP(amount);
     }
 

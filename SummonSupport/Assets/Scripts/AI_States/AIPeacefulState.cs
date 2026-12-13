@@ -229,7 +229,7 @@ public class AIPeacefulState : AIState
         List<LivingBeing> friendlies = new() { stateHandler.playerStats };
         // A minion supports its own leader and that leader's other minions.
         List<LivingBeing> minions = stateHandler.livingBeing is MinionStats
-            ? NetworkEnemy.FellowMinionsOf(stateHandler.livingBeing)
+            ? NetworkCreature.FellowMinionsOf(stateHandler.livingBeing)
             : new List<LivingBeing>(AlchemyHandler.Instance.activeMinions);
         foreach (LivingBeing minion in minions)
         {

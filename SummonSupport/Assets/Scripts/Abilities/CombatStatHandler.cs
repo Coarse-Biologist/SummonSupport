@@ -33,10 +33,10 @@ public static class CombatStatHandler
 
     private static void RecordAttacker(LivingBeing caster, LivingBeing target)
     {
-        if (caster == null || !target.TryGetComponent(out NetworkEnemy enemy)) return;
+        if (caster == null || !target.TryGetComponent(out NetworkCreature enemy)) return;
         if (caster.TryGetComponent(out NetworkPlayer player) && player.IsSpawned) enemy.RecordAttacker(player.OwnerClientId);
         // A minion's hits count as its crafter's, so the crafter gets the final-hit XP bonus.
-        else if (caster is MinionStats && caster.TryGetComponent(out NetworkEnemy minion) && minion.IsSpawned) enemy.RecordAttacker(minion.CrafterClientId);
+        else if (caster is MinionStats && caster.TryGetComponent(out NetworkCreature minion) && minion.IsSpawned) enemy.RecordAttacker(minion.CrafterClientId);
     }
 
     /// <param name="holder">Optional: the package's lasting effects last while it holds the target instead of for the ability's duration.</param>

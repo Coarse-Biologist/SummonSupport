@@ -1,13 +1,21 @@
 using System.Collections;
 using System.Collections.Generic;
 using SummonSupportEvents;
+using Unity.Collections;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.Experimental;
 
-public class PauseGameHandler : MonoBehaviour
+public class PauseGameHandler : NetworkBehaviour
 {
+    // Online the pause menu is shared: the host keeps whether it is open for everyone, and who opened it.
+    // pausedBy comes first so it has arrived when the change to paused is handled.
+    private readonly NetworkVariable<FixedString64Bytes> sharedPausedBy = new();
+    private readonly NetworkVariable<bool> sharedPaused = new();
+    private bool menuBuilt;
+
     public static PauseGameHandler Instance { private set; get; }
     public static bool paused { private set; get; } = false;
     public static bool RecentlyPaused { private set; get; } = false;
@@ -130,7 +138,8 @@ public class PauseGameHandler : MonoBehaviour
         #endregion
 
         InfoElement.text = "";
-
+        menuBuilt = true;
+        if (IsSpawned && sharedPaused.Value) ApplyPauseMenu(true, sharedPausedBy.Value.ToString()); // joined while the game is paused
     }
 
     void Update()
@@ -147,14 +156,33 @@ public class PauseGameHandler : MonoBehaviour
     /// </summary>
     public static void RequestPauseMenu(bool open)
     {
-        NetworkPlayer localPlayer = NetworkSession.IsOnline && PlayerStats.Instance != null ? PlayerStats.Instance.GetComponent<NetworkPlayer>() : null;
-        if (localPlayer != null && localPlayer.IsSpawned)
-        {
-            localPlayer.RequestSharedPause(open);
-            return;
-        }
-        ApplyPauseMenu(open, null);
+        if (Instance != null && Instance.IsSpawned) Instance.RequestPauseRpc(open);
+        else ApplyPauseMenu(open, null);
     }
+
+    [Rpc(SendTo.Server)]
+    private void RequestPauseRpc(bool open, RpcParams rpcParams = default)
+    {
+        NetworkObject requester = NetworkManager.SpawnManager.GetPlayerNetworkObject(rpcParams.Receive.SenderClientId);
+        FixedString64Bytes pausedBy = default;
+        if (requester != null && requester.TryGetComponent(out PlayerStats stats)) pausedBy.CopyFromTruncated(stats.Name ?? "");
+        sharedPausedBy.Value = pausedBy;
+        sharedPaused.Value = open;
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        sharedPaused.OnValueChanged += OnSharedPauseChanged;
+        // Joined while the game is paused. Before Start the menu doesn't exist yet; Start opens it then.
+        if (menuBuilt && sharedPaused.Value) ApplyPauseMenu(true, sharedPausedBy.Value.ToString());
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        sharedPaused.OnValueChanged -= OnSharedPauseChanged;
+    }
+
+    private void OnSharedPauseChanged(bool previous, bool next) => ApplyPauseMenu(next, sharedPausedBy.Value.ToString());
 
     /// <summary>Opens or closes the pause menu on this machine. pausedBy names who paused, for online sessions.</summary>
     public static void ApplyPauseMenu(bool open, string pausedBy)

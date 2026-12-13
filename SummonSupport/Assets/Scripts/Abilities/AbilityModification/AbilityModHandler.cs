@@ -1,8 +1,29 @@
 using System;
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 
-public class AbilityModHandler : MonoBehaviour
+/// <summary>One modded attribute of one ability, as sent to a client that joins.</summary>
+public struct AbilityAttributeModData : INetworkSerializeByMemcpy
+{
+    public int abilityId;
+    public AbilityModTypes modType;
+    public float value;
+}
+
+/// <summary>One status effect added to one ability by a mod, as sent to a client that joins.</summary>
+public struct AbilityStatusModData : INetworkSerializeByMemcpy
+{
+    public int abilityId;
+    public int effectId;
+}
+
+/// <summary>
+/// The ability mods made at the alchemy bench. Mods belong to everyone in the game: online, a change is sent to the
+/// host, which applies it on every machine, and a player who joins is sent every mod made so far.
+/// Lives on the alchemy bench's NetworkObject, which the host owns.
+/// </summary>
+public class AbilityModHandler : NetworkBehaviour
 {
     public static AbilityModHandler Instance { private set; get; }
     public Dictionary<Ability, Mod_Base> ModdedAbilities { private set; get; } = new();
@@ -73,6 +94,111 @@ public class AbilityModHandler : MonoBehaviour
         else throw new System.Exception($"The mod whose price you are searching {modType} is not in the Ability Mod cost dictionary!");
     }
 
+    #region Making mods, for everyone
+
+    /// <summary>Adds <paramref name="changeValue"/> to one of the ability's attributes, on every machine.</summary>
+    public void RequestModAttribute(Ability ability, AbilityModTypes modType, float changeValue)
+    {
+        if (!NetworkSession.IsOnline)
+        {
+            ModAttributeByType(ability, modType, changeValue);
+            return;
+        }
+        int abilityId = GameCatalog.IdOf(ability);
+        if (abilityId < 0)
+        {
+            Debug.LogWarning($"Mod for {ability.name} could not be shared; it has no catalog id (SummonSupport > Refresh Game Catalog).");
+            return;
+        }
+        SubmitAttributeModRpc(abilityId, modType, changeValue);
+    }
+
+    /// <summary>Makes the ability cause the status effect, on every machine.</summary>
+    public void RequestAddStatusEffect(Ability ability, StatusEffects effect)
+    {
+        if (!NetworkSession.IsOnline)
+        {
+            AddStatusEffectToAbility(ability, effect);
+            return;
+        }
+        int abilityId = GameCatalog.IdOf(ability);
+        int effectId = GameCatalog.IdOf(effect);
+        if (abilityId < 0 || effectId < 0)
+        {
+            Debug.LogWarning($"Status effect mod for {ability.name} could not be shared; the ability or the effect has no catalog id.");
+            return;
+        }
+        SubmitStatusModRpc(abilityId, effectId);
+    }
+
+    [Rpc(SendTo.Server)]
+    private void SubmitAttributeModRpc(int abilityId, AbilityModTypes modType, float changeValue)
+    {
+        if (GameCatalog.AbilityById(abilityId) != null) AttributeModRpc(abilityId, modType, changeValue);
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void AttributeModRpc(int abilityId, AbilityModTypes modType, float changeValue)
+    {
+        if (GameCatalog.AbilityById(abilityId) is Ability ability) ModAttributeByType(ability, modType, changeValue);
+    }
+
+    [Rpc(SendTo.Server)]
+    private void SubmitStatusModRpc(int abilityId, int effectId)
+    {
+        if (GameCatalog.AbilityById(abilityId) != null && GameCatalog.StatusEffectById(effectId) != null) StatusModRpc(abilityId, effectId);
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void StatusModRpc(int abilityId, int effectId)
+    {
+        if (GameCatalog.AbilityById(abilityId) is Ability ability && GameCatalog.StatusEffectById(effectId) is StatusEffects effect)
+            AddStatusEffectToAbility(ability, effect);
+    }
+
+    // A joining player takes the mods made before they joined.
+    public override void OnNetworkSpawn()
+    {
+        if (!IsServer) RequestAllModsRpc();
+    }
+
+    [Rpc(SendTo.Server)]
+    private void RequestAllModsRpc(RpcParams rpcParams = default)
+    {
+        List<AbilityAttributeModData> attributes = new();
+        List<AbilityStatusModData> statuses = new();
+        foreach (KeyValuePair<Ability, Mod_Base> modded in ModdedAbilities)
+        {
+            int abilityId = GameCatalog.IdOf(modded.Key);
+            if (abilityId < 0) continue;
+            foreach (var attribute in modded.Value.Base_Mods)
+            {
+                float value = attribute.Value.Get();
+                if (value != 0) attributes.Add(new AbilityAttributeModData { abilityId = abilityId, modType = attribute.Key, value = value });
+            }
+            foreach (StatusEffects effect in modded.Value.GetStatusEffects())
+            {
+                int effectId = GameCatalog.IdOf(effect);
+                if (effectId >= 0) statuses.Add(new AbilityStatusModData { abilityId = abilityId, effectId = effectId });
+            }
+        }
+        AllModsRpc(attributes.ToArray(), statuses.ToArray(), RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
+    }
+
+    // Replaces this machine's mods with the host's.
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void AllModsRpc(AbilityAttributeModData[] attributeMods, AbilityStatusModData[] statusMods, RpcParams rpcParams)
+    {
+        ModdedAbilities.Clear();
+        foreach (AbilityAttributeModData mod in attributeMods)
+            if (GameCatalog.AbilityById(mod.abilityId) is Ability ability) ModAttributeByType(ability, mod.modType, mod.value);
+        foreach (AbilityStatusModData mod in statusMods)
+            if (GameCatalog.AbilityById(mod.abilityId) is Ability ability && GameCatalog.StatusEffectById(mod.effectId) is StatusEffects effect)
+                AddStatusEffectToAbility(ability, effect);
+    }
+
+    #endregion
+
     public Mod_Base GetAbilityMod(Ability ability)
     {
         //Debug.Log($"Checking {ability} for a mod");
@@ -113,7 +239,7 @@ public class AbilityModHandler : MonoBehaviour
 
 
 
-    public void ModAttributeByType(Ability ability, AbilityModTypes modType, float changeValue)
+    private void ModAttributeByType(Ability ability, AbilityModTypes modType, float changeValue)
     {
         if (modType == AbilityModTypes.StatusEffect) return;
         Mod_Base mod = TryAddNewAbilityMod(ability);
@@ -144,14 +270,8 @@ public class AbilityModHandler : MonoBehaviour
             return existingMod.GetStatusEffects();
         }
     }
-    /// <summary>Removes every mod, so a client joining a game can take the host's mods instead.</summary>
-    public void ClearMods()
-    {
-        ModdedAbilities.Clear();
-    }
-
     /// <summary>Adds a status effect to the ability. False if it already has it, or it cannot be modded.</summary>
-    public bool AddStatusEffectToAbility(Ability ability, StatusEffects effectType)
+    private bool AddStatusEffectToAbility(Ability ability, StatusEffects effectType)
     {
         Mod_Base mod = TryAddNewAbilityMod(ability);
         return mod != null && mod.Mod_AddStatusEffect(effectType);

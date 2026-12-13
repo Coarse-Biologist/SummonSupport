@@ -33,7 +33,7 @@ public partial class NetworkPlayer
     {
         if (!IsOwner) return;
         if (IsServer) StartCoroutine(CharacterCreationPipeline.LoadOrCreateWhenReady(GameSession.TakeHostCharacter()));
-        else SubmitPlayerIdServerRpc(SaveHandler.LocalPlayerId);
+        else SubmitPlayerIdRpc(SaveHandler.LocalPlayerId);
     }
 
     // Owner side, every frame.
@@ -48,31 +48,29 @@ public partial class NetworkPlayer
 
     #region Loading a joining player's character
 
-    [ServerRpc]
-    private void SubmitPlayerIdServerRpc(string playerId)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void SubmitPlayerIdRpc(string playerId)
     {
         PlayerSaveRecord record = GameSession.RegisterPlayer(OwnerClientId, playerId);
         if (record == null)
         {
-            NewCharacterClientRpc(ToOwner());
+            NewCharacterRpc();
             return;
         }
-        SendChunks(JsonUtility.ToJson(record.data), (id, index, count, chunk) => LoadCharacterChunkClientRpc(id, index, count, chunk, ToOwner()));
+        SendChunks(JsonUtility.ToJson(record.data), (id, index, count, chunk) => LoadCharacterChunkRpc(id, index, count, chunk));
     }
 
-    [ClientRpc]
-    private void LoadCharacterChunkClientRpc(uint transferId, int index, int count, byte[] chunk, ClientRpcParams rpcParams = default)
+    [Rpc(SendTo.Owner)]
+    private void LoadCharacterChunkRpc(uint transferId, int index, int count, byte[] chunk)
     {
-        if (!IsOwner || IsServer) return;
         if (TryReceiveChunk(transferId, index, count, chunk, out string json))
             StartCoroutine(SaveHandler.ApplyCharacterWhenReady(JsonUtility.FromJson<SaveData>(json)));
     }
 
     // The session has no character for this player, so they make a new one from their start screen choices.
-    [ClientRpc]
-    private void NewCharacterClientRpc(ClientRpcParams rpcParams = default)
+    [Rpc(SendTo.Owner)]
+    private void NewCharacterRpc()
     {
-        if (!IsOwner || IsServer) return;
         StartCoroutine(CharacterCreationPipeline.LoadOrCreateWhenReady(null));
     }
 
@@ -87,21 +85,21 @@ public partial class NetworkPlayer
         SaveData character = SaveHandler.BuildCharacter();
         if (character == null) return;
         characterPushTimer = CharacterPushInterval;
-        SendChunks(JsonUtility.ToJson(character), (id, index, count, chunk) => CharacterChunkServerRpc(id, index, count, chunk));
+        SendChunks(JsonUtility.ToJson(character), (id, index, count, chunk) => CharacterChunkRpc(id, index, count, chunk));
     }
 
-    [ServerRpc]
-    private void CharacterChunkServerRpc(uint transferId, int index, int count, byte[] chunk)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void CharacterChunkRpc(uint transferId, int index, int count, byte[] chunk)
     {
         if (!TryReceiveChunk(transferId, index, count, chunk, out string json)) return;
         GameSession.StoreCharacter(OwnerClientId, GetComponent<PlayerStats>().Name, JsonUtility.FromJson<SaveData>(json));
         LastCharacterReceivedAt = Time.unscaledTime;
     }
 
-    [ClientRpc]
-    private void RequestCharacterClientRpc(ClientRpcParams rpcParams = default)
+    [Rpc(SendTo.Owner)]
+    private void RequestCharacterRpc()
     {
-        if (IsOwner && !IsServer) PushCharacter();
+        PushCharacter();
     }
 
     #endregion
@@ -127,7 +125,7 @@ public partial class NetworkPlayer
     {
         float requestedAt = Time.unscaledTime;
         List<NetworkPlayer> guests = GuestPlayers();
-        foreach (NetworkPlayer guest in guests) guest.RequestCharacterClientRpc(guest.ToOwner());
+        foreach (NetworkPlayer guest in guests) guest.RequestCharacterRpc();
 
         while (Time.unscaledTime - requestedAt < SaveCollectTimeout && guests.Exists(g => g != null && g.LastCharacterReceivedAt < requestedAt))
             yield return null;
@@ -149,7 +147,7 @@ public partial class NetworkPlayer
         if (guest != null)
         {
             float requestedAt = Time.unscaledTime;
-            guest.RequestCharacterClientRpc(guest.ToOwner());
+            guest.RequestCharacterRpc();
             while (guest != null && guest.LastCharacterReceivedAt < requestedAt && Time.unscaledTime - requestedAt < SaveCollectTimeout)
                 yield return null;
         }
