@@ -132,25 +132,15 @@ public class CombinedAbility : Ability
     /// </summary>
     public static bool CanCombine(Ability a, Ability b, out string reason)
     {
-        reason = null;
         if (a == null || b == null)
         {
             reason = "Select two abilities to combine.";
             return false;
         }
+        if (!IsCombinable(a, out reason) || !IsCombinable(b, out reason)) return false;
         if (a == b)
         {
             reason = $"{a.Name} cannot be combined with itself.";
-            return false;
-        }
-        if (a is CombinedAbility || b is CombinedAbility)
-        {
-            reason = "A combined ability cannot be combined again.";
-            return false;
-        }
-        if (a is BeamAbility || b is BeamAbility)
-        {
-            reason = $"{(a is BeamAbility ? a.Name : b.Name)} is a beam; beams stay on until switched off, so they cannot be combined.";
             return false;
         }
         if (GetPhase(a) == ComboPhase.Reposition && GetPhase(b) == ComboPhase.Reposition)
@@ -158,12 +148,20 @@ public class CombinedAbility : Ability
             reason = $"{a.Name} and {b.Name} both move you; a combined ability can only have one movement.";
             return false;
         }
-        if (a.Id < 0 || b.Id < 0)
-        {
-            reason = $"{(a.Id < 0 ? a.Name : b.Name)} has no catalog id yet (SummonSupport > Refresh Game Catalog), so it cannot be combined.";
-            return false;
-        }
         return true;
+    }
+
+    /// <summary>Whether this ability can be one part of a combo at all (the part of CanCombine about one ability).</summary>
+    public static bool IsCombinable(Ability ability, out string reason)
+    {
+        reason = null;
+        if (ability is CombinedAbility)
+            reason = "A combined ability cannot be combined again.";
+        else if (ability is BeamAbility)
+            reason = $"{ability.Name} is a beam; beams stay on until switched off, so they cannot be combined.";
+        else if (ability.Id < 0)
+            reason = $"{ability.Name} has no catalog id yet (SummonSupport > Refresh Game Catalog), so it cannot be combined.";
+        return reason == null;
     }
 
     /// <summary>When an ability fires within a combo (see ComboPhase).</summary>

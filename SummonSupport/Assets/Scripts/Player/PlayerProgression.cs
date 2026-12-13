@@ -88,9 +88,22 @@ public class PlayerProgression : MonoBehaviour
     {
         SkillPoints = value;
     }
-    public void ExpendSkillPoints(int value = 1)
+    /// <summary>The skill points these bench upgrades cost (see LevelUpHandler.RewardsCostDict).</summary>
+    public static int UpgradeCost(Dictionary<LevelRewards, int> upgrades)
     {
-        SkillPoints -= value;
+        int cost = 0;
+        foreach (KeyValuePair<LevelRewards, int> upgrade in upgrades) cost += LevelUpHandler.RewardsCostDict[upgrade.Key] * upgrade.Value;
+        return cost;
+    }
+
+    /// <summary>Buys bench upgrades with skill points. Buys nothing and returns false if they cost more than the player has.</summary>
+    public bool TryBuyUpgrades(Dictionary<LevelRewards, int> upgrades, Element element)
+    {
+        int cost = UpgradeCost(upgrades);
+        if (cost > SkillPoints) return false;
+        SkillPoints -= cost;
+        GainLevelRewards(upgrades, element);
+        return true;
     }
 
     /// <summary>Grants each reward in the list once (a reward listed twice is granted twice).</summary>

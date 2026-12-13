@@ -156,16 +156,12 @@ public class AlchemyInventory : MonoBehaviour
         return true;
     }
 
-    public void ExpendCraftingPotential(Dictionary<CraftingPotential, int> usedPotential)
+    /// <summary>Spends the potential if there is enough of it; spends nothing and returns false if there isn't.</summary>
+    public bool TrySpend(CraftingPotential potential, int amount)
     {
-        foreach (KeyValuePair<CraftingPotential, int> kvp in usedPotential)
-            SetCraftingPotential(kvp.Key, Mathf.Max(0, GetCraftingPotential(kvp.Key) - kvp.Value));
-    }
-
-    public void ExpendCraftingPotential(CraftingPotential potential, int value)
-    {
-        if (GetCraftingPotential(potential) >= value) AlterCraftingPotential(potential, -value);
-        else throw new System.Exception("You are trying to spend more crafting potential than you have available.");
+        if (GetCraftingPotential(potential) < amount) return false;
+        AlterCraftingPotential(potential, -amount);
+        return true;
     }
     #endregion
 

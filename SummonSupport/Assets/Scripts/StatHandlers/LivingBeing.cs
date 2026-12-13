@@ -164,11 +164,14 @@ public abstract class LivingBeing : MonoBehaviour
     #endregion
 
     #region Affinity handling
+    /// <summary>No affinity goes above this.</summary>
+    public const int MaxAffinity = 200;
+
     public int ChangeAffinity(Element element, int amount)
     {
         if (element == Element.None) return amount;
         float curretnAffinity = GetAffinity(element);
-        float newAffinity = Mathf.Min(amount + curretnAffinity, 200);
+        float newAffinity = Mathf.Min(amount + curretnAffinity, MaxAffinity);
         if (Affinities.TryGetValue(element, out (Func<float> Get, Action<float> Set) func))
         {
             Affinities[element].Set(newAffinity);

@@ -283,6 +283,29 @@ public class AbilityModHandler : NetworkBehaviour
     }
 
 
+    /// <summary>
+    /// Local player: buys a mod for core power (see ModCosts) and has it made on every machine. A status effect mod
+    /// takes <paramref name="statusEffect"/>; nothing is paid for a mod that cannot be made. Returns what happened.
+    /// </summary>
+    public string BuyMod(Ability ability, AbilityModTypes modType, StatusEffects statusEffect)
+    {
+        bool addsStatusEffect = modType == AbilityModTypes.StatusEffect || modType == AbilityModTypes.None;
+        if (addsStatusEffect && statusEffect == null) return $"Select a status effect for {ability.Name}.";
+        if (addsStatusEffect && HasStatusEffect(ability, statusEffect)) return $"{ability.Name} already causes {statusEffect.name}.";
+
+        int price = GetModCost(addsStatusEffect ? AbilityModTypes.StatusEffect : modType);
+        int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
+        if (!AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price)) return $"That costs {price} core power. You have {corePower}.";
+
+        if (addsStatusEffect)
+        {
+            RequestAddStatusEffect(ability, statusEffect);
+            return $"{ability.Name} now causes {statusEffect.name}, at the cost of {price} core power.";
+        }
+        RequestModAttribute(ability, modType, GetModIncrementValue(modType));
+        return $"You have modified the {GeneralFunctions.GetCleanEnumString(modType)} of {ability.Name} by {GetModIncrementValue(modType)} at the cost of {price} core power.";
+    }
+
     public static int GetModIncrementValue(AbilityModTypes modType)
     {
         if (ModIncrements.TryGetValue(modType, out int num))

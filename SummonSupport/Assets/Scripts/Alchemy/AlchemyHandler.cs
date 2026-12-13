@@ -84,10 +84,12 @@ public class AlchemyHandler : NetworkBehaviour
     {
         string craftingResults = "";
 
+        if (!HasRoomForMinion) return NoMinionRoomMessage;
+        if (combinedPotential[CraftingPotential.OrganMass] <= 0 || combinedPotential[CraftingPotential.CorePower] <= 0)
+            return "A minion needs both organ mass and core power.";
         if (!AlchemyInventory.Local.CanAfford(combinedPotential))
             return "You do not have enough crafting potential for that combination.";
-
-        AlchemyInventory.Local.ExpendCraftingPotential(combinedPotential);
+        // The potential is spent as the minion is built (UpgradeMinion), so ether its affinity cannot take is kept.
 
         if (combinedPotential.Keys.Count > 0)
         {
@@ -260,6 +262,25 @@ public class AlchemyHandler : NetworkBehaviour
         return elementUpgrade;
     }
 
+    /// <summary>Whether the local player has room for another minion.</summary>
+    public bool HasRoomForMinion => activeMinions.Count < PlayerStats.Instance.TotalControlllableMinions;
+    public const string NoMinionRoomMessage = "You already have your maximum number of minions. Upgrade your current minions, recycle and replace them, or acquire more minion slots.";
+
+    /// <summary>
+    /// Upgrades one of the local player's minions with crafting potential at the bench. Ether past what the minion's
+    /// affinity can still take is not used. Returns what happened.
+    /// </summary>
+    public string HandleUpgradeResults(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element)
+    {
+        Dictionary<CraftingPotential, int> potential = new(potentialUsed);
+        int etherRoom = LivingBeing.MaxAffinity - minionStats.GetBaseAffinity(element);
+        potential[CraftingPotential.EtherDensity] = Math.Min(etherRoom, potential[CraftingPotential.EtherDensity]);
+        if (!AlchemyInventory.Local.CanAfford(potential))
+            return "You do not have enough crafting potential for that combination.";
+        return UpgradeMinion(minionStats, potential, element);
+    }
+
+    /// <summary>Builds a minion up with crafting potential, spending it from the local player's inventory.</summary>
     public string UpgradeMinion(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element)
     {
         string upgradeResults = "";
@@ -282,6 +303,48 @@ public class AlchemyHandler : NetworkBehaviour
 
         return upgradeResults;
     }
+    #region Concocting and combining abilities
+    /// <summary>Teaches the local player an ability for its core power crafting cost. Returns what happened.</summary>
+    public static string ConcoctAbility(Ability ability)
+    {
+        int price = Ability.GetCoreCraftingCost(ability);
+        if (!AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price))
+            return $"You do not have sufficient core resources to concoct {ability.Name}.";
+
+        // Minions don't learn here: on the Slot screen a minion can use any ability of an element it has enough
+        // affinity in (CreatureAbilityHandler.CanSlot).
+        EventDeclarer.PlayerLearnedAbility?.Invoke(ability);
+        return $"You have concocted the ability {ability.name} with {price} core power!";
+    }
+
+    /// <summary>
+    /// Teaches the local player the combination of two of their abilities, for (learn cost A + learn cost B) x
+    /// CombinedCostScalar core power. Returns whether it did, and what happened.
+    /// </summary>
+    public static bool CombineAbilities(Ability first, Ability second, ComboOrder order, out string result)
+    {
+        CombinedAbility combo = CombinedAbility.Get(first, second, order, out result);
+        if (combo == null) return false;
+        if (PlayerStats.Instance.abilityHandler.Abilities.Contains(combo))
+        {
+            result = $"You already know {combo.Name}.";
+            return false;
+        }
+
+        int price = CombinedAbility.GetConcoctPrice(first, second);
+        int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
+        if (!AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price))
+        {
+            result = $"Combining {first.Name} and {second.Name} costs {price} core power; you have {corePower}.";
+            return false;
+        }
+
+        EventDeclarer.PlayerLearnedAbility?.Invoke(combo);
+        result = $"You have combined them into {combo.Name} for {price} core power! Place it in a slot under Set Slot.";
+        return true;
+    }
+    #endregion
+
     #region Give Minions Abilities
     private void AddAbilitiesToCraftedMinion(MinionStats minionStats)
     {

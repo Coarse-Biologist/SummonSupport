@@ -13,6 +13,8 @@ public class PlayerAbilityHandler : AbilityHandler
     private int currentAbilityIndex;
     /// <summary>The player's ability slots: 1, 2, 3, Q, E and F.</summary>
     public const int SlotCount = 6;
+    /// <summary>Each slot's key binding, by slot number.</summary>
+    public static readonly string[] SlotNames = { "1", "2", "3", "Q", "E", "F" };
 
     /// <summary>Raised when what is in this player's slots changed (e.g. so its potion belt can follow).</summary>
     public event System.Action SlotsChanged;
