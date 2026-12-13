@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 4913614373251763327}
   - component: {fileID: 1259026463883460064}
   - component: {fileID: 5094339020759155991}
+  - component: {fileID: 266797446871986205}
   m_Layer: 3
   m_Name: 3DPlayerArmored
   m_TagString: Player
@@ -181,10 +182,6 @@ MonoBehaviour:
   <Bludgeoning>k__BackingField: 0
   <Slashing>k__BackingField: 0
   <XP_OnDeath>k__BackingField: 5
-  <CurrentLevel>k__BackingField: 1
-  <CurrentXP>k__BackingField: 0
-  <MaxXP>k__BackingField: 100
-  <SkillPoints>k__BackingField: 100
   <TotalControlllableMinions>k__BackingField: 2
   <AbilityPotionTransformList>k__BackingField: []
 --- !u!114 &8215957815775318066
@@ -285,6 +282,22 @@ MonoBehaviour:
   m_DefaultActionMap: Player
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
+--- !u!114 &266797446871986205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6d78ff37de04c80a5f244c7dfd3de30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerProgression
+  <CurrentLevel>k__BackingField: 1
+  <CurrentXP>k__BackingField: 0
+  <MaxXP>k__BackingField: 100
+  <SkillPoints>k__BackingField: 100
 --- !u!1 &7538319549239340809
 GameObject:
   m_ObjectHideFlags: 0
