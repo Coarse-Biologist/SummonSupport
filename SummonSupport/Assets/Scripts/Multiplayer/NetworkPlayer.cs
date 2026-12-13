@@ -28,6 +28,9 @@ public partial class NetworkPlayer : NetworkCombatant
     private float pushTimer;
     private float[] lastAffinities;
     private float[] lastPhysicals;
+    // Filled every check and compared with what was last sent, so checking allocates nothing.
+    private readonly float[] affinityBuffer = new float[Elements.Length];
+    private readonly float[] physicalBuffer = new float[PhysicalTypes.Length];
     // Owner side: the known abilities last sent to the host. Host side: whether the owner has sent them yet.
     private int[] lastKnownAbilities;
     private bool knownAbilitiesReceived;
@@ -118,14 +121,16 @@ public partial class NetworkPlayer : NetworkCombatant
         }
 
         // Base values: the host applies its own temporary changes on top, and they must not come back as base values.
-        float[] affinities = Elements.Select(e => (float)stats.GetBaseAffinity(e)).ToArray();
-        float[] physicals = PhysicalTypes.Select(p => stats.PhysicalDict.TryGetValue(p, out var entry) ? entry.Get() : 0f).ToArray();
+        for (int i = 0; i < Elements.Length; i++) affinityBuffer[i] = (float)stats.GetBaseAffinity(Elements[i]);
+        for (int i = 0; i < PhysicalTypes.Length; i++)
+            physicalBuffer[i] = stats.PhysicalDict.TryGetValue(PhysicalTypes[i], out var entry) ? entry.Get() : 0f;
 
-        if (lastAffinities != null && affinities.SequenceEqual(lastAffinities) && physicals.SequenceEqual(lastPhysicals)) return;
+        if (lastAffinities != null && affinityBuffer.AsSpan().SequenceEqual(lastAffinities) && physicalBuffer.AsSpan().SequenceEqual(lastPhysicals)) return;
 
-        lastAffinities = affinities;
-        lastPhysicals = physicals;
-        SubmitCombatProfileServerRpc(affinities, physicals);
+        // Only a real change makes new arrays: the ones sent are kept as "last sent".
+        lastAffinities = (float[])affinityBuffer.Clone();
+        lastPhysicals = (float[])physicalBuffer.Clone();
+        SubmitCombatProfileServerRpc(lastAffinities, lastPhysicals);
     }
 
     private void PushVitals()
