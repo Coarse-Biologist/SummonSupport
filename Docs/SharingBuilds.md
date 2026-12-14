@@ -29,7 +29,7 @@ Options: `-BuildFolder <path>` picks a build other than the newest. `-Note` adds
 
 The branch and commit in the doc are the ones checked out when you share the build, so share right after building.
 
-## One-time setup (about 3 minutes)
+## One-time setup (about 10 minutes)
 
 1. Install rclone, the tool that uploads to Google Drive:
 
@@ -39,15 +39,31 @@ The branch and commit in the doc are the ones checked out when you share the bui
 
    Open a new terminal afterwards so `rclone` is found.
 
-2. Connect rclone to your Google Drive. A browser tab opens: sign in with your Google account and click **Allow**.
+2. Make your own Google sign-in for rclone. rclone's built-in sign-in is shared by every rclone user in the world,
+   so Google often blocks it with "This app has reached its sign-in rate limit". Your own is free and is never blocked.
+   In the browser, signed in with the Google account whose Drive should hold the builds:
+   1. Open https://console.cloud.google.com/projectcreate, name the project `SummonSupport Builds`, click **Create**.
+   2. Open https://console.cloud.google.com/apis/library/drive.googleapis.com (check that the new project is selected at the top) and click **Enable**.
+   3. Open https://console.cloud.google.com/auth/overview, click **Get started**: app name `SummonSupport Builds`,
+      your email as support email, audience **External**, your email as contact, accept and **Create**.
+   4. Open https://console.cloud.google.com/auth/audience and click **Publish app**, then **Confirm**.
+      Skip this and Google signs rclone out every 7 days. No Google review is needed, because rclone only asks for
+      access to the files it creates itself.
+   5. Open https://console.cloud.google.com/auth/clients, click **Create client**: type **Desktop app**, name `rclone`, **Create**.
+      Keep the window with the **Client ID** and **Client secret** open.
+
+3. Connect rclone to your Google Drive. Paste your own Client ID and secret in place of the two placeholders, then run:
 
    ```powershell
-   rclone config create summonsupport-gdrive drive scope=drive.file
+   rclone config create summonsupport-gdrive drive scope=drive.file client_id=PASTE_CLIENT_ID client_secret=PASTE_CLIENT_SECRET
    ```
 
+   A browser tab opens. Sign in, click **Continue** on "Google hasn't verified this app" (it is your own app), then **Allow**.
    `drive.file` means rclone can only see the files it uploads itself. It cannot see the rest of your Drive.
 
-3. Share your first build (menu item above). The PowerShell window prints the doc link. Send that link to your friends.
+4. Share your first build (menu item above). The PowerShell window prints the doc link. Send that link to your friends.
+
+If rclone ever says the Google token expired or was revoked, run `rclone config reconnect summonsupport-gdrive:` and sign in again.
 
 ## For friends
 
