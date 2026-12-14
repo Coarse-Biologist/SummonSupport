@@ -64,7 +64,8 @@ public class WorldGenerator : NetworkBehaviour
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
-    private void Start()
+    // Before anything starts (the player, their minions), so the NavMesh is there for them.
+    private void Awake()
     {
         if (!NetworkSession.IsOnline) Generate(NewSeed());
     }
@@ -91,7 +92,9 @@ public class WorldGenerator : NetworkBehaviour
         PlaceProps(village, new System.Random(seed));
         PlaceRoomFurniture(village);
 
-        if (NetworkSession.IsAuthority) StartCoroutine(SetUpShared(village));
+        if (!NetworkSession.IsAuthority) return;
+        navMeshSurface.BuildNavMesh();
+        StartCoroutine(SetUpShared(village));
     }
 
     #region Grid
@@ -337,17 +340,49 @@ public class WorldGenerator : NetworkBehaviour
                     for (float roll = chancePerPoint; roll > 0f; roll--)
                     {
                         if (random.NextDouble() > roll) continue;
-                        float outward = path.Width * 0.5f + 1f + (float)random.NextDouble() * 4f;
-                        Vector3 position = path.Points[k] + side * (s * outward) + along * (float)(random.NextDouble() * shape.PathSampleSpacing);
+                        float outward = 1f + (float)random.NextDouble() * 4f;
+                        float alongOffset = (float)random.NextDouble() * shape.PathSampleSpacing;
                         GameObject prefab = biome.Props[random.Next(biome.Props.Length)];
                         float yaw = (float)random.NextDouble() * 360f;
-                        if (prefab == null || CellAt(position) != EmptyCell) continue;
+                        if (prefab == null) continue;
+
+                        // Clear of the wall by the prop's own size, so big rocks don't reach into the path.
+                        GameObject prop = Instantiate(prefab, Vector3.zero, Quaternion.Euler(0f, yaw, 0f) * prefab.transform.rotation, holder);
+                        float radius = PropRadius(prop);
+                        Vector3 position = path.Points[k] + side * (s * (path.Width * 0.5f + radius + outward)) + along * alongOffset;
+                        if (!ClearOfRegions(position, radius))
+                        {
+                            Destroy(prop);
+                            continue;
+                        }
                         position.y = transform.position.y;
-                        Instantiate(prefab, position, Quaternion.Euler(0f, yaw, 0f) * prefab.transform.rotation, holder);
+                        prop.transform.position = position;
                     }
                 }
             }
         }
+    }
+
+    // How far a prop reaches sideways from where it stands.
+    private static float PropRadius(GameObject prop)
+    {
+        Renderer[] renderers = prop.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return 0f;
+        Bounds bounds = renderers[0].bounds;
+        foreach (Renderer renderer in renderers) bounds.Encapsulate(renderer.bounds);
+        Vector3 offset = bounds.center - prop.transform.position;
+        return Mathf.Max(Mathf.Abs(offset.x) + bounds.extents.x, Mathf.Abs(offset.z) + bounds.extents.z);
+    }
+
+    // Whether a circle around the position touches none of the village's, paths' or rooms' cells.
+    private bool ClearOfRegions(Vector3 position, float radius)
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 edge = position + WorldLayout.DirectionVector(i) * radius;
+            if (CellAt(edge) != EmptyCell) return false;
+        }
+        return CellAt(position) == EmptyCell;
     }
 
     // What each machine places in the rooms itself: the lore tablet and the sealed door.
@@ -372,7 +407,6 @@ public class WorldGenerator : NetworkBehaviour
     {
         // Spawning network objects is left until the generator's own spawn has finished.
         yield return null;
-        navMeshSurface.BuildNavMesh();
 
         Transform villageCenter = new GameObject("Village center").transform;
         villageCenter.SetParent(worldRoot, false);
