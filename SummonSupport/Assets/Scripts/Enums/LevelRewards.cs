@@ -9,5 +9,6 @@ public enum LevelRewards
     ElementalAffinity,
     AbilitySlot,
     TotalControlllableMinions,
+    PhysicalResistance,
 
 }

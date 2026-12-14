@@ -6,6 +6,10 @@ public static class LevelUpHandler
 
     /// <summary>Times the player's level: the most Core Power an ability the bench offers may cost (balance settings).</summary>
     public static int CraftingPowerScalar => BalanceSettings_SO.Current.BenchCorePerPlayerLevel;
+    /// <summary>Affinity one ElementalAffinity reward gives to its element.</summary>
+    public const int AffinityPerReward = 10;
+    /// <summary>Resistance one PhysicalResistance reward gives to its physical type.</summary>
+    public const int PhysicalResistancePerReward = 5;
     public static Dictionary<int, List<LevelRewards>> LevelRewardsDict = new()
     {
         {2, new (){LevelRewards.SkillPoint}},
@@ -24,7 +28,8 @@ public static class LevelUpHandler
     {LevelRewards.MaximumPower, "+1% Maximum power!"},
     {LevelRewards.HealthRegeneration, "+1 HP per second!"},
     {LevelRewards.PowerRegeneration, "+1 Power per second!"},
-    {LevelRewards.ElementalAffinity, "+10 Elemental affinity"},
+    {LevelRewards.ElementalAffinity, $"+{AffinityPerReward} Elemental affinity"},
+    {LevelRewards.PhysicalResistance, $"+{PhysicalResistancePerReward} Physical resistance"},
     {LevelRewards.AbilitySlot, "+1 Ability slot"},
     {LevelRewards.TotalControlllableMinions, "+1 controllable Minions"},
     };
@@ -36,6 +41,7 @@ public static class LevelUpHandler
     {LevelRewards.HealthRegeneration, 1},
     {LevelRewards.PowerRegeneration, 1},
     {LevelRewards.ElementalAffinity, 1},
+    {LevelRewards.PhysicalResistance, 1},
     {LevelRewards.TotalControlllableMinions, 10},
     };
 

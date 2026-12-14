@@ -58,6 +58,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     };
 
     private Element selectedElement = Element.None;
+    private PhysicalType selectedPhysicalType = PhysicalType.None;
     private MinionStats minionToUpgrade;
     private MinionStats minionToRecycle;
 
@@ -77,6 +78,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {LevelRewards.HealthRegeneration, 0},
         {LevelRewards.PowerRegeneration, 0},
         {LevelRewards.ElementalAffinity, 0},
+        {LevelRewards.PhysicalResistance, 0},
         {LevelRewards.TotalControlllableMinions, 0},
         };
     private int selectedUpgradeCost = 0;
@@ -86,6 +88,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     #endregion
 
     private bool elementsGenerated = false;
+    private bool physicalTypesGenerated = false;
 
     // For B / Circle: back from a sub-screen to the bench's main screen, and from there away from the bench.
     private bool inUse = false;
@@ -256,8 +259,11 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {
 
             Button button = CreateButton(LevelUpHandler.RewardsDescriptionDict[reward], bottomLeftPanel);
-            if (button.text.Contains("Affinity"))
-                button.clicked += () => ShowElementToggles(bottomLeftPanel);
+            // The player may raise any element's affinity, known or not; crafting needs knowledge of the element.
+            if (reward == LevelRewards.ElementalAffinity)
+                button.clicked += () => ShowElementToggles(bottomLeftPanel, needsKnowledge: false);
+            else if (reward == LevelRewards.PhysicalResistance)
+                button.clicked += () => ShowPhysicalTypeToggles(bottomLeftPanel);
 
             button.clicked += () => TryAddSelectedPlayerUpgrade(reward);
             button.clicked += () => SetPlayerUpgradeInfo();
@@ -266,7 +272,13 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private void HandleplayerUpgradeAttempt()
     {
         PlayerProgression progression = PlayerStats.Instance.Progression;
-        SetInstructionsText(progression.TryBuyUpgrades(selectedPlayerUpgrades, selectedElement)
+        string missingChoice = PlayerProgression.MissingChoice(selectedPlayerUpgrades, selectedElement, selectedPhysicalType);
+        if (missingChoice != null)
+        {
+            SetInstructionsText(missingChoice);
+            return;
+        }
+        SetInstructionsText(progression.TryBuyUpgrades(selectedPlayerUpgrades, selectedElement, selectedPhysicalType)
             ? $"Upgrade successful! \nYou have {progression.SkillPoints} skill-points."
             : $"Those upgrades cost {PlayerProgression.UpgradeCost(selectedPlayerUpgrades)} skill-points. You have {progression.SkillPoints}.");
         ClearSelectedPlayerUpgrades();
@@ -302,6 +314,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             if (rewardKvp.Value != 0)
             {
                 text += $"\n{LevelUpHandler.RewardsDescriptionDict[rewardKvp.Key]} x {rewardKvp.Value}";
+                if (rewardKvp.Key == LevelRewards.ElementalAffinity) text += selectedElement != Element.None ? $" ({selectedElement})" : " (choose an element)";
+                if (rewardKvp.Key == LevelRewards.PhysicalResistance) text += selectedPhysicalType != PhysicalType.None ? $" ({selectedPhysicalType})" : " (choose a physical type)";
             }
         }
 
@@ -615,49 +629,76 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
 
 
-    private void ShowElementToggles(VisualElement panel)
+    /// <param name="needsKnowledge">Only elements the player knows enough about (crafting); otherwise every element.</param>
+    private void ShowElementToggles(VisualElement panel, bool needsKnowledge = true)
     {
         ShowUI(panel);
-        if (!elementsGenerated)
+        if (elementsGenerated) return;
+        elementsGenerated = true;
+        if (needsKnowledge && AlchemyInventory.Local == null)
         {
+            Debug.LogError("No local player's AlchemyInventory, so the bench can't show any elements.");
+            return;
+        }
+        List<Element> elements = Enum.GetValues(typeof(Element)).Cast<Element>()
+            .Where(element => element != Element.None && (!needsKnowledge || AlchemyInventory.Local.GetElementalKnowledge(element) >= minKnowledgeForElementToggle))
+            .ToList();
+        AddChoiceToggles(panel, elements, element =>
+        {
+            selectedElement = element;
+            if (!needsKnowledge) SetPlayerUpgradeInfo();
+        });
+        if (elements.Count == 0)
+        {
+            string elementalKnowedledgeHint = $"\nNo elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}";
+            SetInstructionsText(elementalKnowedledgeHint, true);
+        }
+    }
 
-            elementsGenerated = true;
-            if (AlchemyInventory.Local == null)
+    private void ShowPhysicalTypeToggles(VisualElement panel)
+    {
+        ShowUI(panel);
+        if (physicalTypesGenerated) return;
+        physicalTypesGenerated = true;
+        List<PhysicalType> physicalTypes = Enum.GetValues(typeof(PhysicalType)).Cast<PhysicalType>().Where(physical => physical != PhysicalType.None).ToList();
+        AddChoiceToggles(panel, physicalTypes, physical =>
+        {
+            selectedPhysicalType = physical;
+            SetPlayerUpgradeInfo();
+        });
+    }
+
+    /// <summary>
+    /// One toggle per choice, of which at most one is on. onChanged gets the choice turned on, or the enum's None
+    /// (its default) when the one that was on is turned off.
+    /// </summary>
+    private void AddChoiceToggles<T>(VisualElement panel, List<T> choices, Action<T> onChanged) where T : Enum
+    {
+        List<Toggle> toggles = new();
+        foreach (T choice in choices)
+        {
+            TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
+            Toggle toggle = prefabContainer.Q<Toggle>("TogglePrefab");
+            toggle.AddToClassList("ElementToggle");
+            toggle.focusable = true; // the prefab turns it off, which leaves a controller unable to reach it
+            toggle.text = choice.ToString();
+            // A percentage height inside the scroll view is measured against content that sizes itself to its
+            // children, so it collapsed the toggles to almost nothing. Size them by their text, with a floor.
+            toggle.style.width = Length.Percent(20);
+            toggle.style.minWidth = 120;
+            toggle.style.height = StyleKeyword.Auto;
+            toggle.style.minHeight = 40;
+
+            panel.Add(toggle);
+            toggles.Add(toggle);
+            // ValueChanged also fires when a controller submits the toggle; ClickEvent only fires for the pointer.
+            toggle.RegisterValueChangedCallback(e =>
             {
-                Debug.LogError("No local player's AlchemyInventory, so the bench can't show any elements.");
-                return;
-            }
-            List<Element> elementsList = Enum.GetValues(typeof(Element)).Cast<Element>().ToList();
-            int shown = 0;
-            foreach (Element element in elementsList)
-            {
-                if (element != Element.None && AlchemyInventory.Local.GetElementalKnowledge(element) >= minKnowledgeForElementToggle)
-                {
-
-                    shown++;
-                    TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
-
-                    Toggle elementToggle = prefabContainer.Q<Toggle>("TogglePrefab");
-                    elementToggle.AddToClassList("ElementToggle");
-                    elementToggle.focusable = true; // the prefab turns it off, which leaves a controller unable to reach it
-                    elementToggle.text = element.ToString();
-                    // A percentage height inside the scroll view is measured against content that sizes itself to its
-                    // children, so it collapsed the toggles to almost nothing. Size them by their text, with a floor.
-                    elementToggle.style.width = Length.Percent(20);
-                    elementToggle.style.minWidth = 120;
-                    elementToggle.style.height = StyleKeyword.Auto;
-                    elementToggle.style.minHeight = 40;
-
-                    panel.Add(elementToggle);
-                    // ValueChanged also fires when a controller submits the toggle; ClickEvent only fires for the pointer.
-                    elementToggle.RegisterValueChangedCallback(e => ToggleSelectedElement(element));
-                }
-            }
-            if (shown == 0)
-            {
-                string elementalKnowedledgeHint = $"\nNo elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}";
-                SetInstructionsText(elementalKnowedledgeHint, true);
-            }
+                if (e.newValue)
+                    foreach (Toggle other in toggles)
+                        if (other != toggle) other.SetValueWithoutNotify(false);
+                onChanged(e.newValue ? choice : default);
+            });
         }
     }
 
@@ -669,11 +710,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         selectedCraftingPotential[CraftingPotential.EtherDensity] = 0;
 
 
-    }
-    private void ToggleSelectedElement(Element element)
-    {
-        if (selectedElement != element) selectedElement = element;
-        else selectedElement = Element.None;
     }
 
 
@@ -1246,7 +1282,9 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         SetSelectedAbility(null);
         elementsGenerated = false;
+        physicalTypesGenerated = false;
         selectedElement = Element.None;
+        selectedPhysicalType = PhysicalType.None;
         selectedModType = AbilityModTypes.None;
         selectedCraftingPotential[CraftingPotential.OrganMass] = 0;
         selectedCraftingPotential[CraftingPotential.CorePower] = 0;

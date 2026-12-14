@@ -95,13 +95,26 @@ public class PlayerProgression : MonoBehaviour
         return cost;
     }
 
-    /// <summary>Buys bench upgrades with skill points. Buys nothing and returns false if they cost more than the player has.</summary>
-    public bool TryBuyUpgrades(Dictionary<LevelRewards, int> upgrades, Element element)
+    /// <summary>What the player still has to choose for these bench upgrades (the element of an affinity upgrade, the physical type of a resistance upgrade); null if nothing.</summary>
+    public static string MissingChoice(Dictionary<LevelRewards, int> upgrades, Element element, PhysicalType physical)
+    {
+        if (element == Element.None && upgrades.TryGetValue(LevelRewards.ElementalAffinity, out int affinity) && affinity > 0)
+            return "Choose the element to raise the affinity of.";
+        if (physical == PhysicalType.None && upgrades.TryGetValue(LevelRewards.PhysicalResistance, out int resistance) && resistance > 0)
+            return "Choose the physical type to raise the resistance to.";
+        return null;
+    }
+
+    /// <summary>
+    /// Buys bench upgrades with skill points. Buys nothing and returns false if they cost more than the player has,
+    /// or a choice they need is missing (see MissingChoice).
+    /// </summary>
+    public bool TryBuyUpgrades(Dictionary<LevelRewards, int> upgrades, Element element, PhysicalType physical)
     {
         int cost = UpgradeCost(upgrades);
-        if (cost > SkillPoints) return false;
+        if (cost > SkillPoints || MissingChoice(upgrades, element, physical) != null) return false;
         SkillPoints -= cost;
-        GainLevelRewards(upgrades, element);
+        GainLevelRewards(upgrades, element, physical);
         return true;
     }
 
@@ -138,8 +151,11 @@ public class PlayerProgression : MonoBehaviour
     }
 
 
-    /// <summary>Grants each reward the given number of times. The one place level-up and bench rewards are applied.</summary>
-    public void GainLevelRewards(Dictionary<LevelRewards, int> rewards, Element element)
+    /// <summary>
+    /// Grants each reward the given number of times. The one place level-up and bench rewards are applied.
+    /// An affinity reward without an element goes to GetAffinityRewardElement; a resistance reward needs a physical type.
+    /// </summary>
+    public void GainLevelRewards(Dictionary<LevelRewards, int> rewards, Element element, PhysicalType physical = PhysicalType.None)
     {
         if (rewards == null) return;
         foreach (KeyValuePair<LevelRewards, int> reward in rewards)
@@ -169,7 +185,11 @@ public class PlayerProgression : MonoBehaviour
                     stats.AddControllableMinions(times);
                     break;
                 case LevelRewards.ElementalAffinity:
-                    stats.ChangeAffinity(element != Element.None ? element : GetAffinityRewardElement(), 10 * times);
+                    stats.ChangeAffinity(element != Element.None ? element : GetAffinityRewardElement(), LevelUpHandler.AffinityPerReward * times);
+                    break;
+                case LevelRewards.PhysicalResistance:
+                    if (physical == PhysicalType.None) Debug.LogWarning("A physical resistance reward needs a physical type; none was given.");
+                    else stats.ChangePhysicalResistance(physical, LevelUpHandler.PhysicalResistancePerReward * times);
                     break;
                 default:
                     Debug.LogWarning($"There is no behavior implimented for the level up reward {reward.Key}");
