@@ -61,6 +61,7 @@ public class PlayerUIHandler : MonoBehaviour
         EventDeclarer.MinionDied?.AddListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.AddListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.AddListener(RemoveActiveQuest);
+        EventDeclarer.UsingUI?.AddListener(HideResourceBars);
         playerStats.ResourceChanged += OnPlayerResourceChanged;
         progression.XpChanged += ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged += OnMinionResourceChanged;
@@ -74,6 +75,7 @@ public class PlayerUIHandler : MonoBehaviour
         EventDeclarer.MinionDied?.RemoveListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.RemoveListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.RemoveListener(RemoveActiveQuest);
+        EventDeclarer.UsingUI?.RemoveListener(HideResourceBars);
         playerStats.ResourceChanged -= OnPlayerResourceChanged;
         progression.XpChanged -= ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged -= OnMinionResourceChanged;
@@ -137,6 +139,12 @@ public class PlayerUIHandler : MonoBehaviour
         }
         CommandMinion.SetMinionHPColor(playerStats.GetHighestAffinity(out float dontCare, 1));
     }
+    /// <summary> The HP, power and XP bars are hidden while the player uses a bench, whose screens take their place. </summary>
+    private void HideResourceBars(bool usingUI)
+    {
+        resourceBarsContainer.style.visibility = usingUI ? Visibility.Hidden : Visibility.Visible;
+    }
+
     private void SetMinionName(LivingBeing minionStats)
     {
         if (HPDict.TryGetValue(minionStats, out ProgressBar minionHP))
