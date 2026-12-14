@@ -89,3 +89,10 @@ How to repeat (in one PowerShell, from the build folder):
 - The worktree project now has its own `Library` (about 3 GB, copied from the main project, git-ignored), so that
   batch-mode Unity can run on it. Delete it if space matters.
 - Only the first village is built, so *Elements Per Village* currently only decides how many paths village 1 gets.
+
+## Shutdown
+
+- The Windows scheduled task "Claude wake 0112" no longer existed when this run tried to delete it, so nothing
+  was removed.
+- A shutdown was scheduled at the end of the run, then cancelled at 10:32 (`shutdown /a`). Another session passed
+  on that you were using the PC and did not want it shut down.
