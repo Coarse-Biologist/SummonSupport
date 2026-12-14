@@ -530,7 +530,7 @@ public class WorldGenerator : NetworkBehaviour
         }
     }
 
-    // The point on the ground of the village, path or room under it.
+    // The point on the ground of the village, path or room under it (see WorldTerrain.GroundHeightAt: inside them only).
     private Vector3 OnGround(Vector3 position) => new(position.x, terrain.GroundHeightAt(position), position.z);
     #endregion
 
@@ -548,7 +548,7 @@ public class WorldGenerator : NetworkBehaviour
         foreach (PathLayout path in village.Paths)
         {
             Biome_SO biome = BiomeFor(path.Element);
-            SpawnShared(doorPrefab, OnGround(HingePosition(path.DoorPosition, path.DoorFacing)), Quaternion.LookRotation(path.DoorFacing), door => door.GetComponent<DoorHandler>().Configure(true, path.Element));
+            SpawnShared(doorPrefab, HingePosition(OnGround(path.DoorPosition), path.DoorFacing), Quaternion.LookRotation(path.DoorFacing), door => door.GetComponent<DoorHandler>().Configure(true, path.Element));
             SpawnShared(chestPrefab, OnGround(path.RoomCenter), Quaternion.LookRotation(-path.DoorFacing), chest => chest.GetComponent<LootChest>().Configure(path.Element));
 
             SpawnLocationInfo stormPoint = new GameObject($"{biome.Element} storm").AddComponent<SpawnLocationInfo>();
@@ -560,13 +560,14 @@ public class WorldGenerator : NetworkBehaviour
         }
 
         Vector3 gateOut = WorldLayout.DirectionVector(village.GateDirection);
-        DoorHandler gate = SpawnShared(doorPrefab, OnGround(HingePosition(village.GatePosition + gateOut * cellSize, gateOut)), Quaternion.LookRotation(gateOut),
+        DoorHandler gate = SpawnShared(doorPrefab, HingePosition(OnGround(village.GatePosition + gateOut * cellSize), gateOut), Quaternion.LookRotation(gateOut),
             door => door.GetComponent<DoorHandler>().Configure(true, Element.None)).GetComponent<DoorHandler>();
 
         storms.Begin(villageStorms, gate);
     }
 
-    // The door prefab's root is its hinge, at its left edge as seen walking through; it is DoorWidth wide.
+    // The door prefab's root is its hinge, at its left edge as seen walking through; it is DoorWidth wide. The hinge
+    // takes the height of the door's centre: it stands on the passage's edge, where the ground grid has no region.
     private Vector3 HingePosition(Vector3 doorCenter, Vector3 through) => doorCenter - new Vector3(through.z, 0f, -through.x) * (shape.DoorWidth * 0.5f);
 
     // Configured before it is spawned, so its OnNetworkSpawn shares the settings with every machine.

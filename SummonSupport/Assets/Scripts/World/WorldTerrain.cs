@@ -189,7 +189,10 @@ public class WorldTerrain
     /// <summary>The path whose hill rises at a corner, or -1.</summary>
     public int HillOwner(int x, int z) => hillOwners[x, z];
 
-    /// <summary>The world height of the region's ground under a point in the village, a path or a room.</summary>
+    /// <summary>
+    /// The world height of the region's ground under a point inside the village, a path or a room. Only those points:
+    /// near a region's edge the cell under a point can have corners that touch no region, which have no ground height.
+    /// </summary>
     public float GroundHeightAt(Vector3 position) => Origin.y + Sample(groundHeights, position);
 
     /// <summary>The world height of the outside ground under a point.</summary>
