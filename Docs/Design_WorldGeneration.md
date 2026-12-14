@@ -2,10 +2,10 @@
 
 Branch: `claude/map-generation-bb56bb` (based on `claude/first11changes`)
 
-This document plans how the world described in the owner's "Overview of goal desired gameplay" is laid
-out, generated and populated. It covers villages, elemental paths, locked elemental rooms, bosses and the final
-alchemist. Nothing is implemented by this document; section 7 is the proposed order of work, and section 8
-lists the questions the owner needs to answer.
+This document describes how the world from the owner's "Overview of goal desired gameplay" is laid out,
+generated and populated: villages, elemental paths, storms, locked elemental rooms, bosses and the final
+alchemist. Sections 1 to 3 are the survey and plan; sections 4 to 6 describe what is built; section 7 is the
+order of work and section 8 the owner's decisions.
 
 ## 1. What exists today
 
@@ -35,29 +35,34 @@ What multiplayer requires: only the host decides things and spawns `NetworkObjec
           NW     |     NE            Village 1 sits at the world origin.
              \   |   /               Its 4 paths leave in 4 of the 8 compass directions.
        W ----[Village 1]---- E       Each path ends in a locked elemental room.
-             /   |   \               When all 4 rooms are open, the 4th room's inner door
-          SW     |     SE            opens onto the boss arena, and the road beyond the arena
-                 S                   leads to Village 2.
+             /   |   \               Storms march in along the paths, one direction at a time.
+          SW     |     SE            After the last storm, the boss gate opens onto the boss
+                 S                   arena and the road to Village 2.
 ```
 
-- **World**: a chain of villages. Each village has up to 4 paths, one element per path. 15 elements across
-  villages of 4 gives 4 + 4 + 4 + 3 (see Q1). After the last village comes the final alchemist's workshop.
+- **World**: a chain of villages. Each village has up to 4 paths, one element per path. The 15 elements are
+  shuffled by the seed and split 4 + 4 + 4 + 3, with the village of 3 placed at a random stage. After the last
+  village comes the final alchemist's workshop.
 - **Village**: a clearing about 60 m across, with cottages (`FullCabin`, `CabinandDoor`), the players' spawn
   points (`PlayerSpawnPoint`), an alchemy bench, villagers and guards (in a later step). Village *k + 1* is
   placed beyond village *k*'s boss arena, in the direction of the path that led to it.
-- **Directions**: each village picks 4 of its 8 directions (N, NE, E, SE, S, SW, W, NW). It never picks the
-  direction it was entered from (except for village 1), and never two neighbouring directions, so paths
-  don't overlap. Village 1 therefore uses N/E/S/W or NE/SE/SW/NW, rotated by the seed.
+- **Directions**: each village picks as many of its 8 directions (N, NE, E, SE, S, SW, W, NW) as it has
+  elements, never the direction it was entered from. Neighbouring directions are 45 degrees apart. A path's
+  sideways wander grows with distance from the village, so paths that leave next to each other still
+  separate cleanly.
 - **Path**: about 120 to 180 m long and 10 to 14 m wide. It is built as a spline with 4 to 6 control points,
   each pushed sideways by a seeded amount from the straight line, so the path winds. Low walls, rocks and
-  dense props from the path's terrain line its edges. Along the path are 3 to 5 **encounters**, each a trigger
-  zone with a spawn point that gets harder towards the room (section 4).
+  dense props from the path's terrain line its edges. The ground is coloured by the path's element. Each path
+  has a **storm spawn point** near its room, from which its storm marches on the village (section 4). Some
+  terrains will be tunnels and others open-air. The owner is designing the terrains, props and art; the
+  generator uses cheap placeholders until then.
 - **Elemental room**: a small walled building at the end of the path.
-  - Its entrance is a `DoorHandler` locked to the path's element. The difficulty rises with the village (Q3).
-  - Inside: a loot chest, a quest or lore tablet, and a **sealed door** that can't be opened (the story's way
+  - Its entrance is a `DoorHandler` locked to the path's element. It opens for a player whose affinity
+    in that element reaches `ElementalDoorAffinity` in the balance settings (50 by default).
+  - Inside: a loot chest, a lore tablet, and a **sealed door** that can't be opened (the story's way
     to the end boss).
-  - In the 4th room of a village, a second inner door leads on to the boss arena. It unlocks once all of the
-    village's rooms are open.
+- **Boss gate**: the way to the boss arena and the next village. It is a gate on the village edge that can be
+  opened or destroyed once the last enemy of the village's last storm is defeated (section 4).
 - **Boss arena**: a round clearing with a boss spawn point. Beyond it lies the road to the next village.
 - **Final alchemist**: after the last village's rooms, its arena is the alchemist's workshop. He retreats when
   defeated, and his crafting station becomes a large loot chest.
@@ -92,120 +97,124 @@ Proposed terrains (owner to confirm or change; the creature pools use today's pr
 | Light | White crystal desert | Star Squid, Goose | Piercing |
 | Psychic | Floating ruins | Star Squid, Wormzard | Slashing |
 
-The ground is generated as a **mesh per region**: the village disc, one strip per path, and the rooms. It is
-nearly flat, with gentle seeded noise in height that stays flat near doors and buildings. I am not using
-Unity Terrain: it has a single material per terrain object, it is heavy to build at runtime, and its
-splat-map painting does not suit narrow paths. Props go onto the ground with a raycast. That is the one part
-of `MapGenerator` worth keeping (`FindHighestPointAtLoc`), and it moves into the new generator.
+The ground is drawn into a **grid of 1 m cells**. Each cell is empty or belongs to the village, a path or a room.
+Each region becomes one merged ground mesh, tinted with its biome's colour through a `MaterialPropertyBlock`,
+and walls stand wherever a region meets empty cells. A darker ground lies under everything, and the biome's
+props stand on it in a band just outside the path walls. The ground is flat for now. Unity Terrain is not
+used: it has one material per terrain object, it is slow to build at runtime, and it does not suit narrow
+winding paths. Tunnels can later be added as a biome setting that roofs a path.
 
-Until there is art for each terrain, a `Biome_SO` can reuse the existing trees, bushes, rocks and walls with
-a tinted ground material. The system does not depend on new art.
+Until the owner's art exists, the 15 `Biome_SO` assets reuse Map1's trees, bushes and rocks, with a tinted
+URP Lit ground. The system does not depend on new art.
 
-## 4. Enemy spawning on a path
+## 4. Storms: enemy spawning on the paths
 
-The current spawner is reused and given two small changes:
+Enemies **march on the village along the paths, one direction at a time** (`VillageStorms`, run by the host):
 
-1. **`SpawnLocationInfo` can be configured from code.** It gets a `Configure(...)` method, called by the
-   generator, which sets the creature prefabs, element, physical type, element chance, waves, count, radius
-   and strength. Spawn points placed in the Inspector keep working, and their serialized data is unchanged.
-2. **A path element plus purely physical creatures.** Today `PreferedElement` is applied to every creature,
-   and `ElementChance` only applies when `RandomElement` is on. I will change `SelectCreatureElement` so that
-   `ElementChance` also decides, per creature, between the spawn point's element and none. A path sets
-   `ElementChance = 100 - Biome.PhysicalShare`. Creatures without an element keep the physical type and the
-   default attack. They already get both today.
+1. The storms' order is shuffled. After `FirstStormDelay` (balance settings), the first path's storm gathers
+   near its room (`PathLayout.StormSpawn`) and marches on the village in waves.
+2. When every creature of that storm is defeated, a quiet countdown appears at the top of the screen
+   ("Storm from the north-east in 23"), lasting `StormCountdown`. Then the next direction marches.
+3. With more players or a higher difficulty, several directions can march at once:
+   `StormDirectionsPerExtraPlayer` and `StormDirectionsPerDifficulty` in the balance settings. Both default to 0.
+4. When the last storm is cleared, the **village gate** unlocks and everyone is told.
 
-Encounter `i` of `n` on a path rises in count and level along the path: `CreaturStrengthScalar` and
-`MinimumCreaturesPerWave` grow with `i / n` and with the village index. The difficulty picked at game start
-keeps applying through `CurrentDifficulty`. Each encounter is a `SpawnTrigger` with its `SpawnLocationInfo`,
-fired once when a player walks in, exactly as in Map1.
+The existing spawner does the spawning, with three changes:
 
-All spawning stays on the host: `EnemySpawnHandler` already checks `IsAuthority` and network-spawns creatures.
+1. **`SpawnLocationInfo.Configure(...)`** sets up a spawn point from code: creatures, element, element chance,
+   physical type, waves, count, radius, strength and march target. Spawn points placed in the Inspector are
+   unchanged.
+2. **A spawn point knows when it is cleared.** `EnemySpawnHandler` records each wave on its spawn point, and
+   the point removes creatures as they are defeated (`EventDeclarer.EnemyDefeated`).
+3. **A path element plus purely physical creatures.** `ElementChance` now always decides whether a creature has
+   an element. When it has one, the element is random if `RandomElement` is set, and otherwise it is the spawn
+   point's `PreferedElement`. Before this change, `ElementChance` was ignored unless `RandomElement` was on. A
+   path sets `ElementChance = 100 - Biome.PhysicalShare`. Creatures without an element keep the physical type
+   and the default attack.
+
+Storm sizes come from the balance settings (`StormWaves`, `StormCreaturesPerWave`, `StormSecondsPerWave`).
+The difficulty picked at game start still adds creatures and levels, as before.
 
 ## 5. Generation and multiplayer
 
-- **`WorldGenerator`** (new; replaces both `MapGenerator` and `Testing/MapGeneration`) is a `NetworkBehaviour`
-  placed in the world scene.
-  - The host picks a **seed** and shares it in a `NetworkVariable<int>`. Offline, it picks the seed itself.
-    A saved game stores its seed (Q6).
-  - **Every machine builds the static world itself from the seed**: ground meshes, walls, props and
-    buildings. These are not `NetworkObject`s, so nothing heavy crosses the network, and a player who joins
-    later builds the same world. All randomness uses a `System.Random(seed)` owned by the generator, never
-    `UnityEngine.Random`, so that the same seed gives the same world on every machine whatever else has rolled.
-  - **The host alone** then spawns the interactive network prefabs: room doors, loot chests and the boss.
-    Encounter triggers are local. They only fire `SpawnEnemies`, and only the host acts on it.
-  - The host builds the NavMesh at runtime, once, with `NavMeshSurface.BuildNavMesh()` after the static
-    world exists. Clients don't run enemy AI, so they don't need it. (Minions use NavMesh on the host as well,
-    so this needs checking during play-testing.)
-- **`WorldLayout`** is a plain C# class with no Unity objects. Given a seed and the list of elements, it
-  returns the villages, directions, path splines, encounter positions and rooms. It keeps the layout rules
-  separate from instantiating, and it can be tested in edit mode.
-- **Doors**: `DoorHandler`'s lock settings become synced: `Locked`, `elementalRequisite` and `difficulty`
-  get `NetworkVariable`s that the host sets before `Spawn`, initialised from the serialized fields, so doors
-  placed in scenes behave as before. Opening a room is reported to the world's progress (below).
-- **Loot chest** (new `LootChest`, `NetworkBehaviour`, `I_Interactable`, added to the `RewardChest`
-  prefab): opens once and plays the lid animation. On opening, the host rolls a bundle for the room's
-  element through `LootSpawnHandler`. Its drop code will be split, so a chest can drop the same kind of loot
-  as a defeat, at a given element and strength, without an `EnemyStats`.
-- **Quest and lore tablet**: an interactable that shows a `Dialogue_SO` through the existing NPC dialogue UI.
-  Each element room has its own tablet text (Q7). It can also complete a `Quest_SO` (for example "Open the
-  Plant room") so that `QuestHandler` tracks the progress and rewards.
-- **`WorldProgress`** (host-owned, on the `WorldGenerator` object): records which rooms are open, as a
-  `NetworkList<int>` of room ids. When every room of a village is open, it unlocks that village's boss door.
-  It is saved with the session in a later step.
+- **`WorldGenerator`** (`Scripts/World`) is a `NetworkBehaviour` in the scene. It replaces both old generators.
+  - A **new seed is drawn for each game**. Online, the host shares it in a `NetworkVariable<int>`.
+  - **Every machine builds the static world itself from the seed**: ground, walls, props and lore tablets.
+    None of that is a `NetworkObject`, so nothing heavy crosses the network, and a player who joins later
+    builds the same world. Layout and props use their own `System.Random(seed)`, never `UnityEngine.Random`,
+    so the same seed gives the same world on every machine.
+  - **The host alone** then builds the NavMesh at runtime (`NavMeshSurface.BuildNavMesh`, from physics
+    colliders) and spawns the shared network prefabs: each room's door and chest, and the village gate. Each is
+    configured before it is spawned. Finally it starts the storms.
+- **`WorldLayout`** is a plain C# class with no Unity objects. It shuffles and splits the elements, picks the
+  directions, and lays out the paths (a Catmull-Rom curve through seeded control points), the rooms, the door
+  positions, the storm points and the gate.
+- **`Biome_SO`**: one asset per element (`Assets/ScriptableObject/Biomes`) holding colours, props, creatures,
+  the physical share and type, and the room's lore text.
+- **Doors** (`DoorHandler`):
+  - A locked door opens for a player whose affinity in its element is at least `ElementalDoorAffinity` in the
+    balance settings (50 by default). This replaces the per-door `difficulty * 10`.
+  - A locked door without an element stays shut until it is unlocked, by its quest or by the host. Before
+    this change, such a door opened for anyone.
+  - Whether a door is locked, and its element, are shared from the host, so doors made at runtime are locked
+    alike on every machine.
+  - The prompt says what the door needs.
+  - Opening now swings the door a quarter turn from the way it was placed. Before, it was set to a fixed world
+    rotation, which was wrong for doors placed at any other rotation.
+- **`LootChest`** (on the room chest prefab) opens once, for everyone:
+  - The host drops `RoomLootDrops` rolls of ether, organs and cores of the room's element through
+    `LootSpawnHandler.DropLoot`. Defeat loot now goes through the same method.
+  - Every player present gets their own random rewards: `RoomUpgrades` bench upgrades, `RoomAbilityMods`
+    ability mods on their own abilities, and `RoomTools` alchemy tools.
+- **`LoreTablet`**: a local interactable that shows its biome's lore text over the tablet.
 
 ## 6. What is reused, replaced and removed
 
 - **Reused**:
-  - `EnemySpawnHandler`, `SpawnLocationInfo` and `SpawnTrigger`, with the two changes in section 4.
-  - `DoorHandler` and its element lock, with synced lock settings.
-  - `LootSpawnHandler`'s drop rules.
-  - `Quest_SO`, `QuestHandler` and the NPC dialogue UI.
-  - The existing prop, wall and cabin prefabs.
-  - `PlayerSpawnPoint`, for the players' spawn in village 1.
-- **Replaced and removed**: `Scripts/Other/MapGenerator.cs` together with its `MapType` enum, and
-  `Scripts/Testing/MapGeneration.cs`. The dead `MapGenerator` object in `FirstLevel3D.unity` is removed with
-  it. Both of the old generators' jobs are covered by `WorldGenerator`.
-- **Untouched**: Map1 stays the hand-built level. The generated world gets its own scene,
-  `Scenes/Levels/Generated/World.unity`, with the same managers as Map1 (network setup, spawn handler, loot
-  handler, UI). The owner decides later whether it replaces Map1 (Q8).
+  - `EnemySpawnHandler` and `SpawnLocationInfo`, with the changes in section 4.
+  - `DoorHandler`.
+  - `LootSpawnHandler`'s drop rules, the bench upgrades (`PlayerProgression.GainLevelRewards`), ability mods
+    (`AbilityModHandler`) and tools (`AlchemyInventory.GainTool`).
+  - Map1's managers and props, `PlayerSpawnPoint`, the 3D door and the reward chest.
+- **Removed**: `Scripts/Other/MapGenerator.cs` (with its unused `MapType` enum), `Scripts/Testing/MapGeneration.cs`,
+  and the dead `MapGenerator` object in `FirstLevel3D.unity`.
+- **Scenes**: `Scenes/Levels/FirstLevel3D/generatedMap1/generatedMap1.unity` is a copy of Map1, the scene for
+  testing and further work. Its hand-placed ground, walls, plants, rocks, test enemies and test quests are
+  removed, and the generator builds the world around the start cabin. Map1 itself is untouched.
 
-## 7. Proposed order of work (one commit each)
+## 7. Order of work
 
-1. `WorldLayout` + `Biome_SO` + `WorldGenerator`, building village 1 and its 4 paths (ground, edges, props).
-   This step also adds the new scene and removes the old generators.
-2. Path encounters: `SpawnLocationInfo.Configure`, the element-or-physical roll per creature, and encounter
-   placement and strength along the path.
-3. Elemental rooms: synced door lock settings, `LootChest` with split chest drops, the lore tablet, the sealed
-   door, and `WorldProgress`.
-4. Play-testing in the scene offline and with host and client. Fix what turns up, then push the branch.
+Done on this branch, one commit each:
 
-Later, once the owner agrees on the order:
+1. Spawn points configurable from code, aware of when they are cleared, and the element-or-physical roll.
+2. Elemental rooms: the door lock from the balance settings and shared over the network, `LootChest`,
+   `LoreTablet`, and the split loot drops.
+3. Storms: `VillageStorms` and the countdown on the HUD.
+4. `WorldLayout`, `Biome_SO` and `WorldGenerator`, building village 1 and its paths and rooms; the old
+   generators removed.
+5. `generatedMap1`, the biome assets and the placeholder prefabs, then play-testing.
 
-5. Villagers: NPCs that enemies target, with story dialogue.
-6. Guards: their own AI state, defending the village and ignoring commands until the village is safe.
-7. Boss arena and village bosses, and the boss door after the 4th room.
-8. Villages 2 to 4, with their next element groups.
-9. The final alchemist's fight and his lootable workshop.
-10. Saving the seed and progress.
+Next, in an order the owner picks:
 
-## 8. Open questions for the owner
+6. Villagers: NPCs that enemies target, with story dialogue.
+7. Guards: their own AI state, defending the village and ignoring commands until it is safe.
+8. The boss arena behind the village gate, the village bosses, and the road to the next village.
+9. Villages 2 to 4, with their element groups (`WorldLayout.ElementGroups` is already split).
+10. The final alchemist's fight and his lootable workshop.
+11. Saving the seed and progress in the save slot.
+12. Terrain art and tunnels, once the owner's concepts exist; uneven ground.
 
-1. **15 elements, 4 per village**: three villages of 4 and a last one of 3, or another split (for example
-   5 villages of 3)?
-2. **Element order**: which elements come first? Is it a fixed story order, a few fixed tiers with the order
-   shuffled within each tier, or fully random per seed?
-3. **Door threshold**: today a door opens above `difficulty * 10` affinity. How much affinity should the rooms
-   need per village? Does one player with enough affinity open the door for the whole party (which is how it
-   works today), or must each player meet the threshold?
-4. **Boss door**: does the boss open after all 4 rooms, through the 4th room's inner door as written? Or does
-   the boss arena have its own gate in the village, which would be simpler to read on the map?
-5. **Open paths or a march**: is a path a series of encounters that trigger as you walk in (as in Map1), or
-   should mobs also march on the village in storms ("horde-rush")? The spawner already supports marching on a
-   target.
-6. **Seed**: a new world for each new game, with the seed saved in the save slot? Or one fixed world?
-7. **Room content**: what loot should a room give (a core, organs and ether of the room's element, knowledge,
-   a tool)? Who writes the lore and quest texts? Placeholders for now?
-8. **Map1**: should the generated world replace Map1 as the level that play starts in, or stay a separate
-   scene for now?
-9. **Terrain table** in section 3: are the terrains and creature pools right? Are new enemy models planned
-   per terrain?
+## 8. Owner decisions (answered)
+
+1. Villages of 4, 4, 4 and 3 elements; the village of 3 can come at any stage.
+2. The order of the elements is random per seed.
+3. Every room door opens by the element of its path, at about 50 affinity, editable in the balance settings.
+4. The way to the boss and the next village opens once the last enemy is defeated.
+5. Enemies march from one direction at a time, with a quiet countdown after each direction is cleared. A
+   balance option lets them come from several directions with more players or a higher difficulty.
+6. A new world for each new game; limit it if that proves too costly.
+7. The owner writes the lore. Rooms hold lore, random normal loot, random upgrades, ability mods and tools.
+8. A copy of Map1 named generatedMap1 is the scene for testing and further work.
+9. The terrains and creature pools in section 3 are right. The owner will make the props and terrain concepts;
+   cheap placeholders are fine meanwhile. Some terrains will be tunnels, others open-air. Besides props,
+   colouring and texturing will make areas elemental.
