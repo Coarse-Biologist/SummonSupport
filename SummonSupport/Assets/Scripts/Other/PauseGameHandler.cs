@@ -24,8 +24,6 @@ public class PauseGameHandler : NetworkBehaviour
 
     private static UIDocument ui;
 
-    private static VisualTreeAsset UIPrefabAssets { get; set; }
-
     private static VisualElement root;
     private static VisualElement PauseMenu;
     private static Button ResumeButton;
@@ -77,7 +75,6 @@ public class PauseGameHandler : NetworkBehaviour
         RecentlyPaused = false;
 
         ui = UI_DocHandler.Instance.ui;
-        UIPrefabAssets = UI_DocHandler.Instance.UIPrefabAssets;
         root = ui.rootVisualElement;
 
         #region get buttons from UI editor
@@ -96,7 +93,7 @@ public class PauseGameHandler : NetworkBehaviour
         #endregion
 
         // Each screen of the menu is its own view, shown in the shared info panel.
-        panel = new PauseMenuPanel(mainUI, UIPrefabAssets);
+        panel = new PauseMenuPanel(mainUI);
         QuestsButton.clicked += new QuestsView(panel).ShowNext;
         StatsButton.clicked += new StatsView(panel).ShowNext;
         InventoryButton.clicked += new InventoryView(panel).ShowNext;

@@ -34,40 +34,7 @@
     -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10-Regular");
 }
 
-.toggle {
-    background-image: url("project://database/Assets/Z_GetThisCornOutOfMyFace/Z_PixelArt/UI_Sprites/StoneButton.png?fileID=2800000&guid=52e3837347aeec24e8388f9a62608186&type=3#StoneButton");
-    background-color: rgba(255, 255, 255, 0);
-    -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10-Regular");
-}
-
-.toggle .unity-toggle__checkmark {
-    background-color: rgba(255, 255, 255, 0);
-    border-radius: 6px;
-    background-size: 103% 100%;
-    background-image: url("project://database/Assets/Z_GetThisCornOutOfMyFace/Z_PixelArt/UI_Sprites/StoneButton.png?fileID=2800000&guid=52e3837347aeec24e8388f9a62608186&type=3#StoneButton");
-    -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10-Regular");
-}
-
-.toggle:hover {
-    scale: 1.2 1.2;
-    transition-timing-function: ease;
-    transition-duration: 0.2s;
-    background-image: url("project://database/Assets/Z_GetThisCornOutOfMyFace/Z_PixelArt/UI_Sprites/StoneButton.png?fileID=2800000&guid=52e3837347aeec24e8388f9a62608186&type=3#StoneButton");
-    background-color: rgba(255, 255, 255, 0);
-    -unity-background-image-tint-color: rgb(184, 177, 177);
-    -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10-Regular");
-}
-
-.toggle:active {
-    transition-duration: 0.2s;
-    scale: 1.5 1.5;
-    transition-timing-function: ease-in-out;
-    -unity-background-image-tint-color: rgb(184, 177, 177);
-    background-color: rgba(255, 255, 255, 0);
-    -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10-Regular");
-}
-
-.buttonPrefab {
+.menu-button {
     background-color: rgba(255, 255, 255, 0);
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
@@ -81,9 +48,10 @@
     color: rgb(0, 0, 0);
     background-image: url("project://database/Assets/Z_GetThisCornOutOfMyFace/Z_PixelArt/UI_Sprites/StoneButton.png?fileID=2800000&guid=52e3837347aeec24e8388f9a62608186&type=3#StoneButton");
     -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10-Regular");
+    font-size: 25px;
 }
 
-.buttonPrefab:hover {
+.menu-button:hover {
     scale: 1.2 1.2;
     background-color: rgba(255, 255, 255, 0);
     background-image: url("project://database/Assets/Z_GetThisCornOutOfMyFace/Z_PixelArt/UI_Sprites/StoneButton.png?fileID=2800000&guid=52e3837347aeec24e8388f9a62608186&type=3#StoneButton");
@@ -91,7 +59,7 @@
     -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10-Regular");
 }
 
-.buttonPrefab:active {
+.menu-button:active {
     background-color: rgba(255, 255, 255, 0);
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
@@ -129,22 +97,22 @@
     max-width: 100%;
 }
 
-.ElementToggle:checked .unity-toggle__checkmark {
+.menu-toggle:checked .unity-toggle__checkmark {
     background-color: black;
 }
 
-.ElementToggle .unity-toggle__checkmark {
+.menu-toggle .unity-toggle__checkmark {
     margin: 3px;
     border-radius: 4px;
     background-color: rgb(80, 80, 80);
 }
 
-.ElementToggle:hover {
+.menu-toggle:hover {
     transition-duration: 0.2s;
     scale: 1.2 1.2;
 }
 
-.ElementToggle:checked {
+.menu-toggle:checked {
     transition-duration: 0.2s;
     transition-timing-function: ease-in-out;
     scale: 1.1 1.1;
@@ -164,12 +132,92 @@
 
 /* Controller focus: looks like hover. Only while a controller drives the menus (MenuNavigation sets the class). */
 .controller-navigation .button:focus,
-.controller-navigation .buttonPrefab:focus,
-.controller-navigation .toggle:focus {
+.controller-navigation .menu-button:focus {
     scale: 1.2 1.2;
     -unity-background-image-tint-color: rgb(184, 177, 177);
 }
 
-.controller-navigation .ElementToggle:focus {
+.controller-navigation .menu-toggle:focus {
     scale: 1.2 1.2;
+}
+
+/* A menu button selected as a choice (a slot, a combination part, an order). */
+.menu-button--selected {
+    background-color: rgb(217, 166, 26);
+    border-left-color: rgb(255, 255, 255);
+    border-right-color: rgb(255, 255, 255);
+    border-top-color: rgb(255, 255, 255);
+    border-bottom-color: rgb(255, 255, 255);
+}
+
+/* A choice toggle (an element, a physical type): at most one of a group is on. */
+.menu-toggle {
+    -unity-background-image-tint-color: rgb(72, 72, 72);
+    background-color: rgb(59, 59, 59);
+    border-left-color: rgb(63, 63, 63);
+    border-right-color: rgb(63, 63, 63);
+    border-top-color: rgb(63, 63, 63);
+    border-bottom-color: rgb(63, 63, 63);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    border-bottom-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+    color: rgb(255, 255, 255);
+    background-image: none;
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10-Regular");
+    font-size: 20px;
+    -unity-text-align: upper-left;
+    justify-content: center;
+    align-self: center;
+    width: 20%;
+    min-width: 120px;
+    min-height: 40px;
+}
+
+/* The alchemy bench's buttons: a share of their panel's width, as tall as their text. */
+.bench-button {
+    width: 45%;
+    max-width: 100%;
+    min-height: 24px;
+    flex-shrink: 1;
+    flex-grow: 0;
+    margin: 2px 1%;
+    padding: 2px 4px;
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 16px;
+}
+
+.bench-button--small {
+    width: 22%;
+}
+
+/* The wide list panel has room for bigger text. */
+#BottomLeftPanel .bench-button {
+    font-size: 22px;
+}
+
+/* A row panel stretches its children to its full height; bench buttons stay as tall as their text. */
+#TopRightPanel > .bench-button,
+.bench-row > .bench-button {
+    align-self: flex-start;
+}
+
+/* A full-width row of buttons that wrap, under an optional header. */
+.bench-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.bench-row__header {
+    width: 100%;
+    -unity-font-style: bold;
+    margin-top: 4px;
 }

@@ -1,5 +1,4 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
-    <ui:Template name="ButtonPrefab" src="project://database/Assets/UI/UI%20Toolkit/ButtonPrefab.uxml?fileID=9197481963319205126&amp;guid=c15b1de4ff1c07b46b4eb75eb86be33b&amp;type=3#ButtonPrefab" />
     <Style src="project://database/Assets/UI/UI%20Toolkit/CraftingMenu.uss?fileID=7433441132597879392&amp;guid=b25c9c022efd4f34d8e2c9c44bddba39&amp;type=3#CraftingMenu" />
     <Style src="project://database/Assets/UI/UI%20Toolkit/ResourceBarStyle.uss?fileID=7433441132597879392&amp;guid=9cc08f7b705c6694199f479c94b1c2b5&amp;type=3#ResourceBarStyle" />
     <Style src="project://database/Assets/UI/UI%20Toolkit/CreatureBars.uss?fileID=7433441132597879392&amp;guid=68f3a241ad96462d9aee202c481f399d&amp;type=3#CreatureBars" />
@@ -51,5 +50,4 @@
         <ui:Button text="Restart" name="Restart" class="button" style="border-top-width: 3px; border-right-width: 3px; border-bottom-width: 3px; border-left-width: 3px; border-top-left-radius: 5px; border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-bottom-left-radius: 5px; font-size: 20px; color: rgb(255, 255, 255); -unity-font-definition: url(&quot;project://database/Assets/UI/UI%20Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss?fileID=2230732570650464555&amp;guid=afa248b5ec2977e4bac9880336ecce84&amp;type=3#NotInter-Regular&quot;); -unity-font-style: bold;" />
         <ui:Button text="Quit" name="Quit" class="button" style="border-top-width: 3px; border-right-width: 3px; border-bottom-width: 3px; border-left-width: 3px; border-top-left-radius: 5px; border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-bottom-left-radius: 5px; font-size: 30px; color: rgb(255, 255, 255); -unity-font-definition: url(&quot;project://database/Assets/UI/UI%20Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss?fileID=2230732570650464555&amp;guid=afa248b5ec2977e4bac9880336ecce84&amp;type=3#NotInter-Regular&quot;); -unity-font-style: bold; height: auto;" />
     </ui:VisualElement>
-    <ui:Instance template="ButtonPrefab" />
 </ui:UXML>

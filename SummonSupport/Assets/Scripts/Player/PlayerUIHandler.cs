@@ -13,7 +13,10 @@ public class PlayerUIHandler : MonoBehaviour
     [field: SerializeField] public bool ShowDirection { private set; get; } = false;
 
     private UIDocument uiDoc;
-    private VisualTreeAsset UIPrefabAssets;
+    private const string HealthBarClass = "healthbar";
+    /// <summary>The HUD bars of the player's minions, and the one selected for orders (ResourceBarStyle.uss).</summary>
+    private const string MinionHealthBarClass = "minion-healthbar";
+    private const string SelectedMinionClass = "minion-healthbar--selected";
 
 
     PlayerStats playerStats;
@@ -91,7 +94,6 @@ public class PlayerUIHandler : MonoBehaviour
     private void SetUpUI()
     {
         uiDoc = UI_DocHandler.Instance.ui;
-        UIPrefabAssets = UI_DocHandler.Instance.UIPrefabAssets;
         root = uiDoc.rootVisualElement;
         playerUI = root.Q<VisualElement>("MainUI");
 
@@ -120,18 +122,18 @@ public class PlayerUIHandler : MonoBehaviour
 
     public void AddMinionHP(LivingBeing livingBeing)
     {
-        TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
-
-        ProgressBar minionHP = prefabContainer.Q<ProgressBar>("HealthbarPrefab");
-
-        if (HPDict.TryAdd(livingBeing, minionHP))
+        if (!HPDict.ContainsKey(livingBeing))
         {
+            ProgressBar minionHP = new();
+            minionHP.AddToClassList(HealthBarClass);
+            minionHP.AddToClassList(MinionHealthBarClass);
+            HPDict.Add(livingBeing, minionHP);
             livingBeing.ResourceChanged += OnMinionResourceChanged;
-            if (minionHP == null) minionHP = new ProgressBar();
             ShowMinionHitpoints(minionHP, livingBeing);
             if (minionHPBars == null) Debug.Log("Error: minion HP visual element doesnt exist");
             minionHPBars.Add(minionHP);
-            minionHP.RegisterCallback<ClickEvent>(evt => OnMinionSelect(minionHP));
+            // Clicking a minion's bar selects it for orders, or deselects it.
+            minionHP.RegisterCallback<ClickEvent>(_ => minionHP.EnableInClassList(SelectedMinionClass, CommandMinion.ToggleSelectedMinion(livingBeing)));
         }
         CommandMinion.SetMinionHPColor(playerStats.GetHighestAffinity(out float dontCare, 1));
     }
@@ -158,18 +160,6 @@ public class PlayerUIHandler : MonoBehaviour
         }
 
     }
-    private LivingBeing GetLivingBeingFromHPBar(ProgressBar minionHP)
-    {
-        LivingBeing minion = null;
-        foreach (KeyValuePair<LivingBeing, ProgressBar> kvp in HPDict)
-            if (HPDict[kvp.Key] == minionHP)
-            {
-                minion = kvp.Key;
-                return minion;
-            }
-        return minion;
-    }
-
     private ProgressBar GetLivingBeingHPBar(LivingBeing minion)
     {
         if (HPDict.TryGetValue(minion, out ProgressBar bar))
@@ -178,23 +168,6 @@ public class PlayerUIHandler : MonoBehaviour
         {
             return null;
         }
-    }
-    private void OnMinionSelect(ProgressBar minionHP)
-    {
-        LivingBeing minionStats = GetLivingBeingFromHPBar(minionHP);
-        if (minionStats == null) return;
-
-        bool selected = CommandMinion.ToggleSelectedMinion(minionStats);
-        SetHPGlow(minionHP, selected);
-    }
-
-    private void SetHPGlow(ProgressBar minionHP, bool glow)
-    {
-        Color color = glow ? Color.yellow : Color.clear;
-        minionHP.style.borderBottomColor = color;
-        minionHP.style.borderRightColor = color;
-        minionHP.style.borderLeftColor = color;
-        minionHP.style.borderTopColor = color;
     }
 
     private void OnMinionResourceChanged(LivingBeing minion, AttributeType attributeType)

@@ -20,7 +20,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     #region Constants
 
     #region UI assets
-    private VisualTreeAsset UIPrefabAssets;
     [SerializeField] Sprite alchemyBackground;
     [Tooltip("Elemental knowledge needed before an element can be selected for crafting minions.")]
     [SerializeField] private int minKnowledgeForElementToggle = 10;
@@ -111,7 +110,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     void Start()
     {
         ui = UI_DocHandler.Instance.ui;
-        UIPrefabAssets = UI_DocHandler.Instance.UIPrefabAssets;
 
         root = ui.rootVisualElement;
         interactWindow = root.Q<VisualElement>("Interact");
@@ -677,18 +675,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         List<Toggle> toggles = new();
         foreach (T choice in choices)
         {
-            TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
-            Toggle toggle = prefabContainer.Q<Toggle>("TogglePrefab");
-            toggle.AddToClassList("ElementToggle");
-            toggle.focusable = true; // the prefab turns it off, which leaves a controller unable to reach it
-            toggle.text = choice.ToString();
-            // A percentage height inside the scroll view is measured against content that sizes itself to its
-            // children, so it collapsed the toggles to almost nothing. Size them by their text, with a floor.
-            toggle.style.width = Length.Percent(20);
-            toggle.style.minWidth = 120;
-            toggle.style.height = StyleKeyword.Auto;
-            toggle.style.minHeight = 40;
-
+            Toggle toggle = new() { text = choice.ToString() };
+            toggle.AddToClassList(ChoiceToggleClass);
             panel.Add(toggle);
             toggles.Add(toggle);
             // ValueChanged also fires when a controller submits the toggle; ClickEvent only fires for the pointer.
@@ -778,7 +766,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     }
     private void SpawnCraftablePlayerAbilities()
     {
-        TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
         foreach (Ability a in GameCatalog.Current.HealingAbilities)
         {
             Button abilityButton = CreateButton($"{a.Name}", bottomLeftPanel);
@@ -1154,81 +1141,29 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     #endregion
 
     #region General UI functions
-    /// <summary> Relative button widths, as a percentage of the parent panel's width. </summary>
+    // The bench's looks (CraftingMenu.uss).
+    private const string BenchButtonClass = "bench-button";
+    private const string SmallBenchButtonClass = "bench-button--small";
+    private const string SelectedButtonClass = "menu-button--selected";
+    private const string ChoiceToggleClass = "menu-toggle";
+    private const string RowClass = "bench-row";
+    private const string RowHeaderClass = "bench-row__header";
+
+    /// <summary> Button widths, as a share of their panel's width. </summary>
     public enum ButtonSize
     {
         Small,  // ~4 per row: slot pickers, compact entries
         Medium, // ~2 per row: most list entries
-        Wide,   // one per row: long labels
     }
 
-    private const float MinButtonFontSize = 12f;
-    private const float MaxButtonFontSize = 22f;
-    private const float ButtonFontToPanelWidthRatio = 0.045f;
-
-    private static float GetButtonWidthPercent(ButtonSize size) => size switch
-    {
-        ButtonSize.Small => 22f,
-        ButtonSize.Wide => 92f,
-        _ => 45f,
-    };
-
-    /// <summary>
-    /// Spawns a button from the UI prefab into a panel. Width is a percentage of the panel, height follows the text,
-    /// and the font size scales with the panel's width (clamped), so buttons stay proportional to their container.
-    /// </summary>
+    /// <summary> A menu button in a panel, as wide as a share of the panel and as tall as its text. </summary>
     public Button CreateButton(string buttonText, VisualElement panel, Action onClick = null, ButtonSize size = ButtonSize.Medium)
     {
-        TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
-        Button button = prefabContainer.Q<Button>("ButtonPrefab");
-        button.text = buttonText;
-
-        IStyle style = button.style;
-        style.width = Length.Percent(GetButtonWidthPercent(size));
-        style.maxWidth = Length.Percent(100);
-        style.height = StyleKeyword.Auto;
-        style.minHeight = 24;
-        style.flexShrink = 1;
-        style.flexGrow = 0;
-        // A row panel (e.g. TopRightPanel, 30% of the screen tall) stretches its children to its full height by default.
-        if (IsRowLayout(panel)) style.alignSelf = Align.FlexStart;
-        style.marginTop = 2;
-        style.marginBottom = 2;
-        style.marginLeft = Length.Percent(1);
-        style.marginRight = Length.Percent(1);
-        style.paddingTop = 2;
-        style.paddingBottom = 2;
-        style.paddingLeft = 4;
-        style.paddingRight = 4;
-        style.whiteSpace = WhiteSpace.Normal;
-        style.overflow = Overflow.Hidden;
-        style.textOverflow = TextOverflow.Ellipsis;
-
-        if (onClick != null) button.clicked += onClick;
-
+        Button button = UI_DocHandler.NewButton(buttonText, onClick);
+        button.AddToClassList(BenchButtonClass);
+        if (size == ButtonSize.Small) button.AddToClassList(SmallBenchButtonClass);
         panel.Add(button);
-        button.RegisterCallback<GeometryChangedEvent>(_ => ScaleButtonFont(button));
         return button;
-    }
-
-    private static bool IsRowLayout(VisualElement panel)
-    {
-        VisualElement container = panel.contentContainer ?? panel;
-        StyleEnum<FlexDirection> inline = container.style.flexDirection;
-        FlexDirection direction = inline.keyword == StyleKeyword.Undefined ? inline.value : container.resolvedStyle.flexDirection;
-        return direction == FlexDirection.Row || direction == FlexDirection.RowReverse;
-    }
-
-    private static void ScaleButtonFont(Button button)
-    {
-        VisualElement parent = button.parent;
-        if (parent == null) return;
-        float panelWidth = parent.resolvedStyle.width;
-        if (float.IsNaN(panelWidth) || panelWidth <= 0) return;
-
-        float fontSize = Mathf.Clamp(panelWidth * ButtonFontToPanelWidthRatio, MinButtonFontSize, MaxButtonFontSize);
-        if (!Mathf.Approximately(button.resolvedStyle.fontSize, fontSize))
-            button.style.fontSize = fontSize;
     }
 
     /// <summary>
@@ -1238,43 +1173,18 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         if (!string.IsNullOrEmpty(header))
         {
-            Label headerLabel = new Label(header);
-            headerLabel.style.width = Length.Percent(100);
-            headerLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
-            headerLabel.style.marginTop = 4;
+            Label headerLabel = new(header);
+            headerLabel.AddToClassList(RowHeaderClass);
             panel.Add(headerLabel);
         }
-        VisualElement row = new VisualElement();
-        row.style.flexDirection = FlexDirection.Row;
-        row.style.flexWrap = Wrap.Wrap;
-        row.style.width = Length.Percent(100);
-        row.style.flexShrink = 0;
+        VisualElement row = new();
+        row.AddToClassList(RowClass);
         panel.Add(row);
         return row;
     }
 
     /// <summary> Visually marks a button as the current selection (e.g. the chosen ability slot). </summary>
-    private static void SetButtonHighlighted(Button button, bool highlighted)
-    {
-        IStyle style = button.style;
-        if (highlighted)
-        {
-            Color border = Color.white;
-            style.backgroundColor = new Color(0.85f, 0.65f, 0.1f);
-            style.borderTopColor = border;
-            style.borderBottomColor = border;
-            style.borderLeftColor = border;
-            style.borderRightColor = border;
-        }
-        else
-        {
-            style.backgroundColor = StyleKeyword.Null;
-            style.borderTopColor = StyleKeyword.Null;
-            style.borderBottomColor = StyleKeyword.Null;
-            style.borderLeftColor = StyleKeyword.Null;
-            style.borderRightColor = StyleKeyword.Null;
-        }
-    }
+    private static void SetButtonHighlighted(Button button, bool highlighted) => button.EnableInClassList(SelectedButtonClass, highlighted);
 
     #region Flex /Hide UI
 

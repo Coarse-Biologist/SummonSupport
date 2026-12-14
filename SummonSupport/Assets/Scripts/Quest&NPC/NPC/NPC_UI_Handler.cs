@@ -9,7 +9,6 @@ using System;
 public class NPC_UI_Handler : MonoBehaviour, I_Interactable
 {
     private UIDocument ui;
-    private VisualTreeAsset UIPrefabAssets;
     [SerializeField] public Sprite buttonImage;
     private NPC_SO npcData;
     private NPC_Handler npcHandler;
@@ -36,7 +35,6 @@ public class NPC_UI_Handler : MonoBehaviour, I_Interactable
         npcData = npcHandler.npcData;
         npcQuestProgress = GetComponent<NPC_Handler>();
         ui = UI_DocHandler.Instance.ui;
-        UIPrefabAssets = UI_DocHandler.Instance.UIPrefabAssets;
         root = ui.rootVisualElement;
         dialoguePanel = root.Q<VisualElement>("Dialogue");
         imageSlot = dialoguePanel.Q<VisualElement>("ImageSlot"); // ????????????
@@ -151,9 +149,7 @@ public class NPC_UI_Handler : MonoBehaviour, I_Interactable
         ClearButtons();
         foreach (string label in labels)
         {
-            TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
-            Button newButton = prefabContainer.Q<Button>("ButtonPrefab");
-            newButton.text = label;
+            Button newButton = UI_DocHandler.NewButton(label);
             newButton.clicked += () => OnOptionSelected(label);
             spawnedButtons.Add(newButton);
             playerOptions.Add(newButton);

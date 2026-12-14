@@ -13,14 +13,12 @@ public class PauseMenuPanel
     /// <summary>What holds the info text; screens that hide the text put their buttons here.</summary>
     public VisualElement Container { get; }
 
-    private readonly VisualTreeAsset uiPrefabAssets;
     private readonly List<Button> containerButtons = new();
 
-    public PauseMenuPanel(VisualElement mainUI, VisualTreeAsset uiPrefabAssets)
+    public PauseMenuPanel(VisualElement mainUI)
     {
         Container = mainUI.Q<VisualElement>("PlayerOptions");
         Info = Container.Q<Label>("Info");
-        this.uiPrefabAssets = uiPrefabAssets;
         Info.text = "";
     }
 
@@ -47,7 +45,7 @@ public class PauseMenuPanel
     /// <summary>A button under the info text.</summary>
     public Button AddButton(string text)
     {
-        Button button = NewButton(text);
+        Button button = UI_DocHandler.NewButton(text);
         Info.Add(button);
         return button;
     }
@@ -55,7 +53,7 @@ public class PauseMenuPanel
     /// <summary>A button beside the info text, for screens that hide the text.</summary>
     public Button AddContainerButton(string text)
     {
-        Button button = NewButton(text);
+        Button button = UI_DocHandler.NewButton(text);
         Container.Add(button);
         containerButtons.Add(button);
         return button;
@@ -71,12 +69,5 @@ public class PauseMenuPanel
         label.style.marginBottom = 10;
         Info.Add(label);
         return label;
-    }
-
-    private Button NewButton(string text)
-    {
-        Button button = uiPrefabAssets.Instantiate().Q<Button>("ButtonPrefab");
-        button.text = text;
-        return button;
     }
 }
