@@ -3,9 +3,9 @@ using SummonSupportEvents;
 using UnityEngine;
 
 /// <summary>
-/// Drops loot when an enemy is defeated.
+/// Drops loot when an enemy is defeated, or an elemental room's chest is opened (LootChest).
 ///
-/// Online, the host rolls the drops and every machine shows them (see NetworkCreature.ShareDefeatLoot). Each drop
+/// Online, the host rolls the drops and every machine shows them (see NetworkCreature.ShareDefeatLoot and LootChest). Each drop
 /// has an id that is the same on every machine. Any player can pick one up: their machine asks the host
 /// (NetworkPlayer.RequestLoot), the host gives it to the first player who asks, and every machine then removes
 /// it and adds it to its own player's inventory (<see cref="CollectLoot"/>).
@@ -66,19 +66,35 @@ public class LootSpawnHandler : MonoBehaviour
         if (!NetworkSession.IsAuthority) return;
 
         Element strongestElement = enemyStats.GetHighestAffinity(out float value);
-        LootDropData[] drops = RollDrops(enemyStats, strongestElement, value);
-
-        RollKnowledge(strongestElement, value);
-        SpawnDrops(drops);
+        LootDropData[] drops = DropLoot(enemyStats.transform.position, strongestElement, value, enemyStats.MaxHP, enemyStats.MaxPower, 1);
 
         if (NetworkSession.IsOnline && enemyStats.TryGetComponent(out NetworkCreature networkCreature))
             networkCreature.ShareDefeatLoot(strongestElement, value, drops);
     }
 
-    /// <summary>Client side: shows the loot of an enemy the host defeated, and rolls this player's knowledge.</summary>
-    public void ApplyRemoteDefeatLoot(Element strongestElement, float affinityValue, LootDropData[] drops)
+    /// <summary>
+    /// Host side: rolls <paramref name="rolls"/> times what a creature of this element and strength drops, spawns it
+    /// around <paramref name="position"/> and rolls this player's knowledge. Returns the drops, for the caller to share
+    /// with the other machines (which then call <see cref="ApplyRemoteLoot"/>).
+    /// </summary>
+    public LootDropData[] DropLoot(Vector3 position, Element element, float affinity, float maxHP, float maxPower, int rolls)
     {
-        RollKnowledge(strongestElement, affinityValue);
+        List<LootDropData> drops = new();
+        for (int i = 0; i < rolls; i++)
+        {
+            Vector2 scatter = rolls > 1 ? Random.insideUnitCircle * 1.5f : Vector2.zero;
+            RollDrops(drops, position + new Vector3(scatter.x, 0f, scatter.y), element, affinity, maxHP, maxPower);
+        }
+        LootDropData[] dropArray = drops.ToArray();
+        RollKnowledge(element, affinity);
+        SpawnDrops(dropArray);
+        return dropArray;
+    }
+
+    /// <summary>Client side: shows loot the host dropped (an enemy's or a chest's), and rolls this player's knowledge.</summary>
+    public void ApplyRemoteLoot(Element element, float affinityValue, LootDropData[] drops)
+    {
+        RollKnowledge(element, affinityValue);
         SpawnDrops(drops);
     }
 
@@ -93,11 +109,9 @@ public class LootSpawnHandler : MonoBehaviour
         }
     }
 
-    private LootDropData[] RollDrops(EnemyStats enemyStats, Element strongestElement, float value)
+    private void RollDrops(List<LootDropData> drops, Vector3 position, Element strongestElement, float value, float maxHP, float maxPower)
     {
-        List<LootDropData> drops = new();
-        Vector3 position = enemyStats.transform.position;
-        LootRoll roll = RollLoot(value, enemyStats.MaxHP, enemyStats.MaxPower);
+        LootRoll roll = RollLoot(value, maxHP, maxPower);
 
         if (roll.EtherIndex >= 0 && lootPrefabs[roll.EtherIndex] != null)
             drops.Add(NewDrop(roll.EtherIndex, position, strongestElement, AlchemyLoot.FaintEther, setMaterial: false));
@@ -105,7 +119,6 @@ public class LootSpawnHandler : MonoBehaviour
             drops.Add(NewDrop(FirstOrganIndex + Random.Range(0, OrganPrefabs.Length), position, strongestElement, roll.Organ.Value, setMaterial: true)); // int Range excludes the maximum
         if (roll.Core.HasValue)
             drops.Add(NewDrop(lootPrefabs.Length - 1, position, strongestElement, roll.Core.Value, setMaterial: true));
-        return drops.ToArray();
     }
 
     #region Drop table

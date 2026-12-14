@@ -136,7 +136,7 @@ public class NetworkCreature : NetworkCombatant
     private void DefeatLootClientRpc(Element strongestElement, float affinityValue, LootDropData[] drops)
     {
         if (IsServer || LootSpawnHandler.Instance == null) return;
-        LootSpawnHandler.Instance.ApplyRemoteDefeatLoot(strongestElement, affinityValue, drops);
+        LootSpawnHandler.Instance.ApplyRemoteLoot(strongestElement, affinityValue, drops);
     }
 
     private void OnStrongestAffinityChanged(NetworkAffinity previous, NetworkAffinity next)

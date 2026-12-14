@@ -7,6 +7,10 @@ using UnityEngine;
 /// <summary>
 /// A door anyone can open or close. Online, the player's machine checks the lock (it has their real affinities),
 /// then asks the host, which changes the shared state; every machine, including players who join later, follows it.
+///
+/// A locked door opens for a player with enough affinity in its element (BalanceSettings_SO.ElementalDoorAffinity).
+/// A locked door without an element stays shut until it is unlocked: by its quest, or by the host (a village's gate
+/// once its storms are cleared). Online, whether it is locked and its element are shared from the host.
 /// </summary>
 public class DoorHandler : NetworkBehaviour, I_Interactable
 {
@@ -14,6 +18,9 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     public bool Open { get; private set; } = false;
     // Online: whether the door is open for everyone. Only the host changes it.
     private readonly NetworkVariable<bool> sharedOpen = new();
+    // Online: the lock as the host has it, so doors set up at runtime are locked alike on every machine.
+    private readonly NetworkVariable<bool> sharedLocked = new();
+    private readonly NetworkVariable<Element> sharedRequisite = new();
 
     private int readyCooldownTime = 1;
     private float nextToggleTime; // this machine: stops a held Z from toggling (or asking the host) again straight away
@@ -25,33 +32,51 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     [field: SerializeField] public Quest_SO QuestToUnlock { private set; get; } = null;
 
     [SerializeField] public Element elementalRequisite;
-    [SerializeField] public int difficulty = 1;
-    private Collider doorCollider;
     [field: SerializeField] public Transform DestinationDoor { get; protected set; }
     [field: SerializeField] public Transform canvasSpawnLoc { get; private set; }
     private Quaternion startRotation;
     private TextMeshProUGUI infoCanvasText;
 
+    private static int AffinityToOpen => BalanceSettings_SO.Current.ElementalDoorAffinity;
 
     public void Awake()
     {
         startRotation = transform.rotation;
-        doorCollider = GetComponent<Collider>();
         if (canvasSpawnLoc == null) canvasSpawnLoc = transform;
+    }
+
+    /// <summary>Sets the lock of a door made at runtime. The host calls it before spawning the door.</summary>
+    public void Configure(bool locked, Element requisite)
+    {
+        Locked = locked;
+        elementalRequisite = requisite;
     }
 
     public override void OnNetworkSpawn()
     {
         sharedOpen.OnValueChanged += OnSharedOpenChanged;
+        sharedLocked.OnValueChanged += OnSharedLockedChanged;
+        if (IsServer)
+        {
+            sharedLocked.Value = Locked;
+            sharedRequisite.Value = elementalRequisite;
+        }
+        else
+        {
+            Locked = sharedLocked.Value;
+            elementalRequisite = sharedRequisite.Value;
+        }
         ApplyOpen(sharedOpen.Value, false); // a player who joins sees the doors as they are
     }
 
     public override void OnNetworkDespawn()
     {
         sharedOpen.OnValueChanged -= OnSharedOpenChanged;
+        sharedLocked.OnValueChanged -= OnSharedLockedChanged;
     }
 
     private void OnSharedOpenChanged(bool previous, bool next) => ApplyOpen(next, false);
+    private void OnSharedLockedChanged(bool previous, bool next) => Locked = next;
 
     void OnEnable()
     {
@@ -69,7 +94,12 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     public void Interact(GameObject interactor)
     {
         if (Time.time < nextToggleTime || !interactor.TryGetComponent(out LivingBeing livingBeing)) return;
-        if (Locked && !HasElementalRequisite(livingBeing)) return;
+        if (Locked && !CanUnlock(livingBeing))
+        {
+            nextToggleTime = Time.time + readyCooldownTime;
+            FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, "Failed to open");
+            return;
+        }
 
         if (IsSpawned)
         {
@@ -108,9 +138,7 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     public void ShowInteractionOption()
     {
         localPlayerInRange = true;
-
-        if (!Open) infoCanvasText = FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, "Z to Open");
-        else infoCanvasText = FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, "Z to Close");
+        infoCanvasText = FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, PromptText());
     }
 
     public void HideInteractionOption()
@@ -119,10 +147,14 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
         FloatingInfoHandler.Instance.HideInteractionOption();
 
     }
-    private void SetLocked(bool isLocked)
+
+    /// <summary>Locks or unlocks the door. Online, only the host's call counts; it reaches every machine.</summary>
+    public void SetLocked(bool isLocked)
     {
         Locked = isLocked;
+        if (IsSpawned && IsServer) sharedLocked.Value = isLocked;
     }
+
     private void CheckQuestRelatedDoor(Quest_SO quest)
     {
         if (quest == QuestToUnlock)
@@ -131,32 +163,32 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
         }
     }
 
-    private bool HasElementalRequisite(LivingBeing livingBeing)
+    private bool CanUnlock(LivingBeing livingBeing) =>
+        elementalRequisite != Element.None && livingBeing.GetAffinityValue(elementalRequisite) >= AffinityToOpen;
+
+    private string PromptText()
     {
-        if (elementalRequisite == Element.None) return true;
-        if (livingBeing.GetAffinityValue(elementalRequisite) > difficulty * 10) return true;
-        else
-        {
-            FloatingInfoHandler.Instance.ShowInteractionOption(transform.position, "Failed to open");
-            return false;
-        }
+        if (Open) return "Z to Close";
+        if (!Locked) return "Z to Open";
+        return elementalRequisite != Element.None ? $"Z to Open (needs {AffinityToOpen} {elementalRequisite} affinity)" : "Locked";
     }
+
     void HandleOpen(bool teleportLocalPlayer)
     {
-        SetPromptText("Z to Close");
         if (teleportLocalPlayer && DestinationDoor != null && PlayerStats.Instance != null)
             PlayerStats.Instance.gameObject.transform.position = DestinationDoor.position;
 
-        transform.rotation = new Quaternion(0, 90, 0, 0);
+        // Swings a quarter turn on its hinge, however the door was placed.
+        transform.rotation = startRotation * Quaternion.Euler(0f, 90f, 0f);
         Open = true;
+        SetPromptText(PromptText());
     }
 
     void HandleClose()
     {
-        SetPromptText("Z to Open");
-
         transform.rotation = startRotation;
         Open = false;
+        SetPromptText(PromptText());
     }
 
     // Another player can move the door while the local player isn't near it, when there's no prompt of ours to update.
