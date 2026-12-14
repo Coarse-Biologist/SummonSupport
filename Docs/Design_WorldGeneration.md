@@ -41,7 +41,8 @@ What multiplayer requires: only the host decides things and spawns `NetworkObjec
 ```
 
 - **World**: a chain of villages. Each village has up to 4 paths, one element per path. The 15 elements are
-  shuffled by the seed and split 4 + 4 + 4 + 3, with the village of 3 placed at a random stage. After the last
+  shuffled by the seed and split 4 + 4 + 4 + 3, with the village of 3 placed at a random stage (both editable:
+  section 5a). After the last
   village comes the final alchemist's workshop.
 - **Village**: a clearing about 60 m across, with cottages (`FullCabin`, `CabinandDoor`), the players' spawn
   points (`PlayerSpawnPoint`), an alchemy bench, villagers and guards (in a later step). Village *k + 1* is
@@ -138,7 +139,8 @@ The difficulty picked at game start still adds creatures and levels, as before.
 ## 5. Generation and multiplayer
 
 - **`WorldGenerator`** (`Scripts/World`) is a `NetworkBehaviour` in the scene. It replaces both old generators.
-  - A **new seed is drawn for each game**. Online, the host shares it in a `NetworkVariable<int>`.
+  - A **new seed is drawn for each game**, unless *Use Fixed Seed* is on. Online, the host shares it in a
+    `NetworkVariable<int>`. The seed is in the name of the world's root object (`World (seed N)`).
   - **Every machine builds the static world itself from the seed**: ground, walls, props and lore tablets.
     None of that is a `NetworkObject`, so nothing heavy crosses the network, and a player who joins later
     builds the same world. Layout and props use their own `System.Random(seed)`, never `UnityEngine.Random`,
@@ -168,6 +170,46 @@ The difficulty picked at game start still adds creatures and levels, as before.
     ability mods on their own abilities, and `RoomTools` alchemy tools.
 - **`LoreTablet`**: a local interactable that shows its biome's lore text over the tablet.
 
+## 5a. Tuning the generation
+
+Everything below is set on the `WorldGenerator` object in `generatedMap1`, with a tooltip on each field. All of it
+is deterministic from the seed: the same seed and the same settings give the same world on every machine.
+`OnValidate` corrects combinations that would break the layout (maximum below minimum, a door wider than the
+narrowest path or the room, cells too coarse for the door) and warns when the village sizes do not add up to 15.
+
+| Group | Field | What it does |
+|---|---|---|
+| Seed | Use Fixed Seed, Fixed Seed | A new world each game, or always the world of one seed. |
+| Shape / Villages | Village Radius | Size of the village clearing. |
+| | Elements Per Village | How the 15 elements are dealt into villages (default 4, 4, 4, 3; each 1 to 6, adding up to 15). |
+| | Shuffle Village Order | Whether the village sizes are shuffled by the seed. |
+| | Gate Placement | Random Free Direction, or Widest Gap (the free direction farthest from the paths and the way in). |
+| | Gate Alcove Depth | How far the gate's alcove reaches out of the village. |
+| Shape / Paths | Path Start Inset | Where paths start, as a share of the village radius. |
+| | Path Length Min/Max, Path Width Min/Max | Ranges each path's length and width are drawn from. |
+| | Path Wander, Path Wander Growth | How far paths swing sideways at the far end, and how fast the swing grows from the village. |
+| | Path Control Points | How many points the curve passes through (more bends). |
+| | Path Curve Tension | 0: straight lines between the points; 0.5: Catmull-Rom; higher: wider swings. |
+| | Path Sample Spacing | Distance between the points the curve is drawn with. |
+| Shape / Rooms | Door Width, Door Gap, Room Size | The door (and gate) width, the passage before the room, the room's side. |
+| Shape / Storms | Storm Spawn Along Path, Storm Spawn Spread | Where along the path a storm gathers, and how widely it spreads there. |
+| Grid and walls | Cell Size, Wall Height | Ground cell size (finer follows curves closer) and wall height. |
+| | Outside Margin, Outside Tile Size | Ground beyond the outermost props, and the size of its physics tiles. |
+| Look | Materials, village and outside colours | As before. |
+| | Ground / Wall Tint Strength | How strongly regions take their colour (0: the material's own colour). |
+| Props | Prop Density Multiplier | Multiplies every biome's prop density. |
+| | Prop Scale Min/Max | Random scale of each prop. |
+| | Prop Clearance, Prop Spread | Gap between a path's wall and the nearest prop, and the depth of the band of props. |
+
+A prop's size comes from its prefab's meshes (measured once per prefab), so a prop that would reach into a path is
+skipped before it is ever placed.
+
+**Preview in the editor.** The generator's context menu (the ⋮ of the component) has *Regenerate preview*, which
+builds the ground, walls, props and room furniture in edit mode with the current settings (the fixed seed if one is
+set, otherwise a new one, logged), and *Clear preview*. The preview is flagged `DontSave`, so it is never written
+into the scene, and it is cleared before play mode starts. Doors, chests, storms and the NavMesh are not previewed:
+they exist only in play.
+
 ## 6. What is reused, replaced and removed
 
 - **Reused**:
@@ -178,6 +220,11 @@ The difficulty picked at game start still adds creatures and levels, as before.
   - Map1's managers and props, `PlayerSpawnPoint`, the 3D door and the reward chest.
 - **Removed**: `Scripts/Other/MapGenerator.cs` (with its unused `MapType` enum), `Scripts/Testing/MapGeneration.cs`,
   and the dead `MapGenerator` object in `FirstLevel3D.unity`.
+- **Players online**: `NetworkPlayerSpawner` spawns players into whichever level the host loads through Netcode
+  (every such load is a gameplay level), so its own `gameplaySceneName` is gone; restarting reloads the active
+  level. The level the menu starts is `MultiplayerMenuController.gameplaySceneName` (still Map1).
+- **Testing online**: `MultiplayerSmokeTest` takes `-mpScene generatedMap1`; in a generated world it logs the seed
+  and layout on each machine, the doors, chests, enemies and the storm countdown every 2 seconds.
 - **Scenes**: `Scenes/Levels/FirstLevel3D/generatedMap1/generatedMap1.unity` is a copy of Map1, the scene for
   testing and further work. Its hand-placed ground, walls, plants, rocks, test enemies and test quests are
   removed, and the generator builds the world around the start cabin. Map1 itself is untouched.

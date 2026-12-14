@@ -6,13 +6,16 @@ using UnityEngine;
 /// Where everything in the generated world goes, worked out from a seed alone, so every machine that has the seed
 /// gets the same world. Holds no Unity objects: <see cref="WorldGenerator"/> builds what this describes.
 ///
-/// The 15 elements are shuffled and split into villages of 4, 4, 4 and 3 (the village of 3 at a random stage).
-/// Each village sends one path per element out in its own compass direction; each path ends in an elemental room.
+/// The 15 elements are shuffled and dealt into villages of <see cref="WorldShape.ElementsPerVillage"/> (4, 4, 4 and 3
+/// by default, in a seeded order). Each village sends one path per element out in its own compass direction; each
+/// path ends in an elemental room.
 /// </summary>
 public class WorldLayout
 {
     public const int DirectionCount = 8;
-    private static readonly int[] VillageSizes = { 4, 4, 4, 3 };
+    /// <summary>Of a village's 8 directions, one may be the way in and one is the gate.</summary>
+    public const int MaxPathsPerVillage = DirectionCount - 2;
+    public static readonly int ElementCount = Enum.GetValues(typeof(Element)).Length - 1; // all but None
 
     public readonly int Seed;
     /// <summary>The elements of each village's paths, village by village.</summary>
@@ -46,8 +49,13 @@ public class WorldLayout
             if (element != Element.None) elements.Add(element);
         Shuffle(elements);
 
-        int[] sizes = (int[])VillageSizes.Clone();
-        Shuffle(sizes);
+        int total = 0;
+        foreach (int size in shape.ElementsPerVillage) total += size;
+        if (total != elements.Count)
+            throw new ArgumentException($"WorldShape.ElementsPerVillage adds up to {total}; it must add up to the {elements.Count} elements.");
+
+        int[] sizes = (int[])shape.ElementsPerVillage.Clone();
+        if (shape.ShuffleVillageOrder) Shuffle(sizes);
         int next = 0;
         foreach (int size in sizes)
         {
@@ -68,10 +76,35 @@ public class WorldLayout
 
         for (int i = 0; i < elements.Length; i++)
             village.Paths.Add(LayOutPath(village, elements[i], directions[i]));
-        // The boss gate takes one of the directions no path uses.
-        village.GateDirection = directions[elements.Length];
+        village.GateDirection = GateDirection(directions, elements.Length, entryDirection);
         village.GatePosition = center + DirectionVector(village.GateDirection) * shape.VillageRadius;
         return village;
+    }
+
+    // The boss gate takes one of the directions no path uses (directions[pathCount..], already in seeded order).
+    private int GateDirection(List<int> directions, int pathCount, int entryDirection)
+    {
+        if (shape.GatePlacement == GatePlacement.RandomFreeDirection) return directions[pathCount];
+
+        // WidestGap: the free direction farthest from every path and from the way in.
+        int best = directions[pathCount], bestGap = -1;
+        for (int f = pathCount; f < directions.Count; f++)
+        {
+            int gap = DirectionCount;
+            for (int p = 0; p < pathCount; p++) gap = Mathf.Min(gap, DirectionSteps(directions[f], directions[p]));
+            if (entryDirection >= 0) gap = Mathf.Min(gap, DirectionSteps(directions[f], entryDirection));
+            if (gap <= bestGap) continue;
+            bestGap = gap;
+            best = directions[f];
+        }
+        return best;
+    }
+
+    // How many 45 degree steps lie between two directions, the short way round.
+    private static int DirectionSteps(int a, int b)
+    {
+        int steps = Mathf.Abs(a - b) % DirectionCount;
+        return Mathf.Min(steps, DirectionCount - steps);
     }
 
     private PathLayout LayOutPath(VillageLayout village, Element element, int direction)
@@ -79,7 +112,7 @@ public class WorldLayout
         Vector3 forward = DirectionVector(direction);
         Vector3 side = new(forward.z, 0f, -forward.x);
         float length = Range(shape.PathLengthMin, shape.PathLengthMax);
-        float start = village.Radius * 0.8f;
+        float start = village.Radius * shape.PathStartInset;
 
         // Control points along the direction, pushed sideways more the further they are from the village,
         // so neighbouring paths (45 degrees apart) never meet.
@@ -88,7 +121,7 @@ public class WorldLayout
         for (int i = 0; i < controlCount; i++)
         {
             float t = i / (float)(controlCount - 1);
-            float wander = i == 0 ? 0f : Range(-1f, 1f) * shape.PathWander * t;
+            float wander = i == 0 ? 0f : Range(-1f, 1f) * shape.PathWander * Mathf.Pow(t, shape.PathWanderGrowth);
             controls[i] = village.Center + forward * (start + t * length) + side * wander;
         }
 
@@ -97,7 +130,7 @@ public class WorldLayout
             Element = element,
             Direction = direction,
             Width = Range(shape.PathWidthMin, shape.PathWidthMax),
-            Points = SampleCatmullRom(controls, shape.PathSampleSpacing),
+            Points = SampleCurve(controls, shape.PathSampleSpacing, shape.PathCurveTension),
         };
 
         // The room sits square to the world at the path's end; its door faces the way the path arrives.
@@ -109,11 +142,15 @@ public class WorldLayout
         path.DoorPosition = end + path.DoorFacing * (pathEnd + shape.DoorGap * 0.5f);
         path.RoomCenter = end + path.DoorFacing * (pathEnd + shape.DoorGap + shape.RoomSize * 0.5f);
         path.StormSpawn = path.Points[Mathf.RoundToInt((path.Points.Length - 1) * shape.StormSpawnAlongPath)];
+        path.StormRadius = path.Width * shape.StormSpawnSpread;
         return path;
     }
 
-    /// <summary>Points about <paramref name="spacing"/> apart on a Catmull-Rom curve through the control points.</summary>
-    private static Vector3[] SampleCatmullRom(Vector3[] controls, float spacing)
+    /// <summary>
+    /// Points about <paramref name="spacing"/> apart on a cardinal spline through the control points. A tension of 0.5
+    /// is the Catmull-Rom curve; 0 joins the control points with straight lines.
+    /// </summary>
+    private static Vector3[] SampleCurve(Vector3[] controls, float spacing, float tension)
     {
         List<Vector3> points = new() { controls[0] };
         for (int i = 0; i < controls.Length - 1; i++)
@@ -122,12 +159,14 @@ public class WorldLayout
             Vector3 p1 = controls[i];
             Vector3 p2 = controls[i + 1];
             Vector3 p3 = controls[Mathf.Min(i + 2, controls.Length - 1)];
+            Vector3 m1 = tension * (p2 - p0), m2 = tension * (p3 - p1);
             int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(p1, p2) / spacing));
             for (int s = 1; s <= steps; s++)
             {
                 float t = s / (float)steps;
                 float t2 = t * t, t3 = t2 * t;
-                points.Add(0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (3f * p1 - p0 - 3f * p2 + p3) * t3));
+                // Cubic Hermite between p1 and p2 with the tangents m1 and m2.
+                points.Add((2f * t3 - 3f * t2 + 1f) * p1 + (t3 - 2f * t2 + t) * m1 + (3f * t2 - 2f * t3) * p2 + (t3 - t2) * m2);
             }
         }
         return points.ToArray();
@@ -169,26 +208,85 @@ public class PathLayout
     public Vector3 RoomCenter;
     /// <summary>Where this path's storm gathers before it marches on the village.</summary>
     public Vector3 StormSpawn;
+    /// <summary>How widely the storm's creatures spread where they gather.</summary>
+    public float StormRadius;
 }
 
-/// <summary>The sizes the world is laid out with (set on the WorldGenerator).</summary>
+public enum GatePlacement
+{
+    /// <summary>Any direction no path uses, picked by the seed.</summary>
+    RandomFreeDirection,
+    /// <summary>The free direction farthest from the paths and the way in.</summary>
+    WidestGap,
+}
+
+/// <summary>The sizes and shapes the world is laid out with (set on the WorldGenerator).</summary>
 [Serializable]
 public class WorldShape
 {
+    [Header("Villages")]
+    [Tooltip("Radius of a village's clearing, in metres.")]
     [Min(10)] public float VillageRadius = 30f;
+    [Tooltip("How many elemental paths each village has. The 15 elements are shuffled and dealt into villages of these sizes, so they must add up to 15. Each can be 1 to 6: of a village's 8 directions, one is the way in and one the gate.")]
+    public int[] ElementsPerVillage = { 4, 4, 4, 3 };
+    [Tooltip("Shuffle the village sizes by the seed (the village of 3 can come at any stage), or keep them in the order above.")]
+    public bool ShuffleVillageOrder = true;
+    [Tooltip("Which of the directions no path uses the gate to the boss arena takes.")]
+    public GatePlacement GatePlacement = GatePlacement.RandomFreeDirection;
+    [Tooltip("How far the gate's alcove reaches out of the village's edge, in metres.")]
+    [Min(1)] public float GateAlcoveDepth = 4.5f;
+
+    [Header("Paths")]
+    [Tooltip("Where paths start, as a share of the village radius from its centre; below 1 so they run into the clearing.")]
+    [Range(0.3f, 1f)] public float PathStartInset = 0.8f;
+    [Tooltip("Shortest path from the village to its room, in metres.")]
     [Min(10)] public float PathLengthMin = 120f;
+    [Tooltip("Longest path from the village to its room, in metres.")]
     [Min(10)] public float PathLengthMax = 180f;
+    [Tooltip("Narrowest path, in metres.")]
     [Min(2)] public float PathWidthMin = 10f;
+    [Tooltip("Widest path, in metres.")]
     [Min(2)] public float PathWidthMax = 14f;
-    [Tooltip("How far a path may wander sideways at its far end.")]
+    [Tooltip("How far a path may wander sideways at its far end, in metres.")]
     [Min(0)] public float PathWander = 20f;
-    [Min(3)] public int PathControlPoints = 5;
+    [Tooltip("How the wander grows from the village to the far end: 1 grows evenly, above 1 keeps paths straight near the village for longer, below 1 lets them bend early.")]
+    [Range(0.25f, 4f)] public float PathWanderGrowth = 1f;
+    [Tooltip("Points the path's curve passes through, the first at the village; more points give more bends.")]
+    [Range(3, 12)] public int PathControlPoints = 5;
+    [Tooltip("How round the bends are: 0 joins the control points with straight lines, 0.5 is a smooth Catmull-Rom curve, higher swings wider.")]
+    [Range(0f, 1f)] public float PathCurveTension = 0.5f;
+    [Tooltip("Distance between the points the curve is drawn with, in metres; smaller is smoother and slower to build.")]
     [Min(0.5f)] public float PathSampleSpacing = 3f;
-    [Tooltip("Width of the door into an elemental room; match the door prefab.")]
+
+    [Header("Rooms")]
+    [Tooltip("Width of the door into an elemental room and of the village gate; match the door prefab.")]
     [Min(1)] public float DoorWidth = 3f;
-    [Tooltip("Length of the passage between a path's end and its room, where the door stands.")]
+    [Tooltip("Length of the passage between a path's end and its room, where the door stands, in metres.")]
     [Min(1)] public float DoorGap = 2f;
+    [Tooltip("Side of the square elemental room, in metres.")]
     [Min(4)] public float RoomSize = 12f;
+
+    [Header("Storms")]
     [Tooltip("Where along a path (0 at the village, 1 at the room) its storm gathers.")]
     [Range(0, 1)] public float StormSpawnAlongPath = 0.85f;
+    [Tooltip("How widely a storm's creatures spread where they gather, as a share of the path's width.")]
+    [Range(0.05f, 0.5f)] public float StormSpawnSpread = 0.3f;
+
+    /// <summary>Corrects combinations that would break the layout; warns about what it cannot correct.</summary>
+    public void Validate()
+    {
+        PathLengthMax = Mathf.Max(PathLengthMax, PathLengthMin);
+        PathWidthMax = Mathf.Max(PathWidthMax, PathWidthMin);
+        // A door wider than the narrowest path or the room would cut through their walls.
+        DoorWidth = Mathf.Clamp(DoorWidth, 1f, Mathf.Min(PathWidthMin, RoomSize - 2f));
+
+        int total = 0;
+        for (int i = 0; i < ElementsPerVillage.Length; i++)
+        {
+            ElementsPerVillage[i] = Mathf.Clamp(ElementsPerVillage[i], 1, WorldLayout.MaxPathsPerVillage);
+            total += ElementsPerVillage[i];
+        }
+        if (total != WorldLayout.ElementCount)
+            Debug.LogWarning($"WorldShape: Elements Per Village adds up to {total}; it must add up to {WorldLayout.ElementCount}, or the world cannot be generated.");
+    }
 }

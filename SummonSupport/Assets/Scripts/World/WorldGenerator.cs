@@ -7,7 +7,8 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// Builds the world: a village and its elemental paths, each ending in a locked room, laid out by
-/// <see cref="WorldLayout"/> from a seed. A new seed is drawn for each game.
+/// <see cref="WorldLayout"/> from a seed. A new seed is drawn for each game, unless a fixed seed is set to
+/// reproduce one world.
 ///
 /// Every machine builds the ground, walls, props and lore tablets itself from the seed (online, the host shares
 /// it), so none of that crosses the network and a player who joins later builds the same world. The host alone
@@ -17,6 +18,9 @@ using UnityEngine.Rendering;
 /// The layout is drawn into a grid of cells: each cell is empty or belongs to the village, a path or a room. Each
 /// region becomes one ground mesh coloured by its element's biome, and walls stand wherever a region meets empty
 /// cells.
+///
+/// In the editor, the component's context menu builds a preview of the static world (ground, walls, props, room
+/// furniture) without entering play mode; the preview is never saved into the scene.
 /// </summary>
 public class WorldGenerator : NetworkBehaviour
 {
@@ -25,9 +29,23 @@ public class WorldGenerator : NetworkBehaviour
     private const int EmptyCell = 0;
     private const int VillageCell = 1;
 
+    [Header("Seed")]
+    [Tooltip("Off: a new world for each game. On: always the world of Fixed Seed, to reproduce or test one world. A world's seed is in the name of its root object.")]
+    [SerializeField] private bool useFixedSeed;
+    [SerializeField] private int fixedSeed;
+
+    [Tooltip("The layout: villages, paths, rooms and where storms gather.")]
     [SerializeField] private WorldShape shape = new();
-    [SerializeField, Min(0.25f)] private float cellSize = 1f;
+
+    [Header("Grid and walls")]
+    [Tooltip("Side of a ground cell, in metres. Smaller cells follow the curves more closely but build more geometry.")]
+    [SerializeField, Range(0.25f, 2f)] private float cellSize = 1f;
+    [Tooltip("Height of the walls around the village, paths and rooms, in metres.")]
     [SerializeField, Min(0.5f)] private float wallHeight = 4f;
+    [Tooltip("Outside ground beyond the outermost props, in metres.")]
+    [SerializeField, Min(0)] private float outsideMargin = 5f;
+    [Tooltip("The outside ground is built from square tiles this wide, in metres; physics handles very large triangles poorly.")]
+    [SerializeField, Range(10f, 400f)] private float outsideTileSize = 100f;
 
     [Header("Look")]
     [Tooltip("A URP Lit material; each region tints it with its biome's colours.")]
@@ -37,7 +55,23 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField] private Color villageWallColor = new(0.4f, 0.38f, 0.35f);
     [Tooltip("The ground outside the paths, under the props.")]
     [SerializeField] private Color outsideGroundColor = new(0.15f, 0.16f, 0.14f);
+    [Tooltip("How strongly the ground takes its region's colour: 0 shows the material's own colour, 1 the full tint.")]
+    [SerializeField, Range(0f, 1f)] private float groundTintStrength = 1f;
+    [Tooltip("How strongly the walls take their region's colour: 0 shows the material's own colour, 1 the full tint.")]
+    [SerializeField, Range(0f, 1f)] private float wallTintStrength = 1f;
     [SerializeField] private Biome_SO[] biomes = new Biome_SO[0];
+
+    [Header("Props")]
+    [Tooltip("Multiplies every biome's prop density.")]
+    [SerializeField, Min(0)] private float propDensityMultiplier = 1f;
+    [Tooltip("Smallest random scale of a prop.")]
+    [SerializeField, Min(0.1f)] private float propScaleMin = 1f;
+    [Tooltip("Largest random scale of a prop.")]
+    [SerializeField, Min(0.1f)] private float propScaleMax = 1f;
+    [Tooltip("Least gap between a path's wall and the nearest edge of a prop, in metres.")]
+    [SerializeField, Min(0)] private float propClearance = 1f;
+    [Tooltip("How deep the band of props beyond the clearance is, in metres.")]
+    [SerializeField, Min(0)] private float propSpread = 4f;
 
     [Header("Room and gate pieces")]
     [Tooltip("Network prefab with a DoorHandler: the rooms' doors and the village gate. Its root is its hinge, at its left edge; it is DoorWidth wide.")]
@@ -61,26 +95,45 @@ public class WorldGenerator : NetworkBehaviour
     private int[,] cells;
     private Vector3 gridOrigin;
     private readonly Dictionary<Element, Biome_SO> biomeByElement = new();
+    private readonly Dictionary<GameObject, float> propRadius = new();
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
     // Before anything starts (the player, their minions), so the NavMesh is there for them.
     private void Awake()
     {
-        if (!NetworkSession.IsOnline) Generate(NewSeed());
+        if (!NetworkSession.IsOnline) Generate(SeedForNewWorld());
     }
 
     public override void OnNetworkSpawn()
     {
-        if (IsServer) sharedSeed.Value = NewSeed();
+        if (IsServer) sharedSeed.Value = SeedForNewWorld();
         Generate(sharedSeed.Value);
     }
 
-    private static int NewSeed() => new System.Random().Next();
+    private int SeedForNewWorld() => useFixedSeed ? fixedSeed : new System.Random().Next();
+
+    private void OnValidate()
+    {
+        shape.Validate();
+        propScaleMax = Mathf.Max(propScaleMax, propScaleMin);
+        // The door's passage and the gate's alcove need at least two cells across.
+        cellSize = Mathf.Min(cellSize, shape.DoorWidth * 0.5f);
+    }
 
     private void Generate(int seed)
     {
         if (Layout != null) return;
+        BuildStaticWorld(seed);
+        if (!NetworkSession.IsAuthority) return;
+        navMeshSurface.BuildNavMesh();
+        StartCoroutine(SetUpShared(Layout.Villages[0]));
+    }
+
+    // What every machine builds itself from the seed: ground, walls, props and room furniture.
+    private void BuildStaticWorld(int seed)
+    {
+        biomeByElement.Clear();
         foreach (Biome_SO biome in biomes) biomeByElement[biome.Element] = biome;
         Layout = new WorldLayout(seed, transform.position, shape);
         worldRoot = new GameObject($"World (seed {seed})").transform;
@@ -91,11 +144,44 @@ public class WorldGenerator : NetworkBehaviour
         BuildRegions(village);
         PlaceProps(village, new System.Random(seed));
         PlaceRoomFurniture(village);
-
-        if (!NetworkSession.IsAuthority) return;
-        navMeshSurface.BuildNavMesh();
-        StartCoroutine(SetUpShared(village));
     }
+
+#if UNITY_EDITOR
+    [ContextMenu("Regenerate preview")]
+    private void RegeneratePreview()
+    {
+        ClearPreview();
+        BuildStaticWorld(SeedForNewWorld());
+        // Never saved into the scene; the meshes too, as they are not assets.
+        foreach (Transform part in worldRoot.GetComponentsInChildren<Transform>(true)) part.gameObject.hideFlags = HideFlags.DontSave;
+        foreach (MeshFilter filter in worldRoot.GetComponentsInChildren<MeshFilter>(true))
+            if (!UnityEditor.AssetDatabase.Contains(filter.sharedMesh)) filter.sharedMesh.hideFlags = HideFlags.DontSave;
+        UnityEditor.EditorApplication.playModeStateChanged += ClearPreviewBeforePlay;
+        Debug.Log($"World preview built with seed {Layout.Seed}.", this);
+    }
+
+    [ContextMenu("Clear preview")]
+    private void ClearPreview()
+    {
+        UnityEditor.EditorApplication.playModeStateChanged -= ClearPreviewBeforePlay;
+        Layout = null;
+        worldRoot = null;
+        // Found by their flag, so a preview survives losing its reference when scripts recompile.
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = transform.GetChild(i).gameObject;
+            if ((child.hideFlags & HideFlags.DontSave) == 0) continue;
+            foreach (MeshFilter filter in child.GetComponentsInChildren<MeshFilter>(true))
+                if (filter.sharedMesh != null && (filter.sharedMesh.hideFlags & HideFlags.DontSave) != 0) DestroyImmediate(filter.sharedMesh);
+            DestroyImmediate(child);
+        }
+    }
+
+    private void ClearPreviewBeforePlay(UnityEditor.PlayModeStateChange change)
+    {
+        if (change == UnityEditor.PlayModeStateChange.ExitingEditMode && this != null) ClearPreview();
+    }
+#endif
 
     #region Grid
     private int PathRegion(int path) => VillageCell + 1 + path;
@@ -115,14 +201,15 @@ public class WorldGenerator : NetworkBehaviour
             min = Vector3.Min(min, path.RoomCenter);
             max = Vector3.Max(max, path.RoomCenter);
         }
-        float margin = shape.PathWidthMax + shape.RoomSize + 10f;
+        float margin = shape.PathWidthMax + shape.RoomSize + propClearance + propSpread + outsideMargin;
         gridOrigin = new Vector3(min.x - margin, transform.position.y, min.z - margin);
         cells = new int[Mathf.CeilToInt((max.x - min.x + 2 * margin) / cellSize), Mathf.CeilToInt((max.z - min.z + 2 * margin) / cellSize)];
 
         DrawDisc(village.Center, village.Radius, VillageCell);
-        // The gate's alcove, just out of the village's edge.
+        // The gate's alcove, from just inside the village's edge out to its depth.
         Vector3 gateOut = WorldLayout.DirectionVector(village.GateDirection);
-        DrawRect(village.GatePosition + gateOut * 2f, gateOut, 2.5f, shape.DoorWidth * 0.5f, VillageCell);
+        float alcoveInside = 0.5f;
+        DrawRect(village.GatePosition + gateOut * ((shape.GateAlcoveDepth - alcoveInside) * 0.5f), gateOut, (shape.GateAlcoveDepth + alcoveInside) * 0.5f, shape.DoorWidth * 0.5f, VillageCell);
 
         for (int p = 0; p < village.Paths.Count; p++)
         {
@@ -239,28 +326,30 @@ public class WorldGenerator : NetworkBehaviour
         // The ground outside, a little lower, under the props that stand there.
         MeshBuilder outside = new();
         // In tiles: physics handles triangles over 500 m across poorly.
-        const float tile = 100f;
-        for (float x = 0f; x < width * cellSize; x += tile)
-            for (float z = 0f; z < depth * cellSize; z += tile)
-                outside.AddGroundQuad(gridOrigin + new Vector3(x, -0.05f, z), Mathf.Min(tile, width * cellSize - x), Mathf.Min(tile, depth * cellSize - z));
-        AddRegionObject("Outside", outside, groundMaterial, outsideGroundColor, LayerMask.NameToLayer(GroundLayer));
-
+        for (float x = 0f; x < width * cellSize; x += outsideTileSize)
+            for (float z = 0f; z < depth * cellSize; z += outsideTileSize)
+                outside.AddGroundQuad(gridOrigin + new Vector3(x, -0.05f, z), Mathf.Min(outsideTileSize, width * cellSize - x), Mathf.Min(outsideTileSize, depth * cellSize - z));
         int groundLayer = LayerMask.NameToLayer(GroundLayer);
-        AddRegionObject("Village ground", grounds[VillageCell], groundMaterial, villageGroundColor, groundLayer);
-        AddRegionObject("Village walls", walls[VillageCell], wallMaterial, villageWallColor, 0);
+        AddRegionObject("Outside", outside, groundMaterial, Tint(outsideGroundColor, groundTintStrength), groundLayer);
+
+        AddRegionObject("Village ground", grounds[VillageCell], groundMaterial, Tint(villageGroundColor, groundTintStrength), groundLayer);
+        AddRegionObject("Village walls", walls[VillageCell], wallMaterial, Tint(villageWallColor, wallTintStrength), 0);
         for (int p = 0; p < village.Paths.Count; p++)
         {
             Biome_SO biome = BiomeFor(village.Paths[p].Element);
             foreach (int region in new[] { PathRegion(p), RoomRegion(village, p) })
             {
                 string place = region == PathRegion(p) ? "path" : "room";
-                AddRegionObject($"{biome.Element} {place} ground", grounds[region], groundMaterial, biome.GroundColor, groundLayer);
-                AddRegionObject($"{biome.Element} {place} walls", walls[region], wallMaterial, biome.WallColor, 0);
+                AddRegionObject($"{biome.Element} {place} ground", grounds[region], groundMaterial, Tint(biome.GroundColor, groundTintStrength), groundLayer);
+                AddRegionObject($"{biome.Element} {place} walls", walls[region], wallMaterial, Tint(biome.WallColor, wallTintStrength), 0);
             }
         }
     }
 
     private Vector3 CellCorner(int x, int z) => gridOrigin + new Vector3(x * cellSize, 0f, z * cellSize);
+
+    // White leaves the material's own colour.
+    private static Color Tint(Color color, float strength) => Color.Lerp(Color.white, color, strength);
 
     private void AddRegionObject(string name, MeshBuilder builder, Material material, Color color, int layer)
     {
@@ -333,7 +422,7 @@ public class WorldGenerator : NetworkBehaviour
             if (biome.Props.Length == 0) continue;
             Transform holder = new GameObject($"{biome.Element} props").transform;
             holder.SetParent(worldRoot, false);
-            float chancePerPoint = biome.PropDensity * shape.PathSampleSpacing;
+            float chancePerPoint = biome.PropDensity * propDensityMultiplier * shape.PathSampleSpacing;
 
             for (int k = 1; k < path.Points.Length; k++)
             {
@@ -343,39 +432,48 @@ public class WorldGenerator : NetworkBehaviour
                 {
                     for (float roll = chancePerPoint; roll > 0f; roll--)
                     {
+                        // Every roll is drawn before anything is skipped, so a seed always gives the same world.
                         if (random.NextDouble() > roll) continue;
-                        float outward = 1f + (float)random.NextDouble() * 4f;
+                        float outward = propClearance + (float)random.NextDouble() * propSpread;
                         float alongOffset = (float)random.NextDouble() * shape.PathSampleSpacing;
                         GameObject prefab = biome.Props[random.Next(biome.Props.Length)];
                         float yaw = (float)random.NextDouble() * 360f;
+                        float scale = propScaleMin + (float)random.NextDouble() * (propScaleMax - propScaleMin);
                         if (prefab == null) continue;
 
                         // Clear of the wall by the prop's own size, so big rocks don't reach into the path.
-                        GameObject prop = Instantiate(prefab, Vector3.zero, Quaternion.Euler(0f, yaw, 0f) * prefab.transform.rotation, holder);
-                        float radius = PropRadius(prop);
+                        float radius = PropRadius(prefab) * scale;
                         Vector3 position = path.Points[k] + side * (s * (path.Width * 0.5f + radius + outward)) + along * alongOffset;
-                        if (!ClearOfRegions(position, radius))
-                        {
-                            Destroy(prop);
-                            continue;
-                        }
+                        if (!ClearOfRegions(position, radius)) continue;
                         position.y = transform.position.y;
-                        prop.transform.position = position;
+                        GameObject prop = Instantiate(prefab, position, Quaternion.Euler(0f, yaw, 0f) * prefab.transform.rotation, holder);
+                        prop.transform.localScale = prefab.transform.localScale * scale;
                     }
                 }
             }
         }
     }
 
-    // How far a prop reaches sideways from where it stands.
-    private static float PropRadius(GameObject prop)
+    // How far a prefab reaches sideways from where it stands, at any turn about the vertical: from its meshes, so it
+    // need not be placed to be measured. Measured once per prefab.
+    private float PropRadius(GameObject prefab)
     {
-        Renderer[] renderers = prop.GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0) return 0f;
-        Bounds bounds = renderers[0].bounds;
-        foreach (Renderer renderer in renderers) bounds.Encapsulate(renderer.bounds);
-        Vector3 offset = bounds.center - prop.transform.position;
-        return Mathf.Max(Mathf.Abs(offset.x) + bounds.extents.x, Mathf.Abs(offset.z) + bounds.extents.z);
+        if (propRadius.TryGetValue(prefab, out float radius)) return radius;
+        Vector3 root = prefab.transform.position;
+        foreach (MeshFilter filter in prefab.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.sharedMesh == null) continue;
+            Bounds bounds = filter.sharedMesh.bounds;
+            Matrix4x4 toRoot = filter.transform.localToWorldMatrix;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                Vector3 local = bounds.center + Vector3.Scale(bounds.extents, new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
+                Vector3 offset = toRoot.MultiplyPoint3x4(local) - root;
+                radius = Mathf.Max(radius, new Vector2(offset.x, offset.z).magnitude);
+            }
+        }
+        propRadius[prefab] = radius;
+        return radius;
     }
 
     // Whether a circle around the position touches none of the village's, paths' or rooms' cells.
@@ -427,7 +525,7 @@ public class WorldGenerator : NetworkBehaviour
             stormPoint.transform.SetParent(worldRoot, false);
             stormPoint.transform.position = path.StormSpawn;
             stormPoint.Configure(biome.Creatures, path.Element, 100 - biome.PhysicalShare, biome.PhysicalType,
-                Balance.StormWaves, Balance.StormCreaturesPerWave, Balance.StormSecondsPerWave, path.Width * 0.3f, 1f, villageCenter);
+                Balance.StormWaves, Balance.StormCreaturesPerWave, Balance.StormSecondsPerWave, path.StormRadius, 1f, villageCenter);
             villageStorms.Add(new VillageStorms.Storm { Point = stormPoint, Direction = path.Direction });
         }
 
