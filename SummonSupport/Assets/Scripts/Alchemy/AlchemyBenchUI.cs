@@ -1,147 +1,85 @@
-#region Imports
-
-using UnityEngine;
-using UnityEngine.UIElements;
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SummonSupportEvents;
-using SS_Structs;
+using UnityEngine;
+using UnityEngine.UIElements;
 
-
-
-#endregion
-
+/// <summary>
+/// The alchemy bench's UI (the CraftingUI element of GamePlayUI.uxml): opening and leaving the bench, which screen
+/// is open, and the panels the screens draw in. Each screen is a BenchScreen (Alchemy/BenchScreens) that keeps its
+/// own choices. Menus (BenchMenu) list their entries in the center panel and stay there while the screen they opened
+/// uses the others. Screens open over each other; B / Circle or Back returns to the one below, and from the main
+/// menu leaves the bench.
+/// </summary>
 public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 {
-    public static AlchemyBenchUI Instance { get; private set; }
-    #region Class Variables
+    #region Fields
 
-    #region Constants
-
-    #region UI assets
     [SerializeField] Sprite alchemyBackground;
     [Tooltip("Elemental knowledge needed before an element can be selected for crafting minions.")]
     [SerializeField] private int minKnowledgeForElementToggle = 10;
 
-    #endregion
+    // The bench's looks (CraftingMenu.uss).
+    private const string BenchButtonClass = "bench-button";
+    private const string SmallBenchButtonClass = "bench-button--small";
+    private const string SelectedButtonClass = "menu-button--selected";
+    private const string ChoiceToggleClass = "menu-toggle";
+    private const string RowClass = "bench-row";
+    private const string RowHeaderClass = "bench-row__header";
 
-    private UIDocument ui;
-    private VisualElement root;
     private VisualElement interactWindow;
     private VisualElement craftingUI;
-    private VisualElement centerPanel;
-    private VisualElement topRightPanel;
-    private VisualElement bottomRightPanel;
-    private ScrollView bottomLeftPanel;
-    #region Ability crafting / slotting
-    private Ability selectedAbility;
+    private Label instructions;
 
-    private int abilitySlot;
-    private PlayerAbilityHandler playerAbilityHandler;
+    /// <summary>Where the open menu lists its entries.</summary>
+    public VisualElement CenterPanel { get; private set; }
 
-    #endregion
+    /// <summary>Where a screen puts its actions: Confirm, Clear Selection, and the Back the bench adds.</summary>
+    public VisualElement ActionsPanel { get; private set; }
+    /// <summary>The scrolling list a screen puts its choices in.</summary>
+    public ScrollView ListPanel { get; private set; }
 
-    private Label moreInfoContainer;
+    public AlchemyHandler AlchemyHandler { get; private set; }
+    /// <summary>The ability handler of the player using the bench.</summary>
+    public PlayerAbilityHandler PlayerAbilityHandler { get; private set; }
 
-    private AlchemyHandler alchemyHandler;
-
-    #endregion
-
-    #region Runtime Variables
-    private Dictionary<CraftingPotential, int> selectedCraftingPotential = new()
-    {
-        {CraftingPotential.OrganMass, 0 },
-        {CraftingPotential.CorePower, 0 },
-        {CraftingPotential.EtherDensity, 0 },
-    };
-
-    private Element selectedElement = Element.None;
-    private PhysicalType selectedPhysicalType = PhysicalType.None;
-    private MinionStats minionToUpgrade;
-    private MinionStats minionToRecycle;
-
-    #region ability modding
-    private AbilityModHandler ModHandler;
-
-    private AbilityModTypes selectedModType = AbilityModTypes.None;
-    private StatusEffects selectedStatusEffect = null;
-
-
-    #region player upgrades
-
-    public static Dictionary<LevelRewards, int> selectedPlayerUpgrades = new()
-        {
-        {LevelRewards.MaximumHealth, 0},
-        {LevelRewards.MaximumPower, 0},
-        {LevelRewards.HealthRegeneration, 0},
-        {LevelRewards.PowerRegeneration, 0},
-        {LevelRewards.ElementalAffinity, 0},
-        {LevelRewards.PhysicalResistance, 0},
-        {LevelRewards.TotalControlllableMinions, 0},
-        };
-    private int selectedUpgradeCost = 0;
-
-    #endregion
-
-    #endregion
-
-    private bool elementsGenerated = false;
-    private bool physicalTypesGenerated = false;
-
-    // For B / Circle: back from a sub-screen to the bench's main screen, and from there away from the bench.
+    // The open screens, the main menu first; the last one is the one shown.
+    private readonly List<BenchScreen> screens = new();
+    // The menu whose entries are in the center panel.
+    private BenchMenu drawnMenu;
     private bool inUse = false;
-    private bool onDefaultScreen = false;
-
-    #endregion
 
     #endregion
 
     #region Setup
 
-
-
     void Awake()
     {
-        Instance = this;
-        alchemyHandler = GetComponent<AlchemyHandler>();
+        AlchemyHandler = GetComponent<AlchemyHandler>();
     }
 
     void Start()
     {
-        ui = UI_DocHandler.Instance.ui;
-
-        root = ui.rootVisualElement;
+        VisualElement root = UI_DocHandler.Instance.ui.rootVisualElement;
         interactWindow = root.Q<VisualElement>("Interact");
         craftingUI = root.Q<VisualElement>("CraftingUI");
-        centerPanel = craftingUI.Q<VisualElement>("CenterPanel");
-        topRightPanel = craftingUI.Q<VisualElement>("TopRightPanel");
-        bottomLeftPanel = craftingUI.Q<ScrollView>("BottomLeftPanel");
-
-        bottomRightPanel = craftingUI.Q<VisualElement>("BottomRightPanel");
-        moreInfoContainer = bottomRightPanel.Q<Label>("CraftingResults");
+        CenterPanel = craftingUI.Q<VisualElement>("CenterPanel");
+        ActionsPanel = craftingUI.Q<VisualElement>("TopRightPanel");
+        ListPanel = craftingUI.Q<ScrollView>("BottomLeftPanel");
+        instructions = craftingUI.Q<VisualElement>("BottomRightPanel").Q<Label>("CraftingResults");
         interactWindow.style.display = DisplayStyle.None;
         craftingUI.style.display = DisplayStyle.None;
-
-        ModHandler = AbilityModHandler.Instance;
-
-        if (ModHandler == null)
-        {
-            Debug.Log("No modhandler found");
-        }
-
-
     }
 
     void Update()
     {
-        if (!inUse || !MenuNavigation.CancelPressedThisFrame()) return;
-        if (onDefaultScreen) QuitAlchemyUI();
-        else ShowDefaultScreen();
+        if (inUse && MenuNavigation.CancelPressedThisFrame()) Back();
     }
+
     #endregion
 
-    #region Trigger effects
+    #region Interaction
 
     public void ShowInteractionOption()
     {
@@ -153,9 +91,38 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         FloatingInfoHandler.Instance.HideInteractionOption();
     }
 
-    #endregion
+    public void Interact(GameObject player)
+    {
+        UseAlchemyObjectInteraction(true);
 
-    #region Begin and end workbench use
+        UnityEngine.Cursor.lockState = CursorLockMode.None;
+        UnityEngine.Cursor.visible = true;
+
+        if (!player.TryGetComponent(out PlayerAbilityHandler abilityHandler)) return;
+        PlayerAbilityHandler = abilityHandler;
+        Time.timeScale = 0f;
+        inUse = true;
+
+        HideInteractionOption();
+        TogglePlayerUsingUI(true, player.GetComponent<AnimationControllerScript>());
+        craftingUI.style.display = DisplayStyle.Flex;
+        screens.Clear();
+        Open(MainMenu());
+    }
+
+    private void QuitAlchemyUI()
+    {
+        inUse = false;
+        screens.Clear();
+        ClearPanels(true);
+        craftingUI.style.display = DisplayStyle.None;
+        UnityEngine.Cursor.lockState = CursorLockMode.Locked;
+        UnityEngine.Cursor.visible = false;
+        UseAlchemyObjectInteraction(false);
+
+        TogglePlayerUsingUI(false);
+    }
+
     private void TogglePlayerUsingUI(bool isUsing, AnimationControllerScript anim = null)
     {
         EventDeclarer.UsingUI?.Invoke(isUsing);
@@ -182,972 +149,107 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             }
         }
     }
-    private void UseAlchemyObjectInteraction(bool On)
+
+    private void UseAlchemyObjectInteraction(bool on)
     {
-        if (TryGetComponent(out AlchemyObjectInteraction itemInteraction))
+        if (!TryGetComponent(out AlchemyObjectInteraction itemInteraction)) return;
+        if (on) itemInteraction.Interact(gameObject);
+        else itemInteraction.HideInteractionOption();
+    }
+
+    #endregion
+
+    #region Menus
+
+    private BenchMenu MainMenu() => new BenchMenu(this, "Manage minions or abilities here at your alchemy station")
+        .Opens("Player", () => new PlayerUpgradeScreen(this))
+        .Opens("Abilities", AbilityMenu)
+        .Opens("Minions", MinionMenu)
+        .Does("Quit", QuitAlchemyUI);
+
+    private BenchMenu MinionMenu() => new BenchMenu(this, "Craft, upgrade or recycle minions for parts.")
+        .Opens("Craft", () => new MinionCraftScreen(this))
+        .Opens("Upgrade", () => new MinionUpgradeScreen(this))
+        .Opens("Recycle", () => new MinionRecycleScreen(this))
+        .WithBack();
+
+    private BenchMenu AbilityMenu() => new BenchMenu(this, "Would you like to concoct new abilities, combine two into one, modify them, or control their use slots?")
+        .Opens("Concoct", () => new AbilityConcoctScreen(this))
+        .Opens("Combine", () => new AbilityCombineScreen(this))
+        .Opens("Modify", () => new AbilityModScreen(this))
+        .Opens("Set Slot", () => new AbilitySlotScreen(this, null))
+        .WithBack();
+
+    #endregion
+
+    #region Navigation
+
+    /// <summary>Opens a screen over the open one, which Back returns to.</summary>
+    public void Open(BenchScreen screen)
+    {
+        screens.Add(screen);
+        Redraw();
+    }
+
+    /// <summary>Opens a screen from a menu, in place of whatever that menu had open.</summary>
+    public void OpenFrom(BenchMenu menu, BenchScreen screen)
+    {
+        CloseAbove(menu);
+        Open(screen);
+    }
+
+    /// <summary>Returns to the screen below the open one; from the main menu, leaves the bench.</summary>
+    public void Back() => Close(screens[^1]);
+
+    /// <summary>Closes a screen and those opened over it; closing the main menu leaves the bench.</summary>
+    public void Close(BenchScreen screen)
+    {
+        int index = screens.IndexOf(screen);
+        if (index <= 0)
         {
-            if (On)
-                itemInteraction.Interact(gameObject);
-            else itemInteraction.HideInteractionOption();
-        }
-
-    }
-    public void Interact(GameObject Player)//WithWorkBench()
-    {
-
-        UseAlchemyObjectInteraction(true);
-
-        UnityEngine.Cursor.lockState = CursorLockMode.None;   // Locks the cursor to the center of the screen
-        UnityEngine.Cursor.visible = true;
-
-        if (Player.TryGetComponent(out PlayerAbilityHandler abilityHandler))
-            playerAbilityHandler = abilityHandler;
-        else return;
-        Time.timeScale = 0f;
-        inUse = true;
-
-        HideInteractionOption();
-        TogglePlayerUsingUI(true, Player.GetComponent<AnimationControllerScript>());
-        ShowUI(craftingUI);
-        ShowDefaultScreen();
-
-
-    }
-    private void ShowDefaultScreen()
-    {
-
-        ClearAllPanels(true);
-        ResetVars();
-        SetInstructionsText("Manage minions or abilities here at your alchemy station");
-        Button playerManagementButton = CreateButton("Player", centerPanel);
-        Button abilityManagementOptions = CreateButton("Abilities", centerPanel);
-        Button minionManagementOptions = CreateButton("Minions", centerPanel);
-        Button quitButton = CreateButton("Quit", centerPanel);
-
-        playerManagementButton.clicked += () => ShowPlayerManagementOptions();
-        abilityManagementOptions.clicked += () => ShowAbilityManagementOptions();
-        minionManagementOptions.clicked += () => ShowMinionManagementOptions();
-        quitButton.clicked += () => QuitAlchemyUI();
-        onDefaultScreen = true;
-    }
-    #region player upgrade handling
-    private void ShowPlayerManagementOptions()
-    {
-        ClearAllPanels(true);
-        ResetVars();
-
-        SetInstructionsText($"Use skill-points to purchase upgrades. \nYou have {PlayerStats.Instance.Progression.SkillPoints} skill-points.");
-        Button backButton = CreateButton("Back", centerPanel);
-
-        Button confirmButton = CreateButton("Confirm", topRightPanel);
-        Button clearButton = CreateButton("Clear Selection", topRightPanel);
-
-        backButton.clicked += () => ShowDefaultScreen();
-        confirmButton.clicked += () => HandleplayerUpgradeAttempt();
-        clearButton.clicked += () => ClearSelectedPlayerUpgrades();
-
-
-        ShowPlayerUpgradeOptions();
-
-    }
-
-    private void ShowPlayerUpgradeOptions()
-    {
-        foreach (LevelRewards reward in LevelUpHandler.RewardsCostDict.Keys)
-        {
-
-            Button button = CreateButton(LevelUpHandler.RewardsDescriptionDict[reward], bottomLeftPanel);
-            // The player may raise any element's affinity, known or not; crafting needs knowledge of the element.
-            if (reward == LevelRewards.ElementalAffinity)
-                button.clicked += () => ShowElementToggles(bottomLeftPanel, needsKnowledge: false);
-            else if (reward == LevelRewards.PhysicalResistance)
-                button.clicked += () => ShowPhysicalTypeToggles(bottomLeftPanel);
-
-            button.clicked += () => TryAddSelectedPlayerUpgrade(reward);
-            button.clicked += () => SetPlayerUpgradeInfo();
-        }
-    }
-    private void HandleplayerUpgradeAttempt()
-    {
-        PlayerProgression progression = PlayerStats.Instance.Progression;
-        string missingChoice = PlayerProgression.MissingChoice(selectedPlayerUpgrades, selectedElement, selectedPhysicalType);
-        if (missingChoice != null)
-        {
-            SetInstructionsText(missingChoice);
+            QuitAlchemyUI();
             return;
         }
-        SetInstructionsText(progression.TryBuyUpgrades(selectedPlayerUpgrades, selectedElement, selectedPhysicalType)
-            ? $"Upgrade successful! \nYou have {progression.SkillPoints} skill-points."
-            : $"Those upgrades cost {PlayerProgression.UpgradeCost(selectedPlayerUpgrades)} skill-points. You have {progression.SkillPoints}.");
-        ClearSelectedPlayerUpgrades();
+        screens.RemoveRange(index, screens.Count - index);
+        Redraw();
     }
 
-    private void TryAddSelectedPlayerUpgrade(LevelRewards reward)
+    private void CloseAbove(BenchScreen screen)
     {
-        int price = LevelUpHandler.RewardsCostDict[reward];
-
-        if (selectedUpgradeCost + price <= PlayerStats.Instance.Progression.SkillPoints)
-        {
-            selectedUpgradeCost += price;
-            selectedPlayerUpgrades[reward] += 1;
-        }
-        else Debug.Log($"Insufficient skill-points for the upgrade {reward}");
-    }
-
-    private void ClearSelectedPlayerUpgrades()
-    {
-        selectedUpgradeCost = 0;
-        foreach (LevelRewards key in selectedPlayerUpgrades.Keys.ToList())
-        {
-            selectedPlayerUpgrades[key] = 0;
-        }
-    }
-
-    private void SetPlayerUpgradeInfo()
-    {
-
-        string text = $"Select upgrades. Remaining Skill-Points: {PlayerStats.Instance.Progression.SkillPoints - selectedUpgradeCost}. Currently selected upgrades:";
-        foreach (var rewardKvp in selectedPlayerUpgrades)
-        {
-            if (rewardKvp.Value != 0)
-            {
-                text += $"\n{LevelUpHandler.RewardsDescriptionDict[rewardKvp.Key]} x {rewardKvp.Value}";
-                if (rewardKvp.Key == LevelRewards.ElementalAffinity) text += selectedElement != Element.None ? $" ({selectedElement})" : " (choose an element)";
-                if (rewardKvp.Key == LevelRewards.PhysicalResistance) text += selectedPhysicalType != PhysicalType.None ? $" ({selectedPhysicalType})" : " (choose a physical type)";
-            }
-        }
-
-        SetInstructionsText(text);
-    }
-
-
-    #endregion
-
-    private void ShowMinionManagementOptions()
-    {
-        ClearAllPanels(true);
-        ResetVars();
-
-        SetInstructionsText("Craft, upgrade or recycle minions for parts.");
-
-        Button craftMinionsButton = CreateButton("Craft", centerPanel);
-        Button minionManagementOptions = CreateButton("Upgrade", centerPanel);
-
-        Button recycleButton = CreateButton("Recycle", centerPanel);
-        Button backButton = CreateButton("Back", centerPanel);
-
-
-        craftMinionsButton.clicked += () => ShowCraftingOptions();
-        minionManagementOptions.clicked += () => HandleUpgradeDisplay();
-        recycleButton.clicked += () => ShowRecycleOptions();
-        backButton.clicked += () => ShowDefaultScreen();
-
-
-    }
-
-    private void ShowAbilityManagementOptions()
-    {
-        ClearAllPanels(true);
-        ResetVars();
-
-        SetInstructionsText("Would you like to concoct new abilities, combine two into one, modify them, or control their use slots?");
-
-        Button craftButton = CreateButton("Concoct", centerPanel);
-        CreateButton("Combine", centerPanel, ShowAbilityCombineOptions);
-        Button abilityModButton = CreateButton("Modify", centerPanel);
-        Button abilitySlotButton = CreateButton("Set Slot", centerPanel);
-        Button backButton = CreateButton("Back", centerPanel);
-
-        craftButton.clicked += () => ShowAbilityCraftingOptions();
-        abilitySlotButton.clicked += () => SlotAbilities();
-        abilityModButton.clicked += () => ShowAbilityModOptions();
-        backButton.clicked += () => ShowDefaultScreen();
-    }
-    private void QuitAlchemyUI()
-    {
-        inUse = false;
-        ClearAllPanels();
-        ResetVars();
-        HideUI(craftingUI);
-        UnityEngine.Cursor.lockState = CursorLockMode.Locked;   // Locks the cursor to the center of the screen
-        UnityEngine.Cursor.visible = false;
-        UseAlchemyObjectInteraction(false);
-
-        TogglePlayerUsingUI(false);
-    }
-
-    #endregion
-
-    #region Show Info in instructions panel
-    private void ShowUpgradeInfo()
-    {
-        SetInstructionsText("Which Minion would you like to upgrade?");
-        string ingredientInfo = "\nAllocated Crafting Potential: ";
-
-        foreach (KeyValuePair<CraftingPotential, int> kvp in selectedCraftingPotential)
-        {
-            if (kvp.Value > 0)
-                ingredientInfo += $"\n{kvp.Key}: {kvp.Value}. ";
-        }
-        SetInstructionsText(ingredientInfo, true);
-
-    }
-
-
-    private void ShowCraftingInfo()
-    {
-        string craftingInfo = "";
-        SetInstructionsText("Organs contribute to health, Core Power to mana and ability slots, and Ether to their elemental strength.");
-        SetInstructionsText($"\nYou must at least use cores and organs in order to craft a minion.", true);
-
-        bool someIngredientsPresent = false;
-
-        foreach (KeyValuePair<CraftingPotential, int> kvp in selectedCraftingPotential)
-        {
-            if (kvp.Value > 0)
-            {
-                craftingInfo += $"{GeneralFunctions.GetCleanEnumString(kvp.Key)}: {kvp.Value}. ";
-                someIngredientsPresent = true;
-            }
-        }
-        if (someIngredientsPresent) craftingInfo += "\nSelected Ingredients: ";
-        SetInstructionsText(craftingInfo, true);
-
-
-    }
-
-
-    #endregion
-
-    #region Upgrading Minions
-    private void HandleUpgradeDisplay()
-    {
-        ClearAllPanels();
-        ResetVars();
-        ShowUpgradableMinions();
-        ShowUpgradeInfo();
-        Button confirmButton = CreateButton("Confirm", topRightPanel);
-        Button clearButton = CreateButton("Clear Selection", topRightPanel);
-        confirmButton.clicked += () => HandleUpgradeMinion(minionToUpgrade);
-        clearButton.clicked += () => ClearCraftingSelection();
-        clearButton.clicked += () => HandleUpgradeDisplay();
-    }
-    private void HandleUpgradeMinion(MinionStats minionToUpgrade)
-    {
-        if (minionToUpgrade == null) return;
-        string results = alchemyHandler.HandleUpgradeResults(minionToUpgrade, selectedCraftingPotential, selectedElement);
-        ClearCraftingSelection();
-        HandleUpgradeDisplay();
-        SetInstructionsText(results);
-    }
-    private void ShowUpgradableMinions()
-    {
-        foreach (MinionStats minion in alchemyHandler.activeMinions)
-        {
-            Button minionButton = CreateButton($"Upgrade {minion.Name}", bottomLeftPanel);
-            minionButton.clicked += () => SetMinionToUpgrade(minion);
-        }
-    }
-    private void SetMinionToUpgrade(MinionStats minion)
-    {
-        minionToUpgrade = minion;
-        SetInstructionsText($"Select ingredients and element with which to upgrade {minion.Name}.");
-        SpawnCraftingPotentialButtons();
-        ShowElementToggles(bottomLeftPanel);
-    }
-    #endregion
-
-    #region Modify Abilities
-
-    private void ShowAbilityModOptions()
-    {
-        ClearAllPanels();
-        ResetVars();
-
-        Button confirmButton = CreateButton("Confirm", topRightPanel);
-        Button clearButton = CreateButton("Clear Selection", topRightPanel);
-
-        clearButton.clicked += () => SetSelectedAbility(null);
-        confirmButton.clicked += () => AttemptModification();
-        confirmButton.clicked += () => DisplayAbilityModOptions(selectedAbility);
-
-        DisplayAllModableAbilities();
-    }
-
-    private void DisplayAllModableAbilities()
-    {
-        ShowUI(bottomLeftPanel);
-        foreach (Ability ability in playerAbilityHandler.Abilities)
-        {
-            if (ability is CombinedAbility) continue; // a combo is modded through its parts
-            ///Ability potentiallySelectedAbility = ability;
-            Button button = CreateButton($"{ability.Name}", bottomLeftPanel);
-            button.clicked += () => SetSelectedAbility(ability);
-            button.clicked += () => DisplayAbilityModOptions(ability);
-        }
-        foreach (LivingBeing minion in alchemyHandler.activeMinions)
-        {
-            if (minion.TryGetComponent(out CreatureAbilityHandler creatureAbilityHandler))
-                foreach (Ability ability in creatureAbilityHandler.Abilities)
-                {
-                    if (ability is CombinedAbility) continue;
-                    Ability potentiallySelectedAbility = ability;
-                    Button button = CreateButton($"{ability.Name}", bottomLeftPanel);
-                    button.clicked += () => SetSelectedAbility(potentiallySelectedAbility);
-                    button.clicked += () => DisplayAbilityModOptions(potentiallySelectedAbility);
-
-                }
-        }
-    }
-    private void DisplayAbilityModOptions(Ability ability)
-    {
-        if (selectedAbility == null) return;
-        ClearPanel(bottomLeftPanel);
-        SetInstructionsText($"Select an attribute for the ability which you would like to upgrade.");
-        if (selectedAbility != null && selectedModType != AbilityModTypes.None)
-            SetInstructionsText($"Confirm to add a mod ({GeneralFunctions.GetCleanEnumString(selectedModType)}) {selectedAbility.Name}");
-
-        foreach (AbilityModTypes modableAttribute in ModHandler.GetModableAttributes(ability))
-        {
-            Button button = CreateButton(GeneralFunctions.GetCleanEnumString(modableAttribute), bottomLeftPanel);
-            button.clicked += () => SetSelectedModAttribute(modableAttribute);
-            button.clicked += () => SetInstructionsText($"Would you like to improve the {selectedModType} to {selectedAbility.Name}?");
-
-        }
-        Button statusEffectButton = CreateButton(GeneralFunctions.GetCleanEnumString(AbilityModTypes.StatusEffect), bottomLeftPanel);
-        statusEffectButton.clicked += () => ShowStatusEffectOptionScreen();
-
-    }
-    private void ShowStatusEffectOptionScreen()
-    {
-        ClearPanel(bottomLeftPanel);
-        StatusEffectType releventStatusEffect = GameCatalog.StatusEffectTypeFor(selectedAbility);
-        if (releventStatusEffect == StatusEffectType.None)
-        {
-            SetInstructionsText($"{selectedAbility.Name} has no element, so it has no status effect to add.");
-            return;
-        }
-
-        Button button = CreateButton(GeneralFunctions.GetCleanEnumString(releventStatusEffect), bottomLeftPanel);
-        button.clicked += () => SetSelectedModAttribute(AbilityModTypes.StatusEffect, releventStatusEffect);
-
-    }
-    private void SetSelectedModAttribute(AbilityModTypes modType, StatusEffectType status = StatusEffectType.None)
-    {
-        selectedStatusEffect = null;
-
-        selectedModType = modType;
-        if (status != StatusEffectType.None)
-        {
-            selectedStatusEffect = GameCatalog.StatusEffectOfType(status);
-            if (selectedStatusEffect == null) return;
-            SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}");
-
-        }
-
-    }
-
-    private void AttemptModification()
-    {
-        if (selectedAbility == null || ModHandler == null) return;
-        if (selectedModType == AbilityModTypes.None && selectedStatusEffect == null) return;
-        SetInstructionsText(ModHandler.BuyMod(selectedAbility, selectedModType, selectedStatusEffect));
-    }
-
-    #endregion
-
-    #region Crafting
-    private void Craft()
-    {
-        string results = alchemyHandler.HandleCraftingResults(selectedCraftingPotential, selectedElement);
-        ClearCraftingSelection();
-        ShowCraftingOptions();
-        SetInstructionsText(results);
-    }
-    private void ShowCraftingOptions()
-    {
-        ClearAllPanels();
-        ResetVars();
-        if (!AlchemyHandler.Instance.HasRoomForMinion)
-        {
-            SetInstructionsText(AlchemyHandler.NoMinionRoomMessage);
-        }
-        else
-        {
-            ShowCraftingInfo();
-            SpawnCraftingPotentialButtons();
-            ShowElementToggles(bottomLeftPanel);
-            Button confirmButton = CreateButton("Confirm", topRightPanel);
-
-            Button clearButton = CreateButton("Clear Selection", topRightPanel);
-            // Redraw the whole screen: redrawing only the potential buttons cleared the element toggles in the same panel.
-            clearButton.clicked += () => ClearCraftingSelection();
-            clearButton.clicked += () => ShowCraftingOptions();
-
-            confirmButton.clicked += () => Craft();
-        }
-    }
-    #region Work In Progress with crafting potential
-    private void SpawnCraftingPotentialButtons() // #TODO // make this flow with the other stuff
-    {
-        bottomLeftPanel.Clear();
-        if (AlchemyInventory.Local == null) throw new Exception("There is no local player's alchemy inventory to craft with.");
-
-        foreach (SS_Structs.CraftingPotentialDict entry in AlchemyInventory.Local.CraftingPotentials)
-        {
-            CraftingPotential potential = entry.craftingPotential;
-            Button craftingPotentialButton = CreateButton($"{GeneralFunctions.GetCleanEnumString(potential)} : {entry.value}", bottomLeftPanel);
-            craftingPotentialButton.clicked += () => UpdateSelectedCraftingPotentialInfo(craftingPotentialButton, potential);
-
-        }
-    }
-    private void UpdateSelectedCraftingPotentialInfo(Button button, CraftingPotential potential)
-    {
-        if (selectedCraftingPotential[potential] + 10 > AlchemyInventory.Local.GetCraftingPotential(potential)) return; // do nothing if adding 10 would be more than is available
-
-        selectedCraftingPotential[potential] += 10;
-
-        int newAvailableCP = AlchemyInventory.Local.GetCraftingPotential(potential) - selectedCraftingPotential[potential]; // calc new available
-        AlterButtonText(button, $"{GeneralFunctions.GetCleanEnumString(potential)} : {selectedCraftingPotential[potential]} / {AlchemyInventory.Local.GetCraftingPotential(potential)} "); //display new available
-
-        string craftinPotentialInfo = "Currently selected crafting potential:";
-        foreach (KeyValuePair<CraftingPotential, int> kvp in selectedCraftingPotential)
-        {
-            craftinPotentialInfo += $"\n{GeneralFunctions.GetCleanEnumString(kvp.Key)} : {kvp.Value}";
-        }
-
-        SetInstructionsText(craftinPotentialInfo);
-    }
-
-    private void AlterButtonText(Button button, string newString)
-    {
-        button.text = newString;
-    }
-    #endregion
-
-
-
-    /// <param name="needsKnowledge">Only elements the player knows enough about (crafting); otherwise every element.</param>
-    private void ShowElementToggles(VisualElement panel, bool needsKnowledge = true)
-    {
-        ShowUI(panel);
-        if (elementsGenerated) return;
-        elementsGenerated = true;
-        if (needsKnowledge && AlchemyInventory.Local == null)
-        {
-            Debug.LogError("No local player's AlchemyInventory, so the bench can't show any elements.");
-            return;
-        }
-        List<Element> elements = Enum.GetValues(typeof(Element)).Cast<Element>()
-            .Where(element => element != Element.None && (!needsKnowledge || AlchemyInventory.Local.GetElementalKnowledge(element) >= minKnowledgeForElementToggle))
-            .ToList();
-        AddChoiceToggles(panel, elements, element =>
-        {
-            selectedElement = element;
-            if (!needsKnowledge) SetPlayerUpgradeInfo();
-        });
-        if (elements.Count == 0)
-        {
-            string elementalKnowedledgeHint = $"\nNo elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}";
-            SetInstructionsText(elementalKnowedledgeHint, true);
-        }
-    }
-
-    private void ShowPhysicalTypeToggles(VisualElement panel)
-    {
-        ShowUI(panel);
-        if (physicalTypesGenerated) return;
-        physicalTypesGenerated = true;
-        List<PhysicalType> physicalTypes = Enum.GetValues(typeof(PhysicalType)).Cast<PhysicalType>().Where(physical => physical != PhysicalType.None).ToList();
-        AddChoiceToggles(panel, physicalTypes, physical =>
-        {
-            selectedPhysicalType = physical;
-            SetPlayerUpgradeInfo();
-        });
+        int index = screens.IndexOf(screen);
+        screens.RemoveRange(index + 1, screens.Count - index - 1);
     }
 
     /// <summary>
-    /// One toggle per choice, of which at most one is on. onChanged gets the choice turned on, or the enum's None
-    /// (its default) when the one that was on is turned off.
+    /// Draws the open screen again, from its current choices: after it is opened or returned to, and after a choice
+    /// or a purchase changes what it shows. The menu in the center panel is only drawn again when it changes.
     /// </summary>
-    private void AddChoiceToggles<T>(VisualElement panel, List<T> choices, Action<T> onChanged) where T : Enum
+    public void Redraw()
     {
-        List<Toggle> toggles = new();
-        foreach (T choice in choices)
+        BenchScreen open = screens[^1];
+        BenchMenu menu = (BenchMenu)screens.FindLast(screen => screen is BenchMenu);
+        bool newMenu = menu != drawnMenu || open == menu;
+        ClearPanels(newMenu);
+        if (newMenu)
         {
-            Toggle toggle = new() { text = choice.ToString() };
-            toggle.AddToClassList(ChoiceToggleClass);
-            panel.Add(toggle);
-            toggles.Add(toggle);
-            // ValueChanged also fires when a controller submits the toggle; ClickEvent only fires for the pointer.
-            toggle.RegisterValueChangedCallback(e =>
-            {
-                if (e.newValue)
-                    foreach (Toggle other in toggles)
-                        if (other != toggle) other.SetValueWithoutNotify(false);
-                onChanged(e.newValue ? choice : default);
-            });
+            drawnMenu = menu;
+            menu.Show();
         }
-    }
-
-    private void ClearCraftingSelection()
-    {
-        selectedElement = Element.None;
-        selectedCraftingPotential[CraftingPotential.OrganMass] = 0;
-        selectedCraftingPotential[CraftingPotential.CorePower] = 0;
-        selectedCraftingPotential[CraftingPotential.EtherDensity] = 0;
-
-
-    }
-
-
-    #endregion
-
-    #region Recycling
-    private void ShowRecycleOptions()
-    {
-        ClearAllPanels();
-        ResetVars();
-
-        SetInstructionsText("Which Minion would you like to recycle for components?");
-        ShowRecyclableMinions();
-    }
-    private void ShowRecyclableMinions()
-    {
-        Button confirmButton = CreateButton("Confirm", topRightPanel);
-
-        Button clearButton = CreateButton("Clear Selection", topRightPanel);
-        confirmButton.clicked += () => AlchemyHandler.HandleMinionRecycling(minionToRecycle);
-        clearButton.clicked += () => SetMinionToRecycle(null);
-        foreach (MinionStats minion in alchemyHandler.activeMinions)
-        {
-            Debug.Log("Minion should be shown in alchemy inventory panel");
-            Button minionButton = CreateButton($"Recycle {minion.Name}", bottomLeftPanel);
-            minionButton.clicked += () => SetMinionToRecycle(minion);
-        }
-    }
-
-    private void SetMinionToRecycle(MinionStats minion)
-    {
-        minionToRecycle = minion;
+        if (open == menu) return;
+        open.Show();
+        CreateButton("Back", ActionsPanel, Back);
     }
 
     #endregion
 
-    #region AbilityCrafting
-    private void ShowAbilityCraftingOptions()
+    #region Panel helpers for the screens
+
+    public void SetInstructionsText(string words, bool add = false)
     {
-
-        ClearAllPanels();
-        ResetVars();
-
-        SetInstructionsText("Select an ability to learn for which you have sufficient cores.");
-        SpawnCraftableAbilityButtons();
-
-        Button confirmButton = CreateButton("Confirm", topRightPanel);
-
-        Button clearButton = CreateButton("Clear Selection", topRightPanel);
-        clearButton.clicked += () => SetInstructionsText("Select an ability to learn for which you have sufficient cores.");
-        clearButton.clicked += () => SetSelectedAbility(null);
-
-
-        confirmButton.clicked += () => LearnAbilityIfSufficientResources();
+        instructions.style.display = DisplayStyle.Flex;
+        if (add) instructions.text += words;
+        else instructions.text = words;
     }
-
-
-    private void LearnAbilityIfSufficientResources()
-    {
-        if (selectedAbility != null) SetInstructionsText(AlchemyHandler.ConcoctAbility(selectedAbility));
-    }
-    private void SpawnCraftableAbilityButtons()
-    {
-        SpawnCraftablePlayerAbilities();
-
-    }
-    private void SpawnCraftablePlayerAbilities()
-    {
-        foreach (Ability a in GameCatalog.Current.HealingAbilities)
-        {
-            Button abilityButton = CreateButton($"{a.Name}", bottomLeftPanel);
-
-            abilityButton.clicked += () => SetSelectedAbility(a);
-            abilityButton.clicked += () => ShowAbilityCraftingInfo();
-        }
-        foreach (Ability ability in GameCatalog.Current.ElementalAbilitiesBelowLevel(PlayerStats.Instance, PlayerStats.Instance.Progression.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()))
-        {
-            Button abilityButton = CreateButton($"{ability.Name}", bottomLeftPanel);
-
-            abilityButton.clicked += () => SetSelectedAbility(ability);
-            abilityButton.clicked += () => ShowAbilityCraftingInfo();
-
-        }
-    }
-    private void ShowAbilityCraftingInfo()
-    {
-
-        if (selectedAbility == null)
-            SetInstructionsText($"Select an ability which you would like to concoct. You have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)} core power.");
-        else if (selectedAbility != null)
-        {
-            SetInstructionsText($"{selectedAbility.DisplayAbilityInfo()} \n Confirm to concoct {selectedAbility.Name} for {Ability.GetCoreCraftingCost(selectedAbility)} core power.");
-        }
-        SetInstructionsText($"You have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)} core power.", true);
-
-    }
-
-    private void SetSelectedAbility(Ability ability)
-    {
-        selectedAbility = ability;
-    }
-
-    #endregion
-
-    #region Combining abilities
-    private Ability comboFirst;
-    private Ability comboSecond;
-    private ComboOrder comboOrder;
-    private bool comboOrderChosen;
-
-    /// <summary>
-    /// The Combine screen: pick two of the player's known abilities and, when one of them moves the caster, whether
-    /// it moves before or after the other fires. Confirming pays (learn cost A + learn cost B) x CombinedCostScalar
-    /// Core Power and teaches the player the combined ability, which then goes in a slot like any other.
-    /// </summary>
-    private void ShowAbilityCombineOptions()
-    {
-        ClearAllPanels();
-        ResetVars();
-        comboFirst = null;
-        comboSecond = null;
-        comboOrderChosen = false;
-        RefreshCombineScreen();
-    }
-
-    private void RefreshCombineScreen()
-    {
-        ClearAllPanels();
-        ShowUI(bottomLeftPanel);
-        ShowUI(topRightPanel);
-
-        List<Ability> combinable = playerAbilityHandler.Abilities
-            .Where(ability => ability != null && CombinedAbility.IsCombinable(ability, out _))
-            .ToList();
-
-        SpawnComboPartRow("First ability", combinable, comboFirst, ability =>
-        {
-            comboFirst = ability == comboFirst ? null : ability;
-            if (comboSecond == comboFirst) comboSecond = null;
-            comboOrderChosen = false;
-        });
-        SpawnComboPartRow("Second ability", combinable.Where(ability => ability != comboFirst), comboSecond, ability =>
-        {
-            comboSecond = ability == comboSecond ? null : ability;
-            comboOrderChosen = false;
-        });
-
-        if (comboFirst != null && comboSecond != null && !comboOrderChosen) comboOrder = CombinedAbility.DefaultOrder(comboFirst, comboSecond);
-        CombinedAbility combo = CombinedAbility.Get(comboFirst, comboSecond, comboOrder, out string reason);
-
-        if (combo != null && combo.HasReposition)
-        {
-            VisualElement orderRow = CreateButtonRow(bottomLeftPanel, "Order");
-            foreach (ComboOrder order in new[] { ComboOrder.MoveThenCast, ComboOrder.CastThenMove })
-            {
-                ComboOrder option = order;
-                string label = option == ComboOrder.MoveThenCast ? "Move, then cast" : "Cast, then move";
-                Button orderButton = CreateButton(label, orderRow, () =>
-                {
-                    comboOrder = option;
-                    comboOrderChosen = true;
-                    RefreshCombineScreen();
-                });
-                SetButtonHighlighted(orderButton, option == comboOrder);
-            }
-        }
-
-        CreateButton("Confirm", topRightPanel, ConfirmCombine);
-        CreateButton("Clear Selection", topRightPanel, ShowAbilityCombineOptions);
-        CreateButton("Back", topRightPanel, ShowAbilityManagementOptions);
-
-        int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
-        if (comboFirst == null || comboSecond == null)
-        {
-            SetInstructionsText($"Select two of your abilities to combine into one. You have {corePower} core power.");
-            return;
-        }
-        if (combo == null)
-        {
-            SetInstructionsText(reason);
-            return;
-        }
-
-        int price = CombinedAbility.GetConcoctPrice(comboFirst, comboSecond);
-        string preview = combo.DisplayAbilityInfo();
-        preview += $"\n\nYour cast cost: {playerAbilityHandler.GetModifiedCost(combo):0.#} power. Cooldown: {playerAbilityHandler.GetCooldownDuration(combo):0.#} seconds.";
-        preview += playerAbilityHandler.Abilities.Contains(combo)
-            ? "\nYou already know this combination."
-            : $"\nConfirm to combine for {price} core power. You have {corePower}.";
-        SetInstructionsText(preview);
-    }
-
-    private void SpawnComboPartRow(string title, IEnumerable<Ability> abilities, Ability selected, Action<Ability> onSelect)
-    {
-        VisualElement row = CreateButtonRow(bottomLeftPanel, title);
-        foreach (Ability ability in abilities)
-        {
-            Ability option = ability;
-            Button button = CreateButton(option.Name, row, () =>
-            {
-                onSelect(option);
-                RefreshCombineScreen();
-            });
-            SetButtonHighlighted(button, option == selected);
-        }
-    }
-
-    private void ConfirmCombine()
-    {
-        if (!AlchemyHandler.CombineAbilities(comboFirst, comboSecond, comboOrder, out string result))
-        {
-            SetInstructionsText(result);
-            return;
-        }
-        comboFirst = null;
-        comboSecond = null;
-        comboOrderChosen = false;
-        RefreshCombineScreen();
-        SetInstructionsText(result);
-    }
-    #endregion
-
-    #region Ability slot control
-    private LivingBeing slottingBeing;
-    private readonly List<Button> slotButtons = new();
-
-    private void SlotAbilities()
-    {
-        ShowUI(topRightPanel);
-        ClearAllPanels();
-        ResetVars();
-
-        SetInstructionsText("Select whose abilities you would like to slot.");
-        VisualElement beingRow = CreateButtonRow(bottomLeftPanel);
-        CreateButton("Player Abilities", beingRow, () => SlotLivingBeingAbilities(PlayerStats.Instance));
-
-        foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
-        {
-            string label = minion.abilityHandler is CreatureAbilityHandler creatureHandler
-                ? $"{minion.Name} ({creatureHandler.MaxAbilitySlots} slots)"
-                : minion.Name;
-            CreateButton(label, beingRow, () => SlotLivingBeingAbilities(minion));
-        }
-
-        CreateButton("Back", topRightPanel, ShowDefaultScreen);
-    }
-
-    private void SlotLivingBeingAbilities(LivingBeing livingBeing, string resultMessage = null)
-    {
-        ShowUI(topRightPanel);
-        ClearAllPanels();
-        ResetVars();
-        slottingBeing = livingBeing;
-        abilitySlot = -1;
-
-        bool isPlayer = livingBeing.CharacterTag == CharacterTag.Player;
-        CreatureAbilityHandler creatureHandler = livingBeing.abilityHandler as CreatureAbilityHandler;
-
-        SpawnAbilitySlotButtons(livingBeing);
-        SpawnKnownAbilityButtons(livingBeing);
-
-        CreateButton("Confirm", topRightPanel, () => HandleAbilityandSlotSelected(abilitySlot, selectedAbility, livingBeing));
-        if (!isPlayer && creatureHandler != null)
-            CreateButton("Empty Slot", topRightPanel, () => HandleEmptySlot(creatureHandler));
-        CreateButton("Clear Selection", topRightPanel, () =>
-        {
-            SetSelectedAbility(null);
-            SetSelectedSlot(-1);
-        });
-        CreateButton("Back", topRightPanel, SlotAbilities);
-
-        SetInstructionsText(resultMessage ?? GetSlotOverviewText(livingBeing));
-    }
-
-    private string GetSlotOverviewText(LivingBeing livingBeing)
-    {
-        if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler && livingBeing.CharacterTag != CharacterTag.Player)
-        {
-            int power = (int)livingBeing.GetBaseAttribute(AttributeType.MaxPower);
-            return $"{livingBeing.Name} has {power} power and {creatureHandler.MaxAbilitySlots} ability slots " +
-                   $"(one per {CreatureAbilityHandler.PowerPerAbilitySlot} power, next slot in {creatureHandler.PowerUntilNextSlot} power).\n" +
-                   "Select a slot and an ability, then confirm.";
-        }
-        return "Select a slot and an ability, then confirm.";
-    }
-
-    private void HandleAbilityandSlotSelected(int slot, Ability ability, LivingBeing livingBeing)
-    {
-        if (ability == null)
-        {
-            SetInstructionsText("Select an ability first.");
-            return;
-        }
-
-        if (livingBeing.CharacterTag == CharacterTag.Player)
-        {
-            if (ability is DashAbility dashAbility)
-            {
-                PlayerAbilityHandler.SetDashAbility(dashAbility);
-                SlotLivingBeingAbilities(livingBeing, $"{ability.Name} will be used when dashing.");
-                return;
-            }
-            if (slot < 0)
-            {
-                SetInstructionsText("Select a slot first.");
-                return;
-            }
-            EventDeclarer.SlotChanged?.Invoke(slot, ability);
-            SlotLivingBeingAbilities(livingBeing, $"{ability.Name} slotted in slot {GetSlotName(livingBeing, slot)}.");
-        }
-        else if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler)
-        {
-            if (slot < 0)
-            {
-                SetInstructionsText("Select a slot first.");
-                return;
-            }
-            string message = creatureHandler.SlotAbility(ability, slot, out string reason)
-                ? $"{livingBeing.Name} will now use {ability.Name} in slot {GetSlotName(livingBeing, slot)}."
-                : reason;
-            SlotLivingBeingAbilities(livingBeing, message);
-        }
-    }
-
-    private void HandleEmptySlot(CreatureAbilityHandler creatureHandler)
-    {
-        if (abilitySlot < 0)
-        {
-            SetInstructionsText("Select the slot you would like to empty.");
-            return;
-        }
-        string slotName = GetSlotName(slottingBeing, abilitySlot);
-        string message = creatureHandler.UnslotAbility(abilitySlot)
-            ? $"Slot {slotName} emptied."
-            : $"Slot {slotName} is already empty.";
-        SlotLivingBeingAbilities(slottingBeing, message);
-    }
-
-    private int GetSlotCount(LivingBeing livingBeing)
-    {
-        if (livingBeing.CharacterTag == CharacterTag.Player) return PlayerAbilityHandler.SlotCount;
-        if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler) return creatureHandler.MaxAbilitySlots;
-        return 0;
-    }
-
-    /// <summary> Player slots use their key binding (1, 2, 3, Q, E, F); minion slots are numbered 1..x. </summary>
-    private string GetSlotName(LivingBeing livingBeing, int slot)
-    {
-        if (livingBeing != null && livingBeing.CharacterTag == CharacterTag.Player && slot >= 0 && slot < PlayerAbilityHandler.SlotNames.Length)
-            return PlayerAbilityHandler.SlotNames[slot];
-        return (slot + 1).ToString();
-    }
-
-    private static Ability GetAbilityInSlot(LivingBeing livingBeing, int slot)
-    {
-        return livingBeing.abilityHandler.GetAbilityInSlot(slot);
-    }
-
-    private void SpawnAbilitySlotButtons(LivingBeing livingBeing)
-    {
-        slotButtons.Clear();
-        VisualElement slotRow = CreateButtonRow(bottomLeftPanel, "Slots");
-
-        int slotCount = GetSlotCount(livingBeing);
-        for (int i = 0; i < slotCount; i++)
-        {
-            int slotNum = i;
-            Ability slotted = GetAbilityInSlot(livingBeing, slotNum);
-            string label = $"{GetSlotName(livingBeing, slotNum)}: {(slotted != null ? slotted.Name : "Empty")}";
-            slotButtons.Add(CreateButton(label, slotRow, () => SetSelectedSlot(slotNum), ButtonSize.Small));
-        }
-    }
-
-    /// <summary>
-    /// The abilities that can go in the being's slots: the player's known abilities, or for a minion what it knows,
-    /// what the player knows and every ability of an element it has enough affinity in (CreatureAbilityHandler.GetSlotCandidates).
-    /// </summary>
-    private void SpawnKnownAbilityButtons(LivingBeing livingBeing)
-    {
-        if (playerAbilityHandler == null)
-            throw new Exception("The players ability handler variable has not been set properly in the alchmey UI bench, or it does not exist");
-
-        List<Ability> knownAbilities;
-        string rowTitle;
-        if (livingBeing.CharacterTag == CharacterTag.Player)
-        {
-            knownAbilities = playerAbilityHandler.Abilities;
-            rowTitle = "Known Abilities";
-        }
-        else if (livingBeing.abilityHandler is CreatureAbilityHandler creatureHandler)
-        {
-            knownAbilities = creatureHandler.GetSlotCandidates(playerAbilityHandler.Abilities);
-            rowTitle = "Usable Abilities";
-        }
-        else
-        {
-            knownAbilities = livingBeing.abilityHandler.Abilities;
-            rowTitle = "Known Abilities";
-        }
-
-        VisualElement abilityRow = CreateButtonRow(bottomLeftPanel, rowTitle);
-        foreach (Ability ability in knownAbilities)
-        {
-            if (ability == null) continue;
-            Button abilityButton = CreateButton(ability.Name, abilityRow, () =>
-            {
-                SetSelectedAbility(ability);
-                SetAbilitySlottingInstructions(ability);
-            });
-            abilityButton.RegisterCallback<PointerEnterEvent>(e => SetInstructionsText(ability.DisplayAbilityInfo()));
-        }
-    }
-
-    private void SetAbilitySlottingInstructions(Ability ability)
-    {
-        if (slottingBeing != null && slottingBeing.CharacterTag != CharacterTag.Player
-            && slottingBeing.abilityHandler is CreatureAbilityHandler creatureHandler && !creatureHandler.CanSlot(ability, out string reason))
-            SetInstructionsText(reason);
-        else if (ability is DashAbility && slottingBeing != null && slottingBeing.CharacterTag == CharacterTag.Player)
-            SetInstructionsText($"Confirm if you would like {ability.Name} to be used upon dashing.");
-        else if (abilitySlot >= 0)
-            SetInstructionsText($"Confirm to place {ability.Name} in slot {GetSlotName(slottingBeing, abilitySlot)}.");
-        else
-            SetInstructionsText($"Select the slot in which you would like to store the ability {ability.Name}.");
-    }
-
-    private void SetSelectedSlot(int slotIndex)
-    {
-        abilitySlot = slotIndex;
-        for (int i = 0; i < slotButtons.Count; i++)
-            SetButtonHighlighted(slotButtons[i], i == slotIndex);
-
-        if (slotIndex < 0)
-        {
-            SetInstructionsText(GetSlotOverviewText(slottingBeing));
-            return;
-        }
-        string abilityText = selectedAbility != null ? selectedAbility.Name : "none (select an ability)";
-        SetInstructionsText($"Slot selected: {GetSlotName(slottingBeing, slotIndex)}. Ability selected for the slot: {abilityText}");
-    }
-    #endregion
-
-    #region General UI functions
-    // The bench's looks (CraftingMenu.uss).
-    private const string BenchButtonClass = "bench-button";
-    private const string SmallBenchButtonClass = "bench-button--small";
-    private const string SelectedButtonClass = "menu-button--selected";
-    private const string ChoiceToggleClass = "menu-toggle";
-    private const string RowClass = "bench-row";
-    private const string RowHeaderClass = "bench-row__header";
 
     /// <summary> Button widths, as a share of their panel's width. </summary>
     public enum ButtonSize
@@ -1169,7 +271,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     /// <summary>
     /// Adds a full-width, wrapping row to a panel so buttons inside it flow left-to-right (works inside ScrollViews too).
     /// </summary>
-    private VisualElement CreateButtonRow(VisualElement panel, string header = null)
+    public VisualElement CreateButtonRow(VisualElement panel, string header = null)
     {
         if (!string.IsNullOrEmpty(header))
         {
@@ -1184,80 +286,58 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     }
 
     /// <summary> Visually marks a button as the current selection (e.g. the chosen ability slot). </summary>
-    private static void SetButtonHighlighted(Button button, bool highlighted) => button.EnableInClassList(SelectedButtonClass, highlighted);
+    public static void SetButtonHighlighted(Button button, bool highlighted) => button.EnableInClassList(SelectedButtonClass, highlighted);
 
-    #region Flex /Hide UI
-
-    private void ResetVars()
+    /// <summary>
+    /// One toggle per choice in the list panel, of which at most one is on. onChanged gets the choice turned on, or
+    /// the enum's None (its default) when the one that was on is turned off.
+    /// </summary>
+    public void AddChoiceToggles<T>(IEnumerable<T> choices, Action<T> onChanged) where T : Enum
     {
-        SetSelectedAbility(null);
-        elementsGenerated = false;
-        physicalTypesGenerated = false;
-        selectedElement = Element.None;
-        selectedPhysicalType = PhysicalType.None;
-        selectedModType = AbilityModTypes.None;
-        selectedCraftingPotential[CraftingPotential.OrganMass] = 0;
-        selectedCraftingPotential[CraftingPotential.CorePower] = 0;
-        selectedCraftingPotential[CraftingPotential.EtherDensity] = 0;
-    }
-
-
-
-    private void ClearAllPanels(bool andTopLeft = false)
-    {
-        if (andTopLeft)
+        List<Toggle> toggles = new();
+        foreach (T choice in choices)
         {
-            centerPanel.Clear();
-            onDefaultScreen = false;
-        }
-        topRightPanel.Clear();
-        bottomLeftPanel.Clear();
-        foreach (var child in bottomRightPanel.Children().ToList())
-        {
-            if (child is not Label)
-                child.RemoveFromHierarchy();
-        }
-
-    }
-
-    private void SetInstructionsText(string words, bool add = false)
-    {
-        moreInfoContainer.style.display = DisplayStyle.Flex;
-
-        if (add) moreInfoContainer.text += words;
-        else
-            moreInfoContainer.text = words;
-    }
-
-
-    private void HideUI(VisualElement element)
-    {
-        element.style.display = DisplayStyle.None;
-    }
-    private void ShowUI(VisualElement element)
-    {
-        element.style.display = DisplayStyle.Flex;
-    }
-
-    private void ClearPanel(VisualElement panel)
-    {
-        List<VisualElement> toRemove = new List<VisualElement>();
-
-        foreach (var child in panel.Children())
-        {
-
-            toRemove.Add(child);
-
-        }
-        foreach (var child in toRemove)
-        {
-            panel.Remove(child);
+            Toggle toggle = new() { text = choice.ToString() };
+            toggle.AddToClassList(ChoiceToggleClass);
+            ListPanel.Add(toggle);
+            toggles.Add(toggle);
+            // ValueChanged also fires when a controller submits the toggle; ClickEvent only fires for the pointer.
+            toggle.RegisterValueChangedCallback(e =>
+            {
+                if (e.newValue)
+                    foreach (Toggle other in toggles)
+                        if (other != toggle) other.SetValueWithoutNotify(false);
+                onChanged(e.newValue ? choice : default);
+            });
         }
     }
-    //TODO: clear panel / visual element 
 
-    #endregion
+    /// <param name="needsKnowledge">Only elements the player knows enough about (crafting); otherwise every element.</param>
+    public void AddElementToggles(bool needsKnowledge, Action<Element> onChanged)
+    {
+        if (needsKnowledge && AlchemyInventory.Local == null)
+        {
+            Debug.LogError("No local player's AlchemyInventory, so the bench can't show any elements.");
+            return;
+        }
+        List<Element> elements = Enum.GetValues(typeof(Element)).Cast<Element>()
+            .Where(element => element != Element.None && (!needsKnowledge || AlchemyInventory.Local.GetElementalKnowledge(element) >= minKnowledgeForElementToggle))
+            .ToList();
+        AddChoiceToggles(elements, onChanged);
+        if (elements.Count == 0)
+            SetInstructionsText($"\nNo elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}", true);
+    }
+
+    private void ClearPanels(bool andCenter)
+    {
+        if (andCenter)
+        {
+            CenterPanel.Clear();
+            drawnMenu = null;
+        }
+        ActionsPanel.Clear();
+        ListPanel.Clear();
+    }
+
     #endregion
 }
-
-
