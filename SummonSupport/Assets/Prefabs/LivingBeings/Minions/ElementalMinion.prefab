@@ -704,33 +704,33 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
-      propertyPath: affinities.Array.data[5]
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
-      propertyPath: affinities.Array.data[4]
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
       propertyPath: <MaxHP>k__BackingField
       value: 200
       objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
-      propertyPath: affinities.Array.data[15]
+      propertyPath: 'affinities.Array.data[4]'
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
-      propertyPath: affinities.Array.data[9]
+      propertyPath: 'affinities.Array.data[5]'
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
+        type: 3}
+      propertyPath: 'affinities.Array.data[9]'
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: <MaxPower>k__BackingField
       value: 200
+      objectReference: {fileID: 0}
+    - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
+        type: 3}
+      propertyPath: 'affinities.Array.data[15]'
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
@@ -835,7 +835,7 @@ PrefabInstance:
     - target: {fileID: 5058052080107270826, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: m_Size.y
-      value: 1
+      value: 1.6315908
       objectReference: {fileID: 0}
     - target: {fileID: 5058052080107270826, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
@@ -845,7 +845,7 @@ PrefabInstance:
     - target: {fileID: 5058052080107270826, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: m_Center.y
-      value: 0.5
+      value: 0.8157954
       objectReference: {fileID: 0}
     - target: {fileID: 5058052080107270826, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}

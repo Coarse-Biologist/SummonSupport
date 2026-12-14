@@ -146,13 +146,13 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -313098299385096099, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
-      propertyPath: <CurrentHP>k__BackingField
-      value: 50
+      propertyPath: 'affinities.Array.data[13]'
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -313098299385096099, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
-      propertyPath: affinities.Array.data[13]
-      value: 0
+      propertyPath: <CurrentHP>k__BackingField
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: -313098299385096099, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
@@ -394,7 +394,7 @@ PrefabInstance:
     - target: {fileID: 6881935197926149321, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
       propertyPath: m_Size.y
-      value: 1.6267576
+      value: 0.6259384
       objectReference: {fileID: 0}
     - target: {fileID: 6881935197926149321, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
@@ -409,7 +409,7 @@ PrefabInstance:
     - target: {fileID: 6881935197926149321, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
       propertyPath: m_Center.y
-      value: 0.6038737
+      value: 0.10346413
       objectReference: {fileID: 0}
     - target: {fileID: 6881935197926149321, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
