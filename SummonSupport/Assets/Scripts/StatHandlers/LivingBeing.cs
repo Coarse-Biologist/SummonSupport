@@ -50,7 +50,7 @@ public abstract class LivingBeing : MonoBehaviour
     [SerializeField, NamedByEnum(typeof(Element))] private float[] affinities = new float[ElementCount];
     [Header("Armor Stats")]
     [SerializeField, NamedByEnum(typeof(PhysicalType))] private float[] physicalResistances = new float[PhysicalTypeCount];
-    // The overshield's resistances, indexed by PhysicalType: a share of its caster's (see SetOvershieldResistances). Host only.
+    // The overshield's resistances, indexed by PhysicalType: a share of its caster's (see BlendOvershieldResistances). Host only.
     private readonly float[] overshieldResistances = new float[PhysicalTypeCount];
 
     #endregion
@@ -228,18 +228,26 @@ public abstract class LivingBeing : MonoBehaviour
         return BaseValue(physicalResistances, (int)physicalType);
     }
 
-    /// <summary>How well the overshield resists a physical type (see SetOvershieldResistances).</summary>
+    /// <summary>How well the overshield resists a physical type (see BlendOvershieldResistances).</summary>
     public float GetOvershieldResistance(PhysicalType physicalType) => BaseValue(overshieldResistances, (int)physicalType);
 
     /// <summary>
-    /// Gives the overshield its caster's physical resistances, scaled by BalanceSettings_SO.OvershieldResistanceShare.
-    /// The overshield is one pool, so the latest caster's resistances hold for all of it.
+    /// Mixes a new overshield's resistances into the pool's: each one becomes the average of the shield that was there
+    /// and the shield added, weighted by their amounts. A shield brings its caster's physical resistances, scaled by
+    /// BalanceSettings_SO.OvershieldResistanceShare, so a small shield from a lightly armored caster barely weakens a big one.
     /// </summary>
-    public void SetOvershieldResistances(LivingBeing caster)
+    /// <param name="previous">The overshield before this one was added.</param>
+    /// <param name="added">How much overshield was added.</param>
+    public void BlendOvershieldResistances(LivingBeing caster, float previous, float added)
     {
+        if (added <= 0) return;
         float share = BalanceSettings_SO.Current.OvershieldResistanceShare;
+        float total = Mathf.Max(0f, previous) + added;
         for (int i = 1; i < overshieldResistances.Length; i++)
-            overshieldResistances[i] = caster != null ? caster.GetPhysicalResistance((PhysicalType)i) * share : 0f;
+        {
+            float brought = caster != null ? caster.GetPhysicalResistance((PhysicalType)i) * share : 0f;
+            overshieldResistances[i] = (Mathf.Max(0f, previous) * overshieldResistances[i] + added * brought) / total;
+        }
     }
 
     public void ChangePhysicalResistance(PhysicalType physicalType, float amount)

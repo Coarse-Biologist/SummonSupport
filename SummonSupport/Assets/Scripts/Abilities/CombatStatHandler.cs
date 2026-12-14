@@ -159,8 +159,6 @@ public static class CombatStatHandler
         bool hitpoints = tempAttr.ResourceAttribute == AttributeType.CurrentHitpoints || tempAttr.ResourceAttribute == AttributeType.MaxHitpoints;
         if (hitpoints && changeValue < 0) changeValue = -Mitigate(target, context.Ability, -changeValue);
 
-        // An overshield takes its resistances from its caster's armor (see LivingBeing.GetOvershieldResistance).
-        if (tempAttr.ResourceAttribute == AttributeType.Overshield && changeValue > 0) target.SetOvershieldResistances(context.Caster);
         if (tempAttr.ResourceAttribute != AttributeType.None) ApplyTempAttribute(context, tempAttr.ResourceAttribute, changeValue);
         if (tempAttr.PhysicalResistance != PhysicalType.None) AddModifier(context, StatKey.Physical(tempAttr.PhysicalResistance), changeValue);
         if (tempAttr.ElementalAffinity != Element.None) AddModifier(context, StatKey.Affinity(tempAttr.ElementalAffinity), changeValue);
@@ -185,6 +183,8 @@ public static class CombatStatHandler
         target.ChangeAttribute(attribute, changeValue);
         float applied = target.GetAttribute(attribute) - before;
         if (applied == 0) return;
+        // An added overshield brings its caster's armor (see LivingBeing.GetOvershieldResistance).
+        if (attribute == AttributeType.Overshield && applied > 0) target.BlendOvershieldResistances(context.Caster, before, applied);
         target.Modifiers.Schedule(context.Duration, context.Holder, () =>
         {
             if (target != null && !target.Dead) target.ChangeAttribute(attribute, -applied);
