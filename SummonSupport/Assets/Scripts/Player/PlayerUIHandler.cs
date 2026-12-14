@@ -30,6 +30,7 @@ public class PlayerUIHandler : MonoBehaviour
     private ProgressBar playerXP_Bar;
     private VisualElement questInfoContainer;
     private Label questInfoLabel;
+    private Label stormCountdownLabel;
 
     private List<Quest_SO> ActiveQuests = new();
 
@@ -106,6 +107,7 @@ public class PlayerUIHandler : MonoBehaviour
 
         questInfoContainer = playerUI.Q<VisualElement>("QuestInfoContainer");
         questInfoLabel = questInfoContainer.Q<Label>("QuestInfoLabel");
+        stormCountdownLabel = playerUI.Q<Label>("StormCountdownLabel");
 
 
 
@@ -221,6 +223,14 @@ public class PlayerUIHandler : MonoBehaviour
             questInfoLabel.text = $"{QuestHandler.GetQuestInfo(quest)}";
         }
     }
+    /// <summary>The quiet line at the top of the screen counting down to the next storm; null hides it.</summary>
+    public void ShowStormCountdown(string text)
+    {
+        if (stormCountdownLabel == null) return;
+        stormCountdownLabel.text = text ?? "";
+        stormCountdownLabel.style.display = text != null ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
     private void AddActiveQuest(Quest_SO quest) => ActiveQuests.Add(quest);
     private void RemoveActiveQuest(Quest_SO quest) => ActiveQuests.Remove(quest);
 
