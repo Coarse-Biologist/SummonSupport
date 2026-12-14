@@ -7,6 +7,8 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
     // Bars in the HP canvas prefabs: Minion_HP_Canvas (minions, players, turrets) has both; HP_Canvas (enemies) has only HP_Bar.
     private const string HealthBarName = "HP_Bar";
     private const string PowerBarName = "Mana_Bar";
+    private const string OvershieldBarName = "Overshield_Bar";
+    private static readonly Color OvershieldColor = new(1f, 0.85f, 0.3f, 0.8f);
 
     private LivingBeing livingBeing;
     private Slider hpSlider;
@@ -15,6 +17,7 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
     private Canvas canvas;
     private GameObject powerBar;
     private Slider powerSlider;
+    private Slider overshieldSlider;
 
     void Awake()
     {
@@ -26,6 +29,25 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
         sliderImage = hpSlider != null ? hpSlider.GetComponentsInChildren<Image>(true) : new Image[0];
         sliderNormalColors = new Color[sliderImage.Length];
         for (int i = 0; i < sliderImage.Length; i++) sliderNormalColors[i] = sliderImage[i].color;
+        overshieldSlider = CreateOvershieldSlider();
+    }
+
+    /// <summary>
+    /// The overshield as a segment over the HP bar: a copy of the HP slider on top of it that shows only its fill,
+    /// the overshield as a share of the maximum hitpoints (it never grows past them).
+    /// </summary>
+    private Slider CreateOvershieldSlider()
+    {
+        if (hpSlider == null || hpSlider.fillRect == null) return null;
+        Slider slider = Instantiate(hpSlider, hpSlider.transform.parent);
+        slider.name = OvershieldBarName;
+        slider.interactable = false;
+        foreach (Graphic graphic in slider.GetComponentsInChildren<Graphic>(true)) graphic.enabled = false;
+        Graphic fill = slider.fillRect.GetComponent<Graphic>();
+        fill.enabled = true;
+        fill.color = OvershieldColor;
+        slider.value = 0;
+        return slider;
     }
 
     void OnEnable() => livingBeing.ResourceChanged += OnResourceChanged;
@@ -42,6 +64,7 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
 
         OnResourceChanged(livingBeing, AttributeType.MaxHitpoints);
         OnResourceChanged(livingBeing, AttributeType.CurrentHitpoints);
+        OnResourceChanged(livingBeing, AttributeType.Overshield);
         OnResourceChanged(livingBeing, AttributeType.MaxPower);
         OnResourceChanged(livingBeing, AttributeType.CurrentPower);
     }
@@ -61,6 +84,12 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
     }
     private void OnResourceChanged(LivingBeing being, AttributeType attributeType)
     {
+        if (overshieldSlider != null)
+        {
+            if (attributeType == AttributeType.MaxHitpoints) overshieldSlider.maxValue = being.GetAttribute(attributeType);
+            else if (attributeType == AttributeType.Overshield) overshieldSlider.value = being.GetAttribute(attributeType);
+        }
+
         Slider slider = attributeType switch
         {
             AttributeType.CurrentHitpoints or AttributeType.MaxHitpoints => hpSlider,

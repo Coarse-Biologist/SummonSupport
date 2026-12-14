@@ -117,7 +117,8 @@ public static class CombatStatHandler
 
         EventDeclarer.ShakeCamera?.Invoke(1f);
         float harm = ModifyDamageValueByCasterAffinity(context, GetDamageByType(context, damage_AT));
-        harm = Mitigate(context.Target, context.Ability, harm);
+        // Armor comes after the overshield (see TakeDamage), which has resistances of its own.
+        harm = MitigateElements(context.Target, context.Ability, harm);
         // Below zero, the target thrives on the element (affinity over 100): the hit heals it.
         if (harm < 0)
         {
@@ -125,7 +126,7 @@ public static class CombatStatHandler
             return harm;
         }
 
-        float dealt = TakeDamage(context.Target, harm);
+        float dealt = TakeDamage(context.Target, context.Ability.PhysicalType, harm);
         // Syphon gives the caster what was actually taken from the target.
         if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon && context.Caster != null && !context.Caster.Dead)
             Restore(context.Caster, AttributeType.CurrentHitpoints, dealt);
@@ -158,6 +159,8 @@ public static class CombatStatHandler
         bool hitpoints = tempAttr.ResourceAttribute == AttributeType.CurrentHitpoints || tempAttr.ResourceAttribute == AttributeType.MaxHitpoints;
         if (hitpoints && changeValue < 0) changeValue = -Mitigate(target, context.Ability, -changeValue);
 
+        // An overshield takes its resistances from its caster's armor (see LivingBeing.GetOvershieldResistance).
+        if (tempAttr.ResourceAttribute == AttributeType.Overshield && changeValue > 0) target.SetOvershieldResistances(context.Caster);
         if (tempAttr.ResourceAttribute != AttributeType.None) ApplyTempAttribute(context, tempAttr.ResourceAttribute, changeValue);
         if (tempAttr.PhysicalResistance != PhysicalType.None) AddModifier(context, StatKey.Physical(tempAttr.PhysicalResistance), changeValue);
         if (tempAttr.ElementalAffinity != Element.None) AddModifier(context, StatKey.Affinity(tempAttr.ElementalAffinity), changeValue);
@@ -221,12 +224,19 @@ public static class CombatStatHandler
     /// <param name="harm">The amount of harm, as a positive number.</param>
     private static float Mitigate(LivingBeing target, Ability ability, float harm)
     {
+        harm = MitigateElements(target, ability, harm);
+        if (ability != null && ability.PhysicalType != PhysicalType.None) harm = AdjustBasedOnArmor(target, ability.PhysicalType, harm);
+        return harm;
+    }
+
+    /// <summary>The first half of <see cref="Mitigate"/>: each of the ability's elements reduced by the target's affinity to it.</summary>
+    private static float MitigateElements(LivingBeing target, Ability ability, float harm)
+    {
         if (harm <= 0 || ability == null) return harm;
         foreach (Element element in ability.ElementTypes)
         {
             if (element != Element.None) harm = AdjustBasedOnAffinity(target, element, harm);
         }
-        if (ability.PhysicalType != PhysicalType.None) harm = AdjustBasedOnArmor(target, ability.PhysicalType, harm);
         return harm;
     }
 
@@ -268,16 +278,28 @@ public static class CombatStatHandler
         return changeValue * CasterAffinityDamageScale(context.Caster.GetAffinity(context.Ability.ElementTypes[0]));
     }
 
-    /// <summary>Takes damage from the overshield first, then from the hitpoints. Returns how much was taken in total.</summary>
-    private static float TakeDamage(LivingBeing target, float damage)
+    /// <summary>
+    /// Takes a hit (after elemental mitigation) from the overshield first, which its own resistances reduce, and what the
+    /// overshield doesn't stop from the hitpoints, which the target's armor reduces. Returns how much was taken in total.
+    /// </summary>
+    private static float TakeDamage(LivingBeing target, PhysicalType physical, float harm)
     {
-        if (damage <= 0) return 0;
+        if (harm <= 0) return 0;
         float shield = target.GetAttribute(AttributeType.Overshield);
-        float current = target.GetAttribute(AttributeType.CurrentHitpoints);
+        float fromShield = 0;
+        if (shield > 0)
+        {
+            float scale = physical == PhysicalType.None ? 1f : Mathf.Max(0f, ResistanceDamageScale(target.GetOvershieldResistance(physical)));
+            // The share of the hit the overshield stops: all of it, unless the overshield breaks.
+            float stopped = scale > 0 ? Mathf.Min(harm, shield / scale) : harm;
+            fromShield = Mathf.Min(shield, stopped * scale);
+            harm -= stopped;
+            target.SetAttribute(AttributeType.Overshield, shield - fromShield);
+        }
+        if (physical != PhysicalType.None) harm = AdjustBasedOnArmor(target, physical, harm);
 
-        float fromShield = Mathf.Min(shield, damage);
-        float fromHitpoints = Mathf.Min(current, damage - fromShield);
-        if (fromShield > 0) target.SetAttribute(AttributeType.Overshield, shield - fromShield);
+        float current = target.GetAttribute(AttributeType.CurrentHitpoints);
+        float fromHitpoints = Mathf.Min(current, Mathf.Max(0f, harm));
         if (fromHitpoints > 0)
         {
             if (fromHitpoints > 10 && target.audioHandler != null) PlayCreatureDamagedSound(-fromHitpoints, target);

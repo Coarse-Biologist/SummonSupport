@@ -170,6 +170,10 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Elemental abilities never deal less than this share of their damage, however low the caster's affinity. " +
              "Low on purpose: elements make up for it with range, area, status effects and healing allies of that element.")]
     [SerializeField, Range(0, 1)] private float minElementalDamageScale = 0.4f;
+
+    [Header("Combat: overshield")]
+    [Tooltip("An overshield resists each physical type with this share of its caster's physical resistance (1: as well as the caster).")]
+    [SerializeField, Min(0)] private float overshieldResistanceShare = 1f;
     #endregion
 
     #region Ability strength and cost
@@ -256,6 +260,7 @@ public class BalanceSettings_SO : ScriptableObject
 
     public float AffinityForFullElementalDamage => affinityForFullElementalDamage;
     public float MinElementalDamageScale => minElementalDamageScale;
+    public float OvershieldResistanceShare => overshieldResistanceShare;
 
     public float PowerPerStrength => powerPerStrength;
     public float MinimumAbilityCost => minimumAbilityCost;

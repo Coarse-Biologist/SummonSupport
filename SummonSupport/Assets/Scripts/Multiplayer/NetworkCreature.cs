@@ -119,6 +119,7 @@ public class NetworkCreature : NetworkCombatant
         {
             current = being.GetAttribute(AttributeType.CurrentHitpoints),
             max = being.GetAttribute(AttributeType.MaxHitpoints),
+            overshield = being.GetAttribute(AttributeType.Overshield),
             dead = being.Dead
         };
         if (!current.SameAs(vitals.Value)) vitals.Value = current;
@@ -162,7 +163,7 @@ public class NetworkCreature : NetworkCombatant
 
         // A crafter decides its own minions' maximum hitpoints (see MinionProfileData).
         bool keepOwnMax = IsMinion && IsCraftedByLocalPlayer;
-        GetComponent<LivingBeing>().ApplyReplicatedHitpoints(next.current, keepOwnMax ? (float?)null : next.max);
+        GetComponent<LivingBeing>().ApplyReplicatedHitpoints(next.current, keepOwnMax ? (float?)null : next.max, next.overshield);
 
         // Clients show minions dying and being resurrected, so any player can resurrect them.
         if (!IsMinion) return;

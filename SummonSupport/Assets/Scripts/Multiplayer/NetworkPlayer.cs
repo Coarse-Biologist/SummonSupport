@@ -123,6 +123,7 @@ public partial class NetworkPlayer : NetworkCombatant
         {
             current = stats.GetAttribute(AttributeType.CurrentHitpoints),
             max = stats.GetAttribute(AttributeType.MaxHitpoints),
+            overshield = stats.GetAttribute(AttributeType.Overshield),
             dead = stats.Dead
         };
         if (!current.SameAs(vitals.Value)) vitals.Value = current;
@@ -180,7 +181,7 @@ public partial class NetworkPlayer : NetworkCombatant
     private void ApplyVitals(NetworkVitals next)
     {
         PlayerStats stats = GetComponent<PlayerStats>();
-        stats.ApplyReplicatedHitpoints(next.current, IsOwner ? (float?)null : next.max);
+        stats.ApplyReplicatedHitpoints(next.current, IsOwner ? (float?)null : next.max, next.overshield);
         // Every machine shows a downed player, so anyone nearby can resurrect them.
         if (next.dead && !stats.Dead) stats.Die();
         else if (!next.dead && stats.Dead) stats.ApplyReplicatedResurrection();

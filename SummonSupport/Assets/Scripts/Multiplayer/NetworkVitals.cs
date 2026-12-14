@@ -4,9 +4,10 @@ public struct NetworkVitals : INetworkSerializeByMemcpy
 {
     public float current;
     public float max;
+    public float overshield;
     public bool dead;
 
-    public bool SameAs(NetworkVitals other) => current == other.current && max == other.max && dead == other.dead;
+    public bool SameAs(NetworkVitals other) => current == other.current && max == other.max && overshield == other.overshield && dead == other.dead;
 }
 
 /// <summary>A player's power as the host has it, and the last of the player's casts the host has charged for.</summary>

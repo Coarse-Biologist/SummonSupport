@@ -50,6 +50,8 @@ public abstract class LivingBeing : MonoBehaviour
     [SerializeField, NamedByEnum(typeof(Element))] private float[] affinities = new float[ElementCount];
     [Header("Armor Stats")]
     [SerializeField, NamedByEnum(typeof(PhysicalType))] private float[] physicalResistances = new float[PhysicalTypeCount];
+    // The overshield's resistances, indexed by PhysicalType: a share of its caster's (see SetOvershieldResistances). Host only.
+    private readonly float[] overshieldResistances = new float[PhysicalTypeCount];
 
     #endregion
 
@@ -226,6 +228,20 @@ public abstract class LivingBeing : MonoBehaviour
         return BaseValue(physicalResistances, (int)physicalType);
     }
 
+    /// <summary>How well the overshield resists a physical type (see SetOvershieldResistances).</summary>
+    public float GetOvershieldResistance(PhysicalType physicalType) => BaseValue(overshieldResistances, (int)physicalType);
+
+    /// <summary>
+    /// Gives the overshield its caster's physical resistances, scaled by BalanceSettings_SO.OvershieldResistanceShare.
+    /// The overshield is one pool, so the latest caster's resistances hold for all of it.
+    /// </summary>
+    public void SetOvershieldResistances(LivingBeing caster)
+    {
+        float share = BalanceSettings_SO.Current.OvershieldResistanceShare;
+        for (int i = 1; i < overshieldResistances.Length; i++)
+            overshieldResistances[i] = caster != null ? caster.GetPhysicalResistance((PhysicalType)i) * share : 0f;
+    }
+
     public void ChangePhysicalResistance(PhysicalType physicalType, float amount)
     {
         if (physicalType == PhysicalType.None) return;
@@ -286,6 +302,8 @@ public abstract class LivingBeing : MonoBehaviour
     {
         value = (float)Math.Floor(value);
         value = Math.Max(0, value);
+        // An overshield never outgrows the hitpoints it protects.
+        if (attributeType == AttributeType.Overshield) value = Math.Min(value, GetAttribute(AttributeType.MaxHitpoints));
 
         if (ResourceAttributesDict != null && ResourceAttributesDict.ContainsKey(attributeType))
             ResourceAttributesDict[attributeType].Set(value);
@@ -313,8 +331,8 @@ public abstract class LivingBeing : MonoBehaviour
         SetAttribute(attributeType, current + current * percentChange); // 100 + 100 * -1
     }
 
-    /// <summary>Applies hitpoints sent by the host. Pass a null max to keep this machine's own maximum.</summary>
-    public void ApplyReplicatedHitpoints(float current, float? max)
+    /// <summary>Applies hitpoints and overshield sent by the host. Pass a null max to keep this machine's own maximum.</summary>
+    public void ApplyReplicatedHitpoints(float current, float? max, float overshield)
     {
         if (ResourceAttributesDict == null) return;
         if (max.HasValue && ResourceAttributesDict.TryGetValue(AttributeType.MaxHitpoints, out (Func<float> Get, Action<float> Set) maxAttr))
@@ -324,6 +342,11 @@ public abstract class LivingBeing : MonoBehaviour
         }
         if (ResourceAttributesDict.TryGetValue(AttributeType.CurrentHitpoints, out (Func<float> Get, Action<float> Set) currentAttr)) currentAttr.Set(current);
         ResourceChanged?.Invoke(this, AttributeType.CurrentHitpoints);
+        if (overshield != Overshield)
+        {
+            Overshield = overshield;
+            ResourceChanged?.Invoke(this, AttributeType.Overshield);
+        }
     }
 
     /// <summary>
@@ -344,7 +367,7 @@ public abstract class LivingBeing : MonoBehaviour
         if (current <= 0 && abilityHandler != null) abilityHandler.HandleNoMana();
     }
 
-    /// <summary>A hitpoint or power value (current or maximum) of this being changed. Bars and UI listen to it.</summary>
+    /// <summary>A hitpoint, overshield or power value (current or maximum) of this being changed. Bars and UI listen to it.</summary>
     public event Action<LivingBeing, AttributeType> ResourceChanged;
 
     protected void NotifyResourceChanged(AttributeType attributeType) => ResourceChanged?.Invoke(this, attributeType);
