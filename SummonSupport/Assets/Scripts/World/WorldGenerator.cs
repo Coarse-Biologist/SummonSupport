@@ -40,7 +40,7 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField] private Biome_SO[] biomes = new Biome_SO[0];
 
     [Header("Room and gate pieces")]
-    [Tooltip("Network prefab with a DoorHandler: the rooms' doors and the village gate.")]
+    [Tooltip("Network prefab with a DoorHandler: the rooms' doors and the village gate. Its root is its hinge, at its left edge; it is DoorWidth wide.")]
     [SerializeField] private GameObject doorPrefab;
     [Tooltip("Network prefab with a LootChest.")]
     [SerializeField] private GameObject chestPrefab;
@@ -119,7 +119,7 @@ public class WorldGenerator : NetworkBehaviour
         DrawDisc(village.Center, village.Radius, VillageCell);
         // The gate's alcove, just out of the village's edge.
         Vector3 gateOut = WorldLayout.DirectionVector(village.GateDirection);
-        DrawRect(village.GatePosition + gateOut * 2f, gateOut, 2.5f, shape.DoorWidth * 0.5f + cellSize, VillageCell);
+        DrawRect(village.GatePosition + gateOut * 2f, gateOut, 2.5f, shape.DoorWidth * 0.5f, VillageCell);
 
         for (int p = 0; p < village.Paths.Count; p++)
         {
@@ -362,7 +362,7 @@ public class WorldGenerator : NetworkBehaviour
             GameObject tablet = Instantiate(loreTabletPrefab, path.RoomCenter + side * inside, Quaternion.LookRotation(-side), worldRoot);
             tablet.GetComponent<LoreTablet>().SetLore(string.IsNullOrEmpty(biome.Lore) ? $"The {biome.Element} room. (Its lore is still to be written.)" : biome.Lore);
 
-            Instantiate(sealedDoorPrefab, path.RoomCenter + path.DoorFacing * (shape.RoomSize * 0.5f - 0.2f), Quaternion.LookRotation(-path.DoorFacing), worldRoot);
+            Instantiate(sealedDoorPrefab, path.RoomCenter + path.DoorFacing * (shape.RoomSize * 0.5f - 0.3f), Quaternion.LookRotation(-path.DoorFacing), worldRoot);
         }
     }
     #endregion
@@ -382,7 +382,7 @@ public class WorldGenerator : NetworkBehaviour
         foreach (PathLayout path in village.Paths)
         {
             Biome_SO biome = BiomeFor(path.Element);
-            SpawnShared(doorPrefab, path.DoorPosition, Quaternion.LookRotation(path.DoorFacing), door => door.GetComponent<DoorHandler>().Configure(true, path.Element));
+            SpawnShared(doorPrefab, HingePosition(path.DoorPosition, path.DoorFacing), Quaternion.LookRotation(path.DoorFacing), door => door.GetComponent<DoorHandler>().Configure(true, path.Element));
             SpawnShared(chestPrefab, path.RoomCenter, Quaternion.LookRotation(-path.DoorFacing), chest => chest.GetComponent<LootChest>().Configure(path.Element));
 
             SpawnLocationInfo stormPoint = new GameObject($"{biome.Element} storm").AddComponent<SpawnLocationInfo>();
@@ -394,11 +394,14 @@ public class WorldGenerator : NetworkBehaviour
         }
 
         Vector3 gateOut = WorldLayout.DirectionVector(village.GateDirection);
-        DoorHandler gate = SpawnShared(doorPrefab, village.GatePosition + gateOut * cellSize, Quaternion.LookRotation(gateOut),
+        DoorHandler gate = SpawnShared(doorPrefab, HingePosition(village.GatePosition + gateOut * cellSize, gateOut), Quaternion.LookRotation(gateOut),
             door => door.GetComponent<DoorHandler>().Configure(true, Element.None)).GetComponent<DoorHandler>();
 
         storms.Begin(villageStorms, gate);
     }
+
+    // The door prefab's root is its hinge, at its left edge as seen walking through; it is DoorWidth wide.
+    private Vector3 HingePosition(Vector3 doorCenter, Vector3 through) => doorCenter - new Vector3(through.z, 0f, -through.x) * (shape.DoorWidth * 0.5f);
 
     // Configured before it is spawned, so its OnNetworkSpawn shares the settings with every machine.
     private static GameObject SpawnShared(GameObject prefab, Vector3 position, Quaternion rotation, System.Action<GameObject> configure)
