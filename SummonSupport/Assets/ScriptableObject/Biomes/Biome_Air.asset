@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c90ea467b9745bfbf723be667693548, type: 3}
+  m_Name: Biome_Air
+  m_EditorClassIdentifier: Assembly-CSharp::Biome_SO
+  <Element>k__BackingField: 5
+  <GroundColor>k__BackingField: {r: 0.60084325, g: 0.60084325, b: 0.60084325, a: 1}
+  <WallColor>k__BackingField: {r: 0.372353, g: 0.372353, b: 0.372353, a: 1}
+  <Props>k__BackingField:
+  - {fileID: 8970606317600560367, guid: 33c9db0e650a5c54d8bbc9f3d09a7990, type: 3}
+  - {fileID: 160696012580065867, guid: 118c8dd6a2a4cbb47909ea0e4d174e98, type: 3}
+  - {fileID: 5441990645064730284, guid: c38f46897434adb4389d389744316a40, type: 3}
+  - {fileID: 4187009118264175453, guid: 9fa80fefe9b6f354197c1ada015d0e1b, type: 3}
+  - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
+  - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
+  <PropDensity>k__BackingField: 0.15
+  <Creatures>k__BackingField:
+  - {fileID: 8852634478417728053, guid: 2c4381ebdae7d9946ad423f08dabc809, type: 3}
+  - {fileID: 5394389436813788678, guid: ee1bf548f7a695e4680c193af286c80d, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 1
+  <Lore>k__BackingField: 

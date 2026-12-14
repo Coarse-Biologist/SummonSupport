@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c90ea467b9745bfbf723be667693548, type: 3}
+  m_Name: Biome_Electricity
+  m_EditorClassIdentifier: Assembly-CSharp::Biome_SO
+  <Element>k__BackingField: 6
+  <GroundColor>k__BackingField: {r: 0.713, g: 0.6620196, b: 0.07319608, a: 1}
+  <WallColor>k__BackingField: {r: 0.45, g: 0.41470587, b: 0.007058824, a: 1}
+  <Props>k__BackingField:
+  - {fileID: 1496858169650397021, guid: b1e8ee0a3364ee1419a3d41cb7c9b3dc, type: 3}
+  - {fileID: 6984807847661560089, guid: 0b2f2d796391dad4f9fc29da4dc51026, type: 3}
+  - {fileID: 2309477899690145051, guid: 1885483cfd5b60d4192a3ca8d3143cfe, type: 3}
+  - {fileID: 5288377385917601594, guid: 451882bb22e27a347890ed21a09d9576, type: 3}
+  - {fileID: 5882241691407615030, guid: e4045ec3b425c8a409928c9bf479b6d6, type: 3}
+  - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
+  - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
+  <PropDensity>k__BackingField: 0.15
+  <Creatures>k__BackingField:
+  - {fileID: 6841724274231677486, guid: b1033a736a56a804caf84f2c93158c5b, type: 3}
+  - {fileID: 1552267116790215920, guid: 81a484d2eebdace418968ca39ba21a86, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 1
+  <Lore>k__BackingField: 

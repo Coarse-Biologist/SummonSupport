@@ -2890,12 +2890,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c5feb562ef2fbe24fa22279e19522d2b, type: 3}
---- !u!4 &1165278306 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7729545772867367728, guid: 29cc623553c0c3d4aa9548ba52efed1b,
-    type: 3}
-  m_PrefabInstance: {fileID: 6132780491778671729}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1166122630 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2723268545274118893, guid: e886a549e6972994abaa35dd9c7f3236,
@@ -3614,12 +3608,6 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1353164910}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1490727436 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 8055080315141433536, guid: 3fc2c04a0c29a894abd1944807386496,
-    type: 3}
-  m_PrefabInstance: {fileID: 1313503828217858649}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1493547070
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3888,12 +3876,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4234196dba3d8d14195068062b6f93d4, type: 3}
---- !u!1 &1563572312 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 4673927812540768789, guid: defbb1bf26a5c7a4ca64e16be2dc21af,
-    type: 3}
-  m_PrefabInstance: {fileID: 1666972448}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1563607439 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2723268545274118893, guid: e886a549e6972994abaa35dd9c7f3236,
@@ -3911,12 +3893,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6125158138398864442, guid: 0ec59c8fb376b6340b5835fdc7549a8f,
     type: 3}
   m_PrefabInstance: {fileID: 3880936160039685779}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &1602165786 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 97197148107212734, guid: 29cc623553c0c3d4aa9548ba52efed1b,
-    type: 3}
-  m_PrefabInstance: {fileID: 6132780491778671729}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1613826001
 PrefabInstance:
@@ -4497,7 +4473,6 @@ MonoBehaviour:
     type: 3}
   playerDialogueCanvas: {fileID: 6711035829678115623, guid: 5c568b1837998cd44a268ea88d1a49c0,
     type: 3}
-  slowDisplaySpeed: 1
   xpTextGUI: {fileID: 3261531576685171997, guid: 08f180a2d45dcb54dbaa31ac532653f6,
     type: 3}
 --- !u!114 &1724141749
@@ -4524,6 +4499,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d04ec7a99fab9134ca869c4be558c48d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
   sceneStartingQuest: {fileID: 11400000, guid: dc21ef7a537ac6a4f85a2b854c97365e, type: 2}
   Questline_Chain: []
   QuestGoalLocDict: []
@@ -4540,16 +4516,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   <Active>k__BackingField: 0
-  <enemyPrefab>k__BackingField: []
+  <Ramping>k__BackingField: 0
+  <RoundsSpawned>k__BackingField: 0
   <SpawnCenter>k__BackingField: {fileID: 616321102}
-  <AllCreatures>k__BackingField:
-  - {fileID: 8822729966061498737, guid: 1f0fa20b718a5db4695b13939e3e7c5f, type: 3}
-  - {fileID: 856754605309222973, guid: 3388c2193e6a56841b1082aa7f3f5844, type: 3}
-  - {fileID: 8852634478417728053, guid: 2c4381ebdae7d9946ad423f08dabc809, type: 3}
-  - {fileID: 7826342566136339172, guid: c7f20613f6056c84cad3b32c01b12428, type: 3}
-  - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
-  - {fileID: 2472053300577050913, guid: ca71af75b4393944bbb40a13b04d4eb4, type: 3}
-  <ElementCreatureDict>k__BackingField: []
   <Difficulty>k__BackingField: 4
 --- !u!114 &1724141752
 MonoBehaviour:
@@ -4563,8 +4532,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b8609bde9f396e4698b61e58a109a85, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  <BleedEffect>k__BackingField: {fileID: 1306431799049322698, guid: ad3ebfe5da0c21f43a7253ff8277fd9c,
-    type: 3}
   <colorGradientLibrary>k__BackingField: {fileID: 11400000, guid: ee63455fb16bda24eace41db2d9f1c16,
     type: 2}
   <GlowMaterials>k__BackingField:
@@ -4615,6 +4582,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e546f90877e7c0347a6c7de2695c52ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PauseGameHandler
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &1724141755
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4640,7 +4608,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9e4dfcd391990b4c8087808a1cc01ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SummonSupportLightEffects
-  light: {fileID: 1837233716}
+  flashLight: {fileID: 1837233716}
   flashStrength: 4
   flashing: 0
   flashDelay: 5
@@ -5688,71 +5656,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c5feb562ef2fbe24fa22279e19522d2b, type: 3}
---- !u!1 &2092025072
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2092025074}
-  - component: {fileID: 2092025073}
-  m_Layer: 0
-  m_Name: testMapgenerator
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!114 &2092025073
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2092025072}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c93c8ed91746cc44f91c971626fa6997, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MapGeneration
-  dungeonWidth: 120
-  dungeonHeight: 120
-  roomCount: 20
-  smallRoomSizeMin: {x: 6, y: 6}
-  smallRoomSizeMax: {x: 8, y: 8}
-  largeRoomSizeMin: {x: 10, y: 10}
-  largeRoomSizeMax: {x: 20, y: 20}
-  largeRoomChance: 0.5
-  hallwayWidth: 3
-  tileSize: 4
-  wallHeight: 4
-  floorMaterial: {fileID: 2100000, guid: 8a54eacc45525ea4996f5618b591035a, type: 2}
-  wallMaterial: {fileID: -1820304484087915570, guid: 5a489c26d03c63d4e986b09650962f48,
-    type: 3}
-  spawnableObjects:
-  - {fileID: 1563572312}
-  - {fileID: 1490727436}
-  objectsPerRoomMin: 10
-  objectsPerRoomMax: 20
-  useRandomSeed: 1
-  seed: 0
---- !u!4 &2092025074
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2092025072}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -7.28477, y: 5.57, z: 22.36046}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2113656168 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8506014225845188023, guid: 973a0d4f226200b4db14b3c79984b572,
@@ -7530,7 +7433,7 @@ PrefabInstance:
         type: 3}
       propertyPath: <HandTransform>k__BackingField
       value: 
-      objectReference: {fileID: 1602165786}
+      objectReference: {fileID: 0}
     - target: {fileID: 5700169036039766404, guid: 29cc623553c0c3d4aa9548ba52efed1b,
         type: 3}
       propertyPath: <Abilities>k__BackingField.Array.size
@@ -7652,12 +7555,12 @@ PrefabInstance:
         type: 3}
       propertyPath: playerHand_L
       value: 
-      objectReference: {fileID: 1165278306}
+      objectReference: {fileID: 0}
     - target: {fileID: 4779541210934257891, guid: 7328986a125173a4c8c04b292083f431,
         type: 3}
       propertyPath: playerHand_R
       value: 
-      objectReference: {fileID: 1602165786}
+      objectReference: {fileID: 0}
     - target: {fileID: 7244821133164285386, guid: 7328986a125173a4c8c04b292083f431,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -8155,6 +8058,11 @@ PrefabInstance:
         type: 3}
       propertyPath: <Waves>k__BackingField
       value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 6558628166124916185, guid: 0ef514e756e1bd540af0884298fc436d,
+        type: 3}
+      propertyPath: <ElementChance>k__BackingField
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: 6558628166124916185, guid: 0ef514e756e1bd540af0884298fc436d,
         type: 3}
@@ -8794,6 +8702,5 @@ SceneRoots:
   - {fileID: 1968603991}
   - {fileID: 1555913978}
   - {fileID: 8496148795678409829}
-  - {fileID: 2092025074}
   - {fileID: 1653295660}
   - {fileID: 6552216215175507586}

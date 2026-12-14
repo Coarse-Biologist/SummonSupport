@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c90ea467b9745bfbf723be667693548, type: 3}
+  m_Name: Biome_Light
+  m_EditorClassIdentifier: Assembly-CSharp::Biome_SO
+  <Element>k__BackingField: 14
+  <GroundColor>k__BackingField: {r: 0.700255, g: 0.700255, b: 0.5982942, a: 1}
+  <WallColor>k__BackingField: {r: 0.44117647, g: 0.44117647, b: 0.37058824, a: 1}
+  <Props>k__BackingField:
+  - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
+  - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
+  <PropDensity>k__BackingField: 0.15
+  <Creatures>k__BackingField:
+  - {fileID: 1552267116790215920, guid: 81a484d2eebdace418968ca39ba21a86, type: 3}
+  - {fileID: 8852634478417728053, guid: 2c4381ebdae7d9946ad423f08dabc809, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 1
+  <Lore>k__BackingField: 

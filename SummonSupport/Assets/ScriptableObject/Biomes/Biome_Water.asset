@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c90ea467b9745bfbf723be667693548, type: 3}
+  m_Name: Biome_Water
+  m_EditorClassIdentifier: Assembly-CSharp::Biome_SO
+  <Element>k__BackingField: 2
+  <GroundColor>k__BackingField: {r: 0.3867255, g: 0.713, b: 0.6033922, a: 1}
+  <WallColor>k__BackingField: {r: 0.22411762, g: 0.45, b: 0.37411767, a: 1}
+  <Props>k__BackingField:
+  - {fileID: 8970606317600560367, guid: 33c9db0e650a5c54d8bbc9f3d09a7990, type: 3}
+  - {fileID: 160696012580065867, guid: 118c8dd6a2a4cbb47909ea0e4d174e98, type: 3}
+  - {fileID: 5441990645064730284, guid: c38f46897434adb4389d389744316a40, type: 3}
+  - {fileID: 4187009118264175453, guid: 9fa80fefe9b6f354197c1ada015d0e1b, type: 3}
+  - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
+  - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
+  <PropDensity>k__BackingField: 0.15
+  <Creatures>k__BackingField:
+  - {fileID: 856754605309222973, guid: 3388c2193e6a56841b1082aa7f3f5844, type: 3}
+  - {fileID: 7826342566136339172, guid: c7f20613f6056c84cad3b32c01b12428, type: 3}
+  - {fileID: 8822729966061498737, guid: 1f0fa20b718a5db4695b13939e3e7c5f, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 2
+  <Lore>k__BackingField: 

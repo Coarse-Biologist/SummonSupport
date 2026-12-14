@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c90ea467b9745bfbf723be667693548, type: 3}
+  m_Name: Biome_Poison
+  m_EditorClassIdentifier: Assembly-CSharp::Biome_SO
+  <Element>k__BackingField: 7
+  <GroundColor>k__BackingField: {r: 0.33574516, g: 0.4249608, b: 0.15221569, a: 1}
+  <WallColor>k__BackingField: {r: 0.18882355, g: 0.25058824, b: 0.061764702, a: 1}
+  <Props>k__BackingField:
+  - {fileID: 1496858169650397021, guid: b1e8ee0a3364ee1419a3d41cb7c9b3dc, type: 3}
+  - {fileID: 6984807847661560089, guid: 0b2f2d796391dad4f9fc29da4dc51026, type: 3}
+  - {fileID: 2309477899690145051, guid: 1885483cfd5b60d4192a3ca8d3143cfe, type: 3}
+  - {fileID: 5288377385917601594, guid: 451882bb22e27a347890ed21a09d9576, type: 3}
+  - {fileID: 5882241691407615030, guid: e4045ec3b425c8a409928c9bf479b6d6, type: 3}
+  - {fileID: 8970606317600560367, guid: 33c9db0e650a5c54d8bbc9f3d09a7990, type: 3}
+  - {fileID: 160696012580065867, guid: 118c8dd6a2a4cbb47909ea0e4d174e98, type: 3}
+  - {fileID: 5441990645064730284, guid: c38f46897434adb4389d389744316a40, type: 3}
+  - {fileID: 4187009118264175453, guid: 9fa80fefe9b6f354197c1ada015d0e1b, type: 3}
+  <PropDensity>k__BackingField: 0.15
+  <Creatures>k__BackingField:
+  - {fileID: 856754605309222973, guid: 3388c2193e6a56841b1082aa7f3f5844, type: 3}
+  - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 1
+  <Lore>k__BackingField: 
