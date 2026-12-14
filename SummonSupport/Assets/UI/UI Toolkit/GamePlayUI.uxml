@@ -2,6 +2,8 @@
     <ui:Template name="ButtonPrefab" src="project://database/Assets/UI/UI%20Toolkit/ButtonPrefab.uxml?fileID=9197481963319205126&amp;guid=c15b1de4ff1c07b46b4eb75eb86be33b&amp;type=3#ButtonPrefab" />
     <Style src="project://database/Assets/UI/UI%20Toolkit/CraftingMenu.uss?fileID=7433441132597879392&amp;guid=b25c9c022efd4f34d8e2c9c44bddba39&amp;type=3#CraftingMenu" />
     <Style src="project://database/Assets/UI/UI%20Toolkit/ResourceBarStyle.uss?fileID=7433441132597879392&amp;guid=9cc08f7b705c6694199f479c94b1c2b5&amp;type=3#ResourceBarStyle" />
+    <Style src="project://database/Assets/UI/UI%20Toolkit/CreatureBars.uss?fileID=7433441132597879392&amp;guid=68f3a241ad96462d9aee202c481f399d&amp;type=3#CreatureBars" />
+    <ui:VisualElement name="CreatureBars" picking-mode="Ignore" class="creature-bars" />
     <ui:VisualElement name="MainUI" picking-mode="Ignore" enabled="true" style="flex-grow: 1; bottom: 0%; right: 0; top: 0; left: 0; opacity: 1; display: flex;">
         <ui:VisualElement name="AbilitySlotsL" style="flex-grow: 1; width: 35%; height: 15%; right: 0%; position: absolute; top: auto; bottom: 0%; flex-wrap: wrap; left: 32%; flex-direction: column; white-space: normal;">
             <ui:ProgressBar value="0" title="1" name="AbilitySlotL1" class="AbilityProgressbar" style="color: rgb(255, 255, 255); scale: 1 1; flex-direction: column; -unity-text-align: lower-left; white-space: pre; rotate: 0; height: 30%; width: 30%; -unity-font-definition: url(&quot;project://database/Assets/UI/Fonts/Jacquard12-Regular.ttf?fileID=12800000&amp;guid=99a5c8ab7f14486418a8206a324dc773&amp;type=3#Jacquard12-Regular&quot;);" />
