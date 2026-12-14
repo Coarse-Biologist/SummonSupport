@@ -23731,7 +23731,7 @@ PrefabInstance:
     - target: {fileID: 6558628166124916185, guid: 0ef514e756e1bd540af0884298fc436d,
         type: 3}
       propertyPath: <Creatures>k__BackingField.Array.size
-      value: 6
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 6558628166124916185, guid: 0ef514e756e1bd540af0884298fc436d,
         type: 3}
@@ -23774,6 +23774,16 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6,
         type: 3}
+    - target: {fileID: 6558628166124916185, guid: 0ef514e756e1bd540af0884298fc436d,
+        type: 3}
+      propertyPath: '<Creatures>k__BackingField.Array.data[6]'
+      value: 
+      objectReference: {fileID: 5394389436813788678, guid: ee1bf548f7a695e4680c193af286c80d, type: 3}
+    - target: {fileID: 6558628166124916185, guid: 0ef514e756e1bd540af0884298fc436d,
+        type: 3}
+      propertyPath: '<Creatures>k__BackingField.Array.data[7]'
+      value: 
+      objectReference: {fileID: 2159108126122534497, guid: 5c82581b6724034489cf3c108bc27ba7, type: 3}
     - target: {fileID: 6558628166124916185, guid: 0ef514e756e1bd540af0884298fc436d,
         type: 3}
       propertyPath: <MinimumCreaturesPerWave>k__BackingField
