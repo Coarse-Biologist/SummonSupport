@@ -55,6 +55,7 @@ public class EnemySpawnHandler : MonoBehaviour
         if (spawnInfo == null) throw new Exception("Spawn info doesnt exist for the function: (Spawn waves of enemies)!");
         if (spawnInfo.Creatures.Length > 0)
         {
+            spawnInfo.BeginSpawning();
             for (int i = spawnInfo.Waves; i > 0; i--)
             {
                 List<LivingBeing> spawnedCreatures = new();
@@ -80,6 +81,7 @@ public class EnemySpawnHandler : MonoBehaviour
                         MoveTowardTarget(lb, spawnInfo.TargetLocation.position);
                     }
                 }
+                spawnInfo.RecordWave(spawnedCreatures);
                 // increment Rounds of enemies spawned.
                 IncrementRoundsSpawned(true);
                 yield return new WaitForSeconds(spawnInfo.SecondsPerWave);
@@ -182,15 +184,11 @@ public class EnemySpawnHandler : MonoBehaviour
     /// <summary>Resistance to its physical type that a creature of the level gains.</summary>
     public static float PhysicalResistanceGain(int level, SpawnLocationInfo spawnInfo) => spawnInfo.CreaturStrengthScalar * Balance.PhysicalResistancePerLevel * level;
 
-    private Element SelectCreatureElement(SpawnLocationInfo spawnInfo = null)
+    // ElementChance decides whether a creature has an element at all; it is then a random one or the spawn point's own.
+    private Element SelectCreatureElement(SpawnLocationInfo spawnInfo)
     {
-        if (spawnInfo.RandomElement)
-        {
-            if (spawnInfo.ElementChance > UnityEngine.Random.Range(0, 100))
-                return GeneralFunctions.GetRandomElement();
-            else return Element.None;
-        }
-        else return spawnInfo.PreferedElement;
+        if (spawnInfo.ElementChance <= UnityEngine.Random.Range(0, 100)) return Element.None;
+        return spawnInfo.RandomElement ? GeneralFunctions.GetRandomElement() : spawnInfo.PreferedElement;
     }
     private PhysicalType SelectCreaturePhysical(SpawnLocationInfo spawnInfo = null)
     {
