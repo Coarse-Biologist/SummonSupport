@@ -221,3 +221,10 @@
     -unity-font-style: bold;
     margin-top: 4px;
 }
+
+/* Info areas (the bench's instructions, the pause menu's Info), FittedLabels: their text is sized in code to fill the area. */
+.info-text {
+    white-space: pre-wrap;
+    overflow: hidden;
+    padding: 2% 3%;
+}
