@@ -26,7 +26,6 @@ public class PlayerUIHandler : MonoBehaviour
     private ProgressBar playerPowerBar;
     private ProgressBar playerXP_Bar;
     private VisualElement questInfoContainer;
-    private int activeQuestIndex = 0;
     private Label questInfoLabel;
 
     private List<Quest_SO> ActiveQuests = new();
@@ -53,10 +52,10 @@ public class PlayerUIHandler : MonoBehaviour
 
     void OnEnable()
     {
-        EventDeclarer.renameMinion?.AddListener(SetMinionName);
-        EventDeclarer.newMinionAdded?.AddListener(AddMinionHP);
-        EventDeclarer.minionRecycled?.AddListener(RemoveMinionHP);
-        EventDeclarer.minionDied?.AddListener(RemoveMinionHP);
+        EventDeclarer.RenameMinion?.AddListener(SetMinionName);
+        EventDeclarer.NewMinionAdded?.AddListener(AddMinionHP);
+        EventDeclarer.MinionRecycled?.AddListener(RemoveMinionHP);
+        EventDeclarer.MinionDied?.AddListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.AddListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.AddListener(RemoveActiveQuest);
         playerStats.ResourceChanged += OnPlayerResourceChanged;
@@ -66,10 +65,10 @@ public class PlayerUIHandler : MonoBehaviour
 
     void OnDisable()
     {
-        EventDeclarer.renameMinion?.RemoveListener(SetMinionName);
-        EventDeclarer.newMinionAdded?.RemoveListener(AddMinionHP);
-        EventDeclarer.minionRecycled?.RemoveListener(RemoveMinionHP);
-        EventDeclarer.minionDied?.RemoveListener(RemoveMinionHP);
+        EventDeclarer.RenameMinion?.RemoveListener(SetMinionName);
+        EventDeclarer.NewMinionAdded?.RemoveListener(AddMinionHP);
+        EventDeclarer.MinionRecycled?.RemoveListener(RemoveMinionHP);
+        EventDeclarer.MinionDied?.RemoveListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.RemoveListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.RemoveListener(RemoveActiveQuest);
         playerStats.ResourceChanged -= OnPlayerResourceChanged;
@@ -121,7 +120,6 @@ public class PlayerUIHandler : MonoBehaviour
 
     public void AddMinionHP(LivingBeing livingBeing)
     {
-        //Debug.Log($"adding health bar for {livingBeing}");
         TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
 
         ProgressBar minionHP = prefabContainer.Q<ProgressBar>("HealthbarPrefab");
@@ -136,7 +134,6 @@ public class PlayerUIHandler : MonoBehaviour
             minionHP.RegisterCallback<ClickEvent>(evt => OnMinionSelect(minionHP));
         }
         CommandMinion.SetMinionHPColor(playerStats.GetHighestAffinity(out float dontCare, 1));
-        //else Debug.Log("The minion HP progress bar is already present ");
     }
     private void SetMinionName(LivingBeing minionStats)
     {

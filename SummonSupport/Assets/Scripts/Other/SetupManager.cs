@@ -1,14 +1,11 @@
 using System.Linq;
 
 using UnityEngine;
-using UnityEngine.Rendering.VirtualTexturing;
 
 public class SetupManager : MonoBehaviour
 {
     [field: Header("Setup particle effect color handler")]
     public static SetupManager Instance { get; private set; }
-    [field: SerializeField] public ParticleSystem BleedEffect { get; private set; } = null;
-    [field: SerializeField] public Light DefaultLight { get; private set; } = null;
 
     [field: SerializeField] public GradientLibraryAsset colorGradientLibrary { get; private set; } = null;
     [field: SerializeField] public Material[] GlowMaterials { get; private set; } = null;
@@ -33,9 +30,9 @@ public class SetupManager : MonoBehaviour
     {
         if (Instance != null) Destroy(this);
         else Instance = this;
-        if (colorGradientLibrary != null && BleedEffect != null && GlowMaterials.Count() == 4)
+        if (colorGradientLibrary != null && GlowMaterials.Count() == 4)
         {
-            ColorChanger.Setup(BleedEffect, colorGradientLibrary, GlowMaterials);
+            ColorChanger.Setup(colorGradientLibrary, GlowMaterials);
         }
         else throw new System.Exception("there were too few Glow shaders to initialize");
 
@@ -56,7 +53,6 @@ public class SetupManager : MonoBehaviour
     {
         if (!DebugMode) return;
         if (loc == Vector3.negativeInfinity) return;
-        //Debug.Log($"Debugging location. {Instance.transform.position}");
         GameObject instance = Instantiate(LocSphere, loc, Quaternion.identity);
         instance.GetComponent<MeshRenderer>().material.color = specialColorRequest;
 

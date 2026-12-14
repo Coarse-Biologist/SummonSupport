@@ -13,10 +13,7 @@ public class EnemySpawnHandler : MonoBehaviour
 
 
 
-    [field: SerializeField] public GameObject[] enemyPrefab { get; private set; } = new GameObject[3];
     [field: SerializeField] public GameObject SpawnCenter { get; private set; } = null;
-    [field: SerializeField] public List<GameObject> AllCreatures { get; private set; } = new();
-    [field: SerializeField] public List<CreatureDict> ElementCreatureDict { get; private set; } = new();
 
     #region Creature scaling
     // How creatures scale with their level, and the level chances per difficulty, are in the balance settings (BalanceSettings_SO).
@@ -32,7 +29,6 @@ public class EnemySpawnHandler : MonoBehaviour
     #region Setup
     void Start()
     {
-        //if (Active) InvokeRepeating("SpawnEnemies", 0f, 10f);
     }
 
 
@@ -61,7 +57,6 @@ public class EnemySpawnHandler : MonoBehaviour
         {
             for (int i = spawnInfo.Waves; i > 0; i--)
             {
-                //Debug.Log($"Spawning wave {i}");
                 List<LivingBeing> spawnedCreatures = new();
 
                 List<Vector3> spawnLocs = GetSpawnLocations(spawnInfo.transform.position, spawnInfo.Radius, spawnInfo.MinimumCreaturesPerWave);

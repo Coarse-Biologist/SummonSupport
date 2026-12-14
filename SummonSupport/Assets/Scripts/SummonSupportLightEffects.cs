@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class SummonSupportLightEffects : MonoBehaviour
 {
-    [field: SerializeField] new public Light light;
+    [field: SerializeField] public Light light;
     [field: SerializeField] public int flashStrength = 10000;
     private WaitForSeconds waitTime = new WaitForSeconds(.05f);
     public bool flashing = false;

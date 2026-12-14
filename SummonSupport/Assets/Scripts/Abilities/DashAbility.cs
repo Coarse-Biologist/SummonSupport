@@ -17,7 +17,6 @@ public class DashAbility : ConjureAbility
         {
             // find backward direction, staggering extra conjured objects behind the caster
             Vector3 spawnPosition = originTransform.position - originTransform.right * (1f + i * .5f);
-            //Debug.Log($"spawn position = {spawnPosition}");
             SpawnConjuredObject(casterStats, rotation, spawnPosition);
         }
         return true;

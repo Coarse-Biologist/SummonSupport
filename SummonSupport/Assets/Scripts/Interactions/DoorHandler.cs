@@ -137,7 +137,6 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
         if (livingBeing.GetAffinityValue(elementalRequisite) > difficulty * 10) return true;
         else
         {
-            //Logging.Info($"{livingBeing.name} did not have the required elemental affinity to open the door");
             FloatingInfoHandler.Instance.ShowInteractionOption(transform.position, "Failed to open");
             return false;
         }
@@ -156,8 +155,6 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     {
         SetPromptText("Z to Open");
 
-        //if (doorCollider != null)
-        //    doorCollider.enabled = true;
         transform.rotation = startRotation;
         Open = false;
     }

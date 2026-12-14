@@ -69,7 +69,6 @@ public class AIStateHandler : MonoBehaviour
         movementScript.SetMovementAttribute(MovementAttributes.MovementSpeed, navAgent.speed);
         movementScript.MovementChanged += RefreshMoveSpeed;
         minionStats = GetComponent<MinionStats>();
-        //ccState = GetComponent<AI_CC_State>();
         abilityHandler = GetComponent<CreatureAbilityHandler>();
 
         SetCharType(livingBeing.CharacterTag);
@@ -105,7 +104,6 @@ public class AIStateHandler : MonoBehaviour
 
     public void SetTarget(LivingBeing newlyAssignedTarget)
     {
-        //Debug.Log($"Setting target to {newlyAssignedTarget.Name}");
         target = newlyAssignedTarget;
     }
 

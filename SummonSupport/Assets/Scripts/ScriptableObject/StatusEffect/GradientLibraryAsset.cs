@@ -27,11 +27,9 @@ public class GradientLibraryAsset : ScriptableObject
         {
             if (entry.Element == element)
             {
-                //Debug.Log($"returning {entry.gradient} for the strongest element: {element}");
                 return entry.gradient;
             }
         }
-        //Debug.LogWarning($"GradientLibrary: No gradient found with name '{element}'");
         return null;
     }
     public Color GetColorByElement(Element element)
@@ -40,11 +38,9 @@ public class GradientLibraryAsset : ScriptableObject
         {
             if (entry.Element == element)
             {
-                //Debug.Log($"returning {entry.gradient} for the strongest element: {element}");
                 return entry.SimpleColor;
             }
         }
-        //Debug.LogWarning($"GradientLibrary: No gradient found with name '{element}'");
         return Color.red;
     }
 

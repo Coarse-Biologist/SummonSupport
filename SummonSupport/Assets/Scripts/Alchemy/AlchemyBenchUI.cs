@@ -37,14 +37,12 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private ScrollView bottomLeftPanel;
     #region Ability crafting / slotting
     private Ability selectedAbility;
-    private DropdownField dropdownField;
 
     private int abilitySlot;
     private PlayerAbilityHandler playerAbilityHandler;
 
     #endregion
 
-    //private Label instructions;
     private Label moreInfoContainer;
 
     private AlchemyHandler alchemyHandler;
@@ -59,7 +57,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {CraftingPotential.EtherDensity, 0 },
     };
 
-    //private Dictionary<AlchemyLoot, int> selectedIngredients = new();
     private Element selectedElement = Element.None;
     private MinionStats minionToUpgrade;
     private MinionStats minionToRecycle;
@@ -119,9 +116,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         centerPanel = craftingUI.Q<VisualElement>("CenterPanel");
         topRightPanel = craftingUI.Q<VisualElement>("TopRightPanel");
         bottomLeftPanel = craftingUI.Q<ScrollView>("BottomLeftPanel");
-        //craftAbilityButton = mainCraftingOptions.Q<VisualElement>("ConcoctButton");
 
-        //instructions = craftingUI.Q<Label>("Instructions");
         bottomRightPanel = craftingUI.Q<VisualElement>("BottomRightPanel");
         moreInfoContainer = bottomRightPanel.Q<Label>("CraftingResults");
         interactWindow.style.display = DisplayStyle.None;
@@ -135,7 +130,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         }
 
 
-        //ShowBackground();
     }
 
     void Update()
@@ -172,7 +166,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             if (anim != null)
             {
                 anim.SetUpdateMode(AnimatorUpdateMode.UnscaledTime);
-                //Debug.Log("Changing animation? but probably time scale is 0");
                 anim.ChangeAnimation("Crafting");
             }
             else Debug.Log("No animation script found");
@@ -302,7 +295,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     private void SetPlayerUpgradeInfo()
     {
-        //Debug.Log($"trying to add text info");
 
         string text = $"Select upgrades. Remaining Skill-Points: {PlayerStats.Instance.Progression.SkillPoints - selectedUpgradeCost}. Currently selected upgrades:";
         foreach (var rewardKvp in selectedPlayerUpgrades)
@@ -467,7 +459,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         confirmButton.clicked += () => AttemptModification();
         confirmButton.clicked += () => DisplayAbilityModOptions(selectedAbility);
 
-        //SetInstructionsText("Select an ability to modify.");
         DisplayAllModableAbilities();
     }
 
@@ -538,7 +529,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {
             selectedStatusEffect = GameCatalog.StatusEffectOfType(status);
             if (selectedStatusEffect == null) return;
-            //Debug.Log($"Selected status effect is being set to {selectedStatusEffect} for ability self");
             SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}");
 
         }
@@ -574,7 +564,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         {
             ShowCraftingInfo();
             SpawnCraftingPotentialButtons();
-            //SpawnIngredientButtons();
             ShowElementToggles(bottomLeftPanel);
             Button confirmButton = CreateButton("Confirm", topRightPanel);
 
@@ -584,7 +573,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             clearButton.clicked += () => ShowCraftingOptions();
 
             confirmButton.clicked += () => Craft();
-            //confirmButton.RegisterCallback<ClickEvent>(e => ShowCraftingInfo());
         }
     }
     #region Work In Progress with crafting potential
@@ -598,7 +586,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
             CraftingPotential potential = entry.craftingPotential;
             Button craftingPotentialButton = CreateButton($"{GeneralFunctions.GetCleanEnumString(potential)} : {entry.value}", bottomLeftPanel);
             craftingPotentialButton.clicked += () => UpdateSelectedCraftingPotentialInfo(craftingPotentialButton, potential);
-            //craftingPotentialButton.RegisterCallback<ClickEvent>(e => OnCraftingPotentialAdded(craftingPotentialButton, kvp.Key));
 
         }
     }
@@ -660,7 +647,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                     elementToggle.style.minWidth = 120;
                     elementToggle.style.height = StyleKeyword.Auto;
                     elementToggle.style.minHeight = 40;
-                    //elementToggle.style.backgroundColor = Color.green;
 
                     panel.Add(elementToggle);
                     // ValueChanged also fires when a controller submits the toggle; ClickEvent only fires for the pointer.
@@ -753,7 +739,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         SpawnCraftablePlayerAbilities();
 
-        //SetInstructionsText($"Confirm to learn the selected ability if you have sufficient core power. Currently you have {AlchemyInventory.GetCorePowerResource(selectedIngredients)} core power activated."))
     }
     private void SpawnCraftablePlayerAbilities()
     {
@@ -761,7 +746,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         foreach (Ability a in GameCatalog.Current.HealingAbilities)
         {
             Button abilityButton = CreateButton($"{a.Name}", bottomLeftPanel);
-            //Debug.Log("made it this far2");
 
             abilityButton.clicked += () => SetSelectedAbility(a);
             abilityButton.clicked += () => ShowAbilityCraftingInfo();
@@ -769,7 +753,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         foreach (Ability ability in GameCatalog.Current.ElementalAbilitiesBelowLevel(PlayerStats.Instance, PlayerStats.Instance.Progression.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()))
         {
             Button abilityButton = CreateButton($"{ability.Name}", bottomLeftPanel);
-            //Debug.Log("made it this far2");
 
             abilityButton.clicked += () => SetSelectedAbility(ability);
             abilityButton.clicked += () => ShowAbilityCraftingInfo();

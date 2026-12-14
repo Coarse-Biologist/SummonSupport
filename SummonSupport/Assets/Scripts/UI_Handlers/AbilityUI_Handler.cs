@@ -142,7 +142,6 @@ public class AbilityUI_Handler : MonoBehaviour
                 int slot = intAbilityKVP.Key;
                 if (intAbilityKVP.Value == ability) ProgressBarDict[slot].title = ProgressBarButtonNameDict[ProgressBarDict[slot]];
             }
-            //else if (slotIndex <= abilityIntProgressBarDict.Keys.Count) // check if the index is usable
 
             //remove ability from previous location, if it has one. (avoid double slotting)
             abilityIntProgressBarDict[slotIndex] = ability; // set ability to the slot
@@ -175,7 +174,6 @@ public class AbilityUI_Handler : MonoBehaviour
         float cooldown = PlayerStats.Instance != null && PlayerStats.Instance.abilityHandler != null
             ? PlayerStats.Instance.abilityHandler.GetCooldownDuration(ability)
             : ability.Cooldown;
-        //Logging.Info($"Ability {ability.name} with cooldown {cooldown} has been used.");
 
         abilityProgressBar.highValue = cooldown;
         abilityProgressBar.value = cooldown;

@@ -13,7 +13,6 @@ public class UI_Billboard : MonoBehaviour
     {
 
         Quaternion cameraRotation = Camera.main.transform.rotation;
-        //cameraRotation.y = 0; // ignore vertical difference
         transform.rotation = cameraRotation;
 
     }

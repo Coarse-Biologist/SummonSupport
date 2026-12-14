@@ -37,7 +37,6 @@ public class ChargeAbilityMono : MonoBehaviour
         SetAndApplyMods();
 
 
-        //Debug.Log($"Max pierce = {maxPierce}");
 
         originTransform = user.transform;
         rb = user.GetComponentInParent<Rigidbody>();
@@ -102,7 +101,6 @@ public class ChargeAbilityMono : MonoBehaviour
     // keeps going through, so pierce barely limits it. Don't narrow this to TryResolveHit without asking.
     void OnTriggerEnter(Collider collision)
     {
-        //if (collision is BoxCollider wall) EndCharge();
         Ability abilityToCast = chargeAbility.ActivateOnHit;
         if (abilityToCast == null)
         {

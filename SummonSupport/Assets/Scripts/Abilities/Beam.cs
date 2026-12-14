@@ -68,7 +68,6 @@ public class Beam : MonoBehaviour
         transform.localScale *= 1f + mods.Size * .15f;
 
         abilityRotation = rotationObject;
-        //Debug.Log($"does the rotation object exist? ({rotationObject})");
         Caster = caster;
         Ability = ability;
         nextHitTime.Clear();
@@ -76,7 +75,6 @@ public class Beam : MonoBehaviour
 
     private void UpdateRotation()
     {
-        //Debug.Log("rotation func being called");
         if (abilityRotation != null)
             transform.rotation = abilityRotation.rotation;// * Rotation90Z;
         else Debug.Log("You are trying to use ability rotation but for some reason it doesnt exist.");

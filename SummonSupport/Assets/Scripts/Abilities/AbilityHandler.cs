@@ -21,7 +21,6 @@ public class AbilityHandler : MonoBehaviour
     public AnimationControllerScript anim { private set; get; }
     protected LivingBeingAudioHandler audioHandler;
     private NetworkCombatant networkCombatant;
-    //private bool AbilityToggledRecently = false;
 
     // While a cast runs: where it is aimed (see GetAim).
     private bool casting;
@@ -45,7 +44,6 @@ public class AbilityHandler : MonoBehaviour
     protected virtual void Awake()
     {
         anim = GetComponent<AnimationControllerScript>();
-        //if (anim == null) throw new System.Exception($"Animation controller is null. it was not found among children objects.");
 
         if (abilitySpawn == null)
             abilitySpawn = gameObject;
@@ -68,7 +66,6 @@ public class AbilityHandler : MonoBehaviour
 
         if (audioHandler == null) throw new System.Exception($"Audio handler is null. it was not found on the object.");
 
-        //else Debug.Log($"Audio handler found in {statsHandler.name}.");
 
     }
 
@@ -77,7 +74,6 @@ public class AbilityHandler : MonoBehaviour
     /// <summary>Adds the ability to the known abilities. Returns false if it is null or already known.</summary>
     public bool TryLearnAbility(Ability ability)
     {
-        //Debug.Log($"Learning ability {ability}");
         if (ability == null || Abilities.Contains(ability)) return false;
         Abilities.Add(ability);
         abilitiesOnCooldown.TryAdd(ability, false); // slotting an ability can have added its cooldown entry already
@@ -250,10 +246,8 @@ public class AbilityHandler : MonoBehaviour
     private bool ToggleBeam(BeamAbility beamAbility)
     {
         GameObject beamInstance;
-        //if (IsOnCoolDown(beamAbility)) return false;
         if (toggledAbilitiesDict.TryGetValue(beamAbility, out GameObject activeAbility))
         {
-            //StartCoroutine(SetOnCooldown(beamAbility));
             StopToggledAbility(beamAbility, activeAbility);
             if (anim != null) anim.PlayAbilityThenReload("BeamEnd");
 
@@ -268,7 +262,6 @@ public class AbilityHandler : MonoBehaviour
             toggledAbilitiesDict.TryAdd(beamAbility, beamInstance);
             // The drain belongs to this beam, so stopping it removes exactly what was added.
             statsHandler.Modifiers.Add(StatKey.Regeneration(beamAbility.CostType), -GetModifiedCost(beamAbility), beamInstance);
-            //AbilityToggledRecently = true;
             return true;
         }
     }
@@ -292,7 +285,6 @@ public class AbilityHandler : MonoBehaviour
     {
         statsHandler.Modifiers.RemoveSource(activeAbility);
         toggledAbilitiesDict.Remove(beamAbility);
-        //AbilityToggledRecently = false;
         Destroy(activeAbility);
     }
 

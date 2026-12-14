@@ -38,11 +38,6 @@ public class EnemyStats : LivingBeing
                 stateHandler.SetDead(true);
             }
             if (ragdollScript != null) ragdollScript.CauseDestruction(false);
-            //if (TryGetComponent(out NavMeshAgent nav))
-            //{
-            //    navMesh = nav;
-            //    navMeshSpeed = navMesh.speed;
-            //}
             Invoke("DelayedTestDeath", 2f);
         }
     }
@@ -53,7 +48,6 @@ public class EnemyStats : LivingBeing
 
     private void DelayedTestDeath()
     {
-        //Debug.Log("Delayed test death happening now");
         Destroy(gameObject);
     }
 

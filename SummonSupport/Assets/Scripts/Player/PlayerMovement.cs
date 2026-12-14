@@ -3,7 +3,6 @@ using UnityEngine.InputSystem;
 using SummonSupportEvents;
 using System;
 using System.Collections.Generic;
-using Unity.Burst.CompilerServices;
 
 
 public class PlayerMovement : MovementScript
@@ -13,15 +12,11 @@ public class PlayerMovement : MovementScript
     public Camera mainCamera;
     private LivingBeing playerStats;
     [SerializeField] private PlayerInputActions inputActions;
-    private Vector2 lookInput;
-    private Vector3 worldPosition;
-    Vector3 moveDirection;
     [field: SerializeField] public GameObject DashDust { private set; get; }
 
     private Rigidbody rb;
     private bool dashing = false;
     private bool canDash = true;
-    GameObject DashDustInstance = null;
     private bool paused = false;
     public bool usingUI { private set; get; } = false;
     private AnimationControllerScript anim;
@@ -66,12 +61,10 @@ public class PlayerMovement : MovementScript
         EventDeclarer.PauseGame?.AddListener(PauseGame);
 
         inputActions ??= new PlayerInputActions();
-        EventDeclarer.SpeedAttributeChanged?.AddListener(SetMovementAttribute);
         inputActions.Player.Enable();
         inputActions.Player.Move.performed += OnWASD;
         inputActions.Player.Move.canceled += OnWASD;
         inputActions.Player.Dash.performed += OnUseDash;
-        inputActions.Player.LookDirection.performed += OnLook;
         inputActions.Player.CommandMinion.performed += SendMinionCommandContext;
         inputActions.Player.MinionFollowPlayer.performed += SendRequestToFollowPlayer;
 
@@ -86,12 +79,9 @@ public class PlayerMovement : MovementScript
         EventDeclarer.UnpauseGame?.RemoveListener(UnpauseGame);
         EventDeclarer.PauseGame.RemoveListener(PauseGame);
 
-
-        EventDeclarer.SpeedAttributeChanged?.RemoveListener(SetMovementAttribute);
         inputActions.Player.Move.performed -= OnWASD;
         inputActions.Player.Move.canceled -= OnWASD;
         inputActions.Player.Dash.performed -= OnUseDash;
-        inputActions.Player.LookDirection.performed -= OnLook;
         inputActions.Player.CommandMinion.performed -= SendMinionCommandContext;
         inputActions.Player.MinionFollowPlayer.performed -= SendRequestToFollowPlayer;
 
@@ -107,7 +97,6 @@ public class PlayerMovement : MovementScript
         // A / Cross also presses menu buttons; it only dashes when no menu has the controller.
         if (playerStats.Dead || paused || MenuNavigation.HasMenuFocus()) return;
         if (Math.Abs(moveInput.x) <= .2 && Math.Abs(moveInput.y) <= .2) return;
-        //if (Math.Abs(input.x) <= .2 || Math.Abs(input.y) <= .2) return;
         if (canDash)
         {
             canDash = false;
@@ -132,8 +121,7 @@ public class PlayerMovement : MovementScript
     public void SpawnDashDust(Vector3 position, Quaternion rotation)
     {
         if (DashDust == null) return;
-        DashDustInstance = Instantiate(DashDust, position, rotation);
-        Destroy(DashDustInstance, DashDuration);
+        Destroy(Instantiate(DashDust, position, rotation), DashDuration);
     }
 
 
@@ -210,10 +198,6 @@ public class PlayerMovement : MovementScript
     #endregion
 
     #region Look Direction
-    public void OnLook(InputAction.CallbackContext context)
-    {
-        lookInput = context.ReadValue<Vector2>();
-    }
     private void HandleLook()
     {
         // The camera found at Awake can be gone: the player may have been created before the level it plays in.

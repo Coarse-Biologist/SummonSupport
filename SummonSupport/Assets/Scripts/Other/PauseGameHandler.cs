@@ -42,7 +42,6 @@ public class PauseGameHandler : NetworkBehaviour
     private static PauseMenuPanel panel;
     void OnEnable()
     {
-        //Debug.Log("Enabling pause game handler ");
         EventDeclarer.PauseGame?.AddListener(Pause);
         EventDeclarer.UnpauseGame?.AddListener(Resume);
 
@@ -70,7 +69,6 @@ public class PauseGameHandler : NetworkBehaviour
 
     void Start()
     {
-        //Debug.Log("Enabling pause game handler ");
 
         if (Instance == null) Instance = this;
         else Destroy(this);
@@ -305,7 +303,6 @@ public class PauseGameHandler : NetworkBehaviour
         ShowHostOnlyButtons();
         ResumeButton.style.display = DisplayStyle.None;
         InventoryButton.style.display = DisplayStyle.None;
-        //InfoScrollElement.style.display = DisplayStyle.Flex;
 
         panel.Info.text = $"You have fallen asleep in death \n{QuestHandler.GetQuestCompletionStats()}\n";
         EaseInOpacity(PauseMenu, 350);

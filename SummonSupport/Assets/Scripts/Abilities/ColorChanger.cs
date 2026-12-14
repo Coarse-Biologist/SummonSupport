@@ -4,11 +4,7 @@ using UnityEngine;
 
 public static class ColorChanger
 {
-
-
-    private static ParticleSystem BleedEffect;
     private static GradientLibraryAsset colorGradientLibrary;
-    private static bool ready = false;
     /// <summary>Each element's color. Also used to fill new ElementalVisualProfiles (Tools > Elemental Visuals).</summary>
     public static readonly IReadOnlyDictionary<Element, Color> DefaultElementColors = new Dictionary<Element, Color>
     {
@@ -31,12 +27,10 @@ public static class ColorChanger
     public static Material[] GlowMaterials;
 
 
-    public static void Setup(ParticleSystem bE, GradientLibraryAsset cGL, Material[] glowMaterials)
+    public static void Setup(GradientLibraryAsset cGL, Material[] glowMaterials)
     {
-        BleedEffect = bE;
         colorGradientLibrary = cGL;
         GlowMaterials = glowMaterials;
-        ready = true;
     }
 
     public static void ChangeParticleSystemColor(LivingBeing livingBeing, ParticleSystem particleSystem)
@@ -69,12 +63,7 @@ public static class ColorChanger
         if (element != Element.None) Debug.LogWarning($"No color registered for element {element}.");
         return Color.white;
     }
-    public static Color GetRandomColorFromElementGradient(Element element)
-    {
-        Gradient elementalGradient = colorGradientLibrary != null ? colorGradientLibrary.GetGradientByElement(element) : null;
-        if (elementalGradient == null) return GetColorFromElementDict(element);
-        return elementalGradient.Evaluate(UnityEngine.Random.value);
-    }
+
     public static Material SetMaterialColor(Material mat, Color color)
     {
         mat.SetColor(EmissionColorId, color);

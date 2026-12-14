@@ -13,7 +13,6 @@ using UnityEngine.Pool;
 public class Projectile : MonoBehaviour
 {
     [field: SerializeField]
-    public Collider physicsCollider { private set; get; } = null;
     private readonly List<GameObject> ignoreGameObjects = new();
     // Beings this projectile (and the one it split from) already hit, so a being with several colliders is hit once.
     private readonly HashSet<LivingBeing> hitBeings = new();

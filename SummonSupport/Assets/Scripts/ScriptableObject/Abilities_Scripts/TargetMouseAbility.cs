@@ -26,7 +26,6 @@ public class TargetMouseAbility : Ability
     public override bool Activate(CastContext cast)
     {
         LivingBeing casterStats = cast.Caster;
-        //Debug.Log($"Activating the targetMouse ability {this.Name}");
 
         bool usedAbility = false;
         foreach (LivingBeing target in GetTargets(casterStats))
@@ -59,18 +58,15 @@ public class TargetMouseAbility : Ability
         {
             if (!CanAffect(casterStats, targetLivingBeing))
             {
-                //Debug.Log($"returning false");
                 return false;
             }
             else
             {
-                //Debug.Log($"returning true");
                 return true;
             }
         }
         else
         {
-            //Debug.Log($"returning false");
             return false;
         }
     }

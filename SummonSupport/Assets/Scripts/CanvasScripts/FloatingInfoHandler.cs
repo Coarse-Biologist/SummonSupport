@@ -12,7 +12,6 @@ public class FloatingInfoHandler : MonoBehaviour
     [SerializeField] GameObject interactCanvas;
     [SerializeField] GameObject playerDialogueCanvas;
 
-    [field: SerializeField] public float slowDisplaySpeed = .8f;
 
     [field: SerializeField] GameObject xpTextGUI;
 
@@ -52,12 +51,6 @@ public class FloatingInfoHandler : MonoBehaviour
         Destroy(canvasInstance);
     }
 
-    public void SetTemporaryCanvasText(Transform transform, string temporaryText)
-    {
-        Canvas canvas = transform.GetComponent<Canvas>();
-        canvas.GetComponentInChildren<TextMeshProUGUI>().text = temporaryText;
-
-    }
 
     public void DisplayIncrementalText(Transform spawnLoc, string temporaryText, float totalDuration = 4f)
     {
@@ -116,7 +109,6 @@ public class FloatingInfoHandler : MonoBehaviour
         xpCanvas.transform.rotation = playerTransform.rotation;
         if (xpCanvas.TryGetComponent(out TextMeshProUGUI canvasGUI))
         {
-            //Debug.Log($"font size = {canvasGUI.fontSize}");
             canvasGUI.text = $"{words}";
             canvasGUI.fontSize = .3f;
         }

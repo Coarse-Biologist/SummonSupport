@@ -42,7 +42,6 @@ public class PlayerProgression : MonoBehaviour
     public void GainXP(int amount)
     {
         int XpToGain = amount;
-        //Debug.Log($"Xp to gain = {XpToGain}");
         while (XpToGain > 0) // While we have enough XP to level up
         {
             CurrentXP += XpToGain;
@@ -116,13 +115,12 @@ public class PlayerProgression : MonoBehaviour
         GainLevelRewards(counts, element);
     }
     /// <summary>
-    /// The element the affinity level-up reward goes to: the player's strongest affinity, or with no affinity yet,
-    /// the element they know most about, or with no knowledge either, a random element.
+    /// The element an affinity reward goes to when none was chosen (the automatic level-up reward):
+    /// the element the player knows most about, or with no knowledge yet, a random element.
     /// </summary>
-    private Element GetAffinityRewardElement(Element element)
+    private Element GetAffinityRewardElement()
     {
-        //if (element != Element.None) return element;
-
+        Element element = Element.None;
         int bestKnowledge = 0;
         foreach (SS_Structs.ElementKnowledge entry in stats.Alchemy.Knowledge)
         {
@@ -171,7 +169,7 @@ public class PlayerProgression : MonoBehaviour
                     stats.AddControllableMinions(times);
                     break;
                 case LevelRewards.ElementalAffinity:
-                    stats.ChangeAffinity(element, 10 * times);
+                    stats.ChangeAffinity(element != Element.None ? element : GetAffinityRewardElement(), 10 * times);
                     break;
                 default:
                     Debug.LogWarning($"There is no behavior implimented for the level up reward {reward.Key}");

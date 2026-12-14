@@ -78,7 +78,6 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
     {
         if (status != null && status.Icon != null)
         {
-            //Debug.Log("Trying to add the thing.");
             GameObject statusImage = new GameObject("StatusEffectImage");
 
             // Parent it to the Canvas
@@ -100,7 +99,6 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
     {
         if (hpSlider != null)
         {
-            //Debug.Log("It is not null, but do you rejoice?");
             foreach (Image i in sliderImage)
                 i.color = Color.yellow;
         }
@@ -118,6 +116,5 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
     public void AlterHPBarColorForPlayer(Color color)
     {
         hpSlider.fillRect.GetComponent<Graphic>().color = color;
-        //hpSlider.handleRect.GetComponent<Image>().color = color;
     }
 }

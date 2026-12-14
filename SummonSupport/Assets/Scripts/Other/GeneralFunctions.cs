@@ -13,12 +13,6 @@ public static class GeneralFunctions
         return spacing * (index - (count - 1) / 2f);
     }
 
-    /// <summary>How long a spawned effect lives: its particle system's duration, or the fallback if it has none.</summary>
-    public static float EffectLifetime(GameObject effect, float fallback = 3f)
-    {
-        ParticleSystem system = effect != null ? effect.GetComponentInChildren<ParticleSystem>() : null;
-        return system != null ? system.main.duration : fallback;
-    }
 
     public static string GetCleanEnumString<Enum>(Enum modEnum)
     {

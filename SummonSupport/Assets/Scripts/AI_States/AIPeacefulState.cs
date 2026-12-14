@@ -242,14 +242,12 @@ public class AIPeacefulState : AIState
 
     public void GoToPlayer()
     {
-        //Debug.Log("Going to player function called");
         if (stateHandler.StuckInAbilityAnimation || player == null) return;
         float sqrDistance = (player.transform.position - transform.position).sqrMagnitude;
         float followDistance = stateHandler.navAgent.stoppingDistance + playerFollowRadius;
         float abilityRange = chaseState.SelectedAbilityAttackRange;
         if (sqrDistance >= followDistance * followDistance || sqrDistance >= abilityRange * abilityRange)
         {
-            //Debug.Log($"Going to player becuase: Distance = {distance}. stopping distance = {stateHandler.navAgent.stoppingDistance}. chase state selected ability = {chaseState.SelectedAbilityAttackRange}");
 
             stateHandler.navAgent.SetDestination(player.transform.position);
 
@@ -258,7 +256,6 @@ public class AIPeacefulState : AIState
         }
         else
         {
-            //Debug.Log($"NOToing to player becuase: Distance = {distance}. stopping distance = {stateHandler.navAgent.stoppingDistance}. chase state selected ability = {chaseState.SelectedAbilityAttackRange}");
 
             stateHandler.navAgent.ResetPath();
 

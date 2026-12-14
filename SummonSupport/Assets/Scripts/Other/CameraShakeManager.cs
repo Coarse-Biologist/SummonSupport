@@ -24,7 +24,6 @@ public class CameraShakeManager : MonoBehaviour
         baseFieldOfView = virtualCamera.Lens.FieldOfView;
         if (virtualCamera.TryGetComponent(out CinemachineBasicMultiChannelPerlin cameraShakeComponent))
         {
-            // Debug.Log("Mission accomplished");
             cameraShaker = cameraShakeComponent;
         }
     }

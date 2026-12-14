@@ -73,7 +73,6 @@ public class CreatureAbilityHandler : AbilityHandler
 
         foreach (SlottedAbilities abilityStruct in SlottedAbilities) // make list of support and attack abilities
         {
-            //UnityEngine.Debug.Log($"Creature Ability Handler checking ability {ability.Name}");
             if (abilityStruct.ability == null) continue;
             if (abilityStruct.ability.AbilityTypeTag == AbilityTypeTag.DebuffsTarget)
             {
@@ -370,7 +369,6 @@ public class CreatureAbilityHandler : AbilityHandler
 
     public void UseAbility(LivingBeing target, Ability ability)
     {
-        //UnityEngine.Debug.Log($"Target is {target.Name} in use ability func");
 
         // Creatures pay power for their abilities like players do; the same check as a player's cast.
         if (ability != null && HasPowerFor(ability))

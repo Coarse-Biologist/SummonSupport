@@ -7,7 +7,6 @@ public class AIChaseState : AIState
     private AIStateHandler stateHandler;
     private AIPeacefulState peaceState;
     private CreatureAbilityHandler abilityHandler;
-    private bool targetIsInRange;
     private Rigidbody rb;
     private LivingBeing livingBeing;
     [SerializeField] GameObject rotationObject;
@@ -48,7 +47,6 @@ public class AIChaseState : AIState
         {
             if (peaceState.FieldOfViewCheck() == true) //is target visible?
             {
-                //Debug.Log($"Chasing target because field of view check was true. going to target: {stateHandler.target.Name}");
                 ChaseVisibleTarget(stateHandler.target);
             }
             else

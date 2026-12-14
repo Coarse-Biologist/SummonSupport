@@ -55,7 +55,6 @@ public class StatusEffectHandler : MonoBehaviour
 
     public void HandleStatusEffect(StatusEffects status, bool add)
     {
-        //Debug.Log($"Adding {status.EffectType} = {true}");
 
         if (stateHandler == null) return;
         // One-off reactions when an effect lands.

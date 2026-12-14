@@ -13,7 +13,6 @@ public class MinionStats : LivingBeing
     public float BodyScale { private set; get; } = 1f;
     private Vector3 prefabScale;
 
-    //private I_HealthBar healthbarInterface;
 
     protected override void Start()
     {
@@ -32,7 +31,7 @@ public class MinionStats : LivingBeing
 
         // Online, each player only controls (and sees the health bars of) the minions they crafted.
         if (!NetworkCreature.IsLocalPlayersMinion(this)) yield break;
-        EventDeclarer.newMinionAdded?.Invoke(this);
+        EventDeclarer.NewMinionAdded?.Invoke(this);
     }
 
     /// <summary>Max hitpoints + max power + strongest base affinity; see <see cref="IsGreaterForm"/>.</summary>
@@ -124,7 +123,7 @@ public class MinionStats : LivingBeing
     private void OnDestroy()
     {
         if (AlchemyHandler.Instance != null) AlchemyHandler.Instance.RemoveActiveMinion(this);
-        if (!Dead) EventDeclarer.minionDied?.Invoke(gameObject); // a minion that died already said so in Die
+        if (!Dead) EventDeclarer.MinionDied?.Invoke(gameObject); // a minion that died already said so in Die
     }
 
     public override void Die()
@@ -132,7 +131,7 @@ public class MinionStats : LivingBeing
         if (Dead) return;
         Dead = true;
         abilityHandler.StopAllToggledAbilities();
-        EventDeclarer.minionDied?.Invoke(gameObject);
+        EventDeclarer.MinionDied?.Invoke(gameObject);
         // No regeneration change needed: the dead don't regenerate (LivingBeing.RegenerateTick).
         if (ragdollScript != null) ragdollScript.CauseDestruction(true);
         Revivable.SetDown(this, true);
@@ -158,8 +157,8 @@ public class MinionStats : LivingBeing
         Revivable.SetDown(this, false);
         SetDead(false);
         if (ragdollScript != null) ragdollScript.ReverseDestruction();
-        // Dying took the minion out of the party (minionDied: its health bar went), so coming back brings it back.
-        if (NetworkCreature.IsLocalPlayersMinion(this)) EventDeclarer.newMinionAdded?.Invoke(this);
+        // Dying took the minion out of the party (MinionDied: its health bar went), so coming back brings it back.
+        if (NetworkCreature.IsLocalPlayersMinion(this)) EventDeclarer.NewMinionAdded?.Invoke(this);
     }
 
 }

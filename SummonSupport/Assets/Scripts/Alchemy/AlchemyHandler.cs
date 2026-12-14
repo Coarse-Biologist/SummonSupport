@@ -13,7 +13,6 @@ using Unity.Netcode;
 public class AlchemyHandler : NetworkBehaviour
 {
     #region Class Variables
-    public string minionPrefabAddress { private set; get; } = "Assets/Prefabs/AIPrefab/MinionPrefab2.prefab";
     private GameObject craftedMinion;
     public GameObject minionPrefab;
     // Crafting rules come from the balance settings; the tool-based ones improve with the local player's tools (see ApplyToolScaling).
@@ -31,7 +30,6 @@ public class AlchemyHandler : NetworkBehaviour
     /// <summary>Max hitpoints a crafted minion gains per point of organ mass.</summary>
     public static float HealthScalar => Balance.HealthPerOrganMass * ToolBonus;
     public static int ElementThreshhold => Balance.ElementalMinionAffinity;
-    public static float AffinityToColorScalar { private set; get; } = .01f; // likelihood per affinity that a portion of the elemental will show affinity in their material.
 
 
 
@@ -62,12 +60,12 @@ public class AlchemyHandler : NetworkBehaviour
     }
     void OnEnable()
     {
-        EventDeclarer.newMinionAdded?.AddListener(AddActiveMinion);
+        EventDeclarer.NewMinionAdded?.AddListener(AddActiveMinion);
 
     }
     void OnDisable()
     {
-        EventDeclarer.newMinionAdded?.RemoveListener(AddActiveMinion);
+        EventDeclarer.NewMinionAdded?.RemoveListener(AddActiveMinion);
     }
 
     #region Crafting Minion
@@ -111,7 +109,6 @@ public class AlchemyHandler : NetworkBehaviour
                 EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
 
                 craftingResults += $"You have gained {knowledgeGain} alchemic knowledge.\n";
-                //Logging.Info($"You have just gained a total of {knowledgeGain} knowledge from alchemic work.");
             }
             else throw new Exception($"Minion prefab was null when trying to craft minion");
         }
@@ -172,7 +169,7 @@ public class AlchemyHandler : NetworkBehaviour
     public static void HandleMinionRecycling(MinionStats minionStats)
     {
         if (minionStats == null) throw new SystemException("Minionstats is null when trying to recycle a minion");
-        EventDeclarer.minionRecycled?.Invoke(minionStats.gameObject);
+        EventDeclarer.MinionRecycled?.Invoke(minionStats.gameObject);
 
         // What crafting added on top of a fresh minion is what recycling gives back (a share of it).
         MinionStats fresh = Instance != null && Instance.minionPrefab != null ? Instance.minionPrefab.GetComponent<MinionStats>() : null;
@@ -376,7 +373,7 @@ public class AlchemyHandler : NetworkBehaviour
         {
             nameModifier = strongestElement.ToString();
             stats.SetName(nameModifier + " Elemental");
-            EventDeclarer.renameMinion.Invoke(stats);
+            EventDeclarer.RenameMinion.Invoke(stats);
         }
         else stats.SetName("Flesh Atronach");
     }
@@ -442,7 +439,7 @@ public class AlchemyHandler : NetworkBehaviour
             Debug.Log($"Indeed adding Active minion: {minion.Name}");
 
             activeMinions.Add(minion);
-            EventDeclarer.newMinionAdded?.Invoke(minion);
+            EventDeclarer.NewMinionAdded?.Invoke(minion);
         }
     }
     public void RemoveActiveMinion(MinionStats minion)

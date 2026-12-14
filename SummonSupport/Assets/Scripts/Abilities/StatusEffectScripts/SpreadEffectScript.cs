@@ -3,7 +3,6 @@ using UnityEngine;
 
 public class SpreadEffectScript : MonoBehaviour, I_StatusEffectVisual
 {
-    [field: SerializeField] public Ability abilityPackageToSpread;
     [field: SerializeField] public Element element;
 
 

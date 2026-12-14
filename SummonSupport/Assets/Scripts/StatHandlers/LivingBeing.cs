@@ -244,10 +244,7 @@ public abstract class LivingBeing : MonoBehaviour
     {
         HealthRegeneration = Math.Max(0, HealthRegeneration + Value);
     }
-    public void ChangeHealthRegeneration_Limitless(float Value)
-    {
-        HealthRegeneration += Value;
-    }
+
     /// <summary>Changes base power regeneration, which never goes below 0 this way.</summary>
     public void ChangePowerRegeneration(float Value)
     {

@@ -11,15 +11,11 @@ public class AbilitySoundPackage : ScriptableObject
     {
         AudioClip clip = CastSounds[Random.Range(0, CastSounds.Length)];
         return clip;
-        //if (clip != null) return clip;
-        //else throw new System.Exception("No cast sound found in AbilitySoundPackage");
     }
     public AudioClip GetImpactSound()
     {
         AudioClip clip = ImpactSounds[Random.Range(0, ImpactSounds.Length)];
         return clip;
-        //if (clip != null) return clip;
-        //else throw new System.Exception("No impact sound found in AbilitySoundPackage");
     }
 
 }

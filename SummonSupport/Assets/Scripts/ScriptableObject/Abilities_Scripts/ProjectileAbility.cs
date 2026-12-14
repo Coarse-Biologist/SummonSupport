@@ -51,7 +51,6 @@ public class ProjectileAbility : Ability
 
             Quaternion rotation = Quaternion.Euler(0, GeneralFunctions.FanAngle(i, shots, ShotSpreadDegrees), 0);
             Vector3 newDirection = rotation * aimDirection;
-            //Debug.Log($"  user: {user.GetComponent<LivingBeing>().Name} is using the ability {projectileScript.name}");
             projectileScript.SetActive(this, casterStats, mods);
             projectileScript.SetProjectilePhysics(newDirection);
             projectileScript.SetParticleTrailEffects(newDirection);
