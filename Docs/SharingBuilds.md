@@ -39,8 +39,15 @@ The branch and commit in the doc are the ones checked out when you share the bui
 
    Open a new terminal afterwards so `rclone` is found.
 
-2. Make your own Google sign-in for rclone. rclone's built-in sign-in is shared by every rclone user in the world,
-   so Google often blocks it with "This app has reached its sign-in rate limit". Your own is free and is never blocked.
+2. Quick way: try rclone's built-in Google sign-in first. A browser tab opens: sign in and click **Allow**.
+
+   ```powershell
+   rclone config create summonsupport-gdrive drive scope=drive.file
+   ```
+
+   If that works, skip to step 4. If Google says "This app has reached its sign-in rate limit" (the built-in sign-in is
+   shared by every rclone user in the world), try again a few hours later, or make your own Google sign-in, which is
+   free and never blocked:
    In the browser, signed in with the Google account whose Drive should hold the builds:
    1. Open https://console.cloud.google.com/projectcreate, name the project `SummonSupport Builds`, click **Create**.
    2. Open https://console.cloud.google.com/apis/library/drive.googleapis.com (check that the new project is selected at the top) and click **Enable**.
