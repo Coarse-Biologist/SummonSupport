@@ -254,6 +254,13 @@ public static class CombatStatHandler
     public static float ResistanceDamageScale(float resistance) => resistance > 0 ? 1f - resistance / 100f : 1f;
 
     /// <summary>
+    /// Harm from the world rather than an ability (a lava pool, say): reduced by the target's affinity to the element,
+    /// then taken like a hit. Host or offline. Returns how much was taken.
+    /// </summary>
+    public static float TakeEnvironmentalDamage(LivingBeing target, Element element, float harm) =>
+        TakeDamage(target, PhysicalType.None, element == Element.None ? harm : AdjustBasedOnAffinity(target, element, harm));
+
+    /// <summary>
     /// How much a caster's affinity in an ability's first element scales its damage: affinity / AffinityForFullElementalDamage,
     /// never below MinElementalDamageScale (balance settings).
     /// </summary>

@@ -25,3 +25,17 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 2
   <Lore>k__BackingField: 
+  <Elevation>k__BackingField: 0
+  <MountainHeight>k__BackingField: 30
+  <MountainRadius>k__BackingField: 70
+  <HillSpread>k__BackingField: 30
+  <MountainColor>k__BackingField: {r: 1, g: 1, b: 1, a: 1}
+  <GroundRoughness>k__BackingField: 0.4
+  <WallHeightMultiplier>k__BackingField: 2.2
+  <PoolsPer100m>k__BackingField: 0
+  <PoolRadiusMin>k__BackingField: 2
+  <PoolRadiusMax>k__BackingField: 4
+  <PoolDepth>k__BackingField: 0.5
+  <PoolColor>k__BackingField: {r: 0.15, g: 0.35, b: 0.6, a: 1}
+  <PoolGlow>k__BackingField: 0
+  <PoolDamagePerSecond>k__BackingField: 0

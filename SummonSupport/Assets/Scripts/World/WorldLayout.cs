@@ -240,19 +240,19 @@ public class WorldShape
     [Tooltip("Where paths start, as a share of the village radius from its centre; below 1 so they run into the clearing.")]
     [Range(0.3f, 1f)] public float PathStartInset = 0.8f;
     [Tooltip("Shortest path from the village to its room, in metres.")]
-    [Min(10)] public float PathLengthMin = 120f;
+    [Min(10)] public float PathLengthMin = 260f;
     [Tooltip("Longest path from the village to its room, in metres.")]
-    [Min(10)] public float PathLengthMax = 180f;
+    [Min(10)] public float PathLengthMax = 380f;
     [Tooltip("Narrowest path, in metres.")]
     [Min(2)] public float PathWidthMin = 10f;
     [Tooltip("Widest path, in metres.")]
     [Min(2)] public float PathWidthMax = 14f;
     [Tooltip("How far a path may wander sideways at its far end, in metres.")]
-    [Min(0)] public float PathWander = 20f;
+    [Min(0)] public float PathWander = 35f;
     [Tooltip("How the wander grows from the village to the far end: 1 grows evenly, above 1 keeps paths straight near the village for longer, below 1 lets them bend early.")]
     [Range(0.25f, 4f)] public float PathWanderGrowth = 1f;
     [Tooltip("Points the path's curve passes through, the first at the village; more points give more bends.")]
-    [Range(3, 12)] public int PathControlPoints = 5;
+    [Range(3, 12)] public int PathControlPoints = 7;
     [Tooltip("How round the bends are: 0 joins the control points with straight lines, 0.5 is a smooth Catmull-Rom curve, higher swings wider.")]
     [Range(0f, 1f)] public float PathCurveTension = 0.5f;
     [Tooltip("Distance between the points the curve is drawn with, in metres; smaller is smoother and slower to build.")]

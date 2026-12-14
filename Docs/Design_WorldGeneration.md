@@ -51,7 +51,7 @@ What multiplayer requires: only the host decides things and spawns `NetworkObjec
   elements, never the direction it was entered from. Neighbouring directions are 45 degrees apart. A path's
   sideways wander grows with distance from the village, so paths that leave next to each other still
   separate cleanly.
-- **Path**: about 120 to 180 m long and 10 to 14 m wide. It is built as a spline with 4 to 6 control points,
+- **Path**: about 260 to 380 m long and 10 to 14 m wide. It is built as a spline with 7 control points,
   each pushed sideways by a seeded amount from the straight line, so the path winds. Low walls, rocks and
   dense props from the path's terrain line its edges. The ground is coloured by the path's element. Each path
   has a **storm spawn point** near its room, from which its storm marches on the village (section 4). Some
@@ -98,12 +98,52 @@ Proposed terrains (owner to confirm or change; the creature pools use today's pr
 | Light | White crystal desert | Star Squid, Goose | Piercing |
 | Psychic | Floating ruins | Star Squid, Wormzard | Slashing |
 
-The ground is drawn into a **grid of 1 m cells**. Each cell is empty or belongs to the village, a path or a room.
-Each region becomes one merged ground mesh, tinted with its biome's colour through a `MaterialPropertyBlock`,
-and walls stand wherever a region meets empty cells. A darker ground lies under everything, and the biome's
-props stand on it in a band just outside the path walls. The ground is flat for now. Unity Terrain is not
-used: it has one material per terrain object, it is slow to build at runtime, and it does not suit narrow
+The ground is drawn into a **grid of 1 m cells** (`WorldTerrain`). Each cell is empty (the outside) or belongs to
+the village, a path or a room, and every cell corner has a height: the region's ground, and separately the outside
+ground. Each region becomes one ground mesh, tinted with its biome's colour through a `MaterialPropertyBlock`;
+level stretches are merged into long quads and sloping cells are quads of their own. Walls stand wherever a region
+meets the outside, and the biome's props stand on the outside ground in a band just beyond them. Unity Terrain is
+not used: it has one material per terrain object, it is slow to build at runtime, and it does not suit narrow
 winding paths. Tunnels can later be added as a biome setting that roofs a path.
+
+### Terrain features per biome
+
+Each `Biome_SO` shapes its path under *Terrain* and *Pools*:
+
+- **Climb and mountain** (`Elevation`, `MountainHeight`, `MountainRadius`, `HillSpread`, `MountainColor`): the path
+  climbs smoothly to its room, which stands `Elevation` above the village. The climb runs from 15 % to 85 % of the
+  path. The outside rises with it as a ridge, falling away over `HillSpread` on either side, and as a mountain
+  around the room, `MountainHeight` higher still. Its slopes are bumpy, take the biome's props, and are coloured
+  `MountainColor`. The room is cut into the mountain, its walls rising to the slopes.
+- **Uneven ground** (`GroundRoughness`): seeded bumps in the path, as dunes, rubble or roots. They fade out
+  towards the village and the room, so the path meets both level.
+- **Walls** (`WallHeightMultiplier`): multiplies the generator's wall height along the path and in its room,
+  making tall canyons or low edges. Every wall also rises and dips along its length (*Wall Height Variation* and
+  *Wall Variation Scale* on the generator).
+- **Pools** (`PoolsPer100m`, radius, depth, colour, glow, damage): bowls dug into the path, away from its ends and
+  from each other, holding a disc of liquid.
+  - A pool with `PoolDamagePerSecond` hurts whoever stands in it, once a second (`TerrainPool`, host or offline).
+    The damage is of the biome's element, so affinity resists it, through
+    `CombatStatHandler.TakeEnvironmentalDamage`.
+  - The NavMesh ignores the liquid, so creatures wade through the bowl.
+
+| Biome | Terrain features |
+|---|---|
+| Cold | Climbs 30 m to a snowy mountain 35 m above the room |
+| Air | Climbs 14 m on a windy ridge to a hill; low walls |
+| Psychic | Climbs 8 m to a lilac rise; tall, wavering walls |
+| Earth | Canyon: walls 2.2 times as tall; rubble |
+| Light | Dunes (the most uneven ground); low walls |
+| Water | Many harmless pools and puddles; lower walls |
+| Heat | Glowing lava pools (8 damage a second) |
+| Acid | Acid pools (6) |
+| Radiation | Glowing green pools (5) |
+| Electricity | Charged puddles (4); taller walls |
+| Poison | Toxic pools (4) |
+| Bacteria | Many shallow, rotting puddles (2); uneven |
+| Fungi | Faintly glowing spore puddles (2); uneven, taller walls |
+| Virus | Purple pools (3) |
+| Plant | Harmless forest ponds; tall walls |
 
 Until the owner's art exists, the 15 `Biome_SO` assets reuse Map1's trees, bushes and rocks, with a tinted
 URP Lit ground. The system does not depend on new art.
@@ -193,8 +233,9 @@ narrowest path or the room, cells too coarse for the door) and warns when the vi
 | | Path Sample Spacing | Distance between the points the curve is drawn with. |
 | Shape / Rooms | Door Width, Door Gap, Room Size | The door (and gate) width, the passage before the room, the room's side. |
 | Shape / Storms | Storm Spawn Along Path, Storm Spawn Spread | Where along the path a storm gathers, and how widely it spreads there. |
-| Grid and walls | Cell Size, Wall Height | Ground cell size (finer follows curves closer) and wall height. |
-| | Outside Margin, Outside Tile Size | Ground beyond the outermost props, and the size of its physics tiles. |
+| Grid and walls | Cell Size, Wall Height | Ground cell size (finer follows curves closer) and average wall height. |
+| | Wall Height Variation, Wall Variation Scale | How far walls rise and dip along their length, and how quickly. |
+| | Outside Margin, Outside Tile Size | Ground beyond the outermost props, and the longest level quad. |
 | Look | Materials, village and outside colours | As before. |
 | | Ground / Wall Tint Strength | How strongly regions take their colour (0: the material's own colour). |
 | Props | Prop Density Multiplier | Multiplies every biome's prop density. |
@@ -205,7 +246,7 @@ A prop's size comes from its prefab's meshes (measured once per prefab), so a pr
 skipped before it is ever placed.
 
 **Preview in the editor.** The generator's context menu (the ⋮ of the component) has *Regenerate preview*, which
-builds the ground, walls, props and room furniture in edit mode with the current settings (the fixed seed if one is
+builds the ground, walls, mountains, pools, props and room furniture in edit mode with the current settings (the fixed seed if one is
 set, otherwise a new one, logged), and *Clear preview*. The preview is flagged `DontSave`, so it is never written
 into the scene, and it is cleared before play mode starts. Doors, chests, storms and the NavMesh are not previewed:
 they exist only in play.

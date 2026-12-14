@@ -1,8 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// The terrain of one element's path and room: how it is coloured, what stands along it, which creatures march
-/// down it and how many of them come without an element. One asset per element, listed on the WorldGenerator.
+/// The terrain of one element's path and room: how it is coloured and shaped, what stands along it, what pools lie in
+/// it, which creatures march down it and how many of them come without an element. One asset per element, listed on
+/// the WorldGenerator; <see cref="WorldTerrain"/> shapes the ground from it.
 /// </summary>
 [CreateAssetMenu(fileName = "Biome", menuName = "SummonSupport/World/Biome")]
 public class Biome_SO : ScriptableObject
@@ -17,6 +18,34 @@ public class Biome_SO : ScriptableObject
     [field: Tooltip("Props per metre of path edge.")]
     [field: SerializeField, Min(0)] public float PropDensity { get; private set; } = 0.15f;
 
+    [field: Header("Terrain")]
+    [field: Tooltip("How high the path climbs to its room, in metres; 0 keeps it level. The outside rises with it into a ridge and a mountain around the room.")]
+    [field: SerializeField, Min(0)] public float Elevation { get; private set; }
+    [field: Tooltip("How far the mountain around the room rises above the room, in metres (with an elevation).")]
+    [field: SerializeField, Min(0)] public float MountainHeight { get; private set; } = 30f;
+    [field: Tooltip("How far the mountain's slopes reach from the room, in metres (with an elevation).")]
+    [field: SerializeField, Min(10)] public float MountainRadius { get; private set; } = 70f;
+    [field: Tooltip("How far the ridge under a climbing path falls away on either side, in metres (with an elevation).")]
+    [field: SerializeField, Min(0)] public float HillSpread { get; private set; } = 30f;
+    [field: SerializeField] public Color MountainColor { get; private set; } = Color.white;
+    [field: Tooltip("How uneven the path's ground is, in metres up and down: dunes, rubble, roots. 0 is level.")]
+    [field: SerializeField, Min(0)] public float GroundRoughness { get; private set; }
+    [field: Tooltip("Multiplies the generator's wall height along this path and in its room: tall for canyons, low for open plains.")]
+    [field: SerializeField, Range(0.25f, 4f)] public float WallHeightMultiplier { get; private set; } = 1f;
+
+    [field: Header("Pools")]
+    [field: Tooltip("Pools of liquid (water, lava, acid...) lying in the path, per 100 m of path; 0 for none.")]
+    [field: SerializeField, Min(0)] public float PoolsPer100m { get; private set; }
+    [field: SerializeField, Min(0.5f)] public float PoolRadiusMin { get; private set; } = 2f;
+    [field: SerializeField, Min(0.5f)] public float PoolRadiusMax { get; private set; } = 4f;
+    [field: Tooltip("How deep a pool's bowl is dug into the path, in metres.")]
+    [field: SerializeField, Min(0.1f)] public float PoolDepth { get; private set; } = 0.5f;
+    [field: SerializeField] public Color PoolColor { get; private set; } = new(0.15f, 0.35f, 0.6f);
+    [field: Tooltip("How brightly the liquid glows (lava, radiation); 0 does not glow.")]
+    [field: SerializeField, Min(0)] public float PoolGlow { get; private set; }
+    [field: Tooltip("Damage each second to whoever stands in a pool, of this biome's element, so affinity to it resists it; 0 is harmless.")]
+    [field: SerializeField, Min(0)] public float PoolDamagePerSecond { get; private set; }
+
     [field: Header("Creatures")]
     [field: SerializeField] public GameObject[] Creatures { get; private set; } = new GameObject[0];
     [field: Tooltip("Percentage of this path's creatures that come purely physical, without the element.")]
@@ -26,4 +55,6 @@ public class Biome_SO : ScriptableObject
     [field: Header("Room")]
     [field: Tooltip("Shown by the tablet in this element's room.")]
     [field: SerializeField, TextArea(3, 10)] public string Lore { get; private set; } = "";
+
+    private void OnValidate() => PoolRadiusMax = Mathf.Max(PoolRadiusMax, PoolRadiusMin);
 }

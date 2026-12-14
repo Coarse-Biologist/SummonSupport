@@ -729,12 +729,12 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   shape:
     VillageRadius: 30
-    PathLengthMin: 120
-    PathLengthMax: 180
+    PathLengthMin: 260
+    PathLengthMax: 380
     PathWidthMin: 10
     PathWidthMax: 14
-    PathWander: 20
-    PathControlPoints: 5
+    PathWander: 35
+    PathControlPoints: 7
     PathSampleSpacing: 3
     DoorWidth: 3
     DoorGap: 2
