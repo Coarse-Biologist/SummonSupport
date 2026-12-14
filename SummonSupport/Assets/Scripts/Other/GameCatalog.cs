@@ -205,14 +205,13 @@ public class GameCatalog : ScriptableObject
     }
 
     // Takes the first `number` of a shuffled copy, so the picks are different without retrying.
-    // Random picks never include turrets: spawned enemies must not place them (a turret is always on the players' side,
-    // see TurretStats), and minions get one only when it is chosen for them on the Slot screen (CreatureAbilityHandler.CanSlot).
+    // Turrets can be picked too: who may place one is decided when it is slotted (CreatureAbilityHandler.IsKindItMayUse).
     private static List<Ability> PickDistinct(List<Ability> pool, int number, int maxCoreCost)
     {
         List<Ability> candidates = new();
         if (pool == null || number <= 0) return candidates;
         foreach (Ability ability in pool)
-            if (ability != null && ability is not TurretAbility && !candidates.Contains(ability) && Ability.GetCoreCraftingCost(ability) <= maxCoreCost) candidates.Add(ability);
+            if (ability != null && !candidates.Contains(ability) && Ability.GetCoreCraftingCost(ability) <= maxCoreCost) candidates.Add(ability);
 
         for (int i = candidates.Count - 1; i > 0; i--)
         {
@@ -244,7 +243,10 @@ public class GameCatalog : ScriptableObject
         return found;
     }
 
-    /// <summary>A spawned enemy's abilities for its element and level.</summary>
+    /// <summary>
+    /// A spawned enemy's abilities: its element's list is ordered by level, and an enemy of level n gets the
+    /// first n + 1 of it (all of it once its level passes the end of the list).
+    /// </summary>
     public List<Ability> EnemyAbilitiesFor(Element element, int level)
     {
         List<Ability> found = new();
@@ -252,9 +254,8 @@ public class GameCatalog : ScriptableObject
         foreach (ElementCategories category in EnemyEntries)
         {
             if (category.Element != element || category.Abilities == null) continue;
-            // As it has always worked: the loop runs only for level 0, so higher levels get nothing from the table.
-            for (int i = 0; i == level; i++)
-                if (i < category.Abilities.Count && category.Abilities[i] != null) found.Add(category.Abilities[i]);
+            for (int i = 0; i <= level && i < category.Abilities.Count; i++)
+                if (category.Abilities[i] != null) found.Add(category.Abilities[i]);
             break;
         }
         return found;

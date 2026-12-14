@@ -201,13 +201,10 @@ public class EnemySpawnHandler : MonoBehaviour
     public void ModifyCreatureAbilties(int level, LivingBeing livingBeing, Element element, PhysicalType physical)
     {
         CreatureAbilityHandler abilityHandler = (CreatureAbilityHandler)livingBeing.abilityHandler;
-        int budget = AbilityCoreBudget(level, NetworkPlayer.AveragePartyLevel());
-        if (element != Element.None) foreach (Ability ability in GameCatalog.Current.EnemyAbilitiesFor(element, level))
-        {
-            abilityHandler.AddNextAbilitySlot(ability);
-        }
-
-        else abilityHandler.AddNextAbilitySlot(GameCatalog.Current.EnemyDefaultAttack);
+        List<Ability> abilities = element != Element.None ? GameCatalog.Current.EnemyAbilitiesFor(element, level) : null;
+        // Without an element, or with no table entry for it, the enemy fights with the default attack.
+        if (abilities == null || abilities.Count == 0) abilityHandler.AddNextAbilitySlot(GameCatalog.Current.EnemyDefaultAttack);
+        else foreach (Ability ability in abilities) abilityHandler.AddNextAbilitySlot(ability);
     }
 
 

@@ -216,17 +216,7 @@ public class CreatureAbilityHandler : AbilityHandler
     // alreadyKnown: the creature knows the ability (or the combo it is part of), so no affinity is needed.
     private bool CanUsePart(Ability ability, bool alreadyKnown, out string reason)
     {
-        reason = null;
-        if (ability is DashAbility)
-        {
-            reason = $"{ability.Name} is a dash; only players dash.";
-            return false;
-        }
-        if (ability is TurretAbility && !MayPlaceTurrets)
-        {
-            reason = $"{ability.Name} places a turret; only players and minions place turrets.";
-            return false;
-        }
+        if (!IsKindItMayUse(ability, out reason)) return false;
         if (!alreadyKnown && !Abilities.Contains(ability) && !HasAffinityFor(ability))
         {
             reason = $"{Stats.Name} needs at least {AffinityToUseElement} affinity in {ElementList(ability)} to use {ability.Name}.";
@@ -284,10 +274,28 @@ public class CreatureAbilityHandler : AbilityHandler
         LearnAndSlot(catalog.RandomAbilities(physical, level - 1, maxCoreCost));
     }
 
+    // Whether this kind of creature may use this kind of ability at all, whatever its affinities: dashes are for
+    // players, turrets for players and minions. Every way of slotting an ability checks this.
+    private bool IsKindItMayUse(Ability ability, out string reason)
+    {
+        reason = null;
+        if (ability is DashAbility)
+        {
+            reason = $"{ability.Name} is a dash; only players dash.";
+            return false;
+        }
+        if (ability is TurretAbility && !MayPlaceTurrets)
+        {
+            reason = $"{ability.Name} places a turret; only players and minions place turrets.";
+            return false;
+        }
+        return true;
+    }
+
     private void LearnAndSlot(List<Ability> abilities)
     {
         foreach (Ability ability in abilities)
-            if (TryLearnAbility(ability)) AddNextAbilitySlot(ability);
+            if (IsKindItMayUse(ability, out _) && TryLearnAbility(ability)) AddNextAbilitySlot(ability);
     }
 
     /// <summary>
@@ -345,7 +353,7 @@ public class CreatureAbilityHandler : AbilityHandler
     /// </summary>
     public bool AddNextAbilitySlot(Ability ability)
     {
-        if (ability == null || CheckAbilityAlreadySlotted(ability))
+        if (ability == null || CheckAbilityAlreadySlotted(ability) || !IsKindItMayUse(ability, out _))
         {
             return false;
         }
