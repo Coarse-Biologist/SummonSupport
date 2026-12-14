@@ -4,7 +4,7 @@ using UnityEngine.UI;
 public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
 {
     //[field: SerializeField] public Sprite statusEffectSprite;
-    // Bars in the HP canvas prefabs (Minion_HP_Canvas / HP_Canvas).
+    // Bars in the HP canvas prefabs: Minion_HP_Canvas (minions, players, turrets) has both; HP_Canvas (enemies) has only HP_Bar.
     private const string HealthBarName = "HP_Bar";
     private const string PowerBarName = "Mana_Bar";
 
