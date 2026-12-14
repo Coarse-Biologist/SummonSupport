@@ -238,7 +238,11 @@ public class WorldGenerator : NetworkBehaviour
 
         // The ground outside, a little lower, under the props that stand there.
         MeshBuilder outside = new();
-        outside.AddGroundQuad(gridOrigin + Vector3.down * 0.05f, width * cellSize, depth * cellSize);
+        // In tiles: physics handles triangles over 500 m across poorly.
+        const float tile = 100f;
+        for (float x = 0f; x < width * cellSize; x += tile)
+            for (float z = 0f; z < depth * cellSize; z += tile)
+                outside.AddGroundQuad(gridOrigin + new Vector3(x, -0.05f, z), Mathf.Min(tile, width * cellSize - x), Mathf.Min(tile, depth * cellSize - z));
         AddRegionObject("Outside", outside, groundMaterial, outsideGroundColor, LayerMask.NameToLayer(GroundLayer));
 
         int groundLayer = LayerMask.NameToLayer(GroundLayer);
