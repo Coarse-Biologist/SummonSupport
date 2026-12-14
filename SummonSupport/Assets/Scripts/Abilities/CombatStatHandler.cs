@@ -28,6 +28,9 @@ public static class CombatStatHandler
         public float DamageOverTime;
         public float Heal;
         public float HealOverTime;
+        /// <summary>The pools Heal and HealOverTime refill (hitpoints or power).</summary>
+        public AttributeType HealResource;
+        public AttributeType HealOverTimeResource;
         public float Duration;
     }
 
@@ -58,7 +61,7 @@ public static class CombatStatHandler
 
         ApplyDamageOverTime(context);
 
-        ApplyOverTime(context, context.HealOverTime);
+        ApplyOverTime(context, context.HealOverTimeResource, context.HealOverTime);
 
         ApplyDamage(context, effectPackage.Damage, effectPackage.SpecialAbilityAttribute);
 
@@ -84,6 +87,8 @@ public static class CombatStatHandler
             DamageOverTime = effectPackage.DamageOverTime.Value,
             Heal = effectPackage.Heal.Value,
             HealOverTime = effectPackage.HealOverTime.Value,
+            HealResource = effectPackage.Heal.Resource,
+            HealOverTimeResource = effectPackage.HealOverTime.Resource,
             Duration = ability.Duration
         };
 
@@ -116,14 +121,14 @@ public static class CombatStatHandler
         // Below zero, the target thrives on the element (affinity over 100): the hit heals it.
         if (harm < 0)
         {
-            RestoreHitpoints(context.Target, -harm);
+            Restore(context.Target, AttributeType.CurrentHitpoints, -harm);
             return harm;
         }
 
         float dealt = TakeDamage(context.Target, harm);
         // Syphon gives the caster what was actually taken from the target.
         if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon && context.Caster != null && !context.Caster.Dead)
-            RestoreHitpoints(context.Caster, dealt);
+            Restore(context.Caster, AttributeType.CurrentHitpoints, dealt);
 
         return harm;
     }
@@ -141,7 +146,7 @@ public static class CombatStatHandler
     private static float ApplyHeal(EffectContext context)
     {
         if (context.Heal <= 0) return 0;
-        return RestoreHitpoints(context.Target, context.Heal);
+        return Restore(context.Target, context.HealResource, context.Heal);
     }
 
     private static float ApplyTempChange(EffectContext context, TempAttrChange tempAttr)
@@ -194,16 +199,16 @@ public static class CombatStatHandler
 
         float harm = ModifyDamageValueByCasterAffinity(context, context.DamageOverTime);
         float damagePerTick = -Mitigate(context.Target, context.Ability, harm);
-        ApplyOverTime(context, damagePerTick);
+        ApplyOverTime(context, AttributeType.CurrentHitpoints, damagePerTick);
 
         return damagePerTick;
     }
 
-    /// <summary>Damage (negative) or healing (positive) per regeneration tick, for the ability's duration.</summary>
-    private static void ApplyOverTime(EffectContext context, float changeValue)
+    /// <summary>Loss (negative) or gain (positive) of a pool (hitpoints or power) per regeneration tick, for the ability's duration.</summary>
+    private static void ApplyOverTime(EffectContext context, AttributeType resource, float changeValue)
     {
         if (changeValue == 0) return;
-        AddModifier(context, StatKey.Regeneration(AttributeType.CurrentHitpoints), changeValue);
+        AddModifier(context, StatKey.Regeneration(resource), changeValue);
     }
 
     #endregion
@@ -281,14 +286,15 @@ public static class CombatStatHandler
         return fromShield + fromHitpoints;
     }
 
-    /// <summary>Heals up to the maximum hitpoints. Returns how much was healed.</summary>
-    private static float RestoreHitpoints(LivingBeing target, float amount)
+    /// <summary>Refills a pool (CurrentHitpoints or CurrentPower) up to its maximum. Returns how much was restored.</summary>
+    private static float Restore(LivingBeing target, AttributeType resource, float amount)
     {
         if (amount <= 0) return 0;
-        float current = target.GetAttribute(AttributeType.CurrentHitpoints);
-        float healed = Mathf.Min(amount, Mathf.Max(0f, target.GetAttribute(AttributeType.MaxHitpoints) - current));
-        if (healed > 0) target.SetAttribute(AttributeType.CurrentHitpoints, current + healed);
-        return healed;
+        AttributeType maximum = resource == AttributeType.CurrentPower ? AttributeType.MaxPower : AttributeType.MaxHitpoints;
+        float current = target.GetAttribute(resource);
+        float restored = Mathf.Min(amount, Mathf.Max(0f, target.GetAttribute(maximum) - current));
+        if (restored > 0) target.SetAttribute(resource, current + restored);
+        return restored;
     }
     #endregion
 

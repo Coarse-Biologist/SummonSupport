@@ -18,8 +18,8 @@ public class EffectPackage
     public string GetPackageInfo()
     {
         string packageInfo = "";
-        if (Heal.Value > 0) packageInfo += $"\nInstantly heals target by {Heal.Value} health.";
-        if (HealOverTime.Value > 0) packageInfo += $"\nHeals the target by {HealOverTime.Value} per second during abilities duration.";
+        if (Heal.Value > 0) packageInfo += $"\nInstantly restores {Heal.Value} of the target's {(Heal.RestoresPower ? "power" : "health")}.";
+        if (HealOverTime.Value > 0) packageInfo += $"\nRestores {HealOverTime.Value} of the target's {(HealOverTime.RestoresPower ? "power" : "health")} per second during abilities duration.";
         if (Damage.Value > 0) packageInfo += $"\nDeals {Damage.Value} damage to the target.";
         if (DamageOverTime.Value > 0) packageInfo += $"\nDeals {DamageOverTime.Value} per second during the abilities duration.";
         foreach (TempAttrChange tempBuff in AttributeUp)

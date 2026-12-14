@@ -284,6 +284,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e657895c1417ac34ba514d778bf64502, type: 2}
   - {fileID: 11400000, guid: e1c0d883140a825449dac1323b977ba9, type: 2}
   - {fileID: 11400000, guid: 03de50a8a488e5e4896c4ac565450c6e, type: 2}
+  - {fileID: 11400000, guid: f5631ab1963d8f43c5655f2935a9103d, type: 2}
+  - {fileID: 11400000, guid: 90bcaf7386c9ac29d81e58f42b4cd559, type: 2}
+  - {fileID: 11400000, guid: fb3a42ea87cc56126e153630d2bb79eb, type: 2}
+  - {fileID: 11400000, guid: 7c17e9a5806d5cd4e1e6f1ac4fd9034b, type: 2}
+  - {fileID: 11400000, guid: accac7866191c6b05199992249c1a90b, type: 2}
+  - {fileID: 11400000, guid: 11eb25e56ac5ccee9d4a21c1820d27b2, type: 2}
+  - {fileID: 11400000, guid: c1f75b5714f3dbdb4b1983b984df0a73, type: 2}
+  - {fileID: 11400000, guid: ebb20fdacef2b0a8af4bc58d11307ee8, type: 2}
   statusEffects:
   - {fileID: 11400000, guid: 6ef243f4fc8d3fc49a992694220d85ee, type: 2}
   - {fileID: 11400000, guid: a1c4f82da9337b549af8c79d41093bdf, type: 2}
@@ -299,7 +307,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0a0c73ed3c16a7f47b170d23c15e15d9, type: 2}
   - {fileID: 11400000, guid: 1bcb9c8b93ea5f3499ff46760bc429ef, type: 2}
   - {fileID: 11400000, guid: 4560cd89ed98de442be1d1ff46a97670, type: 2}
-  nextAbilityId: 271
+  nextAbilityId: 279
   nextStatusEffectId: 14
   defaultAttack: {fileID: 11400000, guid: 946e5f54d23bbc24e9bf9696f3cf93c2, type: 2}
   HealingAbilities:
@@ -315,6 +323,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 109ad5594972fdf4b9dd468d73648726, type: 2}
   - {fileID: 11400000, guid: 01ba182d15ac0cb419bf6f5f0d09469c, type: 2}
   - {fileID: 11400000, guid: 84ec77e67f75abb4ba94edaf09a285a0, type: 2}
+  - {fileID: 11400000, guid: f5631ab1963d8f43c5655f2935a9103d, type: 2}
+  - {fileID: 11400000, guid: 90bcaf7386c9ac29d81e58f42b4cd559, type: 2}
+  - {fileID: 11400000, guid: fb3a42ea87cc56126e153630d2bb79eb, type: 2}
+  - {fileID: 11400000, guid: 7c17e9a5806d5cd4e1e6f1ac4fd9034b, type: 2}
+  - {fileID: 11400000, guid: accac7866191c6b05199992249c1a90b, type: 2}
+  - {fileID: 11400000, guid: 11eb25e56ac5ccee9d4a21c1820d27b2, type: 2}
+  - {fileID: 11400000, guid: c1f75b5714f3dbdb4b1983b984df0a73, type: 2}
+  - {fileID: 11400000, guid: ebb20fdacef2b0a8af4bc58d11307ee8, type: 2}
   MeleeEntries:
   - Element: 1
     Abilities:
