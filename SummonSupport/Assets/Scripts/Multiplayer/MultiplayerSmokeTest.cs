@@ -12,6 +12,8 @@ public class MultiplayerSmokeTest : MonoBehaviour
     private static string role;
     private static string logPath;
     private static float clientDelay = 8f;
+    // How long the host stays up after spawning enemies: raise it to join the host and play-test by hand.
+    private static float hostHold = 20f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Init()
@@ -23,6 +25,8 @@ public class MultiplayerSmokeTest : MonoBehaviour
         logPath = ArgValue(args, "-mpLog") ?? "mp-smoke.log";
         string delay = ArgValue(args, "-mpDelay");
         if (!string.IsNullOrEmpty(delay)) float.TryParse(delay, out clientDelay);
+        string hold = ArgValue(args, "-mpHold");
+        if (!string.IsNullOrEmpty(hold)) float.TryParse(hold, out hostHold);
 
         DontDestroyOnLoad(new GameObject("MultiplayerSmokeTest").AddComponent<MultiplayerSmokeTest>().gameObject);
     }
@@ -60,7 +64,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
             EventDeclarer.SpawnEnemies?.Invoke(null);
             Log("host triggered enemy spawn");
             // Realtime: the client pauses the game for everyone near the end.
-            yield return new WaitForSecondsRealtime(20f);
+            yield return new WaitForSecondsRealtime(hostHold);
             Report(nm);
         }
         else
