@@ -26,7 +26,10 @@ public class PlayerMovement : MovementScript
 
     private const float DashFieldOfViewKick = 7f;
     private const float DashFieldOfViewSettle = .35f;
-    private const int dashColliderScalar = 10;
+    // While dashing the collider is this much narrower, so the player slips past others. Its height stays: a shorter
+    // box would lift its bottom off the ground, the player would drop or ride over bumps that far, and the box would
+    // come back that deep in the ground.
+    private const float DashColliderWidthScale = .1f;
 
 
 
@@ -101,7 +104,7 @@ public class PlayerMovement : MovementScript
         {
             canDash = false;
             dashing = true;
-            playerCollider.size /= dashColliderScalar; // make collider slippery thin
+            playerCollider.size = new Vector3(colliderSize.x * DashColliderWidthScale, colliderSize.y, colliderSize.z * DashColliderWidthScale);
             Invoke("ReturnToNormalSpeed", DashDuration);
             Invoke("ReadyDash", DashCoolDown);
             if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.PunchFieldOfView(DashFieldOfViewKick, DashFieldOfViewSettle);
