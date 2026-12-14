@@ -21,6 +21,7 @@ public class LootChest : NetworkBehaviour, I_Interactable
 
     private Element element;
     private bool opened;
+    public bool Opened => opened;
     private bool localPlayerInRange; // whether the local player is being shown this chest's prompt
 
     // The bench upgrades a chest can give (those PlayerProgression.GainLevelRewards applies).

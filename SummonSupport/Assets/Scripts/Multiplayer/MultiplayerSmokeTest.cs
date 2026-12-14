@@ -6,14 +6,22 @@ using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
+/// <summary>
+/// Runs a host or a client from command-line arguments and logs what each machine sees:
+/// -mpRole host|client|offline, -mpLog file, -mpDelay seconds before the client joins, -mpScene the level the host loads
+/// (Map1 by default; offline loads it without Netcode, as single player does), -mpHold seconds the host or offline
+/// game stays up after setting up, or the client after using shared systems.
+/// </summary>
 public class MultiplayerSmokeTest : MonoBehaviour
 {
     private static string role;
     private static string logPath;
+    private static string scene = "Map1";
     private static float clientDelay = 8f;
-    // How long the host stays up after spawning enemies: raise it to join the host and play-test by hand.
-    private static float hostHold = 20f;
+    // Raise it to join the host and play-test by hand, or to watch a generated world's storms.
+    private static float hold;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Init()
@@ -25,8 +33,10 @@ public class MultiplayerSmokeTest : MonoBehaviour
         logPath = ArgValue(args, "-mpLog") ?? "mp-smoke.log";
         string delay = ArgValue(args, "-mpDelay");
         if (!string.IsNullOrEmpty(delay)) float.TryParse(delay, out clientDelay);
-        string hold = ArgValue(args, "-mpHold");
-        if (!string.IsNullOrEmpty(hold)) float.TryParse(hold, out hostHold);
+        scene = ArgValue(args, "-mpScene") ?? scene;
+        hold = role == "client" ? 3f : 20f;
+        string holdArg = ArgValue(args, "-mpHold");
+        if (!string.IsNullOrEmpty(holdArg)) float.TryParse(holdArg, out hold);
 
         DontDestroyOnLoad(new GameObject("MultiplayerSmokeTest").AddComponent<MultiplayerSmokeTest>().gameObject);
     }
@@ -53,18 +63,34 @@ public class MultiplayerSmokeTest : MonoBehaviour
         nm.OnClientDisconnectCallback += id => Log($"disconnect client={id} local={nm.LocalClientId} reason={nm.DisconnectReason}");
         StartCoroutine(StatusLoop(nm));
 
-        if (role == "host")
+        if (role == "offline")
+        {
+            SceneManager.LoadScene(scene);
+            Log($"offline loaded {scene}");
+            yield return new WaitForSecondsRealtime(hold);
+            Report(nm);
+        }
+        else if (role == "host")
         {
             nm.StartHost();
             Log("host started");
             yield return new WaitForSeconds(3f);
-            nm.SceneManager.LoadScene("Map1", LoadSceneMode.Single);
-            Log("host requested Map1");
+            nm.SceneManager.LoadScene(scene, LoadSceneMode.Single);
+            Log($"host requested {scene}");
             yield return new WaitForSeconds(8f);
-            EventDeclarer.SpawnEnemies?.Invoke(null);
-            Log("host triggered enemy spawn");
+            if (FindFirstObjectByType<WorldGenerator>() == null)
+            {
+                EventDeclarer.SpawnEnemies?.Invoke(null);
+                Log("host triggered enemy spawn");
+            }
+            else
+            {
+                // A generated world's storms spawn the creatures; its doors are unlocked so the client can try one.
+                foreach (DoorHandler door in FindObjectsByType<DoorHandler>(FindObjectsSortMode.None)) door.SetLocked(false);
+                Log("host unlocked the world's doors");
+            }
             // Realtime: the client pauses the game for everyone near the end.
-            yield return new WaitForSecondsRealtime(hostHold);
+            yield return new WaitForSecondsRealtime(hold);
             Report(nm);
         }
         else
@@ -74,7 +100,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
             Log("client started");
             yield return new WaitForSecondsRealtime(10f);
             UseSharedSystems();
-            yield return new WaitForSecondsRealtime(3f);
+            yield return new WaitForSecondsRealtime(hold);
             PauseGameHandler.RequestPauseMenu(true);
             Log("client asked to pause");
             yield return new WaitForSecondsRealtime(3f);
@@ -88,11 +114,17 @@ public class MultiplayerSmokeTest : MonoBehaviour
     private static void UseSharedSystems()
     {
         PlayerStats player = PlayerStats.Instance;
-        DoorHandler door = FindFirstObjectByType<DoorHandler>();
-        if (player != null && door != null)
+        DoorHandler door = player == null ? null : Nearest(FindObjectsByType<DoorHandler>(FindObjectsSortMode.None), player.transform.position);
+        if (door != null)
         {
             door.Interact(player.gameObject);
-            Log($"client toggled door {door.name}");
+            Log($"client toggled door {door.name} at {door.transform.position}");
+        }
+        LootChest chest = player == null ? null : Nearest(FindObjectsByType<LootChest>(FindObjectsSortMode.None), player.transform.position);
+        if (chest != null)
+        {
+            chest.Interact(player.gameObject);
+            Log($"client opened chest at {chest.transform.position}");
         }
         Ability ability = player != null && player.abilityHandler.Abilities.Count > 0 ? player.abilityHandler.Abilities[0] : null;
         if (ability != null && AbilityModHandler.Instance != null)
@@ -108,13 +140,42 @@ public class MultiplayerSmokeTest : MonoBehaviour
         }
     }
 
+    private static T Nearest<T>(T[] candidates, Vector3 position) where T : Component =>
+        candidates.OrderBy(c => Vector3.Distance(c.transform.position, position)).FirstOrDefault();
+
     private IEnumerator StatusLoop(NetworkManager nm)
     {
+        bool worldLogged = false;
         while (true)
         {
             yield return new WaitForSeconds(2f);
             Log($"status listening={nm.IsListening} client={nm.IsClient} server={nm.IsServer} connected={nm.IsConnectedClient} scene={SceneManager.GetActiveScene().name}");
+            WorldGenerator world = FindFirstObjectByType<WorldGenerator>();
+            if (world == null || world.Layout == null) continue;
+            if (!worldLogged)
+            {
+                worldLogged = true;
+                VillageLayout village = world.Layout.Villages[0];
+                string paths = string.Join(" ", village.Paths.Select(p => $"{p.Element}@{p.Direction}:w{p.Width:F2}:end{p.Points[^1]:F1}"));
+                Log($"WORLD seed={world.Layout.Seed} gate={village.GateDirection} paths=[{paths}]");
+            }
+            DoorHandler[] doors = FindObjectsByType<DoorHandler>(FindObjectsSortMode.None);
+            LootChest[] chests = FindObjectsByType<LootChest>(FindObjectsSortMode.None);
+            int creatures = FindObjectsByType<NetworkCreature>(FindObjectsSortMode.None).Count(c => c.GetComponent<EnemyStats>() != null);
+            Log($"WORLDSTATE doors={doors.Length} spawned={doors.Count(d => d.IsSpawned)} locked={doors.Count(d => d.Locked)} open={doors.Count(d => d.Open)} " +
+                $"chests={chests.Length} spawned={chests.Count(c => c.IsSpawned)} opened={chests.Count(c => c.Opened)} enemies={creatures} countdown='{StormCountdownText()}'");
         }
+    }
+
+    // What the HUD's storm countdown shows on this machine, or nothing when it is hidden.
+    private static string StormCountdownText()
+    {
+        foreach (UIDocument document in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+        {
+            Label label = document.rootVisualElement?.Q<Label>("StormCountdownLabel");
+            if (label != null && label.style.display.value == DisplayStyle.Flex) return label.text;
+        }
+        return "";
     }
 
     private void Report(NetworkManager nm)

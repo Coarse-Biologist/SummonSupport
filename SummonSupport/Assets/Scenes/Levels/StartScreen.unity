@@ -2417,7 +2417,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NetworkPlayerSpawner
   playerPrefab: {fileID: 4756177816733294257, guid: 29cc623553c0c3d4aa9548ba52efed1b,
     type: 3}
-  gameplaySceneName: Map1
 --- !u!1 &1812732210
 GameObject:
   m_ObjectHideFlags: 0
