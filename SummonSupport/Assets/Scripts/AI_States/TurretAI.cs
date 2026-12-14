@@ -40,17 +40,17 @@ public class TurretAI : MonoBehaviour
         // Looks from the muzzle, where the shots start, so line of sight matches what the shots can reach.
         Vector3 muzzle = abilityHandler.abilitySpawn != null ? abilityHandler.abilitySpawn.transform.position : transform.position;
         TargetQuery query = TargetQuery.Sphere(muzzle, ability.Range);
-        query.Order = heals ? TargetOrder.LowestHealth : TargetOrder.Nearest;
+        // A support turret serves whoever is emptiest in the pool it tops up (hitpoints, power or overshield).
+        AttributeType pool = ability.TargetEffects.RestoredPool();
+        query.Order = heals ? TargetOrder.LowestPoolShare : TargetOrder.Nearest;
+        query.Pool = pool;
         query.RequireLineOfSight = true;
         Targeting.Find(turret, ability, query, found);
 
         foreach (LivingBeing being in found)
         {
-            if (heals ? IsHurt(being) : Relationships.Between(turret, being) == Relation.Hostile) return being;
+            if (heals ? being.GetPoolShare(pool) < 1f : Relationships.Between(turret, being) == Relation.Hostile) return being;
         }
         return null;
     }
-
-    private static bool IsHurt(LivingBeing being) =>
-        being.GetAttribute(AttributeType.CurrentHitpoints) < being.GetAttribute(AttributeType.MaxHitpoints);
 }

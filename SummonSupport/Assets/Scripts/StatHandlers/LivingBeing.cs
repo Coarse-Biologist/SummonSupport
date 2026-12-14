@@ -375,6 +375,17 @@ public abstract class LivingBeing : MonoBehaviour
         if (current <= 0 && abilityHandler != null) abilityHandler.HandleNoMana();
     }
 
+    /// <summary>
+    /// How full a pool is, from 0 to 1: hitpoints or power against their maximum, the overshield against the maximum
+    /// hitpoints (its cap). A being without that maximum counts as empty.
+    /// </summary>
+    public float GetPoolShare(AttributeType pool)
+    {
+        AttributeType maximum = pool == AttributeType.CurrentPower ? AttributeType.MaxPower : AttributeType.MaxHitpoints;
+        float max = GetAttribute(maximum);
+        return max > 0 ? GetAttribute(pool) / max : 0f;
+    }
+
     /// <summary>A hitpoint, overshield or power value (current or maximum) of this being changed. Bars and UI listen to it.</summary>
     public event Action<LivingBeing, AttributeType> ResourceChanged;
 

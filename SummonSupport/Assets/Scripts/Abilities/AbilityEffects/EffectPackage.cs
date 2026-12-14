@@ -15,6 +15,19 @@ public class EffectPackage
     [field: SerializeField] public List<StatusEffects> StatusEffects { get; private set; } = new();
     [field: SerializeField] public SpecialAbilityAttribute SpecialAbilityAttribute { get; private set; } = new();
 
+    /// <summary>
+    /// The pool this package tops up, so supporters (e.g. a heal turret) know who needs it: the heal's pool
+    /// (hitpoints or power), else the overshield it grants, else hitpoints.
+    /// </summary>
+    public AttributeType RestoredPool()
+    {
+        if (Heal.Value > 0) return Heal.Resource;
+        if (HealOverTime.Value > 0) return HealOverTime.Resource;
+        foreach (TempAttrIncrease_AT increase in AttributeUp)
+            if (increase.ResourceAttribute == AttributeType.Overshield && increase.Value > 0) return AttributeType.Overshield;
+        return AttributeType.CurrentHitpoints;
+    }
+
     public string GetPackageInfo()
     {
         string packageInfo = "";
