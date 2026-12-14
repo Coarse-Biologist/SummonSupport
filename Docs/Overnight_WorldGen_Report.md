@@ -74,11 +74,14 @@ How to repeat (in one PowerShell, from the build folder):
 
 - **The editor could not be driven tonight.** When the run started, Unity had just relaunched and was showing
   **"Recovering Scene Backups"**, so it had crashed or been closed earlier. A scheduled run can't be granted
-  control of the screen, so that dialog is still waiting for you. Until it is answered, Unity's MCP bridge stays
-  offline, so everything was tested with a separate batch-mode Unity on the worktree and with player builds.
-  - **Choose in that dialog yourself.** It decides whether unsaved scene changes from before the crash are
-    restored.
-  - I could not confirm that generatedMap1 is open or that play mode is stopped.
+  control of the screen, and Unity's MCP bridge refused connections all night, so everything was tested with a
+  separate batch-mode Unity on the worktree and with player builds.
+  - Near the end of the run the dialog closed (not by me). The editor's title then showed generatedMap1 with no
+    unsaved changes.
+  - The recovery left **`Assets/_Recovery/0 (2).unity` and `Assets/_Recovery/1.unity`** in the main checkout,
+    uncommitted. They are your recovered scenes: I left them alone. Look at them, then keep or delete them.
+  - I could not confirm play mode through the bridge. The editor had just started and nothing of mine entered
+    play mode in it.
   - The main checkout is detached at the branch tip, and your `AGENTS.md` and font changes are untouched.
 - The client's door test opened the start cabin's door, the one nearest the player, not a room door. Room doors are
   the same `DoorHandler`, were spawned on both machines and were unlocked from the host, but no player walked into
