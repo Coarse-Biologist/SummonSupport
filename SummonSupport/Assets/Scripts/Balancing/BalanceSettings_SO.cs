@@ -254,6 +254,53 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float stormDirectionsPerDifficulty = 0f;
     #endregion
 
+    #region Village: guards
+    [Header("Village: guards")]
+    [Tooltip("Guards posted where each of a village's paths leaves it, side by side.")]
+    [SerializeField, Min(0)] private int guardsPerPath = 1;
+    [Tooltip("Guards posted around a village's centre.")]
+    [SerializeField, Min(0)] private int guardsAtCenter = 2;
+    [Tooltip("How far from the centre the posts at the paths stand, as a share of the village's radius (1: on its edge).")]
+    [SerializeField, Range(0.2f, 1f)] private float guardPostInset = 0.8f;
+    [Tooltip("How far from the centre the posts around the centre stand, as a share of the village's radius.")]
+    [SerializeField, Range(0f, 1f)] private float guardCenterSpread = 0.3f;
+    [Tooltip("Metres between guards posted side by side at the same path.")]
+    [SerializeField, Min(0.5f)] private float guardSpacing = 2.5f;
+
+    [Tooltip("A guard's max hitpoints at level 0 (the first village).")]
+    [SerializeField, Min(1)] private float guardHitpoints = 250f;
+    [Tooltip("A guard's max power at level 0. Power pays for its abilities and sets its ability slots (Power Per Ability Slot).")]
+    [SerializeField, Min(0)] private float guardPower = 150f;
+    [Tooltip("Hitpoints a guard regenerates per regeneration tick, at level 0.")]
+    [SerializeField, Min(0)] private float guardHealthRegeneration = 1f;
+    [Tooltip("Power a guard regenerates per regeneration tick, at level 0.")]
+    [SerializeField, Min(0)] private float guardPowerRegeneration = 2f;
+    [Tooltip("A guard's resistance to every physical type (slashing, piercing, bludgeoning): each point takes 1% off hits of that type.")]
+    [SerializeField, Min(0)] private float guardPhysicalResistance = 10f;
+    [Tooltip("A guard's movement speed, in metres per second.")]
+    [SerializeField, Min(0.1f)] private float guardMoveSpeed = 6f;
+    [Tooltip("The guards of village k (counting from 0) are of level k x this, rounded down, and are made stronger like spawned " +
+             "creatures of that level (Hitpoints / Power / Regeneration Scale Per Level).")]
+    [SerializeField, Min(0)] private float guardLevelsPerVillage = 1f;
+
+    [Tooltip("How far a guard sees hostiles, in metres.")]
+    [SerializeField, Min(1)] private int guardDetectionRadius = 25;
+    [Tooltip("A guard keeping watch fights hostiles inside its village and up to this far beyond its edge; it never chases them " +
+             "down the paths. A guard going with a player fights anything near, as minions do.")]
+    [SerializeField, Min(0)] private float guardDefenceMargin = 8f;
+    [Tooltip("How far from its post a guard keeping watch wanders while its village is safe, in metres (0: it stands at its post).")]
+    [SerializeField, Min(0)] private float guardPatrolRadius = 6f;
+    [Tooltip("Seconds a patrolling guard waits at each spot, at least.")]
+    [SerializeField, Min(0)] private float guardPatrolPauseMin = 3f;
+    [Tooltip("Seconds a patrolling guard waits at each spot, at most.")]
+    [SerializeField, Min(0)] private float guardPatrolPauseMax = 8f;
+    [Tooltip("A downed guard gets back up on its own once its village has been safe for this many seconds " +
+             "(0: only a player or a minion can resurrect it).")]
+    [SerializeField, Min(0)] private float guardRecoverySeconds = 30f;
+    [Tooltip("Share of its max hitpoints a guard gets back up with, resurrected or recovered.")]
+    [SerializeField, Range(0.05f, 1f)] private float guardRecoveryHitpoints = 0.5f;
+    #endregion
+
     #region Accessors
     public float HealthPerOrganMass => healthPerOrganMass;
     public float KnowledgeToAffinity => knowledgeToAffinity;
@@ -324,6 +371,29 @@ public class BalanceSettings_SO : ScriptableObject
     public int StormWaves => stormWaves;
     public int StormCreaturesPerWave => stormCreaturesPerWave;
     public int StormSecondsPerWave => stormSecondsPerWave;
+
+    public int GuardsPerPath => guardsPerPath;
+    public int GuardsAtCenter => guardsAtCenter;
+    public float GuardPostInset => guardPostInset;
+    public float GuardCenterSpread => guardCenterSpread;
+    public float GuardSpacing => guardSpacing;
+    public float GuardHitpoints => guardHitpoints;
+    public float GuardPower => guardPower;
+    public float GuardHealthRegeneration => guardHealthRegeneration;
+    public float GuardPowerRegeneration => guardPowerRegeneration;
+    public float GuardPhysicalResistance => guardPhysicalResistance;
+    public float GuardMoveSpeed => guardMoveSpeed;
+    public int GuardDetectionRadius => guardDetectionRadius;
+    public float GuardDefenceMargin => guardDefenceMargin;
+    public float GuardPatrolRadius => guardPatrolRadius;
+    public float GuardRecoverySeconds => guardRecoverySeconds;
+    public float GuardRecoveryHitpoints => guardRecoveryHitpoints;
+
+    /// <summary>The level of a village's guards (village 0 is the first).</summary>
+    public int GuardLevel(int villageIndex) => Mathf.FloorToInt(villageIndex * guardLevelsPerVillage);
+
+    /// <summary>A random pause for a patrolling guard, in seconds.</summary>
+    public float GuardPatrolPause() => UnityEngine.Random.Range(guardPatrolPauseMin, Mathf.Max(guardPatrolPauseMin, guardPatrolPauseMax));
 
     /// <summary>How many directions a village's storms march from at once.</summary>
     public int StormDirectionsAtOnce(int players, Difficulty difficulty) =>

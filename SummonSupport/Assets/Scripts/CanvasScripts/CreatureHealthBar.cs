@@ -20,7 +20,7 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
     /// <summary>Lent by the CreatureBarOverlay while this is enabled and the level has one; null otherwise.</summary>
     public CreatureBarOverlay.Bar Bar { get; set; }
 
-    /// <summary>Where the bars sit: above the creature's hitbox, which fits its model (see EnemyFromMeshSetup).</summary>
+    /// <summary>Where the bars sit: above the creature's hitbox, which fits its model (see CreatureFromMeshSetup).</summary>
     public Vector3 HeadPosition
     {
         get

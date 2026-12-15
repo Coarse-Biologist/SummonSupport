@@ -285,10 +285,10 @@ Done on this branch, one commit each:
 Next, in an order the owner picks:
 
 6. Villagers: NPCs that enemies target, with story dialogue.
-7. Guards: their own AI state, defending the village and ignoring commands until it is safe.
+7. Guards: *done*, see `Design_VillageInhabitants.md`.
 8. The boss arena behind the village gate, the village bosses, and the road to the next village.
 9. Villages 2 to 4, with their element groups. *Done: the party travels between them (section 9).* Still to come:
-   their cottages, villagers and guards.
+   their cottages and villagers (guards are posted in every village).
 10. The final alchemist's fight and his lootable workshop.
 11. Saving the seed and progress in the save slot.
 12. Terrain art and tunnels, once the owner's concepts exist; uneven ground.

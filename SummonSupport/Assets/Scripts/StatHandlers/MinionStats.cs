@@ -5,7 +5,7 @@ using SummonSupportEvents;
 using System;
 using Unity.Netcode;
 
-public class MinionStats : LivingBeing
+public class MinionStats : LivingBeing, I_Downable
 {
     [SerializeField] public Dictionary<string, int> SlottedAbilities { private set; get; } = new Dictionary<string, int>(); //This will store the slot in which an ability is contained. the string is a placeholder until we decide the object type of an ability
     [SerializeField] public List<AlchemyLoot> Loot { private set; get; } = new List<AlchemyLoot>();

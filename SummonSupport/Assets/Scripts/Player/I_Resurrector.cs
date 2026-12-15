@@ -27,7 +27,7 @@ public class I_Resurrector : MonoBehaviour
             throw new System.Exception($"You placed {this} on a thing which doesn't have a LivingBeing mono.");
         }
     }
-    /// <summary>Resurrects a dead minion or a downed player, if this being stays close for ResurrectTime.</summary>
+    /// <summary>Resurrects a downed player, minion or guard, if this being stays close for ResurrectTime.</summary>
     public void Resurrect(GameObject target, Revivable interactable)
     {
         StartCoroutine(CheckResurrection(target, interactable));
@@ -72,8 +72,7 @@ public class I_Resurrector : MonoBehaviour
             {
                 anim.SeLayerWeight(1, 0);
                 Debug.Log("Breaking loop because res time has been successfully waited");
-                if (targetStats is MinionStats minionStats) minionStats.Resurrect();
-                else if (targetStats is PlayerStats playerStats) playerStats.Resurrect();
+                if (targetStats is I_Downable downable) downable.Resurrect();
                 interactable.SetResurrecting(false);
                 resurrecting = false;
 

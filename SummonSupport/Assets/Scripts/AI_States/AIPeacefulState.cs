@@ -31,6 +31,15 @@ public class AIPeacefulState : AIState
     private static Collider[] overlapBuffer = new Collider[128];
     #endregion
 
+    #region Guards keeping watch
+    private GuardStats guard; // null unless this creature is a guard
+    private Vector3 watchSpot; // where a guard keeping watch is heading or standing: its post, or a spot near it
+    private float nextPatrolTime;
+    private bool atWatchSpot;
+    private const float WatchArrivalDistance = 1f;
+    private const float PatrolSpotSearch = 2f;
+    #endregion
+
     private bool started;
 
     void Awake()
@@ -49,6 +58,8 @@ public class AIPeacefulState : AIState
         stateHandler = gameObject.GetComponent<AIStateHandler>();
         chaseState = gameObject.GetComponent<AIChaseState>();
         rb = GetComponent<Rigidbody>();
+        guard = GetComponent<GuardStats>();
+        if (guard != null) watchSpot = guard.Post;
         started = true;
         TickManager.Schedule(fovTick, FOVCheckInterval);
     }
@@ -173,6 +184,8 @@ public class AIPeacefulState : AIState
         if (!IsAlive(being) || being == stateHandler.livingBeing) return false;
         // Who is hostile comes from Relationships, so charm and madness starting or ending is picked up straight away.
         if (Relationships.Between(stateHandler.livingBeing, being) != Relation.Hostile) return false;
+        // A guard keeping watch fights only what comes into its village.
+        if (guard != null && !guard.MayFight(being)) return false;
         return (being.transform.position - transform.position).sqrMagnitude <= range * range;
     }
 
@@ -196,7 +209,8 @@ public class AIPeacefulState : AIState
             TickManager.Cancel(supportTick);
             return chaseState;
         }
-        else if (stateHandler.charType == CharacterTag.Minion)
+        // Minions, and guards going with a player, follow their player and support them.
+        else if (stateHandler.charType == CharacterTag.Minion || guard != null && guard.FollowedPlayer != null)
         {
             stateHandler.SetTarget(stateHandler.playerStats);
             GoToPlayer();
@@ -206,6 +220,12 @@ public class AIPeacefulState : AIState
 
             return this;
         }
+        else if (guard != null)
+        {
+            TickManager.Cancel(supportTick);
+            KeepWatch();
+            return this;
+        }
         else return this;
     }
     // One step of a minion's support loop: pick a friend and help it if an ability fits and reaches.
@@ -213,7 +233,7 @@ public class AIPeacefulState : AIState
     {
         LivingBeing targetStats = SelectFriendlyTarget();
         stateHandler.SetTarget(targetStats);
-        Ability ability = stateHandler.abilityHandler.GetAbilityForTarget(targetStats, targetStats == stateHandler.minionStats);
+        Ability ability = stateHandler.abilityHandler.GetAbilityForTarget(targetStats, targetStats == stateHandler.livingBeing);
         if (ability != null)
         {
             chaseState.SetAbilityRange(AIStateHandler.ReachOf(ability));
@@ -224,21 +244,16 @@ public class AIPeacefulState : AIState
         }
         return SupportInterval;
     }
+    // A minion supports its leader and that leader's minions (itself among them); a guard its player and itself.
     private LivingBeing SelectFriendlyTarget()
     {
-        List<LivingBeing> friendlies = new() { stateHandler.playerStats };
-        // A minion supports its own leader and that leader's other minions.
-        List<LivingBeing> minions = stateHandler.livingBeing is MinionStats
-            ? NetworkCreature.FellowMinionsOf(stateHandler.livingBeing)
-            : new List<LivingBeing>(AlchemyHandler.Instance.activeMinions);
-        foreach (LivingBeing minion in minions)
-        {
-            friendlies.Add(minion);
-        }
-
-        LivingBeing selectedFriend = friendlies[Random.Range(0, friendlies.Count)];
-        return selectedFriend;
+        friendlies.Clear();
+        friendlies.Add(stateHandler.playerStats);
+        if (stateHandler.livingBeing is MinionStats) friendlies.AddRange(NetworkCreature.FellowMinionsOf(stateHandler.livingBeing));
+        else friendlies.Add(stateHandler.livingBeing);
+        return friendlies[Random.Range(0, friendlies.Count)];
     }
+    private readonly List<LivingBeing> friendlies = new();
 
     public void GoToPlayer()
     {
@@ -262,5 +277,45 @@ public class AIPeacefulState : AIState
             stateHandler.anim.ChangeAnimation("Idle", .2f);
 
         }
+    }
+
+    /// <summary>
+    /// A guard keeping watch goes back to its post. While its village is safe it wanders around the post, waiting a
+    /// while at each spot; under attack it holds the post, and its sight (and MayFight) brings the fight to it.
+    /// </summary>
+    private void KeepWatch()
+    {
+        if (stateHandler.StuckInAbilityAnimation) return;
+        BalanceSettings_SO balance = BalanceSettings_SO.Current;
+        if (guard.OnDuty) watchSpot = guard.Post;
+        else if (atWatchSpot && Time.time >= nextPatrolTime) watchSpot = PatrolSpot(guard.Post, balance.GuardPatrolRadius);
+
+        Vector3 offset = watchSpot - transform.position;
+        offset.y = 0f;
+        float arrival = Mathf.Max(WatchArrivalDistance, stateHandler.navAgent.stoppingDistance);
+        if (offset.sqrMagnitude > arrival * arrival)
+        {
+            atWatchSpot = false;
+            stateHandler.navAgent.SetDestination(watchSpot);
+            stateHandler.anim.ChangeAnimation("Run", .2f);
+            return;
+        }
+
+        if (!atWatchSpot)
+        {
+            atWatchSpot = true;
+            nextPatrolTime = Time.time + balance.GuardPatrolPause();
+            stateHandler.navAgent.ResetPath();
+        }
+        stateHandler.anim.ChangeAnimation("Idle", .2f);
+    }
+
+    // A random spot on the NavMesh within radius of the post; the post itself if there is none.
+    private static Vector3 PatrolSpot(Vector3 post, float radius)
+    {
+        if (radius <= 0f) return post;
+        Vector2 offset = Random.insideUnitCircle * radius;
+        Vector3 spot = post + new Vector3(offset.x, 0f, offset.y);
+        return NavMesh.SamplePosition(spot, out NavMeshHit hit, PatrolSpotSearch, NavMesh.AllAreas) ? hit.position : post;
     }
 }

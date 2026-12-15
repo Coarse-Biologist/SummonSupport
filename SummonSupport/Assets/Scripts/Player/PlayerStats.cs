@@ -4,7 +4,7 @@ using SummonSupportEvents;
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
 
-public class PlayerStats : LivingBeing
+public class PlayerStats : LivingBeing, I_Downable
 {
     public static PlayerStats Instance;
     /// <summary>This player's alchemy inventory. Only the local player's is live (see AlchemyInventory.Local).</summary>

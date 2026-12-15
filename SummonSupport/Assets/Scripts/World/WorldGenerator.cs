@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using SummonSupportEvents;
 using Unity.AI.Navigation;
 using Unity.Netcode;
-using Unity.Netcode.Components;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Rendering;
@@ -16,13 +15,14 @@ using UnityEngine.Rendering;
 ///
 /// Every machine builds the ground, walls, props and lore tablets itself from the seed (online, the host shares
 /// it), so none of that crosses the network and a player who joins later builds the same world. The host alone
-/// then builds the NavMesh, spawns what is shared (the rooms' doors and chests, the village's gates) and starts the
-/// village's storms.
+/// then builds the NavMesh, spawns what is shared (the rooms' doors and chests, the village's gates and guards), keeps
+/// the village's live state (<see cref="Village"/>) and starts the village's storms.
 ///
 /// Only the village the party is in is built at first. When the whole party gathers behind an open gate, the host
 /// sends it to the next village (or back to the previous one): every machine shows the loading screen, builds the
 /// village if it has not yet, hides the one left and moves its own player there. Villages left stay built, hidden,
-/// up to <see cref="villagesKeptBuilt"/>; their doors, gates and chests stay spawned, so they keep their state.
+/// up to <see cref="villagesKeptBuilt"/>; their doors, gates, chests and guards stay spawned, so they keep their state
+/// (the guards asleep at their posts).
 ///
 /// <see cref="WorldTerrain"/> works out the ground from the layout: a grid of cells, each empty or belonging to the
 /// village, a path or a room, with the height of every corner. Each region becomes one ground mesh coloured by its
@@ -101,6 +101,10 @@ public class WorldGenerator : NetworkBehaviour
     [Tooltip("Local prefab: the door at the back of each room that cannot be opened.")]
     [SerializeField] private GameObject sealedDoorPrefab;
 
+    [Header("Village inhabitants")]
+    [Tooltip("Network prefab with a GuardStats: the villages' guards. How many there are and their stats are in the balance settings (Village: guards).")]
+    [SerializeField] private GameObject guardPrefab;
+
     [Header("Travel")]
     [Tooltip("How many villages the party has left stay built, hidden, besides the one it is in. Going back to one of them is near-instant; a village beyond this is destroyed when left and rebuilt from its seed on return, behind the loading screen. Lower it to save memory on weaker machines. Doors, gates and chests keep their state either way.")]
     [SerializeField, Min(0)] private int villagesKeptBuilt = 3;
@@ -133,15 +137,9 @@ public class WorldGenerator : NetworkBehaviour
         public int LastVisit;
     }
 
-    /// <summary>Host: a village's gates, once its shared objects are spawned.</summary>
-    private class VillageGates
-    {
-        public DoorHandler Onward;
-        public DoorHandler Back; // none in the first village
-    }
-
     private readonly Dictionary<int, VillageWorld> builtVillages = new();
-    private readonly Dictionary<int, VillageGates> gatesByVillage = new();
+    // Host: each village the party has been to, with its gates and guards; kept for the whole game.
+    private readonly Dictionary<int, Village> villages = new();
     private int visitCount;
     private float nextGatherCheck;
     private int shownGatherNotice = -1; // the village whose gathering notice the local player was last shown, while standing in a gateway
@@ -650,13 +648,14 @@ public class WorldGenerator : NetworkBehaviour
         SetUpShared(village);
     }
 
-    // The village's shared objects (the rooms' doors and chests, its gates) and its storms, once, on the party's first visit.
+    // The village's shared objects (the rooms' doors and chests, its gates and guards) and its storms, once, on the
+    // party's first visit. Its Village is not under the village's root, so it outlives the built village.
     private void SetUpShared(VillageWorld world)
     {
         VillageLayout village = world.Layout;
-        Transform villageCenter = new GameObject("Village center").transform;
-        villageCenter.SetParent(world.Root, false);
-        villageCenter.position = village.Center;
+        Village home = new GameObject($"Village {village.Index + 1}").AddComponent<Village>();
+        home.transform.SetParent(transform, false);
+        home.transform.position = village.Center;
 
         List<VillageStorms.Storm> villageStorms = new();
         foreach (PathLayout path in village.Paths)
@@ -669,18 +668,54 @@ public class WorldGenerator : NetworkBehaviour
             stormPoint.transform.SetParent(world.Root, false);
             stormPoint.transform.position = OnGround(world, path.StormSpawn);
             stormPoint.Configure(biome.Creatures, path.Element, 100 - biome.PhysicalShare, biome.PhysicalType,
-                Balance.StormWaves, Balance.StormCreaturesPerWave, Balance.StormSecondsPerWave, path.StormRadius, 1f, villageCenter);
+                Balance.StormWaves, Balance.StormCreaturesPerWave, Balance.StormSecondsPerWave, path.StormRadius, 1f, home.transform);
             villageStorms.Add(new VillageStorms.Storm { Point = stormPoint, Direction = path.Direction });
         }
 
-        VillageGates gates = new() { Onward = SpawnGate(world, village.GatePosition, village.GateDirection) };
-        if (village.HasWayBack) gates.Back = SpawnGate(world, village.EntryPosition, village.EntryDirection);
-        gatesByVillage[village.Index] = gates;
-
         // Both gates stay locked until the storms are cleared, so the party never leaves a storm half fought.
-        List<DoorHandler> lockedByStorms = new() { gates.Onward };
-        if (gates.Back != null) lockedByStorms.Add(gates.Back);
-        storms.Begin(villageStorms, lockedByStorms);
+        DoorHandler onward = SpawnGate(world, village.GatePosition, village.GateDirection);
+        DoorHandler back = village.HasWayBack ? SpawnGate(world, village.EntryPosition, village.EntryDirection) : null;
+        home.SetUp(village, onward, back);
+        villages[village.Index] = home;
+
+        SpawnGuards(world, home);
+        home.SetAwake(true);
+        storms.Begin(home, villageStorms);
+    }
+
+    // The village's guards at their posts: some side by side where each path leaves the village, the rest around its
+    // centre, each looking out from the centre.
+    private void SpawnGuards(VillageWorld world, Village home)
+    {
+        if (guardPrefab == null)
+        {
+            Debug.LogWarning("[World] The WorldGenerator has no guard prefab, so the villages have no guards.", this);
+            return;
+        }
+        VillageLayout village = world.Layout;
+        foreach (PathLayout path in village.Paths)
+        {
+            Vector3 outward = WorldLayout.DirectionVector(path.Direction);
+            Vector3 side = new(outward.z, 0f, -outward.x);
+            Vector3 post = village.Center + outward * (village.Radius * Balance.GuardPostInset);
+            for (int i = 0; i < Balance.GuardsPerPath; i++)
+                SpawnGuard(world, home, post + side * ((i - (Balance.GuardsPerPath - 1) * 0.5f) * Balance.GuardSpacing));
+        }
+        for (int i = 0; i < Balance.GuardsAtCenter; i++)
+        {
+            float angle = (i + 0.5f) * Mathf.PI * 2f / Balance.GuardsAtCenter;
+            SpawnGuard(world, home, village.Center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * (village.Radius * Balance.GuardCenterSpread));
+        }
+    }
+
+    private void SpawnGuard(VillageWorld world, Village home, Vector3 post)
+    {
+        post = OnGround(world, post);
+        Vector3 outward = post - home.Center;
+        outward.y = 0f;
+        Quaternion facing = outward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(outward) : Quaternion.identity;
+        GameObject guard = SpawnShared(guardPrefab, post, facing, spawned => spawned.GetComponent<GuardStats>().Configure(home, post));
+        home.AddGuard(guard.GetComponent<GuardStats>());
     }
 
     // A gate on the village's edge, opening outward; locked until the storms are cleared.
@@ -714,10 +749,10 @@ public class WorldGenerator : NetworkBehaviour
         nextGatherCheck = Time.time + GatherCheckInterval;
 
         // Host: the party travels when every living player stands in the gateway behind an unlocked gate.
-        if (!gatesByVillage.TryGetValue(CurrentVillage, out VillageGates gates)) return;
+        if (!villages.TryGetValue(CurrentVillage, out Village home)) return;
         VillageLayout village = Layout.Villages[CurrentVillage];
-        if (HasVillage(CurrentVillage + 1) && !gates.Onward.Locked && PartyGathered(village.GatePosition, village.GateDirection)) SendParty(CurrentVillage + 1);
-        else if (village.HasWayBack && !gates.Back.Locked && PartyGathered(village.EntryPosition, village.EntryDirection)) SendParty(CurrentVillage - 1);
+        if (HasVillage(CurrentVillage + 1) && !home.GateOnward.Locked && PartyGathered(village.GatePosition, village.GateDirection)) SendParty(CurrentVillage + 1);
+        else if (village.HasWayBack && !home.GateBack.Locked && PartyGathered(village.EntryPosition, village.EntryDirection)) SendParty(CurrentVillage - 1);
     }
 
     private bool HasVillage(int index) => index >= 0 && index < Layout.Villages.Count;
@@ -734,8 +769,8 @@ public class WorldGenerator : NetworkBehaviour
 
     /// <summary>
     /// Every machine: behind the loading screen, builds the village if it isn't built here, hides the one left and
-    /// moves the local player there. The host also builds its NavMesh, sets it up on the party's first visit and
-    /// brings the minions.
+    /// moves the local player there. The host also builds its NavMesh, sets it up on the party's first visit, puts the
+    /// village left to sleep and wakes the one arrived at, and brings the minions.
     /// </summary>
     private IEnumerator Travel(int to)
     {
@@ -765,13 +800,16 @@ public class WorldGenerator : NetworkBehaviour
                 yield return null;
             }
         }
+        // Host: the village left goes to sleep while its NavMesh is still there, so its guards walk back to their posts on it.
+        if (NetworkSession.IsAuthority && villages.TryGetValue(CurrentVillage, out Village leaving)) leaving.SetAwake(false);
         if (builtVillages.TryGetValue(CurrentVillage, out VillageWorld left)) left.Root.gameObject.SetActive(false);
         village.LastVisit = ++visitCount;
         CurrentVillage = to;
 
         if (NetworkSession.IsAuthority)
         {
-            if (!gatesByVillage.ContainsKey(to)) SetUpShared(village);
+            if (villages.TryGetValue(to, out Village arriving)) arriving.SetAwake(true);
+            else SetUpShared(village);
             MoveMinions(village, ArrivalPose(village, onward, 0).position);
             if (IsSpawned) sharedReadyVillage.Value = to;
         }
@@ -865,13 +903,8 @@ public class WorldGenerator : NetworkBehaviour
         foreach (MinionStats minion in FindObjectsByType<MinionStats>(FindObjectsSortMode.None))
         {
             Vector2 offset = UnityEngine.Random.insideUnitCircle * 3f;
-            Vector3 position = OnGround(village, arrival + new Vector3(offset.x, 0f, offset.y));
-            Transform body = minion.transform;
-            if (minion.TryGetComponent(out NetworkTransform networkTransform) && networkTransform.IsSpawned)
-                networkTransform.Teleport(position, body.rotation, body.localScale);
-            else body.position = position;
-            if (minion.TryGetComponent(out NavMeshAgent agent) && agent.enabled) agent.Warp(position);
-            if (minion.TryGetComponent(out Rigidbody rigidbody)) rigidbody.position = position;
+            if (minion.TryGetComponent(out AIStateHandler stateHandler))
+                stateHandler.Teleport(OnGround(village, arrival + new Vector3(offset.x, 0f, offset.y)));
         }
     }
 

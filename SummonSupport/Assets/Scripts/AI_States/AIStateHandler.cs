@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using Unity.Netcode.Components;
 using UnityEngine.AI;
 
 public class AIStateHandler : MonoBehaviour
@@ -28,9 +29,15 @@ public class AIStateHandler : MonoBehaviour
     private StatusEffectHandler statusEffects;
     [SerializeField] public MinionStats minionStats { private set; get; }
     public CreatureAbilityHandler abilityHandler { private set; get; }
-    // A minion follows and protects the player who crafted it (see NetworkCreature.LeaderOf).
+    // A minion follows and protects the player who crafted it (see NetworkCreature.LeaderOf); a guard the player it goes
+    // with, while its village is safe (GuardStats.FollowedPlayer), and nobody otherwise.
     public GameObject player => playerStats != null ? playerStats.gameObject : null;
-    public LivingBeing playerStats => livingBeing is MinionStats ? NetworkCreature.LeaderOf(livingBeing) : PlayerStats.Instance;
+    public LivingBeing playerStats => livingBeing switch
+    {
+        MinionStats => NetworkCreature.LeaderOf(livingBeing),
+        GuardStats guard => guard.FollowedPlayer,
+        _ => PlayerStats.Instance,
+    };
     public LivingBeing target { protected set; get; }
     public CharacterTag charType { protected set; get; }
 
@@ -109,7 +116,8 @@ public class AIStateHandler : MonoBehaviour
 
     /// <summary>
     /// Replaces this minion's order and points the brain at the state that carries it out. Attack goes
-    /// straight to the chase state; walking and interacting use the obedience state; following is peaceful.
+    /// straight to the chase state; walking, interacting and following a named player use the obedience state;
+    /// following with no one named is the creature's usual behaviour, which the peaceful state carries out.
     /// </summary>
     public void SetOrder(MinionOrder order)
     {
@@ -132,7 +140,8 @@ public class AIStateHandler : MonoBehaviour
         if (chaseState != null) chaseState.EndAttackRoutine();
         SetTarget(null);
 
-        if (order.Kind == MinionOrderKind.MoveTo || order.Kind == MinionOrderKind.Follow || order.Kind == MinionOrderKind.Interact)
+        bool followsNamedPlayer = order.Kind == MinionOrderKind.Follow && order.Target != null;
+        if (order.Kind == MinionOrderKind.MoveTo || followsNamedPlayer || order.Kind == MinionOrderKind.Interact)
         {
             if (obedienceState != null) currentState = obedienceState;
             else ClearOrder();
@@ -142,7 +151,7 @@ public class AIStateHandler : MonoBehaviour
         currentState = peaceState;
     }
 
-    /// <summary>Returns the minion to following its leader.</summary>
+    /// <summary>Returns the minion to following its leader (a guard: to what it does unless told otherwise).</summary>
     public void ClearOrder()
     {
         SetOrder(MinionOrder.Follow);
@@ -201,6 +210,28 @@ public class AIStateHandler : MonoBehaviour
         if (navAgent == null || movementScript == null) return;
         float statusFactor = statusEffects != null ? statusEffects.MovementFactor : 1f;
         navAgent.speed = Dead ? 0 : movementScript.MovementSpeed * statusFactor;
+    }
+
+    /// <summary>Host or offline: moves the creature at once, without walking or interpolating (e.g. along with the party).</summary>
+    public void Teleport(Vector3 position)
+    {
+        if (TryGetComponent(out NetworkTransform networkTransform) && networkTransform.IsSpawned)
+            networkTransform.Teleport(position, transform.rotation, transform.localScale);
+        else transform.position = position;
+        if (navAgent.enabled) navAgent.Warp(position);
+        if (TryGetComponent(out Rigidbody body)) body.position = position;
+    }
+
+    /// <summary>
+    /// Host or offline: puts the creature to sleep, or wakes it. Asleep it neither thinks nor moves: its states and
+    /// its NavMeshAgent are off, e.g. for a village's guards while the party is in another village, whose NavMesh is
+    /// gone meanwhile. Waking puts the agent back on the NavMesh where the creature stands.
+    /// </summary>
+    public void SetAsleep(bool asleep)
+    {
+        foreach (AIState state in GetComponents<AIState>()) state.enabled = !asleep;
+        enabled = !asleep;
+        navAgent.enabled = !asleep;
     }
 
     public void SetDead(bool dead)

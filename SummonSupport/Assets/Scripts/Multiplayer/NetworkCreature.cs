@@ -5,13 +5,16 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Network side of every creature (enemies and minions). The host runs creature AI and combat, and sends
+/// Network side of every creature (enemies, minions and guards). The host runs creature AI and combat, and sends
 /// hitpoints to the clients.
 ///
 /// Minions also belong to the player who crafted them (<see cref="CrafterClientId"/>). The host still runs a
 /// minion's AI, which follows its crafter's player. The crafter's machine decides what the minion is
 /// (MinionProfileData) and sends it to the host, which passes it on to everyone; the crafter commands,
 /// recycles and upgrades its own minions through the host.
+///
+/// Guards (GuardStats) can be asked by any player to come along; the host shares who a guard goes with and whether its
+/// village is under attack, and that player commands it through the host like a minion.
 /// </summary>
 public class NetworkCreature : NetworkCombatant
 {
@@ -163,12 +166,13 @@ public class NetworkCreature : NetworkCombatant
 
         // A crafter decides its own minions' maximum hitpoints (see MinionProfileData).
         bool keepOwnMax = IsMinion && IsCraftedByLocalPlayer;
-        GetComponent<LivingBeing>().ApplyReplicatedHitpoints(next.current, keepOwnMax ? (float?)null : next.max, next.overshield);
+        LivingBeing being = GetComponent<LivingBeing>();
+        being.ApplyReplicatedHitpoints(next.current, keepOwnMax ? (float?)null : next.max, next.overshield);
 
-        // Clients show minions dying and being resurrected, so any player can resurrect them.
-        if (!IsMinion) return;
-        if (next.dead && !minionStats.Dead) minionStats.Die();
-        else if (!next.dead && minionStats.Dead) minionStats.ApplyReplicatedResurrection();
+        // Clients show minions and guards going down and being resurrected, so any player can resurrect them.
+        if (being is not I_Downable downable) return;
+        if (next.dead && !being.Dead) being.Die();
+        else if (!next.dead && being.Dead) downable.ApplyReplicatedResurrection();
     }
 
     #region Minion ownership
@@ -303,7 +307,10 @@ public class NetworkCreature : NetworkCombatant
 
     #region Minion commands, recycling and resurrection
 
-    /// <summary>Crafter side: sends an order for this minion to the host, which runs its AI.</summary>
+    /// <summary>The client whose commands this creature takes: a minion's crafter, or the player a guard goes with.</summary>
+    private ulong CommanderClientId => IsMinion ? crafterClientId.Value : guardLeaderClientId.Value;
+
+    /// <summary>Commander side: sends an order for this minion or guard to the host, which runs its AI.</summary>
     public void SendOrder(MinionOrder order)
     {
         if (!IsSpawned) return;
@@ -326,7 +333,7 @@ public class NetworkCreature : NetworkCombatant
     private void OrderRpc(MinionOrderKind kind, Vector3 destination, NetworkObjectReference targetReference,
         NetworkObjectReference interactableReference, RpcParams rpcParams = default)
     {
-        if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
+        if (rpcParams.Receive.SenderClientId != CommanderClientId) return;
 
         LivingBeing target = null;
         if (targetReference.TryGet(out NetworkObject targetObject))
@@ -357,7 +364,7 @@ public class NetworkCreature : NetworkCombatant
                 break;
         }
 
-        CommandMinion.ApplyOrder(minionStats, order);
+        CommandMinion.ApplyOrder(GetComponent<LivingBeing>(), order);
     }
 
     /// <summary>Crafter side: has the host remove this minion for good after the crafter recycled it.</summary>
@@ -373,7 +380,7 @@ public class NetworkCreature : NetworkCombatant
         minionStats.TrueDeath();
     }
 
-    /// <summary>Any player can resurrect a dead minion; the host does it, and everyone sees it.</summary>
+    /// <summary>Any player can resurrect a downed minion or guard; the host does it, and everyone sees it.</summary>
     public void RequestResurrect()
     {
         if (IsSpawned) ResurrectRpc();
@@ -382,7 +389,53 @@ public class NetworkCreature : NetworkCombatant
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void ResurrectRpc()
     {
-        if (minionStats.Dead) minionStats.Resurrect();
+        LivingBeing being = GetComponent<LivingBeing>();
+        if (being.Dead && being is I_Downable downable) downable.Resurrect();
+    }
+
+    #endregion
+
+    #region Guards
+
+    /// <summary>No player: a guard nobody asked to come along.</summary>
+    public const ulong NoLeader = ulong.MaxValue;
+
+    // Set by the host: the player a guard goes with, and whether its village is under attack (it ignores that player meanwhile).
+    private readonly NetworkVariable<ulong> guardLeaderClientId = new(NoLeader);
+    private readonly NetworkVariable<bool> guardOnDuty = new();
+
+    public ulong GuardLeaderClientId => guardLeaderClientId.Value;
+    public bool GuardOnDuty => guardOnDuty.Value;
+
+    /// <summary>Host side: shares who a guard goes with and whether it is on duty.</summary>
+    public void ShareGuardState(ulong leaderClientId, bool onDuty)
+    {
+        if (!IsSpawned || !IsServer) return;
+        guardLeaderClientId.Value = leaderClientId;
+        guardOnDuty.Value = onDuty;
+    }
+
+    /// <summary>Client side: the local player asks the guard to come along, or to go back to its post.</summary>
+    public void AskGuard()
+    {
+        if (IsSpawned) AskGuardRpc();
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void AskGuardRpc(RpcParams rpcParams = default)
+    {
+        ulong asker = rpcParams.Receive.SenderClientId;
+        NetworkObject askerPlayer = NetworkManager.SpawnManager.GetPlayerNetworkObject(asker);
+        if (askerPlayer == null || !askerPlayer.TryGetComponent(out PlayerStats askerStats) || !TryGetComponent(out GuardStats guard)) return;
+        string answer = guard.Answer(askerStats);
+        if (!string.IsNullOrEmpty(answer)) GuardAnswerRpc(answer, RpcTarget.Single(asker, RpcTargetUse.Temp));
+    }
+
+    // To the player who asked: what the guard says.
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void GuardAnswerRpc(string answer, RpcParams rpcParams)
+    {
+        if (TryGetComponent(out GuardStats guard)) guard.Say(answer);
     }
 
     #endregion

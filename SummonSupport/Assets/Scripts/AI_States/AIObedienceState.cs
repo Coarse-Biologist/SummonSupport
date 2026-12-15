@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Carries out the orders that are not combat: walking to a point and interacting with something.
-/// Attack orders send the brain straight to the chase state; following is the peaceful state.
+/// Carries out the orders that are not combat: walking to a point, interacting with something, and following a
+/// named player. Attack orders send the brain straight to the chase state; following with no one named is the
+/// peaceful state.
 /// </summary>
 public class AIObedienceState : AIState
 {
@@ -25,7 +26,6 @@ public class AIObedienceState : AIState
     public override AIState RunCurrentState()
     {
         MinionOrder order = stateHandler.Order;
-        if (order.Target == null) order = MinionOrder.MoveTo(order.Destination);
         switch (order.Kind)
         {
             case MinionOrderKind.MoveTo:
@@ -56,8 +56,14 @@ public class AIObedienceState : AIState
         return this;
     }
 
+    // A player who was named and has since left ends the order.
     private AIState FollowPlayer(LivingBeing ownerPlayer)
     {
+        if (ownerPlayer == null)
+        {
+            stateHandler.ClearOrder();
+            return peaceState;
+        }
         navMesh.SetDestination(ownerPlayer.transform.position);
         return this;
     }

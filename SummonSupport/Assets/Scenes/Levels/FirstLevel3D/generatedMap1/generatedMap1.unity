@@ -771,6 +771,7 @@ MonoBehaviour:
     type: 3}
   sealedDoorPrefab: {fileID: 5108437753562864975, guid: f021f868109086443983dc81c0ac0500,
     type: 3}
+  guardPrefab: {fileID: 810306928598971056, guid: 8546e797de671114aa7dfdd4fa3fe683, type: 3}
   navMeshSurface: {fileID: 1144299117}
   storms: {fileID: 1144299116}
 --- !u!114 &1144299116

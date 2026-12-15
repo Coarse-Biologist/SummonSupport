@@ -6,8 +6,8 @@ using UnityEngine;
 /// <summary>
 /// A village's storms: the creatures of one path at a time march down it on the village. When a storm is cleared,
 /// a quiet countdown shows until the next one; with more players or a higher difficulty several paths can march at
-/// once (BalanceSettings_SO.StormDirectionsAtOnce). When the last storm is cleared the village's gates unlock: the
-/// way on, and in later villages the way back.
+/// once (BalanceSettings_SO.StormDirectionsAtOnce). While a storm marches the village is under attack (its guards
+/// defend it). When the last storm is cleared the village's gates unlock: the way on, and in later villages the way back.
 /// The host runs the storms; the countdown is shared, so every player sees it.
 /// </summary>
 public class VillageStorms : NetworkBehaviour
@@ -26,7 +26,7 @@ public class VillageStorms : NetworkBehaviour
     private int shownSeconds = -1; // the countdown on screen, so its text is only rebuilt once a second
     private Coroutine running; // host or offline: the storms of the village the party is in
     private List<Storm> current;
-    private List<DoorHandler> currentGates;
+    private Village currentVillage;
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
@@ -41,12 +41,12 @@ public class VillageStorms : NetworkBehaviour
         public int Direction;
     }
 
-    /// <summary>Host or offline: starts the village's storms; <paramref name="gates"/> unlock when all are cleared.</summary>
-    public void Begin(List<Storm> storms, List<DoorHandler> gates)
+    /// <summary>Host or offline: starts the village's storms; its gates unlock when all are cleared.</summary>
+    public void Begin(Village village, List<Storm> storms)
     {
         current = storms;
-        currentGates = gates;
-        running = StartCoroutine(RunStorms(storms, gates));
+        currentVillage = village;
+        running = StartCoroutine(RunStorms(village, storms));
     }
 
     /// <summary>
@@ -60,10 +60,11 @@ public class VillageStorms : NetworkBehaviour
         spawner.StopSpawning();
         foreach (Storm storm in current) storm.Point.RemoveCreatures();
         SetCountdown(-1, 0);
-        OpenGates(currentGates);
+        currentVillage.SetStormMarching(false);
+        OpenGates(currentVillage);
     }
 
-    private IEnumerator RunStorms(List<Storm> storms, List<DoorHandler> gates)
+    private IEnumerator RunStorms(Village village, List<Storm> storms)
     {
         List<Storm> waiting = new(storms);
         for (int i = waiting.Count - 1; i > 0; i--)
@@ -87,18 +88,21 @@ public class VillageStorms : NetworkBehaviour
             yield return new WaitForSeconds(delay);
 
             SetCountdown(-1, 0);
+            village.SetStormMarching(true);
             foreach (Storm storm in marching) spawner.SpawnEnemies(storm.Point);
             yield return new WaitUntil(() => marching.TrueForAll(storm => storm.Point.Cleared));
+            village.SetStormMarching(false);
             delay = Balance.StormCountdown;
         }
 
-        OpenGates(gates);
+        OpenGates(village);
     }
 
-    private void OpenGates(List<DoorHandler> gates)
+    private void OpenGates(Village village)
     {
         running = null;
-        foreach (DoorHandler gate in gates) gate.SetLocked(false);
+        village.GateOnward.SetLocked(false);
+        if (village.GateBack != null) village.GateBack.SetLocked(false);
         if (IsSpawned) AnnounceGatesOpenRpc();
         else AnnounceGatesOpen();
     }

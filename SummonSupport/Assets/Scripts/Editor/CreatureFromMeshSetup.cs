@@ -8,8 +8,9 @@ using UnityEditor.Animations;
 using UnityEngine;
 
 /// <summary>
-/// Turns an imported creature model (an FBX that already holds its animations) into a playable enemy:
-///  - a prefab variant of the base Enemy prefab whose model is replaced by the new one,
+/// Turns an imported creature model (an FBX that already holds its animations) into a playable creature of a kind:
+/// an enemy (a variant of the base Enemy prefab) or a village guard (a variant of the base Guard prefab, see GuardStats):
+///  - a prefab variant of the kind's base prefab whose model is replaced by the new one,
 ///  - an Animator on the model with the model's Avatar (the FBX importer is set to Generic / create avatar if needed),
 ///  - an Animator Controller laid out like the other creature controllers (Idle, Run, Melee, Projectile,
 ///    SpecialAbility, the three action states falling back to Idle), filled with the FBX's clips,
@@ -21,12 +22,29 @@ using UnityEngine;
 /// Running it again on the same model updates the existing variant and controller in place, so their GUIDs,
 /// their spawner references and any stats or abilities set on the variant by hand are kept.
 ///
-/// Menu: SummonSupport > Enemies > Set Up Enemy From Mesh
+/// Menu: SummonSupport > Creatures > Set Up Creature From Mesh
 /// </summary>
-public class EnemyFromMeshSetup : EditorWindow
+public class CreatureFromMeshSetup : EditorWindow
 {
-    private const string BaseEnemyPath = "Assets/Prefabs/LivingBeings/Enemies/Enemy.prefab";
-    private const string EnemiesFolder = "Assets/Prefabs/LivingBeings/Enemies";
+    /// <summary>What the new creature is: which base prefab it is a variant of, and where it is saved.</summary>
+    private enum CreatureKind
+    {
+        Enemy,
+        Guard,
+    }
+
+    private static string BasePrefabPath(CreatureKind kind) => kind switch
+    {
+        CreatureKind.Guard => "Assets/Prefabs/LivingBeings/Guards/Guard.prefab",
+        _ => "Assets/Prefabs/LivingBeings/Enemies/Enemy.prefab",
+    };
+
+    private static string PrefabFolder(CreatureKind kind) => kind switch
+    {
+        CreatureKind.Guard => "Assets/Prefabs/LivingBeings/Guards",
+        _ => "Assets/Prefabs/LivingBeings/Enemies",
+    };
+
     private const string AnimatorsFolder = "Assets/Animation/Animators";
     private const string PreviewClipPrefix = "__preview__";
     private const float TransitionDuration = 0.25f;
@@ -41,8 +59,9 @@ public class EnemyFromMeshSetup : EditorWindow
         new StateSpec("SpecialAbility", "buff", loops: false, returnsToIdle: true, "melee", "projectile", "idle"),
     };
 
+    [SerializeField] private CreatureKind kind = CreatureKind.Enemy;
     [SerializeField] private GameObject model;
-    [SerializeField] private string enemyName = "";
+    [SerializeField] private string creatureName = "";
     [SerializeField] private float scale = 1f;
     [SerializeField] private Vector3 modelRotation;
     [SerializeField] private bool groundModel = true;
@@ -73,15 +92,15 @@ public class EnemyFromMeshSetup : EditorWindow
         }
     }
 
-    [MenuItem("SummonSupport/Enemies/Set Up Enemy From Mesh")]
+    [MenuItem("SummonSupport/Creatures/Set Up Creature From Mesh")]
     private static void Open()
     {
-        GetWindow<EnemyFromMeshSetup>("Enemy From Mesh");
+        GetWindow<CreatureFromMeshSetup>("Creature From Mesh");
     }
 
     private string ModelPath => model != null ? AssetDatabase.GetAssetPath(model) : "";
-    private string VariantPath => $"{EnemiesFolder}/{enemyName}.prefab";
-    private string ControllerPath => $"{AnimatorsFolder}/{enemyName}_Animator.controller";
+    private string VariantPath => $"{PrefabFolder(kind)}/{creatureName}.prefab";
+    private string ControllerPath => $"{AnimatorsFolder}/{creatureName}_Animator.controller";
 
     private void OnGUI()
     {
@@ -89,6 +108,7 @@ public class EnemyFromMeshSetup : EditorWindow
 
         EditorGUILayout.LabelField("Model", EditorStyles.boldLabel);
         EditorGUI.BeginChangeCheck();
+        kind = (CreatureKind)EditorGUILayout.EnumPopup(new GUIContent("Kind", "Enemy: a variant of the base Enemy prefab. Guard: a variant of the base Guard prefab."), kind);
         GameObject picked = (GameObject)EditorGUILayout.ObjectField("FBX", model, typeof(GameObject), false);
         if (EditorGUI.EndChangeCheck())
         {
@@ -97,26 +117,26 @@ public class EnemyFromMeshSetup : EditorWindow
             else
             {
                 model = picked;
-                if (model != null) enemyName = DefaultEnemyName(model.name);
+                if (model != null) creatureName = DefaultCreatureName(kind, model.name);
             }
         }
-        enemyName = EditorGUILayout.TextField("Enemy Name", enemyName);
+        creatureName = EditorGUILayout.TextField("Name", creatureName);
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Model Transform (tune by hand)", EditorStyles.boldLabel);
         scale = EditorGUILayout.FloatField("Scale", scale);
         modelRotation = EditorGUILayout.Vector3Field("Rotation (facing)", modelRotation);
-        groundModel = EditorGUILayout.Toggle(new GUIContent("Stand On Ground", "Lift or lower the model so its lowest point is at the enemy's origin (where the NavMeshAgent stands)."), groundModel);
+        groundModel = EditorGUILayout.Toggle(new GUIContent("Stand On Ground", "Lift or lower the model so its lowest point is at the creature's origin (where the NavMeshAgent stands)."), groundModel);
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Ability Spawn (tune by hand)", EditorStyles.boldLabel);
-        spawnAtModelFront = EditorGUILayout.Toggle(new GUIContent("Start At Model Front", "Place the spawn point at the front-centre of the model's bounds, then add the offset. Off: the offset is from the enemy's origin."), spawnAtModelFront);
+        spawnAtModelFront = EditorGUILayout.Toggle(new GUIContent("Start At Model Front", "Place the spawn point at the front-centre of the model's bounds, then add the offset. Off: the offset is from the creature's origin."), spawnAtModelFront);
         abilitySpawnOffset = EditorGUILayout.Vector3Field("Offset", abilitySpawnOffset);
         abilitySpawnRotation = EditorGUILayout.Vector3Field("Rotation", abilitySpawnRotation);
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Ragdoll", EditorStyles.boldLabel);
-        buildRagdoll = EditorGUILayout.Toggle(new GUIContent("Piece Colliders", "Give every bone that moves a piece of the model a Rigidbody, and every piece a small BoxCollider on that bone. They stay off until the enemy dies (see Ragdoll)."), buildRagdoll);
+        buildRagdoll = EditorGUILayout.Toggle(new GUIContent("Piece Colliders", "Give every bone that moves a piece of the model a Rigidbody, and every piece a small BoxCollider on that bone. They stay off until the creature dies (see Ragdoll)."), buildRagdoll);
         using (new EditorGUI.DisabledScope(!buildRagdoll))
             jointRagdoll = EditorGUILayout.Toggle(new GUIContent("Join Pieces", "Hold each piece to the piece of its parent bone with a CharacterJoint, so the body goes limp instead of falling apart."), jointRagdoll);
 
@@ -133,10 +153,10 @@ public class EnemyFromMeshSetup : EditorWindow
                 $"Prefab: {VariantPath}{(exists ? " (exists, will be updated)" : "")}\nController: {ControllerPath}{(File.Exists(ControllerPath) ? " (exists, will be rebuilt)" : "")}",
                 MessageType.None);
 
-            using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(enemyName) || scale <= 0f))
+            using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(creatureName) || scale <= 0f))
             {
-                if (GUILayout.Button(exists ? "Update Enemy" : "Create Enemy", GUILayout.Height(28)))
-                    lastReport = SetUpEnemy();
+                if (GUILayout.Button(exists ? $"Update {kind}" : $"Create {kind}", GUILayout.Height(28)))
+                    lastReport = SetUpCreature();
             }
         }
 
@@ -146,21 +166,21 @@ public class EnemyFromMeshSetup : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
-    private static string DefaultEnemyName(string modelName)
+    private static string DefaultCreatureName(CreatureKind kind, string modelName)
     {
-        return "Enemy_" + modelName.Trim('_', ' ', '.');
+        return $"{kind}_" + modelName.Trim('_', ' ', '.');
     }
 
-    private string SetUpEnemy()
+    private string SetUpCreature()
     {
         var report = new StringBuilder();
         string modelPath = ModelPath;
 
-        GameObject basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BaseEnemyPath);
+        GameObject basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BasePrefabPath(kind));
         if (basePrefab == null)
         {
-            Debug.LogError($"Base enemy prefab not found at {BaseEnemyPath}.");
-            return "Base enemy prefab not found.";
+            Debug.LogError($"Base {kind} prefab not found at {BasePrefabPath(kind)}.");
+            return $"Base {kind} prefab not found.";
         }
 
         // 1. Importer: a Generic rig with its own Avatar, and looping Idle/Run clips.
@@ -168,7 +188,7 @@ public class EnemyFromMeshSetup : EditorWindow
         Dictionary<string, ClipChoice> clips = MatchClips(LoadClips(modelPath));
         if (clips.Values.All(c => c.Clip == null))
         {
-            Debug.LogError($"{model.name} has no animation clips; an enemy needs at least one.");
+            Debug.LogError($"{model.name} has no animation clips; a creature needs at least one.");
             return "The model has no animation clips.";
         }
         if (EnsureLoopingClips(modelPath, clips, report))
@@ -182,7 +202,7 @@ public class EnemyFromMeshSetup : EditorWindow
         AnimatorController controller = BuildController(ControllerPath, clips);
         report.AppendLine($"Controller: {ControllerPath}");
 
-        // 3. Prefab variant of the base enemy.
+        // 3. Prefab variant of the kind's base prefab.
         bool created = !File.Exists(VariantPath);
         if (created)
         {
@@ -229,7 +249,7 @@ public class EnemyFromMeshSetup : EditorWindow
 
         AssetDatabase.SaveAssets();
         string result = report.ToString().TrimEnd();
-        Debug.Log($"Enemy set up from {model.name}:\n{result}", AssetDatabase.LoadAssetAtPath<GameObject>(VariantPath));
+        Debug.Log($"{kind} set up from {model.name}:\n{result}", AssetDatabase.LoadAssetAtPath<GameObject>(VariantPath));
         return result;
     }
 
@@ -413,7 +433,7 @@ public class EnemyFromMeshSetup : EditorWindow
         if (avatar == null)
         {
             avatar = AvatarBuilder.BuildGenericAvatar(modelInstance, "");
-            avatar.name = $"{enemyName}_Avatar";
+            avatar.name = $"{creatureName}_Avatar";
             string avatarPath = $"{AnimatorsFolder}/{avatar.name}.asset";
             AssetDatabase.CreateAsset(avatar, avatarPath);
             report.AppendLine($"The model has no Avatar; built one at {avatarPath}.");
@@ -421,7 +441,7 @@ public class EnemyFromMeshSetup : EditorWindow
 
         animator.runtimeAnimatorController = controller;
         animator.avatar = avatar;
-        animator.applyRootMotion = false; // the NavMeshAgent moves the enemy
+        animator.applyRootMotion = false; // the NavMeshAgent moves the creature
         animator.cullingMode = cullingMode;
         return animator;
     }
@@ -431,7 +451,7 @@ public class EnemyFromMeshSetup : EditorWindow
     #region Prefab contents
 
     /// <summary>
-    /// Removes the current model (the child holding the Animator: the base enemy's model, or the one an earlier
+    /// Removes the current model (the child holding the Animator: the base prefab's model, or the one an earlier
     /// run of this tool added) and adds the new model as a nested model prefab.
     /// </summary>
     private GameObject ReplaceModel(GameObject root, StringBuilder report)
@@ -453,7 +473,7 @@ public class EnemyFromMeshSetup : EditorWindow
         return modelInstance;
     }
 
-    /// <summary>The model's renderer bounds in the enemy root's local space.</summary>
+    /// <summary>The model's renderer bounds in the creature root's local space.</summary>
     private static bool TryGetModelBounds(Transform root, GameObject modelInstance, out Bounds bounds)
     {
         bounds = default;
@@ -484,7 +504,7 @@ public class EnemyFromMeshSetup : EditorWindow
     {
         if (hitbox == null)
         {
-            report.AppendLine("The enemy has no BoxCollider hitbox to fit.");
+            report.AppendLine("The creature has no BoxCollider hitbox to fit.");
             return;
         }
         hitbox.center = bounds.center;
@@ -497,7 +517,7 @@ public class EnemyFromMeshSetup : EditorWindow
         AbilityHandler handler = root.GetComponent<AbilityHandler>();
         if (handler == null || handler.abilitySpawn == null || handler.abilitySpawn == root)
         {
-            report.AppendLine("The enemy has no ability spawn child to place.");
+            report.AppendLine("The creature has no ability spawn child to place.");
             return;
         }
         Transform spawn = handler.abilitySpawn.transform;
@@ -536,7 +556,7 @@ public class EnemyFromMeshSetup : EditorWindow
     }
 
     /// <summary>
-    /// Builds ragdoll bodies the way the base enemy's are set up: on the bones, a Rigidbody that is kinematic and
+    /// Builds ragdoll bodies the way the base Enemy's are set up: on the bones, a Rigidbody that is kinematic and
     /// without gravity, and a BoxCollider that is off, so they follow the animation until Ragdoll.CauseDestruction
     /// turns them on. One Rigidbody per bone that moves a piece; one collider per piece on the bone that moves it,
     /// fitted to the piece's vertices in the saved pose. A piece bent by several bones gets a collider on each of

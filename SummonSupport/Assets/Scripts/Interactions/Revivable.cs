@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// On a downed player or a dead minion while it can be brought back: a living player or a commanded minion that
+/// On a downed player, minion or guard (an I_Downable) while it can be brought back: a living player or a commanded minion that
 /// stays close for a few seconds resurrects it (see I_Resurrector). Lives exactly as long as the being is down, so
 /// interactions (which go by the component being there) end when it comes back.
 /// </summary>

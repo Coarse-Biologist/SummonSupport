@@ -4,11 +4,12 @@ using UnityEngine;
 /// <summary>
 /// Turns the player's command input into minion orders and sends them to the machine that runs minion AI
 /// (the host online, this machine offline). It does not decide AI behaviour; the minion brain owns the order.
+/// Guards going with the player (GuardStats.FollowsLocalPlayer) take the same orders while their village is safe.
 /// </summary>
 public static class CommandMinion
 {
-    private static readonly List<MinionStats> liveMinions = new();
-    private static readonly List<MinionStats> selectedLiveMinions = new();
+    private static readonly List<LivingBeing> recipients = new();
+    private static readonly List<LivingBeing> selectedRecipients = new();
     private static readonly List<LivingBeing> selectedMinions = new();
 
     /// <summary>The minions the player has selected, if any. Empty means "all of the player's minions".</summary>
@@ -59,36 +60,40 @@ public static class CommandMinion
         if (SetupManager.Instance != null) SetupManager.Instance.DebugLocation(loc, color, 2);
     }
 
-    /// <summary>The player's live minions, filtered by the current selection when there is one.</summary>
-    private static List<MinionStats> Recipients()
+    /// <summary>
+    /// The player's live minions and the guards following them, filtered by the current selection when there is one.
+    /// </summary>
+    private static List<LivingBeing> Recipients()
     {
-        liveMinions.Clear();
+        recipients.Clear();
         if (AlchemyHandler.Instance != null)
         {
             foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
-                if (minion != null) liveMinions.Add(minion);
+                if (minion != null) recipients.Add(minion);
         }
+        foreach (GuardStats guard in GuardStats.All)
+            if (guard.FollowsLocalPlayer) recipients.Add(guard);
 
         // A selected minion that died or was recycled no longer receives orders.
         selectedMinions.RemoveAll(minion => minion == null);
-        if (selectedMinions.Count == 0) return liveMinions;
+        if (selectedMinions.Count == 0) return recipients;
 
-        selectedLiveMinions.Clear();
-        foreach (MinionStats minion in liveMinions)
-            if (selectedMinions.Contains(minion)) selectedLiveMinions.Add(minion);
+        selectedRecipients.Clear();
+        foreach (LivingBeing recipient in recipients)
+            if (selectedMinions.Contains(recipient)) selectedRecipients.Add(recipient);
 
-        return selectedLiveMinions.Count > 0 ? selectedLiveMinions : liveMinions;
+        return selectedRecipients.Count > 0 ? selectedRecipients : recipients;
     }
 
     private static void SendMinionToInteract(Vector3 loc, I_Interactable interactable)
     {
-        List<MinionStats> minions = Recipients();
+        List<LivingBeing> minions = Recipients();
         if (minions.Count == 0) return;
 
         // One minion does the interacting; pick the one already closest to the object.
-        MinionStats nearest = null;
+        LivingBeing nearest = null;
         float nearestDistance = float.MaxValue;
-        foreach (MinionStats minion in minions)
+        foreach (LivingBeing minion in minions)
         {
             float distance = (minion.transform.position - loc).sqrMagnitude;
             if (distance >= nearestDistance) continue;
@@ -103,12 +108,12 @@ public static class CommandMinion
 
     public static void CommandMinionToGoToLoc(Vector3 loc)
     {
-        foreach (MinionStats minion in Recipients())
+        foreach (LivingBeing minion in Recipients())
             IssueOrder(minion, MinionOrder.MoveTo(loc));
     }
     public static void CommandMinionToFollowPlayer(LivingBeing ownerPlayer)
     {
-        foreach (MinionStats minion in Recipients())
+        foreach (LivingBeing minion in Recipients())
             IssueOrder(minion, new MinionOrder(MinionOrderKind.Follow, ownerPlayer.transform.position, ownerPlayer, null));
     }
 
@@ -116,12 +121,12 @@ public static class CommandMinion
     {
         if (enemy == null) return;
         enemy.resourceBarInterface?.HighlightHealthbar(5f);
-        foreach (MinionStats minion in Recipients())
+        foreach (LivingBeing minion in Recipients())
             IssueOrder(minion, MinionOrder.Attack(enemy));
     }
 
-    /// <summary>Gives an order to one of the local player's minions. Online, the host runs minion AI, so it goes there.</summary>
-    private static void IssueOrder(MinionStats minion, MinionOrder order)
+    /// <summary>Gives an order to one of the local player's minions or guards. Online, the host runs their AI, so it goes there.</summary>
+    private static void IssueOrder(LivingBeing minion, MinionOrder order)
     {
         if (minion == null) return;
 
@@ -137,10 +142,12 @@ public static class CommandMinion
         ApplyOrder(minion, order);
     }
 
-    /// <summary>Points a minion's AI at an order. Runs where the minion's AI runs.</summary>
-    public static void ApplyOrder(MinionStats minion, MinionOrder order)
+    /// <summary>Points a minion's or guard's AI at an order. Runs where its AI runs.</summary>
+    public static void ApplyOrder(LivingBeing minion, MinionOrder order)
     {
         if (minion == null) return;
+        // A guard listens only while it follows a player, and so only while its village is safe.
+        if (minion is GuardStats guard && !guard.TakesOrders) return;
         if (!minion.TryGetComponent(out AIStateHandler stateHandler))
         {
             Logging.Error($"Cannot command {minion.Name}: it has no {nameof(AIStateHandler)}.");
@@ -152,7 +159,7 @@ public static class CommandMinion
 
     public static void SetMinionHPColor(Element element)
     {
-        foreach (MinionStats minion in Recipients())
+        foreach (LivingBeing minion in Recipients())
         {
             //get I_HPBArInteractable
             if (minion.TryGetComponent(out I_ResourceBar resourceBar))

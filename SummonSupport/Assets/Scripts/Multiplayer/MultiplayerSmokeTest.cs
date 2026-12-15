@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SummonSupportEvents;
@@ -18,6 +19,8 @@ using UnityEngine.UIElements;
 /// every machine sends its player into the gateway, so the party travels to the second village; after -mpTravelHold
 /// seconds there (for a late joiner: start another client with a longer -mpDelay) the host does the same through the
 /// way back, and checks the first village is as it was left. Clients follow until the host leaves.
+/// Before leaving, the host or offline player asks the nearest guard to come along and logs whether it follows once
+/// the storms end, and that it stays home when the party travels.
 /// </summary>
 public class MultiplayerSmokeTest : MonoBehaviour
 {
@@ -206,7 +209,19 @@ public class MultiplayerSmokeTest : MonoBehaviour
             yield return new WaitForSecondsRealtime(3f);
             UseSharedSystems();
         }
+        GuardStats guard = Nearest(GuardStats.All.ToArray(), PlayerStats.Instance.transform.position);
+        if (guard != null)
+        {
+            guard.Interact(PlayerStats.Instance.gameObject);
+            Log($"GUARD asked {guard.name}: leader={(guard.Leader != null)} onDuty={guard.OnDuty}");
+        }
+        FindFirstObjectByType<VillageStorms>().EndStorms();
+        yield return new WaitForSecondsRealtime(8f);
+        if (guard != null)
+            Log($"GUARD after the storms: onDuty={guard.OnDuty} follows={(guard.FollowedPlayer != null)} distanceToPlayer={Vector3.Distance(guard.transform.position, PlayerStats.Instance.transform.position):F1} dead={guard.Dead}");
         yield return OpenGateAndWait(world, onward: true, 1);
+        if (guard != null)
+            Log($"GUARD after travelling: leader={(guard.Leader != null)} distanceToPost={Vector3.Distance(guard.transform.position, guard.Post):F1} distanceToPlayer={Vector3.Distance(guard.transform.position, PlayerStats.Instance.transform.position):F1}");
         Log($"TRAVEL host in village 2; staying {travelHold}s");
         yield return new WaitForSecondsRealtime(travelHold);
         yield return OpenGateAndWait(world, onward: false, 0);
@@ -328,6 +343,9 @@ public class MultiplayerSmokeTest : MonoBehaviour
             DoorHandler[] doors = FindObjectsByType<DoorHandler>(FindObjectsSortMode.None);
             LootChest[] chests = FindObjectsByType<LootChest>(FindObjectsSortMode.None);
             int creatures = FindObjectsByType<NetworkCreature>(FindObjectsSortMode.None).Count(c => c.GetComponent<EnemyStats>() != null);
+            IReadOnlyList<GuardStats> guards = GuardStats.All;
+            Log($"GUARDS count={guards.Count} awake={guards.Count(g => g.GetComponent<AIStateHandler>().enabled)} onDuty={guards.Count(g => g.OnDuty)} " +
+                $"down={guards.Count(g => g.Dead)} following={guards.Count(g => g.FollowedPlayer != null)}");
             Log($"WORLDSTATE village={world.CurrentVillage + 1} travelling={world.Travelling} doors={doors.Length} spawned={doors.Count(d => d.IsSpawned)} locked={doors.Count(d => d.Locked)} open={doors.Count(d => d.Open)} " +
                 $"chests={chests.Length} spawned={chests.Count(c => c.IsSpawned)} opened={chests.Count(c => c.Opened)} enemies={creatures} countdown='{StormCountdownText()}'");
         }
