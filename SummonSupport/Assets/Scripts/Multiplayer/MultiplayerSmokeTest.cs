@@ -13,6 +13,11 @@ using UnityEngine.UIElements;
 /// -mpRole host|client|offline, -mpLog file, -mpDelay seconds before the client joins, -mpScene the level the host loads
 /// (Map1 by default; offline loads it without Netcode, as single player does), -mpHold seconds the host or offline
 /// game stays up after setting up, or the client after using shared systems.
+///
+/// -mpTravel (with a generated world): the host or offline game ends the first village's storms, opens its gate, and
+/// every machine sends its player into the gateway, so the party travels to the second village; after -mpTravelHold
+/// seconds there (for a late joiner: start another client with a longer -mpDelay) the host does the same through the
+/// way back, and checks the first village is as it was left. Clients follow until the host leaves.
 /// </summary>
 public class MultiplayerSmokeTest : MonoBehaviour
 {
@@ -22,6 +27,10 @@ public class MultiplayerSmokeTest : MonoBehaviour
     private static float clientDelay = 8f;
     // Raise it to join the host and play-test by hand, or to watch a generated world's storms.
     private static float hold;
+    private static bool travel;
+    private static float travelHold = 30f;
+    private static string departureState;
+    private static bool loadingScreenShot;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Init()
@@ -37,6 +46,9 @@ public class MultiplayerSmokeTest : MonoBehaviour
         hold = role == "client" ? 3f : 20f;
         string holdArg = ArgValue(args, "-mpHold");
         if (!string.IsNullOrEmpty(holdArg)) float.TryParse(holdArg, out hold);
+        travel = args.Contains("-mpTravel");
+        string travelHoldArg = ArgValue(args, "-mpTravelHold");
+        if (!string.IsNullOrEmpty(travelHoldArg)) float.TryParse(travelHoldArg, out travelHold);
 
         DontDestroyOnLoad(new GameObject("MultiplayerSmokeTest").AddComponent<MultiplayerSmokeTest>().gameObject);
     }
@@ -62,8 +74,40 @@ public class MultiplayerSmokeTest : MonoBehaviour
         nm.OnClientConnectedCallback += id => Log($"connected client={id} local={nm.LocalClientId}");
         nm.OnClientDisconnectCallback += id => Log($"disconnect client={id} local={nm.LocalClientId} reason={nm.DisconnectReason}");
         StartCoroutine(StatusLoop(nm));
+        if (travel) StartCoroutine(FollowTheParty());
 
-        if (role == "offline")
+        if (travel && role != "client")
+        {
+            if (role == "offline") SceneManager.LoadScene(scene);
+            else
+            {
+                nm.StartHost();
+                yield return new WaitForSeconds(3f);
+                nm.SceneManager.LoadScene(scene, LoadSceneMode.Single);
+            }
+            Log($"{role} loaded {scene} to travel");
+            yield return LeadTheParty(nm);
+            Report(nm);
+        }
+        else if (travel)
+        {
+            yield return new WaitForSecondsRealtime(clientDelay);
+            nm.StartClient();
+            Log("client started");
+            yield return new WaitForSecondsRealtime(10f);
+            for (float wait = 30f; PlayerStats.Instance == null && wait > 0f; wait -= 1f) yield return new WaitForSecondsRealtime(1f);
+            WorldGenerator world = FindFirstObjectByType<WorldGenerator>();
+            // In the first village, the client opens a door and a chest, to find them so when the party comes back.
+            if (world != null && world.CurrentVillage == 0) UseSharedSystems();
+            float waitForHost = 600f;
+            while (nm.IsConnectedClient && waitForHost > 0f)
+            {
+                waitForHost -= 1f;
+                yield return new WaitForSecondsRealtime(1f);
+            }
+            Report(nm);
+        }
+        else if (role == "offline")
         {
             SceneManager.LoadScene(scene);
             Log($"offline loaded {scene}");
@@ -140,6 +184,128 @@ public class MultiplayerSmokeTest : MonoBehaviour
         }
     }
 
+    #region Travel
+    // Host or offline: sends the party to the second village and back, as players would through the gates.
+    private static IEnumerator LeadTheParty(NetworkManager nm)
+    {
+        WorldGenerator world = null;
+        while (world == null || world.Layout == null || PlayerStats.Instance == null)
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            world = FindFirstObjectByType<WorldGenerator>();
+        }
+        // Online, the first client gets to the world and opens its door and chest first.
+        if (role == "host")
+        {
+            while (nm.ConnectedClientsIds.Count < 2) yield return new WaitForSecondsRealtime(1f);
+            yield return new WaitForSecondsRealtime(20f);
+        }
+        else
+        {
+            // Offline, the one player opens a chest and a door here.
+            yield return new WaitForSecondsRealtime(3f);
+            UseSharedSystems();
+        }
+        yield return OpenGateAndWait(world, onward: true, 1);
+        Log($"TRAVEL host in village 2; staying {travelHold}s");
+        yield return new WaitForSecondsRealtime(travelHold);
+        yield return OpenGateAndWait(world, onward: false, 0);
+        yield return new WaitForSecondsRealtime(5f);
+        string after = VillageState(0);
+        Log($"TRAVEL back in village 1: {after}");
+        Log($"TRAVEL RESULT village1 kept as left={(departureState == after ? "yes" : "NO")} (when left: {departureState})");
+    }
+
+    private static IEnumerator OpenGateAndWait(WorldGenerator world, bool onward, int destination)
+    {
+        FindFirstObjectByType<VillageStorms>().EndStorms();
+        yield return new WaitForSecondsRealtime(2f);
+        DoorHandler gate = GateDoor(world, onward);
+        gate.Interact(PlayerStats.Instance.gameObject);
+        Log($"TRAVEL host opened the {(onward ? "gate onward" : "way back")} of village {world.CurrentVillage + 1}");
+        yield return new WaitForSecondsRealtime(0.5f);
+        if (destination == 1)
+        {
+            departureState = VillageState(0);
+            Log($"TRAVEL leaving village 1: {departureState}");
+        }
+        float timeout = 120f;
+        while ((world.CurrentVillage != destination || world.Travelling) && timeout > 0f)
+        {
+            timeout -= 0.5f;
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+        if (timeout <= 0f) Log($"FAIL the party never reached village {destination + 1}");
+    }
+
+    // The room chests and doors of the village as this machine sees them, to compare before leaving and after returning.
+    private static string VillageState(int index)
+    {
+        WorldGenerator world = FindFirstObjectByType<WorldGenerator>();
+        VillageLayout village = world.Layout.Villages[index];
+        LootChest[] chests = FindObjectsByType<LootChest>(FindObjectsSortMode.None);
+        DoorHandler[] doors = FindObjectsByType<DoorHandler>(FindObjectsSortMode.None);
+        float reach = world.Layout.Villages.Count > 1 ? Vector3.Distance(world.Layout.Villages[0].Center, world.Layout.Villages[1].Center) * 0.5f : 1e6f;
+        bool Here(Component c) => Vector3.Distance(c.transform.position, village.Center) < reach;
+        return $"chests={chests.Count(Here)} opened={chests.Count(c => Here(c) && c.Opened)} doors={doors.Count(Here)} open={doors.Count(d => Here(d) && d.Open)} locked={doors.Count(d => Here(d) && d.Locked)}";
+    }
+
+    // Every machine: when a gate of the village opens after the party arrived, its player steps into the gateway.
+    private static IEnumerator FollowTheParty()
+    {
+        int village = -1;
+        bool[] openOnArrival = new bool[2];
+        bool[] sent = new bool[2];
+        while (true)
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+            WorldGenerator world = FindFirstObjectByType<WorldGenerator>();
+            PlayerStats player = PlayerStats.Instance;
+            if (world != null && world.Travelling && !loadingScreenShot)
+            {
+                // One picture of the loading screen per machine, next to the log.
+                loadingScreenShot = true;
+                ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"loading-{role}.png"));
+            }
+            if (world == null || world.Layout == null || player == null || world.Travelling) continue;
+            if (world.CurrentVillage != village)
+            {
+                village = world.CurrentVillage;
+                for (int i = 0; i < 2; i++)
+                {
+                    DoorHandler door = GateDoor(world, i == 0);
+                    openOnArrival[i] = door != null && door.Open;
+                    sent[i] = false;
+                }
+                long memory = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024);
+                string built = string.Join(",", world.transform.Cast<Transform>().Where(t => t.name.StartsWith("Village ")).Select(t => $"{t.name.Split(' ')[1]}{(t.gameObject.activeSelf ? "*" : "")}"));
+                MinionStats[] minions = FindObjectsByType<MinionStats>(FindObjectsSortMode.None);
+                int minionsNear = minions.Count(m => Vector3.Distance(m.transform.position, player.transform.position) < 20f);
+                Log($"TRAVEL arrived in village {village + 1} pos={player.transform.position:F1} built=[{built}] allocatedMB={memory} minionsNear={minionsNear}/{minions.Length} {VillageState(village)}");
+                continue;
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                DoorHandler door = GateDoor(world, i == 0);
+                if (sent[i] || door == null || !door.Open || openOnArrival[i]) continue;
+                sent[i] = true;
+                player.GetComponent<PlayerMovement>().Teleport(world.GatewayCenter(i == 0), player.transform.rotation);
+                Log($"TRAVEL stepped into the {(i == 0 ? "gate onward" : "way back")} of village {village + 1}");
+            }
+        }
+    }
+
+    // The gate onward or the way back of the village the party is in, if it has one.
+    private static DoorHandler GateDoor(WorldGenerator world, bool onward)
+    {
+        VillageLayout village = world.Layout.Villages[world.CurrentVillage];
+        if (onward ? world.CurrentVillage + 1 >= world.Layout.Villages.Count : !village.HasWayBack) return null;
+        Vector3 gateway = world.GatewayCenter(onward);
+        DoorHandler door = Nearest(FindObjectsByType<DoorHandler>(FindObjectsSortMode.None), gateway);
+        return door != null && Vector3.Distance(door.transform.position, gateway) < 5f ? door : null;
+    }
+    #endregion
+
     private static T Nearest<T>(T[] candidates, Vector3 position) where T : Component =>
         candidates.OrderBy(c => Vector3.Distance(c.transform.position, position)).FirstOrDefault();
 
@@ -157,12 +323,12 @@ public class MultiplayerSmokeTest : MonoBehaviour
                 worldLogged = true;
                 VillageLayout village = world.Layout.Villages[0];
                 string paths = string.Join(" ", village.Paths.Select(p => $"{p.Element}@{p.Direction}:w{p.Width:F2}:end{p.Points[^1]:F1}"));
-                Log($"WORLD seed={world.Layout.Seed} gate={village.GateDirection} paths=[{paths}]");
+                Log($"WORLD seed={world.Layout.Seed} gate={village.GateDirection} paths=[{paths}] villages={world.Layout.Villages.Count}");
             }
             DoorHandler[] doors = FindObjectsByType<DoorHandler>(FindObjectsSortMode.None);
             LootChest[] chests = FindObjectsByType<LootChest>(FindObjectsSortMode.None);
             int creatures = FindObjectsByType<NetworkCreature>(FindObjectsSortMode.None).Count(c => c.GetComponent<EnemyStats>() != null);
-            Log($"WORLDSTATE doors={doors.Length} spawned={doors.Count(d => d.IsSpawned)} locked={doors.Count(d => d.Locked)} open={doors.Count(d => d.Open)} " +
+            Log($"WORLDSTATE village={world.CurrentVillage + 1} travelling={world.Travelling} doors={doors.Length} spawned={doors.Count(d => d.IsSpawned)} locked={doors.Count(d => d.Locked)} open={doors.Count(d => d.Open)} " +
                 $"chests={chests.Length} spawned={chests.Count(c => c.IsSpawned)} opened={chests.Count(c => c.Opened)} enemies={creatures} countdown='{StormCountdownText()}'");
         }
     }

@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using SummonSupportEvents;
+using Unity.Cinemachine;
+using Unity.Netcode.Components;
 using System;
 using System.Collections.Generic;
 
@@ -118,6 +120,23 @@ public class PlayerMovement : MovementScript
                 if (TryGetComponent(out NetworkPlayer networkPlayer)) networkPlayer.ShareDashDust(transform.position, dustRotation);
             }
         }
+    }
+
+    /// <summary>
+    /// Moves the player at once, without sliding there: a loaded save's position, or arriving in another village.
+    /// Online, only the owner may move its player; it reaches everyone.
+    /// </summary>
+    public void Teleport(Vector3 position, Quaternion rotation)
+    {
+        Vector3 moved = position - transform.position;
+        if (TryGetComponent(out NetworkTransform networkTransform) && networkTransform.IsSpawned)
+            networkTransform.Teleport(position, rotation, transform.localScale);
+        else transform.SetPositionAndRotation(position, rotation);
+        if (rb == null) rb = GetComponent<Rigidbody>();
+        rb.position = position;
+        rb.linearVelocity = Vector3.zero;
+        // The camera follows from where the player now is, instead of sweeping across the distance.
+        CinemachineCore.OnTargetObjectWarped(transform, moved);
     }
 
     /// <summary>Shows the dust of a dash made without a dash ability. Also used for other players' dashes.</summary>

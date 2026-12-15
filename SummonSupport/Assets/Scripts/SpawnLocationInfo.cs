@@ -68,5 +68,18 @@ public class SpawnLocationInfo : MonoBehaviour
         wavesSpawned++;
     }
 
+    /// <summary>Host, for testing: removes what this point spawned, as if every wave had come and been defeated.</summary>
+    public void RemoveCreatures()
+    {
+        foreach (LivingBeing creature in spawned)
+        {
+            if (creature == null) continue;
+            if (creature.TryGetComponent(out Unity.Netcode.NetworkObject networkObject) && networkObject.IsSpawned) networkObject.Despawn();
+            else Destroy(creature.gameObject);
+        }
+        spawned.Clear();
+        wavesSpawned = Waves;
+    }
+
     private void OnEnemyDefeated(EnemyStats enemy) => spawned.Remove(enemy);
 }

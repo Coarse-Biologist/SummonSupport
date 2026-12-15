@@ -1,19 +1,28 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using SummonSupportEvents;
 using Unity.AI.Navigation;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Builds the world: a village and its elemental paths, each ending in a locked room, laid out by
+/// Builds the world: a chain of villages, each with its elemental paths ending in locked rooms, laid out by
 /// <see cref="WorldLayout"/> from a seed. A new seed is drawn for each game, unless a fixed seed is set to
 /// reproduce one world.
 ///
 /// Every machine builds the ground, walls, props and lore tablets itself from the seed (online, the host shares
 /// it), so none of that crosses the network and a player who joins later builds the same world. The host alone
-/// then builds the NavMesh, spawns what is shared (the rooms' doors and chests, the village gate) and starts the
+/// then builds the NavMesh, spawns what is shared (the rooms' doors and chests, the village's gates) and starts the
 /// village's storms.
+///
+/// Only the village the party is in is built at first. When the whole party gathers behind an open gate, the host
+/// sends it to the next village (or back to the previous one): every machine shows the loading screen, builds the
+/// village if it has not yet, hides the one left and moves its own player there. Villages left stay built, hidden,
+/// up to <see cref="villagesKeptBuilt"/>; their doors, gates and chests stay spawned, so they keep their state.
 ///
 /// <see cref="WorldTerrain"/> works out the ground from the layout: a grid of cells, each empty or belonging to the
 /// village, a path or a room, with the height of every corner. Each region becomes one ground mesh coloured by its
@@ -29,6 +38,10 @@ public class WorldGenerator : NetworkBehaviour
     private const string GroundLayer = "AbilityIgnore";
     private const int PoolSides = 20;
     private const float MountainPropShare = 0.05f; // props per square metre of mountain, as a share of a biome's per metre of path edge
+    private const float GatherCheckInterval = 0.25f;
+    private const float ArrivalInset = 6f;    // how far inside the village's edge the party arrives
+    private const float ArrivalSpacing = 2.5f; // between players arriving together
+    private const int VillageSeedStep = 1000003;
 
     [Header("Seed")]
     [Tooltip("Off: a new world for each game. On: always the world of Fixed Seed, to reproduce or test one world. A world's seed is in the name of its root object.")]
@@ -88,16 +101,52 @@ public class WorldGenerator : NetworkBehaviour
     [Tooltip("Local prefab: the door at the back of each room that cannot be opened.")]
     [SerializeField] private GameObject sealedDoorPrefab;
 
+    [Header("Travel")]
+    [Tooltip("How many villages the party has left stay built, hidden, besides the one it is in. Going back to one of them is near-instant; a village beyond this is destroyed when left and rebuilt from its seed on return, behind the loading screen. Lower it to save memory on weaker machines. Doors, gates and chests keep their state either way.")]
+    [SerializeField, Min(0)] private int villagesKeptBuilt = 3;
+
     [Header("Host")]
+    [Tooltip("The NavMesh settings. Each village gets a surface of its own with these settings, on its root, built when the party first arrives.")]
     [SerializeField] private NavMeshSurface navMeshSurface;
     [SerializeField] private VillageStorms storms;
 
     private readonly NetworkVariable<int> sharedSeed = new();
+    // The village the party is in. Only the host changes it; every machine travels there when it does.
+    private readonly NetworkVariable<int> sharedVillage = new();
+    // The village the host has made ready (NavMesh, shared objects, minions): clients keep the loading screen until then.
+    private readonly NetworkVariable<int> sharedReadyVillage = new();
 
     public WorldLayout Layout { get; private set; }
+    /// <summary>The village this machine shows (while travelling, from the moment its new village is shown).</summary>
+    public int CurrentVillage { get; private set; }
+    /// <summary>Whether this machine is on its way to another village, behind the loading screen.</summary>
+    public bool Travelling { get; private set; }
 
-    private Transform worldRoot;
-    private WorldTerrain terrain;
+    /// <summary>A village built on this machine: its root holds everything built for it.</summary>
+    private class VillageWorld
+    {
+        public VillageLayout Layout;
+        public Transform Root;
+        public WorldTerrain Terrain;
+        public NavMeshSurface Surface; // host: made when its NavMesh is first built
+        public readonly List<Mesh> Meshes = new(); // generated, so destroyed with the village
+        public int LastVisit;
+    }
+
+    /// <summary>Host: a village's gates, once its shared objects are spawned.</summary>
+    private class VillageGates
+    {
+        public DoorHandler Onward;
+        public DoorHandler Back; // none in the first village
+    }
+
+    private readonly Dictionary<int, VillageWorld> builtVillages = new();
+    private readonly Dictionary<int, VillageGates> gatesByVillage = new();
+    private int visitCount;
+    private float nextGatherCheck;
+    private int shownGatherNotice = -1; // the village whose gathering notice the local player was last shown, while standing in a gateway
+    private static readonly List<PlayerStats> partyBuffer = new();
+
     private Material liquidMaterial; // made from the ground material, glowing where a pool's biome says so
     private readonly Dictionary<Element, Biome_SO> biomeByElement = new();
     private readonly Dictionary<GameObject, float> propRadius = new();
@@ -113,8 +162,11 @@ public class WorldGenerator : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         if (IsServer) sharedSeed.Value = SeedForNewWorld();
+        sharedVillage.OnValueChanged += OnSharedVillageChanged;
         Generate(sharedSeed.Value);
     }
+
+    public override void OnNetworkDespawn() => sharedVillage.OnValueChanged -= OnSharedVillageChanged;
 
     private int SeedForNewWorld() => useFixedSeed ? fixedSeed : new System.Random().Next();
 
@@ -132,33 +184,85 @@ public class WorldGenerator : NetworkBehaviour
         base.OnDestroy();
     }
 
+    // The village the party is in (the first, or for a player who joins later, wherever the party is), built at once.
     private void Generate(int seed)
     {
         if (Layout != null) return;
-        BuildStaticWorld(seed);
+        LayOut(seed);
+        CurrentVillage = NetworkSession.IsOnline ? sharedVillage.Value : 0;
+        VillageWorld village = BuildNow(CurrentVillage);
+        village.LastVisit = ++visitCount;
         if (!NetworkSession.IsAuthority) return;
-        navMeshSurface.BuildNavMesh();
-        StartCoroutine(SetUpShared(Layout.Villages[0]));
+        AddNavMeshSurface(village).BuildNavMesh();
+        StartCoroutine(SetUpSharedAfterSpawn(village));
     }
 
-    // What every machine builds itself from the seed: ground, walls, props and room furniture.
-    private void BuildStaticWorld(int seed)
+    private void LayOut(int seed)
     {
         biomeByElement.Clear();
         foreach (Biome_SO biome in biomes) biomeByElement[biome.Element] = biome;
         Layout = new WorldLayout(seed, transform.position, shape);
-        worldRoot = new GameObject($"World (seed {seed})").transform;
-        worldRoot.SetParent(transform, true);
+    }
 
-        VillageLayout village = Layout.Villages[0];
+    // Each village has its own seed, so it is the same world however often, and in whatever order, it is built.
+    private int VillageSeed(int index) => unchecked(Layout.Seed + index * VillageSeedStep);
+
+    private VillageWorld BuildNow(int index)
+    {
+        IEnumerator build = BuildVillage(index, null);
+        while (build.MoveNext()) { }
+        return builtVillages[index];
+    }
+
+    /// <summary>
+    /// What every machine builds itself from the seed: ground, walls, props and room furniture. One step per frame
+    /// when run as a coroutine, so the loading screen keeps drawing; <paramref name="progress"/> hears how far it is.
+    /// </summary>
+    private IEnumerator BuildVillage(int index, Action<float> progress)
+    {
+        float started = Time.realtimeSinceStartup;
+        int seed = VillageSeed(index);
+        VillageWorld village = new() { Layout = Layout.Villages[index] };
+        village.Root = new GameObject($"Village {index + 1} (seed {Layout.Seed})").transform;
+        village.Root.SetParent(transform, true);
+        builtVillages[index] = village;
+
+        int steps = 4 + village.Layout.Paths.Count, step = 0;
         float margin = shape.PathWidthMax + shape.RoomSize + propClearance + propSpread + outsideMargin;
-        terrain = new WorldTerrain(village, shape, BiomeFor, cellSize, margin, transform.position, seed);
+        village.Terrain = new WorldTerrain(village.Layout, shape, BiomeFor, cellSize, margin, transform.position, seed);
+        progress?.Invoke(++step / (float)steps);
+        yield return null;
         BuildGround(village);
-        BuildPools();
+        progress?.Invoke(++step / (float)steps);
+        yield return null;
+        BuildPools(village);
+        progress?.Invoke(++step / (float)steps);
+        yield return null;
         System.Random propRandom = new(seed);
-        PlaceProps(village, propRandom);
+        foreach (PathLayout path in village.Layout.Paths)
+        {
+            PlaceProps(village, path, propRandom);
+            progress?.Invoke(++step / (float)steps);
+            yield return null;
+        }
         PlaceMountainProps(village, propRandom);
         PlaceRoomFurniture(village);
+        progress?.Invoke(1f);
+
+        int vertices = 0;
+        foreach (Mesh mesh in village.Meshes) vertices += mesh.vertexCount;
+        Debug.Log($"[World] built village {index + 1} in {(Time.realtimeSinceStartup - started) * 1000f:F0} ms: {village.Meshes.Count} ground meshes ({vertices} vertices), {village.Root.GetComponentsInChildren<Transform>(true).Length} objects.");
+    }
+
+    // Destroys what was built for a village; it can be built again from its seed. Its shared objects are left as they are.
+    private void DestroyVillage(int index)
+    {
+        VillageWorld village = builtVillages[index];
+        builtVillages.Remove(index);
+        foreach (Mesh mesh in village.Meshes) Destroy(mesh);
+        if (village.Surface != null && village.Surface.navMeshData != null) Destroy(village.Surface.navMeshData);
+        Destroy(village.Root.gameObject);
+        Debug.Log($"[World] destroyed village {index + 1}; it is rebuilt from its seed if the party returns.");
     }
 
 #if UNITY_EDITOR
@@ -166,11 +270,11 @@ public class WorldGenerator : NetworkBehaviour
     private void RegeneratePreview()
     {
         ClearPreview();
-        BuildStaticWorld(SeedForNewWorld());
+        LayOut(SeedForNewWorld());
+        VillageWorld village = BuildNow(0);
         // Never saved into the scene; the meshes and the liquid material too, as they are not assets.
-        foreach (Transform part in worldRoot.GetComponentsInChildren<Transform>(true)) part.gameObject.hideFlags = HideFlags.DontSave;
-        foreach (MeshFilter filter in worldRoot.GetComponentsInChildren<MeshFilter>(true))
-            if (!UnityEditor.AssetDatabase.Contains(filter.sharedMesh)) filter.sharedMesh.hideFlags = HideFlags.DontSave;
+        foreach (Transform part in village.Root.GetComponentsInChildren<Transform>(true)) part.gameObject.hideFlags = HideFlags.DontSave;
+        foreach (Mesh mesh in village.Meshes) mesh.hideFlags = HideFlags.DontSave;
         if (liquidMaterial != null) liquidMaterial.hideFlags = HideFlags.DontSave;
         UnityEditor.EditorApplication.playModeStateChanged += ClearPreviewBeforePlay;
         Debug.Log($"World preview built with seed {Layout.Seed}.", this);
@@ -181,8 +285,7 @@ public class WorldGenerator : NetworkBehaviour
     {
         UnityEditor.EditorApplication.playModeStateChanged -= ClearPreviewBeforePlay;
         Layout = null;
-        worldRoot = null;
-        terrain = null;
+        builtVillages.Clear();
         if (liquidMaterial != null) DestroyImmediate(liquidMaterial);
         // Found by their flag, so a preview survives losing its reference when scripts recompile.
         for (int i = transform.childCount - 1; i >= 0; i--)
@@ -202,8 +305,10 @@ public class WorldGenerator : NetworkBehaviour
 #endif
 
     #region Ground
-    private void BuildGround(VillageLayout village)
+    private void BuildGround(VillageWorld world)
     {
+        WorldTerrain terrain = world.Terrain;
+        VillageLayout village = world.Layout;
         int regionCount = terrain.RegionCount;
         MeshBuilder[] grounds = new MeshBuilder[regionCount];
         MeshBuilder[] walls = new MeshBuilder[regionCount];
@@ -224,9 +329,9 @@ public class WorldGenerator : NetworkBehaviour
             {
                 int region = terrain.Cell(x, z);
                 bool outsideCell = region == WorldTerrain.EmptyCell;
-                if (!IsLevel(x, z, outsideCell, out float height))
+                if (!IsLevel(terrain, x, z, outsideCell, out float height))
                 {
-                    MeshBuilder target = outsideCell ? Hill(hills, x, z) : grounds[region];
+                    MeshBuilder target = outsideCell ? Hill(terrain, hills, x, z) : grounds[region];
                     target.AddQuad(terrain.Corner(x, z, outsideCell), terrain.Corner(x, z + 1, outsideCell), terrain.Corner(x + 1, z + 1, outsideCell), terrain.Corner(x + 1, z, outsideCell));
                     x++;
                     continue;
@@ -234,7 +339,7 @@ public class WorldGenerator : NetworkBehaviour
                 int start = x;
                 int maxRun = Mathf.Max(1, Mathf.FloorToInt(outsideTileSize / cellSize));
                 x++;
-                while (x < width && x - start < maxRun && terrain.Cell(x, z) == region && IsLevel(x, z, outsideCell, out float next) && next == height) x++;
+                while (x < width && x - start < maxRun && terrain.Cell(x, z) == region && IsLevel(terrain, x, z, outsideCell, out float next) && next == height) x++;
                 Vector3 corner = terrain.Corner(start, z, outsideCell);
                 (outsideCell ? outside : grounds[region]).AddGroundQuad(corner, (x - start) * cellSize, cellSize);
             }
@@ -243,32 +348,32 @@ public class WorldGenerator : NetworkBehaviour
             {
                 int region = terrain.Cell(x, z);
                 if (region == WorldTerrain.EmptyCell) continue;
-                if (x == 0 || terrain.Cell(x - 1, z) == WorldTerrain.EmptyCell) AddWall(walls[region], region, x, z, x, z + 1);
-                if (x == width - 1 || terrain.Cell(x + 1, z) == WorldTerrain.EmptyCell) AddWall(walls[region], region, x + 1, z, x + 1, z + 1);
-                if (z == 0 || terrain.Cell(x, z - 1) == WorldTerrain.EmptyCell) AddWall(walls[region], region, x, z, x + 1, z);
-                if (z == depth - 1 || terrain.Cell(x, z + 1) == WorldTerrain.EmptyCell) AddWall(walls[region], region, x, z + 1, x + 1, z + 1);
+                if (x == 0 || terrain.Cell(x - 1, z) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], region, x, z, x, z + 1);
+                if (x == width - 1 || terrain.Cell(x + 1, z) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], region, x + 1, z, x + 1, z + 1);
+                if (z == 0 || terrain.Cell(x, z - 1) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], region, x, z, x + 1, z);
+                if (z == depth - 1 || terrain.Cell(x, z + 1) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], region, x, z + 1, x + 1, z + 1);
             }
         }
 
         int groundLayer = LayerMask.NameToLayer(GroundLayer);
-        AddRegionObject("Outside", outside, groundMaterial, Tint(outsideGroundColor, groundTintStrength), groundLayer);
-        AddRegionObject("Village ground", grounds[WorldTerrain.VillageCell], groundMaterial, Tint(villageGroundColor, groundTintStrength), groundLayer);
-        AddRegionObject("Village walls", walls[WorldTerrain.VillageCell], wallMaterial, Tint(villageWallColor, wallTintStrength), 0);
+        AddRegionObject(world, "Outside", outside, groundMaterial, Tint(outsideGroundColor, groundTintStrength), groundLayer);
+        AddRegionObject(world, "Village ground", grounds[WorldTerrain.VillageCell], groundMaterial, Tint(villageGroundColor, groundTintStrength), groundLayer);
+        AddRegionObject(world, "Village walls", walls[WorldTerrain.VillageCell], wallMaterial, Tint(villageWallColor, wallTintStrength), 0);
         for (int p = 0; p < village.Paths.Count; p++)
         {
             Biome_SO biome = BiomeFor(village.Paths[p].Element);
             foreach (int region in new[] { terrain.PathRegion(p), terrain.RoomRegion(p) })
             {
                 string place = region == terrain.PathRegion(p) ? "path" : "room";
-                AddRegionObject($"{biome.Element} {place} ground", grounds[region], groundMaterial, Tint(biome.GroundColor, groundTintStrength), groundLayer);
-                AddRegionObject($"{biome.Element} {place} walls", walls[region], wallMaterial, Tint(biome.WallColor, wallTintStrength), 0);
+                AddRegionObject(world, $"{biome.Element} {place} ground", grounds[region], groundMaterial, Tint(biome.GroundColor, groundTintStrength), groundLayer);
+                AddRegionObject(world, $"{biome.Element} {place} walls", walls[region], wallMaterial, Tint(biome.WallColor, wallTintStrength), 0);
             }
-            if (hills[p] != null) AddRegionObject($"{biome.Element} mountain", hills[p], groundMaterial, Tint(biome.MountainColor, groundTintStrength), groundLayer);
+            if (hills[p] != null) AddRegionObject(world, $"{biome.Element} mountain", hills[p], groundMaterial, Tint(biome.MountainColor, groundTintStrength), groundLayer);
         }
     }
 
     // Whether a cell's four corners stand at one height (of its region's ground, or of the outside), and which.
-    private bool IsLevel(int x, int z, bool outside, out float height)
+    private static bool IsLevel(WorldTerrain terrain, int x, int z, bool outside, out float height)
     {
         height = outside ? terrain.OutsideHeight(x, z) : terrain.GroundHeight(x, z);
         return outside
@@ -277,7 +382,7 @@ public class WorldGenerator : NetworkBehaviour
     }
 
     // The mesh of the mountain an outside cell's slope belongs to.
-    private MeshBuilder Hill(MeshBuilder[] hills, int x, int z)
+    private static MeshBuilder Hill(WorldTerrain terrain, MeshBuilder[] hills, int x, int z)
     {
         int owner = Mathf.Max(Mathf.Max(terrain.HillOwner(x, z), terrain.HillOwner(x + 1, z)), Mathf.Max(terrain.HillOwner(x, z + 1), terrain.HillOwner(x + 1, z + 1)));
         return hills[owner] ??= new MeshBuilder();
@@ -285,28 +390,29 @@ public class WorldGenerator : NetworkBehaviour
 
     // A wall along one cell edge, from corner a to corner b. It reaches from the lower of the region's ground and the
     // outside up to its own height above the ground, or to the outside ground where a mountain stands higher.
-    private void AddWall(MeshBuilder walls, int region, int ax, int az, int bx, int bz)
+    private void AddWall(WorldTerrain terrain, MeshBuilder walls, int region, int ax, int az, int bx, int bz)
     {
         Vector3 a = terrain.Corner(ax, az, false), b = terrain.Corner(bx, bz, false);
         float aOutside = terrain.OutsideHeight(ax, az) + terrain.Origin.y, bOutside = terrain.OutsideHeight(bx, bz) + terrain.Origin.y;
-        float multiplier = region == WorldTerrain.VillageCell ? 1f : BiomeFor(Layout.Villages[0].Paths[terrain.PathOf(region)].Element).WallHeightMultiplier;
+        float multiplier = region == WorldTerrain.VillageCell ? 1f : BiomeFor(terrain.Village.Paths[terrain.PathOf(region)].Element).WallHeightMultiplier;
         walls.AddWall(
-            new Vector3(a.x, Mathf.Min(a.y, aOutside), a.z), new Vector3(a.x, Mathf.Max(a.y + WallHeightAt(a, multiplier), aOutside), a.z),
-            new Vector3(b.x, Mathf.Max(b.y + WallHeightAt(b, multiplier), bOutside), b.z), new Vector3(b.x, Mathf.Min(b.y, bOutside), b.z));
+            new Vector3(a.x, Mathf.Min(a.y, aOutside), a.z), new Vector3(a.x, Mathf.Max(a.y + WallHeightAt(terrain, a, multiplier), aOutside), a.z),
+            new Vector3(b.x, Mathf.Max(b.y + WallHeightAt(terrain, b, multiplier), bOutside), b.z), new Vector3(b.x, Mathf.Min(b.y, bOutside), b.z));
     }
 
-    private float WallHeightAt(Vector3 corner, float multiplier) =>
+    private float WallHeightAt(WorldTerrain terrain, Vector3 corner, float multiplier) =>
         Mathf.Max(0.5f, (wallHeight + wallHeightVariation * terrain.Noise(corner, wallVariationScale, 2)) * multiplier);
 
     // White leaves the material's own colour.
     private static Color Tint(Color color, float strength) => Color.Lerp(Color.white, color, strength);
 
-    private void AddRegionObject(string name, MeshBuilder builder, Material material, Color color, int layer)
+    private static void AddRegionObject(VillageWorld world, string name, MeshBuilder builder, Material material, Color color, int layer)
     {
         if (builder.IsEmpty) return;
         GameObject region = new(name) { layer = layer };
-        region.transform.SetParent(worldRoot, false);
+        region.transform.SetParent(world.Root, false);
         Mesh mesh = builder.ToMesh(name);
+        world.Meshes.Add(mesh);
         region.AddComponent<MeshFilter>().sharedMesh = mesh;
         MeshRenderer meshRenderer = region.AddComponent<MeshRenderer>();
         meshRenderer.sharedMaterial = material;
@@ -318,8 +424,9 @@ public class WorldGenerator : NetworkBehaviour
 
     // Each pool's liquid: a disc at its surface, over the bowl WorldTerrain dug, with a trigger that hurts whoever
     // stands in it if its biome says so. The NavMesh ignores it: creatures walk the bowl's floor.
-    private void BuildPools()
+    private void BuildPools(VillageWorld world)
     {
+        WorldTerrain terrain = world.Terrain;
         if (terrain.Pools.Count == 0) return;
         if (liquidMaterial == null)
         {
@@ -329,7 +436,7 @@ public class WorldGenerator : NetworkBehaviour
             liquidMaterial.SetFloat("_Smoothness", 0.9f);
         }
         Transform holder = new GameObject("Pools").transform;
-        holder.SetParent(worldRoot, false);
+        holder.SetParent(world.Root, false);
         int layer = LayerMask.NameToLayer(GroundLayer);
         foreach (PoolLayout pool in terrain.Pools)
         {
@@ -346,7 +453,9 @@ public class WorldGenerator : NetworkBehaviour
                 float a0 = i * Mathf.PI * 2f / PoolSides, a1 = (i + 1) * Mathf.PI * 2f / PoolSides;
                 disc.AddTriangle(Vector3.zero, new Vector3(Mathf.Sin(a0), 0f, Mathf.Cos(a0)) * radius, new Vector3(Mathf.Sin(a1), 0f, Mathf.Cos(a1)) * radius);
             }
-            liquid.AddComponent<MeshFilter>().sharedMesh = disc.ToMesh(liquid.name);
+            Mesh discMesh = disc.ToMesh(liquid.name);
+            world.Meshes.Add(discMesh);
+            liquid.AddComponent<MeshFilter>().sharedMesh = discMesh;
             MeshRenderer meshRenderer = liquid.AddComponent<MeshRenderer>();
             meshRenderer.sharedMaterial = liquidMaterial;
             MaterialPropertyBlock block = new();
@@ -421,42 +530,40 @@ public class WorldGenerator : NetworkBehaviour
     #endregion
 
     #region Props and furniture
-    // Props of each path's biome, scattered in a band just outside its walls.
-    private void PlaceProps(VillageLayout village, System.Random random)
+    // Props of a path's biome, scattered in a band just outside its walls.
+    private void PlaceProps(VillageWorld world, PathLayout path, System.Random random)
     {
-        foreach (PathLayout path in village.Paths)
+        WorldTerrain terrain = world.Terrain;
+        Biome_SO biome = BiomeFor(path.Element);
+        if (biome.Props.Length == 0) return;
+        Transform holder = new GameObject($"{biome.Element} props").transform;
+        holder.SetParent(world.Root, false);
+        float chancePerPoint = biome.PropDensity * propDensityMultiplier * shape.PathSampleSpacing;
+
+        for (int k = 1; k < path.Points.Length; k++)
         {
-            Biome_SO biome = BiomeFor(path.Element);
-            if (biome.Props.Length == 0) continue;
-            Transform holder = new GameObject($"{biome.Element} props").transform;
-            holder.SetParent(worldRoot, false);
-            float chancePerPoint = biome.PropDensity * propDensityMultiplier * shape.PathSampleSpacing;
-
-            for (int k = 1; k < path.Points.Length; k++)
+            Vector3 along = (path.Points[k] - path.Points[k - 1]).normalized;
+            Vector3 side = new(along.z, 0f, -along.x);
+            for (int s = -1; s <= 1; s += 2)
             {
-                Vector3 along = (path.Points[k] - path.Points[k - 1]).normalized;
-                Vector3 side = new(along.z, 0f, -along.x);
-                for (int s = -1; s <= 1; s += 2)
+                for (float roll = chancePerPoint; roll > 0f; roll--)
                 {
-                    for (float roll = chancePerPoint; roll > 0f; roll--)
-                    {
-                        // Every roll is drawn before anything is skipped, so a seed always gives the same world.
-                        if (random.NextDouble() > roll) continue;
-                        float outward = propClearance + (float)random.NextDouble() * propSpread;
-                        float alongOffset = (float)random.NextDouble() * shape.PathSampleSpacing;
-                        GameObject prefab = biome.Props[random.Next(biome.Props.Length)];
-                        float yaw = (float)random.NextDouble() * 360f;
-                        float scale = propScaleMin + (float)random.NextDouble() * (propScaleMax - propScaleMin);
-                        if (prefab == null) continue;
+                    // Every roll is drawn before anything is skipped, so a seed always gives the same world.
+                    if (random.NextDouble() > roll) continue;
+                    float outward = propClearance + (float)random.NextDouble() * propSpread;
+                    float alongOffset = (float)random.NextDouble() * shape.PathSampleSpacing;
+                    GameObject prefab = biome.Props[random.Next(biome.Props.Length)];
+                    float yaw = (float)random.NextDouble() * 360f;
+                    float scale = propScaleMin + (float)random.NextDouble() * (propScaleMax - propScaleMin);
+                    if (prefab == null) continue;
 
-                        // Clear of the wall by the prop's own size, so big rocks don't reach into the path.
-                        float radius = PropRadius(prefab) * scale;
-                        Vector3 position = path.Points[k] + side * (s * (path.Width * 0.5f + radius + outward)) + along * alongOffset;
-                        if (!terrain.ClearOfRegions(position, radius)) continue;
-                        position.y = terrain.OutsideHeightAt(position);
-                        GameObject prop = Instantiate(prefab, position, Quaternion.Euler(0f, yaw, 0f) * prefab.transform.rotation, holder);
-                        prop.transform.localScale = prefab.transform.localScale * scale;
-                    }
+                    // Clear of the wall by the prop's own size, so big rocks don't reach into the path.
+                    float radius = PropRadius(prefab) * scale;
+                    Vector3 position = path.Points[k] + side * (s * (path.Width * 0.5f + radius + outward)) + along * alongOffset;
+                    if (!terrain.ClearOfRegions(position, radius)) continue;
+                    position.y = terrain.OutsideHeightAt(position);
+                    GameObject prop = Instantiate(prefab, position, Quaternion.Euler(0f, yaw, 0f) * prefab.transform.rotation, holder);
+                    prop.transform.localScale = prefab.transform.localScale * scale;
                 }
             }
         }
@@ -485,14 +592,15 @@ public class WorldGenerator : NetworkBehaviour
     }
 
     // The props of a climbing path's biome, scattered over its mountain.
-    private void PlaceMountainProps(VillageLayout village, System.Random random)
+    private void PlaceMountainProps(VillageWorld world, System.Random random)
     {
-        foreach (PathLayout path in village.Paths)
+        WorldTerrain terrain = world.Terrain;
+        foreach (PathLayout path in world.Layout.Paths)
         {
             Biome_SO biome = BiomeFor(path.Element);
             if (biome.Elevation <= 0f || biome.Props.Length == 0) continue;
             Transform holder = new GameObject($"{biome.Element} mountain props").transform;
-            holder.SetParent(worldRoot, false);
+            holder.SetParent(world.Root, false);
             float area = Mathf.PI * biome.MountainRadius * biome.MountainRadius;
             int count = Mathf.RoundToInt(area * biome.PropDensity * propDensityMultiplier * MountainPropShare);
             for (int i = 0; i < count; i++)
@@ -515,55 +623,72 @@ public class WorldGenerator : NetworkBehaviour
     }
 
     // What each machine places in the rooms itself: the lore tablet and the sealed door.
-    private void PlaceRoomFurniture(VillageLayout village)
+    private void PlaceRoomFurniture(VillageWorld world)
     {
-        foreach (PathLayout path in village.Paths)
+        foreach (PathLayout path in world.Layout.Paths)
         {
             Biome_SO biome = BiomeFor(path.Element);
             Vector3 side = new(path.DoorFacing.z, 0f, -path.DoorFacing.x);
             float inside = shape.RoomSize * 0.5f - 1f;
 
-            GameObject tablet = Instantiate(loreTabletPrefab, OnGround(path.RoomCenter + side * inside), Quaternion.LookRotation(-side), worldRoot);
+            GameObject tablet = Instantiate(loreTabletPrefab, OnGround(world, path.RoomCenter + side * inside), Quaternion.LookRotation(-side), world.Root);
             tablet.GetComponent<LoreTablet>().SetLore(string.IsNullOrEmpty(biome.Lore) ? $"The {biome.Element} room. (Its lore is still to be written.)" : biome.Lore);
 
-            Instantiate(sealedDoorPrefab, OnGround(path.RoomCenter + path.DoorFacing * (shape.RoomSize * 0.5f - 0.3f)), Quaternion.LookRotation(-path.DoorFacing), worldRoot);
+            Instantiate(sealedDoorPrefab, OnGround(world, path.RoomCenter + path.DoorFacing * (shape.RoomSize * 0.5f - 0.3f)), Quaternion.LookRotation(-path.DoorFacing), world.Root);
         }
     }
 
     // The point on the ground of the village, path or room under it (see WorldTerrain.GroundHeightAt: inside them only).
-    private Vector3 OnGround(Vector3 position) => new(position.x, terrain.GroundHeightAt(position), position.z);
+    private static Vector3 OnGround(VillageWorld world, Vector3 position) => new(position.x, world.Terrain.GroundHeightAt(position), position.z);
     #endregion
 
     #region Host
-    private IEnumerator SetUpShared(VillageLayout village)
+    // Spawning network objects is left until the generator's own spawn has finished.
+    private IEnumerator SetUpSharedAfterSpawn(VillageWorld village)
     {
-        // Spawning network objects is left until the generator's own spawn has finished.
         yield return null;
+        SetUpShared(village);
+    }
 
+    // The village's shared objects (the rooms' doors and chests, its gates) and its storms, once, on the party's first visit.
+    private void SetUpShared(VillageWorld world)
+    {
+        VillageLayout village = world.Layout;
         Transform villageCenter = new GameObject("Village center").transform;
-        villageCenter.SetParent(worldRoot, false);
+        villageCenter.SetParent(world.Root, false);
         villageCenter.position = village.Center;
 
         List<VillageStorms.Storm> villageStorms = new();
         foreach (PathLayout path in village.Paths)
         {
             Biome_SO biome = BiomeFor(path.Element);
-            SpawnShared(doorPrefab, HingePosition(OnGround(path.DoorPosition), path.DoorFacing), Quaternion.LookRotation(path.DoorFacing), door => door.GetComponent<DoorHandler>().Configure(true, path.Element));
-            SpawnShared(chestPrefab, OnGround(path.RoomCenter), Quaternion.LookRotation(-path.DoorFacing), chest => chest.GetComponent<LootChest>().Configure(path.Element));
+            SpawnShared(doorPrefab, HingePosition(OnGround(world, path.DoorPosition), path.DoorFacing), Quaternion.LookRotation(path.DoorFacing), door => door.GetComponent<DoorHandler>().Configure(true, path.Element));
+            SpawnShared(chestPrefab, OnGround(world, path.RoomCenter), Quaternion.LookRotation(-path.DoorFacing), chest => chest.GetComponent<LootChest>().Configure(path.Element));
 
             SpawnLocationInfo stormPoint = new GameObject($"{biome.Element} storm").AddComponent<SpawnLocationInfo>();
-            stormPoint.transform.SetParent(worldRoot, false);
-            stormPoint.transform.position = OnGround(path.StormSpawn);
+            stormPoint.transform.SetParent(world.Root, false);
+            stormPoint.transform.position = OnGround(world, path.StormSpawn);
             stormPoint.Configure(biome.Creatures, path.Element, 100 - biome.PhysicalShare, biome.PhysicalType,
                 Balance.StormWaves, Balance.StormCreaturesPerWave, Balance.StormSecondsPerWave, path.StormRadius, 1f, villageCenter);
             villageStorms.Add(new VillageStorms.Storm { Point = stormPoint, Direction = path.Direction });
         }
 
-        Vector3 gateOut = WorldLayout.DirectionVector(village.GateDirection);
-        DoorHandler gate = SpawnShared(doorPrefab, HingePosition(OnGround(village.GatePosition + gateOut * cellSize), gateOut), Quaternion.LookRotation(gateOut),
-            door => door.GetComponent<DoorHandler>().Configure(true, Element.None)).GetComponent<DoorHandler>();
+        VillageGates gates = new() { Onward = SpawnGate(world, village.GatePosition, village.GateDirection) };
+        if (village.HasWayBack) gates.Back = SpawnGate(world, village.EntryPosition, village.EntryDirection);
+        gatesByVillage[village.Index] = gates;
 
-        storms.Begin(villageStorms, gate);
+        // Both gates stay locked until the storms are cleared, so the party never leaves a storm half fought.
+        List<DoorHandler> lockedByStorms = new() { gates.Onward };
+        if (gates.Back != null) lockedByStorms.Add(gates.Back);
+        storms.Begin(villageStorms, lockedByStorms);
+    }
+
+    // A gate on the village's edge, opening outward; locked until the storms are cleared.
+    private DoorHandler SpawnGate(VillageWorld world, Vector3 edge, int direction)
+    {
+        Vector3 outward = WorldLayout.DirectionVector(direction);
+        return SpawnShared(doorPrefab, HingePosition(OnGround(world, edge + outward * cellSize), outward), Quaternion.LookRotation(outward),
+            door => door.GetComponent<DoorHandler>().Configure(true, Element.None)).GetComponent<DoorHandler>();
     }
 
     // The door prefab's root is its hinge, at its left edge as seen walking through; it is DoorWidth wide. The hinge
@@ -571,12 +696,250 @@ public class WorldGenerator : NetworkBehaviour
     private Vector3 HingePosition(Vector3 doorCenter, Vector3 through) => doorCenter - new Vector3(through.z, 0f, -through.x) * (shape.DoorWidth * 0.5f);
 
     // Configured before it is spawned, so its OnNetworkSpawn shares the settings with every machine.
-    private static GameObject SpawnShared(GameObject prefab, Vector3 position, Quaternion rotation, System.Action<GameObject> configure)
+    private static GameObject SpawnShared(GameObject prefab, Vector3 position, Quaternion rotation, Action<GameObject> configure)
     {
         GameObject instance = Instantiate(prefab, position, rotation);
         configure(instance);
         if (NetworkSession.IsOnline) instance.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
         return instance;
+    }
+    #endregion
+
+    #region Travel
+    private void Update()
+    {
+        if (Layout == null || Travelling) return;
+        ShowGatherNotice();
+        if (!NetworkSession.IsAuthority || Time.time < nextGatherCheck) return;
+        nextGatherCheck = Time.time + GatherCheckInterval;
+
+        // Host: the party travels when every living player stands in the gateway behind an unlocked gate.
+        if (!gatesByVillage.TryGetValue(CurrentVillage, out VillageGates gates)) return;
+        VillageLayout village = Layout.Villages[CurrentVillage];
+        if (HasVillage(CurrentVillage + 1) && !gates.Onward.Locked && PartyGathered(village.GatePosition, village.GateDirection)) SendParty(CurrentVillage + 1);
+        else if (village.HasWayBack && !gates.Back.Locked && PartyGathered(village.EntryPosition, village.EntryDirection)) SendParty(CurrentVillage - 1);
+    }
+
+    private bool HasVillage(int index) => index >= 0 && index < Layout.Villages.Count;
+
+    // Host or offline: every machine follows the shared village (OnSharedVillageChanged).
+    private void SendParty(int village)
+    {
+        Debug.Log($"[World] the party travels from village {CurrentVillage + 1} to village {village + 1}.");
+        if (IsSpawned) sharedVillage.Value = village;
+        else StartCoroutine(Travel(village));
+    }
+
+    private void OnSharedVillageChanged(int previous, int next) => StartCoroutine(Travel(next));
+
+    /// <summary>
+    /// Every machine: behind the loading screen, builds the village if it isn't built here, hides the one left and
+    /// moves the local player there. The host also builds its NavMesh, sets it up on the party's first visit and
+    /// brings the minions.
+    /// </summary>
+    private IEnumerator Travel(int to)
+    {
+        Travelling = true;
+        bool onward = to > CurrentVillage;
+        string title = onward ? $"Travelling on to village {to + 1}" : $"Going back to village {to + 1}";
+        EventDeclarer.UsingUI?.Invoke(true);
+        ShowLoading(title, 0f);
+        yield return null; // the screen shows before the work starts
+
+        if (!builtVillages.TryGetValue(to, out VillageWorld village))
+        {
+            IEnumerator build = BuildVillage(to, progress => ShowLoading(title, progress * 0.7f));
+            while (build.MoveNext()) yield return build.Current;
+            village = builtVillages[to];
+        }
+        // Showing a village also brings its NavMesh back (NavMeshSurface.OnEnable); hiding it takes it away.
+        village.Root.gameObject.SetActive(true);
+        ShowLoading(title, 0.7f);
+        // Host: the village left keeps its NavMesh until the minions are moved, so their agents always stand on one.
+        if (NetworkSession.IsAuthority && village.Surface == null)
+        {
+            AsyncOperation navMesh = BuildNavMeshAsync(village);
+            while (!navMesh.isDone)
+            {
+                ShowLoading(title, 0.7f + 0.25f * navMesh.progress);
+                yield return null;
+            }
+        }
+        if (builtVillages.TryGetValue(CurrentVillage, out VillageWorld left)) left.Root.gameObject.SetActive(false);
+        village.LastVisit = ++visitCount;
+        CurrentVillage = to;
+
+        if (NetworkSession.IsAuthority)
+        {
+            if (!gatesByVillage.ContainsKey(to)) SetUpShared(village);
+            MoveMinions(village, ArrivalPose(village, onward, 0).position);
+            if (IsSpawned) sharedReadyVillage.Value = to;
+        }
+        // A client arrives once the host has the village ready, so it never sees it without its doors and minions.
+        while (IsSpawned && sharedReadyVillage.Value != to) yield return null;
+
+        MoveLocalPlayer(village, onward);
+        ForgetVillagesLeftLongAgo();
+        ShowLoading(title, 1f);
+        yield return null;
+        if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.HideLoadingScreen();
+        EventDeclarer.UsingUI?.Invoke(false);
+        Travelling = false;
+    }
+
+    private static void ShowLoading(string title, float progress)
+    {
+        if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowLoadingScreen(title, progress);
+    }
+
+    // Host: the village's own surface, with the settings of the generator's, collecting what is built on its root.
+    private NavMeshSurface AddNavMeshSurface(VillageWorld village)
+    {
+        NavMeshSurface surface = village.Root.gameObject.AddComponent<NavMeshSurface>();
+        surface.agentTypeID = navMeshSurface.agentTypeID;
+        surface.collectObjects = CollectObjects.Children;
+        surface.layerMask = navMeshSurface.layerMask;
+        surface.useGeometry = navMeshSurface.useGeometry;
+        surface.defaultArea = navMeshSurface.defaultArea;
+        surface.ignoreNavMeshAgent = navMeshSurface.ignoreNavMeshAgent;
+        surface.ignoreNavMeshObstacle = navMeshSurface.ignoreNavMeshObstacle;
+        surface.overrideTileSize = navMeshSurface.overrideTileSize;
+        surface.tileSize = navMeshSurface.tileSize;
+        surface.overrideVoxelSize = navMeshSurface.overrideVoxelSize;
+        surface.voxelSize = navMeshSurface.voxelSize;
+        surface.minRegionArea = navMeshSurface.minRegionArea;
+        surface.buildHeightMesh = navMeshSurface.buildHeightMesh;
+        village.Surface = surface;
+        return surface;
+    }
+
+    // Host: built on worker threads, so the loading screen keeps drawing.
+    private AsyncOperation BuildNavMeshAsync(VillageWorld village)
+    {
+        NavMeshSurface surface = AddNavMeshSurface(village);
+        surface.navMeshData = new NavMeshData(surface.agentTypeID) { name = village.Root.name };
+        surface.AddData();
+        return surface.UpdateNavMesh(surface.navMeshData);
+    }
+
+    /// <summary>
+    /// Where a player arrives in a village, inside its edge: by the way back when going on, by the gate onward when
+    /// coming back. Players arriving together stand side by side, in rows of three.
+    /// </summary>
+    private Pose ArrivalPose(VillageWorld world, bool onward, int playerNumber)
+    {
+        VillageLayout village = world.Layout;
+        Vector3 edge = onward ? village.EntryPosition : village.GatePosition;
+        Vector3 outward = WorldLayout.DirectionVector(onward ? village.EntryDirection : village.GateDirection);
+        Vector3 side = new(outward.z, 0f, -outward.x);
+        int row = playerNumber / 3, column = playerNumber % 3 - 1;
+        Vector3 position = edge - outward * (ArrivalInset + row * ArrivalSpacing) + side * (column * ArrivalSpacing);
+        return new Pose(OnGround(world, position) + Vector3.up * 0.5f, Quaternion.LookRotation(-outward));
+    }
+
+    /// <summary>
+    /// Host: where a player who joins now appears, if the party is past the first village (whose players start at
+    /// the level's spawn points).
+    /// </summary>
+    public bool TryGetJoinPose(int playerNumber, out Pose pose)
+    {
+        pose = default;
+        if (Layout == null || CurrentVillage == 0 || !builtVillages.TryGetValue(CurrentVillage, out VillageWorld village)) return false;
+        pose = ArrivalPose(village, onward: true, playerNumber);
+        return true;
+    }
+
+    // Each machine moves its own player: online, the owner has the authority over its position.
+    private void MoveLocalPlayer(VillageWorld village, bool onward)
+    {
+        PlayerStats player = PlayerStats.Instance;
+        if (player == null) return;
+        int playerNumber = IsSpawned ? (int)(NetworkManager.LocalClientId % 6) : 0;
+        Pose pose = ArrivalPose(village, onward, playerNumber);
+        player.GetComponent<PlayerMovement>().Teleport(pose.position, pose.rotation);
+    }
+
+    // Host: every minion comes along, around where the party arrives. Their AI runs on the host.
+    private void MoveMinions(VillageWorld village, Vector3 arrival)
+    {
+        foreach (MinionStats minion in FindObjectsByType<MinionStats>(FindObjectsSortMode.None))
+        {
+            Vector2 offset = UnityEngine.Random.insideUnitCircle * 3f;
+            Vector3 position = OnGround(village, arrival + new Vector3(offset.x, 0f, offset.y));
+            Transform body = minion.transform;
+            if (minion.TryGetComponent(out NetworkTransform networkTransform) && networkTransform.IsSpawned)
+                networkTransform.Teleport(position, body.rotation, body.localScale);
+            else body.position = position;
+            if (minion.TryGetComponent(out NavMeshAgent agent) && agent.enabled) agent.Warp(position);
+            if (minion.TryGetComponent(out Rigidbody rigidbody)) rigidbody.position = position;
+        }
+    }
+
+    // Keeps the villages left most recently, up to villagesKeptBuilt, and destroys the others.
+    private void ForgetVillagesLeftLongAgo()
+    {
+        List<int> left = new();
+        foreach (KeyValuePair<int, VillageWorld> built in builtVillages)
+            if (built.Key != CurrentVillage) left.Add(built.Key);
+        left.Sort((a, b) => builtVillages[b].LastVisit.CompareTo(builtVillages[a].LastVisit));
+        for (int i = villagesKeptBuilt; i < left.Count; i++) DestroyVillage(left[i]);
+    }
+
+    // Host: the living players (offline, the one player).
+    private static List<PlayerStats> Party()
+    {
+        partyBuffer.Clear();
+        if (!NetworkSession.IsOnline)
+        {
+            if (PlayerStats.Instance != null) partyBuffer.Add(PlayerStats.Instance);
+            return partyBuffer;
+        }
+        foreach (NetworkClient client in NetworkManager.Singleton.ConnectedClientsList)
+            if (client.PlayerObject != null && client.PlayerObject.TryGetComponent(out PlayerStats player) && !player.Dead) partyBuffer.Add(player);
+        return partyBuffer;
+    }
+
+    private bool PartyGathered(Vector3 edge, int direction)
+    {
+        List<PlayerStats> party = Party();
+        if (party.Count == 0) return false;
+        foreach (PlayerStats player in party)
+            if (!InGateway(player.transform.position, edge, direction)) return false;
+        return true;
+    }
+
+    /// <summary>Whether a position is in a gate's gateway: in its alcove, beyond the door.</summary>
+    private bool InGateway(Vector3 position, Vector3 edge, int direction)
+    {
+        Vector3 outward = WorldLayout.DirectionVector(direction);
+        Vector3 offset = position - edge;
+        float along = Vector3.Dot(offset, outward);
+        float across = Mathf.Abs(offset.x * outward.z - offset.z * outward.x);
+        return along > cellSize + 0.5f && along < shape.GateAlcoveDepth + 1f && across < shape.DoorWidth * 0.5f + 0.5f;
+    }
+
+    /// <summary>A point in the current village's gateway, onward or back: where a test sends a player to travel.</summary>
+    public Vector3 GatewayCenter(bool onward)
+    {
+        VillageLayout village = Layout.Villages[CurrentVillage];
+        Vector3 edge = onward ? village.GatePosition : village.EntryPosition;
+        Vector3 outward = WorldLayout.DirectionVector(onward ? village.GateDirection : village.EntryDirection);
+        float along = (cellSize + 0.5f + shape.GateAlcoveDepth + 1f) * 0.5f;
+        return OnGround(builtVillages[CurrentVillage], edge + outward * Mathf.Min(along, shape.GateAlcoveDepth - 0.5f)) + Vector3.up * 0.5f;
+    }
+
+    // Online, a player who steps into a gateway alone is told the party must gather there.
+    private void ShowGatherNotice()
+    {
+        PlayerStats player = PlayerStats.Instance;
+        if (player == null || !IsSpawned) return;
+        VillageLayout village = Layout.Villages[CurrentVillage];
+        bool inGateway = HasVillage(CurrentVillage + 1) && InGateway(player.transform.position, village.GatePosition, village.GateDirection)
+            || village.HasWayBack && InGateway(player.transform.position, village.EntryPosition, village.EntryDirection);
+        int shown = inGateway ? CurrentVillage : -1;
+        if (shown == shownGatherNotice) return;
+        shownGatherNotice = shown;
+        if (inGateway && FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.DisplayGoldenLetters("The whole party must gather at the gate to travel.", 3f);
     }
     #endregion
 

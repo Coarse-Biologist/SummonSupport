@@ -8,7 +8,8 @@ using UnityEngine;
 ///
 /// The 15 elements are shuffled and dealt into villages of <see cref="WorldShape.ElementsPerVillage"/> (4, 4, 4 and 3
 /// by default, in a seeded order). Each village sends one path per element out in its own compass direction; each
-/// path ends in an elemental room.
+/// path ends in an elemental room. Village k + 1 lies <see cref="WorldShape.VillageSpacing"/> beyond village k's gate
+/// and is entered from the opposite side, where it has a second gate: the way back.
 /// </summary>
 public class WorldLayout
 {
@@ -31,8 +32,13 @@ public class WorldLayout
         this.shape = shape;
         random = new System.Random(seed);
         SplitElements();
-        // Later villages are laid out once the boss arena that leads to them exists.
         Villages.Add(LayOutVillage(0, firstVillageCenter, entryDirection: -1));
+        for (int i = 1; i < ElementGroups.Count; i++)
+        {
+            VillageLayout previous = Villages[i - 1];
+            Vector3 center = previous.Center + DirectionVector(previous.GateDirection) * shape.VillageSpacing;
+            Villages.Add(LayOutVillage(i, center, Opposite(previous.GateDirection)));
+        }
     }
 
     /// <summary>The unit vector of a compass direction: 0 is north (+z), counting clockwise in steps of 45 degrees.</summary>
@@ -41,6 +47,8 @@ public class WorldLayout
         float angle = direction * Mathf.PI * 2f / DirectionCount;
         return new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
     }
+
+    public static int Opposite(int direction) => (direction + DirectionCount / 2) % DirectionCount;
 
     private void SplitElements()
     {
@@ -66,7 +74,8 @@ public class WorldLayout
 
     private VillageLayout LayOutVillage(int index, Vector3 center, int entryDirection)
     {
-        VillageLayout village = new() { Index = index, Center = center, Radius = shape.VillageRadius };
+        VillageLayout village = new() { Index = index, Center = center, Radius = shape.VillageRadius, EntryDirection = entryDirection };
+        if (entryDirection >= 0) village.EntryPosition = center + DirectionVector(entryDirection) * village.Radius;
         Element[] elements = ElementGroups[index];
 
         List<int> directions = new();
@@ -193,6 +202,11 @@ public class VillageLayout
     public int GateDirection;
     /// <summary>On the village's edge: the way on to the boss arena and the next village.</summary>
     public Vector3 GatePosition;
+    /// <summary>The direction the village is entered from, where its way back stands; -1 for the first village.</summary>
+    public int EntryDirection = -1;
+    /// <summary>On the village's edge: the way back to the previous village.</summary>
+    public Vector3 EntryPosition;
+    public bool HasWayBack => EntryDirection >= 0;
 }
 
 public class PathLayout
@@ -233,8 +247,10 @@ public class WorldShape
     public bool ShuffleVillageOrder = true;
     [Tooltip("Which of the directions no path uses the gate to the boss arena takes.")]
     public GatePlacement GatePlacement = GatePlacement.RandomFreeDirection;
-    [Tooltip("How far the gate's alcove reaches out of the village's edge, in metres.")]
+    [Tooltip("How far the gate's alcove reaches out of the village's edge, in metres. The party gathers there to travel.")]
     [Min(1)] public float GateAlcoveDepth = 4.5f;
+    [Tooltip("Distance between the centres of neighbouring villages, in metres. Never less than twice the farthest a village's paths and rooms reach, so villages never overlap; the rest is room for mountains and props.")]
+    [Min(100)] public float VillageSpacing = 1500f;
 
     [Header("Paths")]
     [Tooltip("Where paths start, as a share of the village radius from its centre; below 1 so they run into the clearing.")]
@@ -279,6 +295,9 @@ public class WorldShape
         PathWidthMax = Mathf.Max(PathWidthMax, PathWidthMin);
         // Neighbouring paths leave the village 45 degrees apart; its edge must have room between them for the widest.
         VillageRadius = Mathf.Max(VillageRadius, PathWidthMax / (2f * Mathf.Sin(Mathf.PI / WorldLayout.DirectionCount)));
+        // Each village reaches as far as its longest, widest path wandering sideways, then its door passage and room.
+        float villageReach = VillageRadius + PathLengthMax + PathWander + PathWidthMax + DoorGap + RoomSize;
+        VillageSpacing = Mathf.Max(VillageSpacing, 2f * villageReach);
         // A door wider than the narrowest path or the room would cut through their walls.
         DoorWidth = Mathf.Clamp(DoorWidth, 1f, Mathf.Min(PathWidthMin, RoomSize - 2f));
 
