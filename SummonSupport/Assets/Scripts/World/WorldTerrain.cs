@@ -115,10 +115,8 @@ public class WorldTerrain
     private void DrawCells()
     {
         DrawDisc(Village.Center, Village.Radius, VillageCell);
-        // The gate's alcove, from just inside the village's edge out to its depth.
-        Vector3 gateOut = WorldLayout.DirectionVector(Village.GateDirection);
-        float alcoveInside = 0.5f;
-        DrawRect(Village.GatePosition + gateOut * ((shape.GateAlcoveDepth - alcoveInside) * 0.5f), gateOut, (shape.GateAlcoveDepth + alcoveInside) * 0.5f, shape.DoorWidth * 0.5f, VillageCell);
+        DrawAlcove(Village.GatePosition, Village.GateDirection);
+        if (Village.HasWayBack) DrawAlcove(Village.EntryPosition, Village.EntryDirection);
 
         for (int p = 0; p < Village.Paths.Count; p++)
         {
@@ -130,6 +128,14 @@ public class WorldTerrain
             // The door's passage, reaching a cell into the path and the room so it joins both.
             DrawRect(path.DoorPosition, path.DoorFacing, shape.DoorGap * 0.5f + CellSize, shape.DoorWidth * 0.5f, RoomRegion(p));
         }
+    }
+
+    // A gate's alcove, from just inside the village's edge out to its depth.
+    private void DrawAlcove(Vector3 gatePosition, int direction)
+    {
+        Vector3 outward = WorldLayout.DirectionVector(direction);
+        float alcoveInside = 0.5f;
+        DrawRect(gatePosition + outward * ((shape.GateAlcoveDepth - alcoveInside) * 0.5f), outward, (shape.GateAlcoveDepth + alcoveInside) * 0.5f, shape.DoorWidth * 0.5f, VillageCell);
     }
 
     private Vector3 CellCenter(int x, int z) => Origin + new Vector3((x + 0.5f) * CellSize, 0f, (z + 0.5f) * CellSize);

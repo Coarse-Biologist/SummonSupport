@@ -6,7 +6,8 @@ using UnityEngine;
 /// <summary>
 /// A village's storms: the creatures of one path at a time march down it on the village. When a storm is cleared,
 /// a quiet countdown shows until the next one; with more players or a higher difficulty several paths can march at
-/// once (BalanceSettings_SO.StormDirectionsAtOnce). When the last storm is cleared the village's gate unlocks.
+/// once (BalanceSettings_SO.StormDirectionsAtOnce). When the last storm is cleared the village's gates unlock: the
+/// way on, and in later villages the way back.
 /// The host runs the storms; the countdown is shared, so every player sees it.
 /// </summary>
 public class VillageStorms : NetworkBehaviour
@@ -23,6 +24,9 @@ public class VillageStorms : NetworkBehaviour
     private int nextDirections;
 
     private int shownSeconds = -1; // the countdown on screen, so its text is only rebuilt once a second
+    private Coroutine running; // host or offline: the storms of the village the party is in
+    private List<Storm> current;
+    private List<DoorHandler> currentGates;
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
@@ -37,13 +41,29 @@ public class VillageStorms : NetworkBehaviour
         public int Direction;
     }
 
-    /// <summary>Host or offline: starts the village's storms; <paramref name="gate"/> unlocks when all are cleared.</summary>
-    public void Begin(List<Storm> storms, DoorHandler gate)
+    /// <summary>Host or offline: starts the village's storms; <paramref name="gates"/> unlock when all are cleared.</summary>
+    public void Begin(List<Storm> storms, List<DoorHandler> gates)
     {
-        StartCoroutine(RunStorms(storms, gate));
+        current = storms;
+        currentGates = gates;
+        running = StartCoroutine(RunStorms(storms, gates));
     }
 
-    private IEnumerator RunStorms(List<Storm> storms, DoorHandler gate)
+    /// <summary>
+    /// Host or offline, for testing: ends the running storms at once, as if cleared. Their creatures are removed and
+    /// the gates unlock.
+    /// </summary>
+    public void EndStorms()
+    {
+        if (running == null) return;
+        StopCoroutine(running);
+        spawner.StopSpawning();
+        foreach (Storm storm in current) storm.Point.RemoveCreatures();
+        SetCountdown(-1, 0);
+        OpenGates(currentGates);
+    }
+
+    private IEnumerator RunStorms(List<Storm> storms, List<DoorHandler> gates)
     {
         List<Storm> waiting = new(storms);
         for (int i = waiting.Count - 1; i > 0; i--)
@@ -72,9 +92,15 @@ public class VillageStorms : NetworkBehaviour
             delay = Balance.StormCountdown;
         }
 
-        gate.SetLocked(false);
-        if (IsSpawned) AnnounceGateOpenRpc();
-        else AnnounceGateOpen();
+        OpenGates(gates);
+    }
+
+    private void OpenGates(List<DoorHandler> gates)
+    {
+        running = null;
+        foreach (DoorHandler gate in gates) gate.SetLocked(false);
+        if (IsSpawned) AnnounceGatesOpenRpc();
+        else AnnounceGatesOpen();
     }
 
     private static int PlayerCount => NetworkSession.IsOnline ? NetworkManager.Singleton.ConnectedClientsIds.Count : 1;
@@ -89,9 +115,9 @@ public class VillageStorms : NetworkBehaviour
     }
 
     [Rpc(SendTo.Everyone)]
-    private void AnnounceGateOpenRpc() => AnnounceGateOpen();
+    private void AnnounceGatesOpenRpc() => AnnounceGatesOpen();
 
-    private void AnnounceGateOpen() => FloatingInfoHandler.Instance.DisplayGoldenLetters("The storms are over. The village gate is open.", 4f);
+    private void AnnounceGatesOpen() => FloatingInfoHandler.Instance.DisplayGoldenLetters("The storms are over. The village gates are open.", 4f);
 
     void Update()
     {

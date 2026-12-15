@@ -31,6 +31,9 @@ public class PlayerUIHandler : MonoBehaviour
     private VisualElement questInfoContainer;
     private Label questInfoLabel;
     private Label stormCountdownLabel;
+    private VisualElement loadingScreen;
+    private Label loadingTitle;
+    private ProgressBar loadingProgress;
 
     private List<Quest_SO> ActiveQuests = new();
 
@@ -108,6 +111,9 @@ public class PlayerUIHandler : MonoBehaviour
         questInfoContainer = playerUI.Q<VisualElement>("QuestInfoContainer");
         questInfoLabel = questInfoContainer.Q<Label>("QuestInfoLabel");
         stormCountdownLabel = playerUI.Q<Label>("StormCountdownLabel");
+        loadingScreen = root.Q<VisualElement>("LoadingScreen");
+        loadingTitle = loadingScreen?.Q<Label>("LoadingTitle");
+        loadingProgress = loadingScreen?.Q<ProgressBar>("LoadingProgress");
 
 
 
@@ -229,6 +235,20 @@ public class PlayerUIHandler : MonoBehaviour
         if (stormCountdownLabel == null) return;
         stormCountdownLabel.text = text ?? "";
         stormCountdownLabel.style.display = text != null ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
+    /// <summary>The full-screen loading screen, while the party travels to another village; progress from 0 to 1.</summary>
+    public void ShowLoadingScreen(string title, float progress)
+    {
+        if (loadingScreen == null) return;
+        loadingTitle.text = title;
+        loadingProgress.value = progress * 100f;
+        loadingScreen.style.display = DisplayStyle.Flex;
+    }
+
+    public void HideLoadingScreen()
+    {
+        if (loadingScreen != null) loadingScreen.style.display = DisplayStyle.None;
     }
 
     private void AddActiveQuest(Quest_SO quest) => ActiveQuests.Add(quest);

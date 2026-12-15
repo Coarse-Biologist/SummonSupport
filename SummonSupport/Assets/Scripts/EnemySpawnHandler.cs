@@ -48,6 +48,9 @@ public class EnemySpawnHandler : MonoBehaviour
     {
         StartCoroutine(SpawnWavesOfEnemies(spawnInfo));
     }
+
+    /// <summary>Host, for testing: stops every wave still to come.</summary>
+    public void StopSpawning() => StopAllCoroutines();
     private IEnumerator SpawnWavesOfEnemies(SpawnLocationInfo spawnInfo = null)
     {
         if (!NetworkSession.IsAuthority) yield break;

@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Host side: spawns each player's object once a gameplay scene has loaded for the session, and for players who join
 /// later. Every scene the session loads through Netcode is a gameplay scene (the menu is returned to after the session
-/// ends), so this works for any level the host starts.
+/// ends), so this works for any level the host starts. In a generated world, players who join after the party has
+/// left the first village appear where the party is.
 /// </summary>
 public class NetworkPlayerSpawner : MonoBehaviour
 {
@@ -132,7 +133,11 @@ public class NetworkPlayerSpawner : MonoBehaviour
 
         PlayerSpawnPoint[] spawnPoints = FindObjectsByType<PlayerSpawnPoint>(FindObjectsSortMode.None);
         NetworkObject player = Instantiate(playerPrefab);
-        if (spawnPoints.Length > 0)
+        // Past the first village, a player who joins appears where the party is.
+        WorldGenerator world = FindFirstObjectByType<WorldGenerator>();
+        if (world != null && world.TryGetJoinPose(players.Count, out Pose joinPose))
+            player.transform.SetPositionAndRotation(joinPose.position, joinPose.rotation);
+        else if (spawnPoints.Length > 0)
         {
             Transform point = spawnPoints[players.Count % spawnPoints.Length].transform;
             player.transform.SetPositionAndRotation(point.position, point.rotation);

@@ -211,20 +211,13 @@ public static class SaveHandler
         PlayerStats stats = PlayerStats.Instance;
         if (stats == null || character == null) return;
 
-        MovePlayer(stats, character.player.statData.location, character.player.statData.rotation);
+        // A generated world is new each game (its seed is not saved yet), so a saved position belongs to another world.
+        Vector3 location = character.player.statData.location;
+        if (location != Vector3.zero && UnityEngine.Object.FindFirstObjectByType<WorldGenerator>() == null)
+            stats.GetComponent<PlayerMovement>().Teleport(location, character.player.statData.rotation);
         SetPlayerData(stats, character.player);
         SetAlchemyData(character.alchemy);
         foreach (MinionData minion in character.minions) AlchemyHandler.Instance.RestoreSavedMinion(minion);
-    }
-
-    private static void MovePlayer(PlayerStats stats, Vector3 location, Quaternion rotation)
-    {
-        if (location == Vector3.zero) return;
-        // The owner moves its own player online, so moving it here moves it for everyone.
-        if (stats.TryGetComponent(out Unity.Netcode.Components.NetworkTransform networkTransform) && networkTransform.IsSpawned)
-            networkTransform.Teleport(location, rotation, stats.transform.localScale);
-        else stats.transform.SetPositionAndRotation(location, rotation);
-        if (stats.TryGetComponent(out Rigidbody body)) body.position = location;
     }
 
     private static void SetPlayerData(PlayerStats stats, PlayerData data)

@@ -287,7 +287,8 @@ Next, in an order the owner picks:
 6. Villagers: NPCs that enemies target, with story dialogue.
 7. Guards: their own AI state, defending the village and ignoring commands until it is safe.
 8. The boss arena behind the village gate, the village bosses, and the road to the next village.
-9. Villages 2 to 4, with their element groups (`WorldLayout.ElementGroups` is already split).
+9. Villages 2 to 4, with their element groups. *Done: the party travels between them (section 9).* Still to come:
+   their cottages, villagers and guards.
 10. The final alchemist's fight and his lootable workshop.
 11. Saving the seed and progress in the save slot.
 12. Terrain art and tunnels, once the owner's concepts exist; uneven ground.
@@ -306,3 +307,145 @@ Next, in an order the owner picks:
 9. The terrains and creature pools in section 3 are right. The owner will make the props and terrain concepts;
    cheap placeholders are fine meanwhile. Some terrains will be tunnels, others open-air. Besides props,
    colouring and texturing will make areas elemental.
+
+## 9. Travelling between villages
+
+Branch: `claude/village-travel` (from `Crew/12-26/StartClaudeWeek2`).
+
+Goal: once a village's storms are cleared and the party goes through its gate, every machine shows a loading screen
+while the next village is made ready, then the party arrives there. The party can go back to earlier villages, and
+finds them as it left them: storms cleared, doors and gates open, chests opened.
+
+### 9.1 Options weighed
+
+**A. A scene per village, loaded through `NetworkSceneManager`.**
+
+- *Single* mode unloads the old scene and despawns every `NetworkObject` with `DestroyWithScene` set, so the doors,
+  gate and chests of the village left behind are gone. Coming back would need their state recorded by the host and
+  restored by hand, and the whole level (managers, sky, UI, `EnemySpawnHandler`) would load again each trip. Player
+  objects survive (they are spawned with `destroyWithScene: false`).
+- *Additive* mode keeps a core scene with the managers and loads villages beside it. Netcode then synchronises the
+  loaded scenes with late joiners, and its scene events (`OnLoad`, `OnLoadEventCompleted`) are the usual hook for a
+  loading screen. But our villages are not authored scenes: they are generated from the seed. Every village would
+  be the same empty scene file loaded several times, which Netcode handles only with care (scene handles, duplicate
+  scenes), and keeping a village's state still means keeping its scene loaded.
+- Either way, loading the scene file is the cheap part. The cost is generating the village (ground, walls, props,
+  NavMesh), which happens after the scene loads and gains nothing from scene loading.
+
+**B. One scene; each village is generated at its own place in the world, and the party is moved there (chosen).**
+
+- `WorldLayout` already intends this: village *k + 1* lies beyond village *k*'s gate.
+- **State for free.** The doors, gates and chests of every village are network objects that simply stay spawned.
+  Their `NetworkVariable`s keep their state while the party is away, and Netcode sends them to late joiners. Nothing
+  has to be saved and restored.
+- **Late joiners**: the host shares the seed and the village the party is in. A joining client builds that village
+  only, and the host spawns its player there.
+- **Loading screen**: no scene event is involved. The host changes a shared value (the party's village); every
+  machine sees the change, shows the screen, builds what it is missing, moves its own player, and hides the screen
+  when it is done. The host also builds the NavMesh and moves the minions.
+- **Cost**: villages already visited can be kept in memory, hidden. See 9.4.
+
+Netcode references: `NetworkSceneManager` (Single and Additive, `DestroyWithScene`, client synchronisation mode),
+`NetworkTransform.Teleport` (moves an object without interpolating; only its authority may call it, which is the
+owner for players and the host for creatures). Navigation references: `NavMeshSurface.UpdateNavMesh` (builds
+asynchronously, returning an `AsyncOperation`), `AddData` / `RemoveData` (a surface adds its NavMesh when enabled and
+removes it when disabled).
+
+### 9.2 Design
+
+- **Layout.** `WorldLayout` lays out all villages at once (it is only arithmetic). Village *k + 1* sits
+  `VillageSpacing` metres beyond village *k* in the direction of *k*'s gate, and is entered from the opposite
+  direction, which none of its paths uses. Each later village has a second gate there, **the way back**. The spacing
+  is checked against the farthest a village's paths, rooms and props can reach, so villages never overlap. The boss
+  arena between villages (section 7, item 8) is not built yet: the gate leads straight to the next village.
+- **Gateways.** Behind each gate, in its alcove, is a gateway. When the gate is open and **every living player
+  stands in the gateway**, the host sends the party through. A player standing there is told that the party must
+  gather. The last village's gate leads nowhere yet (the final alchemist, item 10).
+- **Gates during storms.** A village's gate onward and its way back are both locked while its storms run, and unlock
+  together when the last storm is cleared. So the party never leaves a storm half fought.
+- **Travel, on every machine.** `WorldGenerator` holds the party's village as a `NetworkVariable<int>` (offline, a
+  field). When it changes:
+  1. The loading screen shows (in `GamePlayUI.uxml`) with the destination and a progress bar, and the player's
+     controls are off (`EventDeclarer.UsingUI`).
+  2. If the destination is not built on this machine, it is built from the seed, step by step across frames (terrain,
+     ground, pools, props per path, furniture) so the screen keeps drawing and the bar moves.
+  3. The village left is hidden (its root deactivated, which also removes its NavMesh), the destination shown.
+  4. The host, on the first visit: builds the destination's NavMesh asynchronously (its own `NavMeshSurface` on the
+     village's root, with the settings of the generator's surface), spawns its doors, chests and gates, and starts
+     its storms. On every visit: it moves the minions to the party (`NavMeshAgent.Warp`, `NetworkTransform.Teleport`).
+  5. The host then marks the village ready (a second `NetworkVariable<int>`). A client that finished building first
+     waits behind its loading screen for that, so nobody sees the village before its doors and minions are there.
+  6. Each machine moves its own player to the arrival point: inside the village, by the way back when going on, by
+     the gate onward when coming back. Players stand a little apart. The camera is told the player warped.
+  7. The screen hides and the controls come back.
+- **Determinism.** Each village is built from its own seed derived from the world's seed (village 0 keeps the world
+  seed), so rebuilding a village gives exactly the same world.
+- **Late joiners.** They build the party's village on joining and are spawned at its arrival point.
+- **Saves.** Saving the world (seed and village progress) is still item 11. Until then a loaded character is placed at
+  the spawn point of a generated world rather than at its saved position, which belonged to another world.
+
+### 9.3 Owner decisions (asked 14 December 2026)
+
+1. Keep visited villages in memory, unless that is too costly on weaker machines (9.4).
+2. The party travels when every living player stands at the gate.
+3. The way back is shut while the village's storms run.
+4. The loading screen is a simple full screen with the destination and a progress bar.
+
+### 9.4 Memory and loading time
+
+A village's generated meshes, colliders, props and NavMesh are kept while hidden, up to `Villages Kept Built` (on the
+generator; 3 by default, so all four villages stay built) villages besides the one the party is in. A village beyond
+that is destroyed when left, and rebuilt from its seed behind the loading screen on return; its shared objects (doors,
+gates, chests) are never destroyed, so its state is kept either way. A hidden village costs nothing to draw or
+simulate: its root is inactive.
+
+Measured in player builds (three game instances on one PC, so the times are pessimistic):
+
+| | Village 1 (3 paths) | Village 2 (4 paths) |
+|---|---|---|
+| Ground meshes / vertices | 23 / 88 000 | 40 / 168 000 |
+| Objects (ground, props, furniture) | 381 | 524 |
+| Built on arrival (spread over frames) | 0.4 to 0.8 s | 2.3 s (host, NavMesh included) to 4.4 s |
+| Managed and native memory after building it | about 170 MB in all | about +5 to 10 MB |
+
+So keeping every village built costs a few tens of megabytes at most, well within weaker machines; the setting stays
+for the day villages carry much heavier art.
+
+### 9.5 What was built and tested
+
+- `WorldLayout` lays out all four villages; later ones get `EntryDirection` and `EntryPosition` (the way back), and
+  `WorldShape.VillageSpacing` (1500 m, never less than twice a village's reach) sets how far apart they are.
+  `WorldTerrain` draws an alcove for each gate.
+- `WorldGenerator` builds villages by index, each on its own root and from its own seed, as a coroutine (run to the
+  end at once at game start). It holds the party's village (`NetworkVariable<int>`), checks on the host whether the
+  party has gathered in a gateway, and runs the trip on every machine. Each village gets its own `NavMeshSurface`
+  with the settings of the generator's surface, which no longer builds anything itself.
+- `VillageStorms.Begin` takes the gates to unlock (both of a later village). `EndStorms` ends the storms at once, for
+  testing; it uses `EnemySpawnHandler.StopSpawning` and `SpawnLocationInfo.RemoveCreatures`.
+- `PlayerMovement.Teleport` moves the player at once, through `NetworkTransform.Teleport` online, and tells the
+  camera. It replaces `SaveHandler`'s private `MovePlayer`. A loaded character is no longer moved to its saved
+  position in a generated world (see 9.2, Saves).
+- `PlayerUIHandler.ShowLoadingScreen` / `HideLoadingScreen` and the `LoadingScreen` element in `GamePlayUI.uxml`.
+- `NetworkPlayerSpawner` spawns a player who joins past the first village where the party is (`TryGetJoinPose`).
+- `MultiplayerSmokeTest` has `-mpTravel` and `-mpTravelHold`: the host (or offline game) ends the storms, opens the
+  gate, every machine steps into the gateway, the party travels to village 2, waits, and comes back through the way
+  back; each machine logs where it arrived, which villages it has built, the memory, how many minions came along, and
+  the first village's chests and doors before leaving and after returning.
+
+Tests (build `Builds/Multiplayer_TestBuilds/2026-12-14_19-43_villageTravel`, repeated on three earlier builds):
+
+- **Offline**: village 1 → village 2 → village 1. Village 1 was as left (4 chests, 1 opened; 6 doors, 2 open, 4
+  locked). The minion came along both ways. No errors.
+- **Online, host and two clients**, the second joining while the party was in village 2:
+  - All three logged the same seed and arrived side by side at the same place in village 2 (about 1450 m away, here
+    to the south-west), the late joiner there directly, having built only village 2.
+  - Each client arrived with village 2's doors, chests and minions already there (it waits for the host's "ready").
+  - Back in village 1, all three report it exactly as left, including the late joiner, which built village 1 for the
+    first time on the way back.
+  - The minions (the clients' included) arrived with the party each time.
+  - The only warnings are the clients' old "Failed to create agent because there is no valid NavMesh" when a creature
+    spawns (clients have no NavMesh; the agent is turned off right after).
+
+Not covered by the automated test: destroying and rebuilding a village beyond `Villages Kept Built` (set it to 0 to
+try), and walking through the gates by hand (the test places players in the gateway).
+
