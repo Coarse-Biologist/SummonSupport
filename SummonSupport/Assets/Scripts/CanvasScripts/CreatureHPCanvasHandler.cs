@@ -11,6 +11,10 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
     private Canvas canvas;
     //private Slider manaSlider;
 
+    [Tooltip("Enemy health bars are hidden when the local player is farther away than this. 0 or less = always shown. Has no effect on minions.")]
+    [SerializeField] private float hideBeyondDistance = 40f;
+    private bool isEnemy;
+
     void Awake()
     {
         livingBeing = gameObject.GetComponent<LivingBeing>();
@@ -20,6 +24,7 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
         sliderImage = GetComponentsInChildren<Image>();
 
         sliderNormalColor = sliderImage[1].color;
+        isEnemy = livingBeing is EnemyStats;
 
         // manaSlider = sliders[1];
 
@@ -35,6 +40,22 @@ public class CreatureHPCanvasHandler : MonoBehaviour, I_ResourceBar
         SetPowerBarMaxValue();
         SetPowerBarValue();
     }
+
+    void LateUpdate()
+    {
+        if (!isEnemy || canvas == null) return;
+
+        bool visible = true;
+        if (hideBeyondDistance > 0f && PlayerStats.Instance != null)
+        {
+            float sqrDistance = (PlayerStats.Instance.transform.position - transform.position).sqrMagnitude;
+            visible = sqrDistance <= hideBeyondDistance * hideBeyondDistance;
+        }
+
+        if (canvas.enabled != visible)
+            canvas.enabled = visible;
+    }
+
     public void SetHealthBarValue(float value = 1)
     {
         hpSlider.value = livingBeing.GetAttribute(AttributeType.CurrentHitpoints);
