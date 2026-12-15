@@ -77,7 +77,7 @@ public class WorldLayout
         for (int i = 0; i < elements.Length; i++)
             village.Paths.Add(LayOutPath(village, elements[i], directions[i]));
         village.GateDirection = GateDirection(directions, elements.Length, entryDirection);
-        village.GatePosition = center + DirectionVector(village.GateDirection) * shape.VillageRadius;
+        village.GatePosition = center + DirectionVector(village.GateDirection) * village.Radius;
         return village;
     }
 
@@ -225,7 +225,7 @@ public enum GatePlacement
 public class WorldShape
 {
     [Header("Villages")]
-    [Tooltip("Radius of a village's clearing, in metres.")]
+    [Tooltip("Size of the central village: the radius of its clearing, in metres. Paths start, the gate stands and props keep clear by it. Never less than the room neighbouring paths (45 degrees apart) need to leave the village without touching.")]
     [Min(10)] public float VillageRadius = 30f;
     [Tooltip("How many elemental paths each village has. The 15 elements are shuffled and dealt into villages of these sizes, so they must add up to 15. Each can be 1 to 6: of a village's 8 directions, one is the way in and one the gate.")]
     public int[] ElementsPerVillage = { 4, 4, 4, 3 };
@@ -277,6 +277,8 @@ public class WorldShape
     {
         PathLengthMax = Mathf.Max(PathLengthMax, PathLengthMin);
         PathWidthMax = Mathf.Max(PathWidthMax, PathWidthMin);
+        // Neighbouring paths leave the village 45 degrees apart; its edge must have room between them for the widest.
+        VillageRadius = Mathf.Max(VillageRadius, PathWidthMax / (2f * Mathf.Sin(Mathf.PI / WorldLayout.DirectionCount)));
         // A door wider than the narrowest path or the room would cut through their walls.
         DoorWidth = Mathf.Clamp(DoorWidth, 1f, Mathf.Min(PathWidthMin, RoomSize - 2f));
 
