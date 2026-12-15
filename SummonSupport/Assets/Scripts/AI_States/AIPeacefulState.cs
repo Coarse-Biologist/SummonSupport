@@ -31,14 +31,19 @@ public class AIPeacefulState : AIState
     private static Collider[] overlapBuffer = new Collider[128];
     #endregion
 
-    #region Guards keeping watch
+    #region Guards keeping watch, villagers going about their day
     private GuardStats guard; // null unless this creature is a guard
-    private Vector3 watchSpot; // where a guard keeping watch is heading or standing: its post, or a spot near it
-    private float nextPatrolTime;
-    private bool atWatchSpot;
-    private const float WatchArrivalDistance = 1f;
-    private const float PatrolSpotSearch = 2f;
+    private VillagerStats villager; // null unless this creature is a villager
+    private AIFleeState fleeState; // a villager's
+    private Vector3 strollSpot; // where a guard or villager is heading or standing: its post or home, or a spot near it
+    private float nextStrollTime;
+    private bool atStrollSpot;
+    private const float StrollArrivalDistance = 1f;
+    private const float StrollSpotSearch = 2f;
     #endregion
+
+    /// <summary>Whether a hostile is in sight right now (checked twice a second).</summary>
+    public bool SeesHostile => canSeeTarget;
 
     private bool started;
 
@@ -59,7 +64,10 @@ public class AIPeacefulState : AIState
         chaseState = gameObject.GetComponent<AIChaseState>();
         rb = GetComponent<Rigidbody>();
         guard = GetComponent<GuardStats>();
-        if (guard != null) watchSpot = guard.Post;
+        villager = GetComponent<VillagerStats>();
+        fleeState = GetComponent<AIFleeState>();
+        if (guard != null) strollSpot = guard.Post;
+        else if (villager != null) strollSpot = villager.HomeSpot;
         started = true;
         TickManager.Schedule(fovTick, FOVCheckInterval);
     }
@@ -142,6 +150,7 @@ public class AIPeacefulState : AIState
     private LivingBeing ChooseWeightedTarget(LivingBeing current)
     {
         candidates.Clear();
+        candidateWeights.Clear();
         int hits = Physics.OverlapSphereNonAlloc(transform.position, stateHandler.DetectionRadius, overlapBuffer, Targeting.LivingBeingMask);
         while (hits == overlapBuffer.Length) // full: there may be more, so search again with room for them
         {
@@ -159,16 +168,17 @@ public class AIPeacefulState : AIState
         if (candidates.Count == 0) return null;
 
         float totalWeight = 0f;
-        candidateWeights.Clear();
         foreach (LivingBeing being in candidates)
         {
             float distance = Vector3.Distance(transform.position, being.transform.position);
             float weight = proximityFalloff / (proximityFalloff + distance); // 1 when touching, half at proximityFalloff metres
-            if (being.CharacterTag == CharacterTag.Minion) weight *= minionTargetWeight;
+            weight *= KindWeight(being);
             if (being == current) weight *= currentTargetStickiness;
+            if (weight <= 0f) continue; // never picked, e.g. empty cottages when the balance settings say so
             candidateWeights.Add((being, weight));
             totalWeight += weight;
         }
+        if (candidateWeights.Count == 0) return null;
 
         float roll = Random.value * totalWeight;
         foreach ((LivingBeing being, float weight) in candidateWeights)
@@ -178,6 +188,14 @@ public class AIPeacefulState : AIState
         }
         return candidateWeights[candidateWeights.Count - 1].being;
     }
+
+    // How much likelier a kind of being is to be picked than a player at the same distance.
+    private float KindWeight(LivingBeing being) => being switch
+    {
+        HouseStats house => house.TargetWeight,
+        VillagerStats => BalanceSettings_SO.Current.VillagerTargetWeight,
+        _ => being.CharacterTag == CharacterTag.Minion ? minionTargetWeight : 1f,
+    };
 
     private bool IsValidHostile(LivingBeing being, float range)
     {
@@ -194,20 +212,25 @@ public class AIPeacefulState : AIState
         return being != null && !being.Dead;
     }
 
-    public bool CheckVisionBlocked(LivingBeing target, float angleOffset = 0)
+    /// <summary>
+    /// Whether something stands between this creature and the target: the NavMesh ends before the target does. A
+    /// building is cut out of the NavMesh itself, so the NavMesh ending at the building's own edge does not hide it.
+    /// </summary>
+    public bool CheckVisionBlocked(LivingBeing target)
     {
-        bool blocked = NavMesh.Raycast(stateHandler.navAgent.transform.position, target.transform.position, out NavMeshHit hit, NavMesh.AllAreas);
-
-        return blocked;
-
+        Vector3 from = stateHandler.navAgent.transform.position;
+        if (!NavMesh.Raycast(from, target.transform.position, out NavMeshHit hit, NavMesh.AllAreas)) return false;
+        float toEdge = stateHandler.DistanceTo(target);
+        return Vector3.Distance(from, hit.position) < toEdge - (stateHandler.navAgent.radius + VisionEdgeTolerance);
     }
+    private const float VisionEdgeTolerance = 0.5f;
 
     public override AIState RunCurrentState()
     {
         if (canSeeTarget)
         {
             TickManager.Cancel(supportTick);
-            return chaseState;
+            return villager != null ? fleeState : chaseState; // villagers never fight: they run
         }
         // Minions, and guards going with a player, follow their player and support them.
         else if (stateHandler.charType == CharacterTag.Minion || guard != null && guard.FollowedPlayer != null)
@@ -223,7 +246,14 @@ public class AIPeacefulState : AIState
         else if (guard != null)
         {
             TickManager.Cancel(supportTick);
-            KeepWatch();
+            StayAbout(guard.Post, BalanceSettings_SO.Current.GuardPatrolRadius, hold: guard.OnDuty);
+            return this;
+        }
+        else if (villager != null)
+        {
+            if (villager.Alarmed) return fleeState;
+            villager.SetMood(VillagerMood.Calm);
+            StayAbout(villager.HomeSpot, BalanceSettings_SO.Current.VillagerWanderRadius, hold: false);
             return this;
         }
         else return this;
@@ -280,42 +310,44 @@ public class AIPeacefulState : AIState
     }
 
     /// <summary>
-    /// A guard keeping watch goes back to its post. While its village is safe it wanders around the post, waiting a
-    /// while at each spot; under attack it holds the post, and its sight (and MayFight) brings the fight to it.
+    /// A guard keeping watch, or a villager going about its day, stays about a spot (its post, or its cottage's door):
+    /// it walks there, and now and then on to another spot within radius of it, lingering at each (guards
+    /// GuardPatrolPause, villagers VillagerWanderPause). Holding (a guard while its village is under attack), it stays
+    /// at the spot itself, and its sight (and GuardStats.MayFight) brings the fight to it.
     /// </summary>
-    private void KeepWatch()
+    private void StayAbout(Vector3 spot, float radius, bool hold)
     {
         if (stateHandler.StuckInAbilityAnimation) return;
         BalanceSettings_SO balance = BalanceSettings_SO.Current;
-        if (guard.OnDuty) watchSpot = guard.Post;
-        else if (atWatchSpot && Time.time >= nextPatrolTime) watchSpot = PatrolSpot(guard.Post, balance.GuardPatrolRadius);
+        if (hold) strollSpot = spot;
+        else if (atStrollSpot && Time.time >= nextStrollTime) strollSpot = StrollSpot(spot, radius);
 
-        Vector3 offset = watchSpot - transform.position;
+        Vector3 offset = strollSpot - transform.position;
         offset.y = 0f;
-        float arrival = Mathf.Max(WatchArrivalDistance, stateHandler.navAgent.stoppingDistance);
+        float arrival = Mathf.Max(StrollArrivalDistance, stateHandler.navAgent.stoppingDistance);
         if (offset.sqrMagnitude > arrival * arrival)
         {
-            atWatchSpot = false;
-            stateHandler.navAgent.SetDestination(watchSpot);
+            atStrollSpot = false;
+            stateHandler.navAgent.SetDestination(strollSpot);
             stateHandler.anim.ChangeAnimation("Run", .2f);
             return;
         }
 
-        if (!atWatchSpot)
+        if (!atStrollSpot)
         {
-            atWatchSpot = true;
-            nextPatrolTime = Time.time + balance.GuardPatrolPause();
+            atStrollSpot = true;
+            nextStrollTime = Time.time + (guard != null ? balance.GuardPatrolPause() : balance.VillagerWanderPause());
             stateHandler.navAgent.ResetPath();
         }
         stateHandler.anim.ChangeAnimation("Idle", .2f);
     }
 
-    // A random spot on the NavMesh within radius of the post; the post itself if there is none.
-    private static Vector3 PatrolSpot(Vector3 post, float radius)
+    // A random spot on the NavMesh within radius of a spot; the spot itself if there is none.
+    private static Vector3 StrollSpot(Vector3 spot, float radius)
     {
-        if (radius <= 0f) return post;
+        if (radius <= 0f) return spot;
         Vector2 offset = Random.insideUnitCircle * radius;
-        Vector3 spot = post + new Vector3(offset.x, 0f, offset.y);
-        return NavMesh.SamplePosition(spot, out NavMeshHit hit, PatrolSpotSearch, NavMesh.AllAreas) ? hit.position : post;
+        Vector3 near = spot + new Vector3(offset.x, 0f, offset.y);
+        return NavMesh.SamplePosition(near, out NavMeshHit hit, StrollSpotSearch, NavMesh.AllAreas) ? hit.position : spot;
     }
 }

@@ -77,9 +77,119 @@ same way it builds enemies. Point `WorldGenerator.guardPrefab` (in `generatedMap
 asks the nearest guard to come along before the storms end, checks it follows once they do, and that it stays home
 when the party travels.
 
-## 2. Villagers
+## 2. Villagers and their cottages (done)
 
-*To be written by the villager session.*
+Branch: `claude/villager-ai-f284cf` (from the guards' commit on `Crew/12-26/StartClaudeWeek2`).
+
+### 2.1 Behaviour
+
+- **Living in the village.** Every village gets cottages (`HousesPerVillage`) round its centre, each with its
+  villagers (`VillagersPerHouse`). They stand as far out as they fit, clear of the paths, gates, guard posts and
+  buildings, and no closer to the centre than `HouseRingInset`; where a village has no room for all, fewer are built
+  and the log says so. A calm villager strolls about in front of its cottage
+  (`VillagerWanderRadius`, pauses between `VillagerWanderPauseMin` and `VillagerWanderPauseMax`).
+- **Talking.** A player talks to a calm villager by interacting with it (Z, "Z to talk to *name*"). The conversation
+  shows in the dialogue panel of the game UI: the villager's words typed out, the player's answers as buttons, and
+  *Goodbye*. The player stands still and has the cursor meanwhile; cancel or pause ends it. A running villager only
+  says its busy line ("Not now! Run!"), and ends a conversation that was going on when it starts to run.
+  Conversations are local: each player talks on their own machine.
+- **Lore.** Who a villager is comes from its village's biomes: `Biome_SO.Villagers` lists the characters (`NPC_SO`,
+  each with a `Dialogue_SO`) that live in that element's villages. A village's villagers are taken in turn from the
+  biomes of its paths. The characters in `ScriptableObject/Villagers` are **placeholders**, one per biome: every
+  line in them says "(Placeholder: ...)". The owner writes the real characters, names and lore there (or adds more
+  characters to a biome's list).
+- **Fleeing and hiding.** Villagers never fight. When their village is under attack (`Village.UnderAttack`, the same
+  alarm the guards answer), each villager, after a moment of its own (up to `VillagerHideDelay`), runs
+  (`VillagerFleeSpeed`) to its cottage, or to the nearest cottage whose door still holds, and hides inside: out of
+  sight, out of reach. A villager also runs from any hostile it sees within `VillagerFearRadius`, alarm or not. With
+  no cottage to hide in, it runs away from the hostile in sight (`VillagerFleeDistance`), or to the village centre,
+  where the guards are.
+- **Coming out.** Once the village is safe and no hostile has been in sight for a while (between
+  `VillagerComeOutDelayMin` and `VillagerComeOutDelayMax`), the villagers come out and go about their day.
+- **Cottages under attack.** Cottages are on the villagers' side: enemies pick them as targets like any being, a
+  cottage with villagers inside (`ShelterTargetWeight`) more readily than an empty one (`EmptyHouseTargetWeight`).
+  A cottage's hit points are its door's and its own together. When it has lost the door's share
+  (`HouseDoorHitpoints`), the door is broken: whoever hid inside runs out, and nobody hides in it any more. At 0 it
+  collapses into a ruin, which stays. Cottages show their health bar only once hurt.
+- **Villagers attacked.** Enemies target villagers (`VillagerTargetWeight`) and kill them for good: the body lies
+  for `VillagerCorpseSeconds` ("*name* was killed." in golden letters), then is gone.
+- **Resurrection hook.** Villagers are `I_Downable`, so the existing resurrection (`Revivable`, `I_Resurrector`,
+  `VillagerStats.Resurrect`, the network sync) already works for them, with `VillagerResurrectHitpoints`. It is
+  switched off by one line: `VillagerStats.CanBeResurrectedBy` returns false (and `Revivable` then prompts "Beyond
+  your skill to bring back"). A future resurrection skill makes that return true for a resurrector who has it.
+- **Sleeping villages.** When the party leaves a village, its villagers stop hiding or running, are back home at
+  once and sleep with the guards until the party returns. Broken doors and ruins stay as they were left.
+
+### 2.2 Code
+
+| Piece | Where | What it does |
+|---|---|---|
+| `VillagerStats` | `Scripts/StatHandlers` | The villager's `LivingBeing`: its village, cottage and character (lore), its mood (calm, fleeing, hiding), hiding and coming out, talking (`I_Interactable`), dying for good and the resurrection hook. |
+| `HouseStats` | `Scripts/StatHandlers` | A cottage as a `LivingBeing` without abilities that never moves: hit points with the door's share, the villagers hiding inside, the broken door and the ruin. |
+| `AIFleeState` | `Scripts/AI_States` | Running to a shelter and hiding, or running away; waiting inside until it may come out. |
+| `AIPeacefulState` | `Scripts/AI_States` | A villager strolls about its home (the guards' patrol, generalised as `StayAbout`) and turns to `AIFleeState` instead of `AIChaseState`. Enemies weigh cottages and villagers when they pick a target. |
+| `Village` | `Scripts/World` | Gained its cottages and villagers, `NearestShelter`, and tells villagers of the alarm and of sleeping. |
+| `WorldGenerator.SpawnHouses` | `Scripts/World` | Places the cottages of a village the first time the party gets there, with `housePrefab` and `villagerPrefab` (see 2.4), and gives each villager its character (`VillagerCharacter`). |
+| Conversations | `NPC_Handler`, `NPC_UI_Handler`, `NPC_SO`, `Dialogue_SO` (`Scripts/Quest&NPC/NPC`) | `NPC_Handler` holds who an NPC is (set at runtime for villagers) and whether its quest unlocked more lines; `NPC_UI_Handler` runs the conversation in the game UI (`NPC_Text`, `NPC_Options` in `GamePlayUI.uxml`). |
+| Network | `NetworkCreature` (region *Villagers*) | The host runs every villager and cottage. Clients get each villager's character and mood (hidden villagers are hidden on every machine), and hit points and death of both through the usual vitals. |
+| Prefabs | `Prefabs/LivingBeings/Villagers/Villager.prefab`, `Prefabs/MapObjects/Cottage.prefab` | Placeholders: the guard's human model without armour (with `GuardAnimator`), and the `CabinandDoor` meshes with a flattened copy as the ruin. Both are in `DefaultNetworkPrefabs`. |
+
+### 2.3 Balance settings (`BalanceSettings_SO`, *Village: villagers*)
+
+`housesPerVillage`, `villagersPerHouse`, `houseRingInset`, `houseClearance` (where cottages stand);
+`houseHitpoints`, `houseDoorHitpoints`, `housePhysicalResistance`, `houseLevelsPerVillage` (how sturdy, growing per
+level as enemies do); `shelterTargetWeight`, `emptyHouseTargetWeight`, `villagerTargetWeight` (how much enemies want
+them); `villagerHitpoints`, `villagerHealthRegeneration`, `villagerLevelsPerVillage`; `villagerWalkSpeed`,
+`villagerFleeSpeed`, `villagerFearRadius`, `villagerWanderRadius`, `villagerWanderPauseMin/Max`,
+`villagerHideDelay`, `villagerComeOutDelayMin/Max`, `villagerFleeDistance` (how they behave);
+`villagerCorpseSeconds`, `villagerResurrectHitpoints` (dying).
+
+### 2.4 Putting in real models and cottages
+
+- **Villager model:** `SummonSupport > Creatures > Set Up Creature From Mesh`, *Kind* **Villager**, builds a villager
+  prefab in `Prefabs/LivingBeings/Villagers` from a mesh and its animations, on the placeholder `Villager.prefab`.
+  The animator needs `Idle`, `Run` and `Death`. Point `WorldGenerator.villagerPrefab` (in `generatedMap1`) at it and
+  register it in `DefaultNetworkPrefabs`.
+- **Cottage:** a cottage prefab needs, on its root: a `NetworkObject`, `HouseStats` (tag *Building*), a
+  `NetworkCreature`, a `CreatureHealthBar` with *Only When Hurt*, a `BoxCollider` around it, and a `NavMeshObstacle`
+  (box, carving) of the same size; the root on the *Minion* layer. `HouseStats` takes the door, the standing house
+  and the ruin (three child objects it shows and hides) and the entrance (an empty child in front of the door, where
+  villagers go in and come out). The door faces the cottage's forward (+Z): cottages are placed facing the village
+  centre. Point `WorldGenerator.housePrefab` at it and register it in `DefaultNetworkPrefabs`.
+- **Characters:** add `NPC_SO` assets (with a `Dialogue_SO` each) to a biome's *Villagers* list. The greeting must be
+  one of the dialogue's NPC keys for the player's answers to show; each answer is a player key whose value is the
+  villager's reply, which again may be an NPC key with more answers.
+
+### 2.5 Changes to existing systems
+
+- `LivingBeing`: `UsesAbilities` (beings without abilities, like cottages and villagers, need no ability handler)
+  and `RemainsWhenDead` (clients apply the host's death to downable beings and to cottages, which stay as ruins).
+- `I_Downable.CanBeResurrectedBy` and `Revivable`: a downed being can refuse a resurrector (the villagers' hook).
+- `CharacterTag`: `Villager` and `Building`, both on the players' side.
+- `Targeting.LivingBeingMask`: removed the layer "Guard", which does not exist (guards, villagers and cottages are
+  on the *Minion* layer).
+- `AIPeacefulState.CheckVisionBlocked`: buildings cut out of the NavMesh counted as blocking the view of themselves;
+  now only what ends the NavMesh before the target's edge blocks the view. Its unused angle parameter is gone.
+- `AIPeacefulState.ChooseWeightedTarget`: the candidates' weights are cleared before each choice (they piled up),
+  and a candidate of weight 0 is never picked.
+- `NPC_UI_Handler` was a 2D-era interactable with its own trigger and the pause menu's `PlayerOptions` panel. It is
+  now only the conversation; the interaction belongs to whoever owns the NPC (`VillagerStats`). The dialogue has its
+  own answers panel, `NPC_Options`, in `GamePlayUI.uxml`.
+- `NPC_SO`: the `NPCName` enum is replaced by a free `Name`, plus `BusyLine`.
+- `Dialogue_SO.GetPlayerResponses` added unlocked answers to the asset's own list (they piled up in the asset);
+  it now returns a copy.
+- `CreatureHealthBar`: *Only When Hurt*.
+- `CreatureFromMeshSetup`: the *Villager* kind.
+- Removed: `Quest&NPC/Villagertest1/NPC_Prefab.prefab`, the unused 2D test NPC (circle trigger, "Tab to interact").
+  `NPC_Test.asset` and `Dialogue_Villager1.asset` stay as examples.
+
+### 2.6 Testing
+
+`MultiplayerSmokeTest` logs a `VILLAGERS` line (count, awake, calm, fleeing, hiding, dead, with a character) and a
+`HOUSES` line (count, spawned, doors broken, ruins, lowest health), each with how many enemies are after them (`huntedBy`), with every status. Once a storm's enemies are
+about, a host or offline run puts one by a cottage and logs what it goes for and what the cottage lost. At the end it
+wrecks a cottage (`HOUSE` lines): it breaks the door of the one with the most villagers inside,
+checks they came out, then brings it down and checks the ruin stays.
 
 ## 3. Bosses
 

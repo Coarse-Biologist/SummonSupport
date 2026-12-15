@@ -12,6 +12,9 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
     /// <summary>For a creature without a hitbox: the bars' height above its position.</summary>
     private const float HeightWithoutHitbox = 2f;
 
+    [Tooltip("Shows the bars only once the being has been hurt (e.g. cottages, which would crowd the village otherwise).")]
+    [SerializeField] private bool onlyWhenHurt;
+
     private LivingBeing livingBeing;
     private Collider hitbox;
     private bool showsPower;
@@ -31,8 +34,9 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
         }
     }
 
-    /// <summary>A dead creature shows no bars.</summary>
-    public bool Hidden => livingBeing.Dead;
+    /// <summary>A dead creature shows no bars, nor one that shows them only when hurt and is unhurt.</summary>
+    public bool Hidden => livingBeing.Dead
+        || onlyWhenHurt && livingBeing.GetAttribute(AttributeType.CurrentHitpoints) >= livingBeing.GetAttribute(AttributeType.MaxHitpoints);
 
     void Awake()
     {

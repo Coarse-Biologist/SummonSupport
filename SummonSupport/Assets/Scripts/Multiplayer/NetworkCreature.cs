@@ -5,8 +5,8 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Network side of every creature (enemies, minions and guards). The host runs creature AI and combat, and sends
-/// hitpoints to the clients.
+/// Network side of every creature (enemies, minions, guards and villagers) and of villagers' cottages. The host runs
+/// creature AI and combat, and sends hitpoints to the clients.
 ///
 /// Minions also belong to the player who crafted them (<see cref="CrafterClientId"/>). The host still runs a
 /// minion's AI, which follows its crafter's player. The crafter's machine decides what the minion is
@@ -15,6 +15,8 @@ using UnityEngine.AI;
 ///
 /// Guards (GuardStats) can be asked by any player to come along; the host shares who a guard goes with and whether its
 /// village is under attack, and that player commands it through the host like a minion.
+///
+/// Villagers (VillagerStats): the host shares who each is (its character) and its mood, so clients see it hide.
 /// </summary>
 public class NetworkCreature : NetworkCombatant
 {
@@ -84,6 +86,8 @@ public class NetworkCreature : NetworkCombatant
             if (!IsServer && !IsCraftedByLocalPlayer) RequestMinionProfileRpc();
         }
 
+        SpawnVillager();
+
         if (IsServer) return;
 
         foreach (MonoBehaviour behaviour in GetComponents<MonoBehaviour>())
@@ -105,6 +109,7 @@ public class NetworkCreature : NetworkCombatant
         strongestAffinity.OnValueChanged -= OnStrongestAffinityChanged;
         crafterClientId.OnValueChanged -= OnCrafterChanged;
         craftRequestId.OnValueChanged -= OnCraftRequestChanged;
+        villagerMood.OnValueChanged -= OnVillagerMoodChanged;
         spawnedMinions.Remove(this);
     }
 
@@ -169,10 +174,10 @@ public class NetworkCreature : NetworkCombatant
         LivingBeing being = GetComponent<LivingBeing>();
         being.ApplyReplicatedHitpoints(next.current, keepOwnMax ? (float?)null : next.max, next.overshield);
 
-        // Clients show minions and guards going down and being resurrected, so any player can resurrect them.
-        if (being is not I_Downable downable) return;
-        if (next.dead && !being.Dead) being.Die();
-        else if (!next.dead && being.Dead) downable.ApplyReplicatedResurrection();
+        // Clients show the deaths of beings that stay where they fell (downed minions, guards and villagers, so any
+        // player can resurrect them; collapsed cottages) and their getting back up. The host removes the others.
+        if (next.dead && !being.Dead && being.RemainsWhenDead) being.Die();
+        else if (!next.dead && being.Dead && being is I_Downable downable) downable.ApplyReplicatedResurrection();
     }
 
     #region Minion ownership
@@ -436,6 +441,42 @@ public class NetworkCreature : NetworkCombatant
     private void GuardAnswerRpc(string answer, RpcParams rpcParams)
     {
         if (TryGetComponent(out GuardStats guard)) guard.Say(answer);
+    }
+
+    #endregion
+
+    #region Villagers
+
+    // Set by the host: which character a villager is (Biome_SO.Villagers of an element), and its mood (hiding hides it).
+    private readonly NetworkVariable<Element> villagerLoreElement = new();
+    private readonly NetworkVariable<int> villagerLoreIndex = new(-1);
+    private readonly NetworkVariable<VillagerMood> villagerMood = new();
+
+    // The host shares the character its villager was configured with; clients take it, and the mood it is in.
+    private void SpawnVillager()
+    {
+        if (!TryGetComponent(out VillagerStats villager)) return;
+        villagerMood.OnValueChanged += OnVillagerMoodChanged;
+        if (IsServer)
+        {
+            villagerLoreElement.Value = villager.LoreElement;
+            villagerLoreIndex.Value = villager.LoreIndex;
+            villagerMood.Value = villager.Mood;
+            return;
+        }
+        villager.SetCharacter(villagerLoreElement.Value, villagerLoreIndex.Value);
+        villager.ApplyMood(villagerMood.Value);
+    }
+
+    /// <summary>Host side: shares a villager's mood.</summary>
+    public void ShareVillagerMood(VillagerMood mood)
+    {
+        if (IsSpawned && IsServer) villagerMood.Value = mood;
+    }
+
+    private void OnVillagerMoodChanged(VillagerMood previous, VillagerMood next)
+    {
+        if (!IsServer && TryGetComponent(out VillagerStats villager)) villager.ApplyMood(next);
     }
 
     #endregion

@@ -9,7 +9,9 @@ using UnityEngine;
 
 /// <summary>
 /// Turns an imported creature model (an FBX that already holds its animations) into a playable creature of a kind:
-/// an enemy (a variant of the base Enemy prefab) or a village guard (a variant of the base Guard prefab, see GuardStats):
+/// an enemy (a variant of the base Enemy prefab), a village guard (a variant of the base Guard prefab, see GuardStats) or
+/// a villager (a variant of the base Villager prefab, see VillagerStats; its animator only needs Idle and Run, plus a
+/// Death state added by hand as GuardAnimator has):
 ///  - a prefab variant of the kind's base prefab whose model is replaced by the new one,
 ///  - an Animator on the model with the model's Avatar (the FBX importer is set to Generic / create avatar if needed),
 ///  - an Animator Controller laid out like the other creature controllers (Idle, Run, Melee, Projectile,
@@ -31,17 +33,20 @@ public class CreatureFromMeshSetup : EditorWindow
     {
         Enemy,
         Guard,
+        Villager,
     }
 
     private static string BasePrefabPath(CreatureKind kind) => kind switch
     {
         CreatureKind.Guard => "Assets/Prefabs/LivingBeings/Guards/Guard.prefab",
+        CreatureKind.Villager => "Assets/Prefabs/LivingBeings/Villagers/Villager.prefab",
         _ => "Assets/Prefabs/LivingBeings/Enemies/Enemy.prefab",
     };
 
     private static string PrefabFolder(CreatureKind kind) => kind switch
     {
         CreatureKind.Guard => "Assets/Prefabs/LivingBeings/Guards",
+        CreatureKind.Villager => "Assets/Prefabs/LivingBeings/Villagers",
         _ => "Assets/Prefabs/LivingBeings/Enemies",
     };
 
@@ -108,7 +113,7 @@ public class CreatureFromMeshSetup : EditorWindow
 
         EditorGUILayout.LabelField("Model", EditorStyles.boldLabel);
         EditorGUI.BeginChangeCheck();
-        kind = (CreatureKind)EditorGUILayout.EnumPopup(new GUIContent("Kind", "Enemy: a variant of the base Enemy prefab. Guard: a variant of the base Guard prefab."), kind);
+        kind = (CreatureKind)EditorGUILayout.EnumPopup(new GUIContent("Kind", "Enemy: a variant of the base Enemy prefab. Guard: a variant of the base Guard prefab. Villager: a variant of the base Villager prefab."), kind);
         GameObject picked = (GameObject)EditorGUILayout.ObjectField("FBX", model, typeof(GameObject), false);
         if (EditorGUI.EndChangeCheck())
         {

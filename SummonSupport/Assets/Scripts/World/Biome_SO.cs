@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// The terrain of one element's path and room: how it is coloured and shaped, what stands along it, what pools lie in
-/// it, which creatures march down it and how many of them come without an element. One asset per element, listed on
+/// it, which creatures march down it and how many of them come without an element, its room's lore, and the villagers
+/// who tell of it. One asset per element, listed on
 /// the WorldGenerator; <see cref="WorldTerrain"/> shapes the ground from it.
 /// </summary>
 [CreateAssetMenu(fileName = "Biome", menuName = "SummonSupport/World/Biome")]
@@ -55,6 +56,10 @@ public class Biome_SO : ScriptableObject
     [field: Header("Room")]
     [field: Tooltip("Shown by the tablet in this element's room.")]
     [field: SerializeField, TextArea(3, 10)] public string Lore { get; private set; } = "";
+
+    [field: Header("Villagers")]
+    [field: Tooltip("Characters living in the villages this element's path leaves from: each villager there is one of the characters of its village's paths' biomes, taken in turn, and tells that character's lore when players talk to it (its NPC asset's greeting and Dialogue). Add more characters for more different villagers.")]
+    [field: SerializeField] public Quest.NPC_SO[] Villagers { get; private set; } = new Quest.NPC_SO[0];
 
     private void OnValidate() => PoolRadiusMax = Mathf.Max(PoolRadiusMax, PoolRadiusMin);
 }

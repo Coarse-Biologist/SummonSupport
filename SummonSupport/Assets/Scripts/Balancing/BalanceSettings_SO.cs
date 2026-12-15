@@ -301,6 +301,64 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Range(0.05f, 1f)] private float guardRecoveryHitpoints = 0.5f;
     #endregion
 
+    #region Village: villagers
+    [Header("Village: villagers and their houses")]
+    [Tooltip("Cottages around each village's clearing. Fewer are built where there is no room for them (paths, gates, guard posts and buildings already standing take room first); the log says so.")]
+    [SerializeField, Min(0)] private int housesPerVillage = 6;
+    [Tooltip("Villagers living in each cottage, so a village has Houses Per Village x this many.")]
+    [SerializeField, Min(0)] private int villagersPerHouse = 2;
+    [Tooltip("How close to the centre cottages may stand, as a share of the village's radius. They stand as far out as they fit (where a village has the most room), and move in no further than this.")]
+    [SerializeField, Range(0.2f, 0.95f)] private float houseRingInset = 0.45f;
+    [Tooltip("Least gap between a cottage and anything else (paths, gateways, guard posts, buildings, other cottages), in metres.")]
+    [SerializeField, Min(0)] private float houseClearance = 2f;
+
+    [Tooltip("A cottage's own hitpoints, at level 0 (the first village), behind its door's: when they are gone too, it collapses into a ruin.")]
+    [SerializeField, Min(1)] private float houseHitpoints = 800f;
+    [Tooltip("A cottage's door's hitpoints, at level 0. Enemies break the door first; the villagers hiding inside then run out.")]
+    [SerializeField, Min(1)] private float houseDoorHitpoints = 200f;
+    [Tooltip("A cottage's resistance to every physical type (slashing, piercing, bludgeoning): each point takes 1% off hits of that type.")]
+    [SerializeField, Min(0)] private float housePhysicalResistance = 25f;
+    [Tooltip("The cottages of village k (counting from 0) are of level k x this, rounded down; their hitpoints grow per level as creatures' do (Hitpoints Scale Per Level).")]
+    [SerializeField, Min(0)] private float houseLevelsPerVillage = 1f;
+    [Tooltip("How likely an enemy is to pick a cottage with villagers hiding in it as its target, against a player at the same distance (1: as likely).")]
+    [SerializeField, Min(0)] private float shelterTargetWeight = 2f;
+    [Tooltip("How likely an enemy is to pick an empty cottage as its target, against a player at the same distance (0: never).")]
+    [SerializeField, Min(0)] private float emptyHouseTargetWeight = 0.2f;
+
+    [Tooltip("A villager's max hitpoints at level 0 (the first village).")]
+    [SerializeField, Min(1)] private float villagerHitpoints = 60f;
+    [Tooltip("Hitpoints a villager regenerates per regeneration tick, at level 0.")]
+    [SerializeField, Min(0)] private float villagerHealthRegeneration = 0.5f;
+    [Tooltip("The villagers of village k (counting from 0) are of level k x this, rounded down; their hitpoints grow per level as creatures' do.")]
+    [SerializeField, Min(0)] private float villagerLevelsPerVillage = 1f;
+    [Tooltip("How likely an enemy is to pick a villager as its target, against a player at the same distance (1: as likely).")]
+    [SerializeField, Min(0)] private float villagerTargetWeight = 1f;
+    [Tooltip("A villager's speed going about the village, in metres per second.")]
+    [SerializeField, Min(0.1f)] private float villagerWalkSpeed = 2.5f;
+    [Tooltip("A villager's speed running from enemies, in metres per second.")]
+    [SerializeField, Min(0.1f)] private float villagerFleeSpeed = 6.5f;
+    [Tooltip("A villager who sees a hostile this close (in metres) runs, even while the village is not under attack.")]
+    [SerializeField, Min(1)] private int villagerFearRadius = 14;
+    [Tooltip("How far from its cottage's door a villager wanders while the village is safe, in metres.")]
+    [SerializeField, Min(0)] private float villagerWanderRadius = 7f;
+    [Tooltip("Seconds a villager lingers at each spot, at least.")]
+    [SerializeField, Min(0)] private float villagerWanderPauseMin = 4f;
+    [Tooltip("Seconds a villager lingers at each spot, at most.")]
+    [SerializeField, Min(0)] private float villagerWanderPauseMax = 12f;
+    [Tooltip("When the village comes under attack, each villager starts running for shelter within this many seconds (each at its own moment).")]
+    [SerializeField, Min(0)] private float villagerHideDelay = 2f;
+    [Tooltip("Seconds a hiding villager waits, at least, once the village is safe and no hostile is in sight, before coming out.")]
+    [SerializeField, Min(0)] private float villagerComeOutDelayMin = 4f;
+    [Tooltip("Seconds a hiding villager waits, at most, once the village is safe and no hostile is in sight, before coming out.")]
+    [SerializeField, Min(0)] private float villagerComeOutDelayMax = 12f;
+    [Tooltip("How far a villager with no cottage left to hide in runs from the nearest hostile at a time, in metres.")]
+    [SerializeField, Min(1)] private float villagerFleeDistance = 12f;
+    [Tooltip("Seconds a dead villager lies where it fell before it is gone. Only a player with the skill for it could resurrect it meanwhile (a skill still to come).")]
+    [SerializeField, Min(0)] private float villagerCorpseSeconds = 60f;
+    [Tooltip("Share of its max hitpoints a villager gets back up with, once players can resurrect villagers.")]
+    [SerializeField, Range(0.05f, 1f)] private float villagerResurrectHitpoints = 0.5f;
+    #endregion
+
     #region Accessors
     public float HealthPerOrganMass => healthPerOrganMass;
     public float KnowledgeToAffinity => knowledgeToAffinity;
@@ -394,6 +452,42 @@ public class BalanceSettings_SO : ScriptableObject
 
     /// <summary>A random pause for a patrolling guard, in seconds.</summary>
     public float GuardPatrolPause() => UnityEngine.Random.Range(guardPatrolPauseMin, Mathf.Max(guardPatrolPauseMin, guardPatrolPauseMax));
+
+    public int HousesPerVillage => housesPerVillage;
+    public int VillagersPerHouse => villagersPerHouse;
+    public float HouseRingInset => houseRingInset;
+    public float HouseClearance => houseClearance;
+    public float HouseHitpoints => houseHitpoints;
+    public float HouseDoorHitpoints => houseDoorHitpoints;
+    public float HousePhysicalResistance => housePhysicalResistance;
+    public float ShelterTargetWeight => shelterTargetWeight;
+    public float EmptyHouseTargetWeight => emptyHouseTargetWeight;
+    public float VillagerHitpoints => villagerHitpoints;
+    public float VillagerHealthRegeneration => villagerHealthRegeneration;
+    public float VillagerTargetWeight => villagerTargetWeight;
+    public float VillagerWalkSpeed => villagerWalkSpeed;
+    public float VillagerFleeSpeed => villagerFleeSpeed;
+    public int VillagerFearRadius => villagerFearRadius;
+    public float VillagerWanderRadius => villagerWanderRadius;
+    public float VillagerHideDelay => villagerHideDelay;
+    public float VillagerFleeDistance => villagerFleeDistance;
+    public float VillagerCorpseSeconds => villagerCorpseSeconds;
+    public float VillagerResurrectHitpoints => villagerResurrectHitpoints;
+
+    /// <summary>The level of a village's cottages (village 0 is the first).</summary>
+    public int HouseLevel(int villageIndex) => Mathf.FloorToInt(villageIndex * houseLevelsPerVillage);
+
+    /// <summary>The level of a village's villagers (village 0 is the first).</summary>
+    public int VillagerLevel(int villageIndex) => Mathf.FloorToInt(villageIndex * villagerLevelsPerVillage);
+
+    /// <summary>The share of a cottage's hitpoints that are its door's: the door breaks once the cottage has lost that share.</summary>
+    public float HouseDoorShare => houseDoorHitpoints / (houseHitpoints + houseDoorHitpoints);
+
+    /// <summary>A random pause for a wandering villager, in seconds.</summary>
+    public float VillagerWanderPause() => UnityEngine.Random.Range(villagerWanderPauseMin, Mathf.Max(villagerWanderPauseMin, villagerWanderPauseMax));
+
+    /// <summary>A random wait before a hiding villager comes out, in seconds.</summary>
+    public float VillagerComeOutDelay() => UnityEngine.Random.Range(villagerComeOutDelayMin, Mathf.Max(villagerComeOutDelayMin, villagerComeOutDelayMax));
 
     /// <summary>How many directions a village's storms march from at once.</summary>
     public int StormDirectionsAtOnce(int players, Difficulty difficulty) =>

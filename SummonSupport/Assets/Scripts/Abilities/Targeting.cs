@@ -107,12 +107,15 @@ public static class Targeting
     private static readonly List<LivingBeing> candidates = new();
 
     private static int livingBeingMask = -1;
-    /// <summary>The layers living beings are on, for queries that only look for beings (AI).</summary>
+    /// <summary>
+    /// The layers living beings are on, for queries that only look for beings (AI). Guards, villagers and cottages are
+    /// on the Minion layer, with the rest of the players' side.
+    /// </summary>
     public static int LivingBeingMask
     {
         get
         {
-            if (livingBeingMask == -1) livingBeingMask = LayerMask.GetMask("Player", "Minion", "Enemy", "Guard");
+            if (livingBeingMask == -1) livingBeingMask = LayerMask.GetMask("Player", "Minion", "Enemy");
             return livingBeingMask;
         }
     }

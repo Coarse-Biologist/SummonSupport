@@ -21,7 +21,7 @@ public class Dialogue_SO : ScriptableObject
 
         foreach (npc_key entry in npc_keys)
         {
-            if (entry.Key == NPC_Words) playerResponses = entry.Value;
+            if (entry.Key == NPC_Words) playerResponses = new List<string>(entry.Value); // a copy: the unlocked answers are added to it
         }
         if (dialogueUnlocked)
         {

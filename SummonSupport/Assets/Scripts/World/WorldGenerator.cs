@@ -15,14 +15,14 @@ using UnityEngine.Rendering;
 ///
 /// Every machine builds the ground, walls, props and lore tablets itself from the seed (online, the host shares
 /// it), so none of that crosses the network and a player who joins later builds the same world. The host alone
-/// then builds the NavMesh, spawns what is shared (the rooms' doors and chests, the village's gates and guards), keeps
-/// the village's live state (<see cref="Village"/>) and starts the village's storms.
+/// then builds the NavMesh, spawns what is shared (the rooms' doors and chests, the village's gates, guards, cottages
+/// and villagers), keeps the village's live state (<see cref="Village"/>) and starts the village's storms.
 ///
 /// Only the village the party is in is built at first. When the whole party gathers behind an open gate, the host
 /// sends it to the next village (or back to the previous one): every machine shows the loading screen, builds the
 /// village if it has not yet, hides the one left and moves its own player there. Villages left stay built, hidden,
-/// up to <see cref="villagesKeptBuilt"/>; their doors, gates, chests and guards stay spawned, so they keep their state
-/// (the guards asleep at their posts).
+/// up to <see cref="villagesKeptBuilt"/>; their doors, gates, chests, guards, cottages and villagers stay spawned, so
+/// they keep their state (the guards asleep at their posts, the villagers at home).
 ///
 /// <see cref="WorldTerrain"/> works out the ground from the layout: a grid of cells, each empty or belonging to the
 /// village, a path or a room, with the height of every corner. Each region becomes one ground mesh coloured by its
@@ -104,6 +104,10 @@ public class WorldGenerator : NetworkBehaviour
     [Header("Village inhabitants")]
     [Tooltip("Network prefab with a GuardStats: the villages' guards. How many there are and their stats are in the balance settings (Village: guards).")]
     [SerializeField] private GameObject guardPrefab;
+    [Tooltip("Network prefab with a HouseStats: the villagers' cottages, standing around each village's clearing with their door towards its centre (the prefab's door faces its forward). How many there are and their hitpoints are in the balance settings (Village: villagers).")]
+    [SerializeField] private GameObject housePrefab;
+    [Tooltip("Network prefab with a VillagerStats: the villagers, living in the cottages. Who each is comes from the biomes' Villagers; how many there are and their stats are in the balance settings (Village: villagers).")]
+    [SerializeField] private GameObject villagerPrefab;
 
     [Header("Travel")]
     [Tooltip("How many villages the party has left stay built, hidden, besides the one it is in. Going back to one of them is near-instant; a village beyond this is destroyed when left and rebuilt from its seed on return, behind the loading screen. Lower it to save memory on weaker machines. Doors, gates and chests keep their state either way.")]
@@ -119,6 +123,9 @@ public class WorldGenerator : NetworkBehaviour
     private readonly NetworkVariable<int> sharedVillage = new();
     // The village the host has made ready (NavMesh, shared objects, minions): clients keep the loading screen until then.
     private readonly NetworkVariable<int> sharedReadyVillage = new();
+
+    /// <summary>The level's generator (there is one per generated level).</summary>
+    public static WorldGenerator Instance { get; private set; }
 
     public WorldLayout Layout { get; private set; }
     /// <summary>The village this machine shows (while travelling, from the moment its new village is shown).</summary>
@@ -154,6 +161,7 @@ public class WorldGenerator : NetworkBehaviour
     // Before anything starts (the player, their minions), so the NavMesh is there for them.
     private void Awake()
     {
+        Instance = this;
         if (!NetworkSession.IsOnline) Generate(SeedForNewWorld());
     }
 
@@ -178,6 +186,7 @@ public class WorldGenerator : NetworkBehaviour
 
     public override void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         if (liquidMaterial != null) Destroy(liquidMaterial);
         base.OnDestroy();
     }
@@ -648,8 +657,8 @@ public class WorldGenerator : NetworkBehaviour
         SetUpShared(village);
     }
 
-    // The village's shared objects (the rooms' doors and chests, its gates and guards) and its storms, once, on the
-    // party's first visit. Its Village is not under the village's root, so it outlives the built village.
+    // The village's shared objects (the rooms' doors and chests, its gates, guards, cottages and villagers) and its
+    // storms, once, on the party's first visit. Its Village is not under the village's root, so it outlives the built village.
     private void SetUpShared(VillageWorld world)
     {
         VillageLayout village = world.Layout;
@@ -679,6 +688,7 @@ public class WorldGenerator : NetworkBehaviour
         villages[village.Index] = home;
 
         SpawnGuards(world, home);
+        SpawnHouses(world, home);
         home.SetAwake(true);
         storms.Begin(home, villageStorms);
     }
@@ -717,6 +727,173 @@ public class WorldGenerator : NetworkBehaviour
         GameObject guard = SpawnShared(guardPrefab, post, facing, spawned => spawned.GetComponent<GuardStats>().Configure(home, post));
         home.AddGuard(guard.GetComponent<GuardStats>());
     }
+
+    #region Cottages and villagers
+    // Physics layers a cottage must keep clear of: anything standing in the village (the start cabin, the alchemy bench),
+    // but neither the ground nor the beings walking about.
+    private static int HouseObstacleMask => ~(LayerMask.GetMask(GroundLayer) | Targeting.LivingBeingMask);
+    private static readonly Collider[] houseObstacleBuffer = new Collider[1];
+
+    /// <summary>
+    /// Host: the village's cottages, round its centre between HouseRingInset and the village's edge, each with its
+    /// door towards the centre and its villagers in front of it. They spread evenly round the village from a seeded
+    /// start, each on the outermost ring with room in its own stretch, nudged along it where its spot is taken (paths
+    /// and gateways with the room to walk in them, guard posts, the players' spawn points, buildings already standing,
+    /// other cottages). Cottages that find no room in their stretch take any spot left; where none is, fewer are built.
+    /// </summary>
+    private void SpawnHouses(VillageWorld world, Village home)
+    {
+        if (housePrefab == null || villagerPrefab == null)
+        {
+            Debug.LogWarning("[World] The WorldGenerator has no cottage or villager prefab, so the villages have no villagers.", this);
+            return;
+        }
+        VillageLayout village = world.Layout;
+        int wanted = Balance.HousesPerVillage;
+        if (wanted == 0) return;
+
+        BoxCollider footprint = housePrefab.GetComponent<BoxCollider>();
+        Vector3 size = Vector3.Scale(footprint.size, housePrefab.transform.localScale);
+        HouseRoom room = new()
+        {
+            Size = size,
+            // From its middle to its farthest corner, and to its sides (which face the paths running by it).
+            Reach = new Vector2(size.x, size.z).magnitude * 0.5f + Balance.HouseClearance,
+            Side = Mathf.Max(size.x, size.z) * 0.5f + Balance.HouseClearance,
+        };
+        // The rings tried, from the outermost a cottage fits on (where the village has the most room) inwards.
+        float outer = village.Radius - room.Reach;
+        float inner = Mathf.Min(outer, village.Radius * Balance.HouseRingInset);
+        List<float> rings = new();
+        for (float radius = outer; radius >= inner - 0.01f; radius -= room.Reach) rings.Add(radius);
+        System.Random random = new(VillageSeed(village.Index));
+        float start = (float)random.NextDouble() * 360f;
+
+        // Each cottage's own stretch of the village, searched outward from its middle in small steps.
+        const float Step = 3f;
+        float stretch = 360f / wanted;
+        List<Vector3> placed = new();
+        int missing = 0;
+        for (int i = 0; i < wanted; i++)
+        {
+            float middle = start + i * stretch;
+            bool found = false;
+            for (float nudge = 0f; nudge <= stretch * 0.5f && !found; nudge += Step)
+                foreach (float radius in rings)
+                    if (TryHouseSpot(world, home, middle + nudge, radius, room, placed) || nudge > 0f && TryHouseSpot(world, home, middle - nudge, radius, room, placed))
+                    {
+                        found = true;
+                        break;
+                    }
+            if (!found) missing++;
+        }
+        // Those that found no room in their stretch take whatever is left elsewhere.
+        for (float angle = start; angle < start + 360f && missing > 0; angle += Step)
+            foreach (float radius in rings)
+                if (TryHouseSpot(world, home, angle, radius, room, placed))
+                {
+                    missing--;
+                    break;
+                }
+
+        int villagerNumber = 0;
+        foreach (Vector3 spot in placed)
+        {
+            Vector3 position = OnGround(world, spot);
+            Vector3 towardsCenter = village.Center - spot;
+            towardsCenter.y = 0f;
+            GameObject houseObject = SpawnShared(housePrefab, position, Quaternion.LookRotation(towardsCenter), spawned => spawned.GetComponent<HouseStats>().Configure(home));
+            HouseStats house = houseObject.GetComponent<HouseStats>();
+            home.AddHouse(house);
+
+            Vector3 side = Vector3.Cross(Vector3.up, towardsCenter.normalized);
+            for (int k = 0; k < Balance.VillagersPerHouse; k++)
+            {
+                Vector3 standing = OnGround(world, house.Entrance + side * ((k - (Balance.VillagersPerHouse - 1) * 0.5f) * 1.2f));
+                SpawnVillager(home, house, standing, villagerNumber++);
+            }
+        }
+        if (placed.Count < wanted)
+            Debug.LogWarning($"[World] village {village.Index + 1} has room for {placed.Count} of its {wanted} cottages (Houses Per Village); lower House Ring Inset or House Clearance, use smaller cottages, or widen the village, for more.", this);
+        Debug.Log($"[World] village {village.Index + 1}: {placed.Count} cottages, {villagerNumber} villagers.");
+    }
+
+    // How much room a cottage takes (HouseClearance included).
+    private struct HouseRoom
+    {
+        public Vector3 Size;
+        public float Reach; // from its middle to its farthest corner
+        public float Side;  // from its middle to its sides
+    }
+
+    // Whether a cottage fits at this angle (0 is north, clockwise in degrees) and distance from the village centre, and if so takes the spot.
+    private bool TryHouseSpot(VillageWorld world, Village home, float angle, float radius, HouseRoom room, List<Vector3> placed)
+    {
+        VillageLayout village = world.Layout;
+        Vector3 outward = new(Mathf.Sin(angle * Mathf.Deg2Rad), 0f, Mathf.Cos(angle * Mathf.Deg2Rad));
+        Vector3 spot = village.Center + outward * radius;
+        if (radius + room.Reach > village.Radius) return false;
+
+        // Clear of the walk in from each path, and from the gates. A cottage faces the centre, so its side faces them.
+        foreach (PathLayout path in village.Paths)
+            if (DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(path.Direction)) < path.Width * 0.5f + room.Side) return false;
+        float gateway = Mathf.Max(shape.DoorWidth, shape.PathWidthMin) * 0.5f + room.Side;
+        if (DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(village.GateDirection)) < gateway) return false;
+        if (village.HasWayBack && DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(village.EntryDirection)) < gateway) return false;
+
+        foreach (GuardStats guard in home.Guards)
+            if (guard != null && FlatDistance(spot, guard.Post) < room.Reach) return false;
+        foreach (PlayerSpawnPoint spawnPoint in FindObjectsByType<PlayerSpawnPoint>(FindObjectsSortMode.None))
+            if (FlatDistance(spot, spawnPoint.transform.position) < room.Reach + 1f) return false;
+        foreach (Vector3 other in placed)
+            if (FlatDistance(spot, other) < 2f * room.Reach) return false;
+
+        Vector3 ground = OnGround(world, spot);
+        Vector3 halfExtents = room.Size * 0.5f + new Vector3(Balance.HouseClearance, 0f, Balance.HouseClearance);
+        halfExtents.y = Mathf.Max(0.1f, halfExtents.y - 0.25f); // lifted off the ground, which it must not count
+        if (Physics.OverlapBoxNonAlloc(ground + Vector3.up * (room.Size.y * 0.5f + 0.25f), halfExtents, houseObstacleBuffer, Quaternion.LookRotation(-outward), HouseObstacleMask, QueryTriggerInteraction.Ignore) > 0)
+            return false;
+
+        placed.Add(spot);
+        return true;
+    }
+
+    private static float FlatDistance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+    // Distance from a point to the ray from origin along direction (heights aside).
+    private static float DistanceFromRay(Vector3 point, Vector3 origin, Vector3 direction)
+    {
+        Vector3 offset = point - origin;
+        offset.y = 0f;
+        float along = Mathf.Max(0f, Vector3.Dot(offset, direction));
+        return (offset - direction * along).magnitude;
+    }
+
+    // A villager of a cottage, one of the characters of its village's paths' biomes: villager n is a character of path
+    // n's biome (in turn round the paths), the next of that biome's characters each time round.
+    private void SpawnVillager(Village home, HouseStats house, Vector3 position, int number)
+    {
+        VillageLayout village = Layout.Villages[home.Index];
+        Biome_SO biome = BiomeFor(village.Paths[number % village.Paths.Count].Element);
+        int loreIndex = biome.Villagers.Length > 0 ? number / village.Paths.Count % biome.Villagers.Length : -1;
+        Quaternion facing = Quaternion.LookRotation(house.Entrance - house.transform.position);
+        GameObject villager = SpawnShared(villagerPrefab, position, facing, spawned => spawned.GetComponent<VillagerStats>().Configure(home, house, biome.Element, loreIndex));
+        home.AddVillager(villager.GetComponent<VillagerStats>());
+    }
+
+    /// <summary>
+    /// Every machine: villager character <paramref name="index"/> of an element's biome (Biome_SO.Villagers), or null
+    /// if there is none. Read from the biome list itself, so a client can find a villager's character as soon as the
+    /// villager arrives.
+    /// </summary>
+    public Quest.NPC_SO VillagerCharacter(Element element, int index)
+    {
+        if (index < 0) return null;
+        foreach (Biome_SO biome in biomes)
+            if (biome != null && biome.Element == element) return index < biome.Villagers.Length ? biome.Villagers[index] : null;
+        return null;
+    }
+    #endregion
 
     // A gate on the village's edge, opening outward; locked until the storms are cleared.
     private DoorHandler SpawnGate(VillageWorld world, Vector3 edge, int direction)

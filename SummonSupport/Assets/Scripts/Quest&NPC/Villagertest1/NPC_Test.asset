@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1c75f54859d49b48b800986ccd6e579, type: 3}
   m_Name: NPC_Test
   m_EditorClassIdentifier: 
-  npc_Name: 0
+  Name: Villager
+  BusyLine: Not now! Run!
   Greeting: Oh?
   Goodbye: Au revoir...
   Dialogue: {fileID: 11400000, guid: 1036811e4b6e7d44a9acdf0048e48ebd, type: 2}

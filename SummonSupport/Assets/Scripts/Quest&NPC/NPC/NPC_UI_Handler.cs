@@ -1,198 +1,203 @@
-using UnityEngine;
-using UnityEngine.UIElements;
+using System.Collections;
 using System.Collections.Generic;
 using Quest;
-using System.Collections;
-using System;
+using SummonSupportEvents;
+using UnityEngine;
+using UnityEngine.UIElements;
 
-
-public class NPC_UI_Handler : MonoBehaviour, I_Interactable
+/// <summary>
+/// An NPC's conversation with the local player, in the game UI's dialogue panel (GamePlayUI: NPC_Text, NPC_Options):
+/// the NPC's words, typed out with its voice line, and the player's answers as buttons, as its character's Dialogue_SO
+/// lays them out (NPC_Handler.npcData). "Goodbye" (or cancel) ends it. The player stands still and has the cursor
+/// while talking.
+///
+/// Conversations are local: each player talks on their own machine. Whatever owns the NPC's interaction starts them
+/// (a villager: VillagerStats.Interact) and may end them (a villager who starts running).
+/// </summary>
+public class NPC_UI_Handler : MonoBehaviour
 {
-    private UIDocument ui;
-    [SerializeField] public Sprite buttonImage;
-    private NPC_SO npcData;
+    private const string GoodbyeAnswer = "Goodbye.";
+    private const float LetterSeconds = .03f;
+    private const float LastWordsSeconds = 2f; // the panel stays up this long after the NPC's last words are typed
+
+    // One conversation at a time on a machine.
+    private static NPC_UI_Handler talking;
+
+    /// <summary>Whether the local player is talking to this NPC.</summary>
+    public bool IsTalking { get; private set; }
+
     private NPC_Handler npcHandler;
-    private VisualElement root;
-    private VisualElement dialoguePanel;
-    private VisualElement imageSlot;
-    private Label npc_text;
-    private VisualElement playerOptions;
-    [SerializeField] string interactString = "Z to Interact";
-
-
-    private List<Button> spawnedButtons = new List<Button>();
-    private NPC_Handler npcQuestProgress;
     private AudioSource audioSource;
+    private Label npcText;
+    private VisualElement answers;
+    private readonly List<Button> buttons = new();
+    private Coroutine typing;
+    private Coroutine closing;
 
-    private int textUpdateProgress;
-    private float textUpdateSpeed = .1f;
-    private Coroutine textCoroutine;
+    private NPC_SO Character => npcHandler != null ? npcHandler.npcData : null;
 
-
-    void Start()
+    void Awake()
     {
         npcHandler = GetComponent<NPC_Handler>();
-        npcData = npcHandler.npcData;
-        npcQuestProgress = GetComponent<NPC_Handler>();
-        ui = UI_DocHandler.Instance.ui;
-        root = ui.rootVisualElement;
-        dialoguePanel = root.Q<VisualElement>("Dialogue");
-        imageSlot = dialoguePanel.Q<VisualElement>("ImageSlot"); // ????????????
-        npc_text = root.Q<Label>("NPC_Text");
-        playerOptions = root.Q<VisualElement>("PlayerOptions");
         audioSource = GetComponent<AudioSource>();
     }
-    public void ShowInteractionOption()
+
+    void OnEnable()
     {
-        ShowDialogueScreen();
-        SetNPC_Text(interactString);
-        SetNPC_Image(npcData.NPC_Sprite);
+        EventDeclarer.PauseGame.AddListener(EndSilently);
     }
 
-    public void HideInteractionOption()
+    void OnDisable()
     {
-        ClearButtons();
-        //npc_text.text = 
-        StartSlowTextCoroutine(npcData.Goodbye);
-        Invoke("HideDialogueScreen", 1f);
+        EventDeclarer.PauseGame.RemoveListener(EndSilently);
+        EndConversation(null);
+        HidePanel();
     }
-    public void Interact(GameObject unused)
+
+    void Update()
     {
-        if (dialoguePanel != null)
+        if (IsTalking && MenuNavigation.CancelPressedThisFrame()) EndConversation(Character != null ? Character.Goodbye : null);
+    }
+
+    /// <summary>Starts the conversation: the NPC greets the local player, who answers with the buttons.</summary>
+    public void StartConversation()
+    {
+        NPC_SO character = Character;
+        if (IsTalking || character == null || !FindPanel()) return;
+        if (talking != null) talking.EndConversation(null);
+        talking = this;
+        IsTalking = true;
+        if (closing != null) StopCoroutine(closing);
+        closing = null;
+
+        EventDeclarer.UsingUI?.Invoke(true);
+        UnityEngine.Cursor.lockState = CursorLockMode.None;
+        UnityEngine.Cursor.visible = true;
+        npcText.style.display = DisplayStyle.Flex;
+        answers.style.display = DisplayStyle.Flex;
+        Say(character.Greeting, null);
+    }
+
+    /// <summary>
+    /// Ends the conversation: the NPC says its last words, if any, and the panel closes a moment later; the player
+    /// moves again.
+    /// </summary>
+    public void EndConversation(string lastWords)
+    {
+        if (!IsTalking) return;
+        IsTalking = false;
+        if (talking == this) talking = null;
+        ClearAnswers();
+        answers.style.display = DisplayStyle.None;
+        UnityEngine.Cursor.lockState = CursorLockMode.Locked;
+        UnityEngine.Cursor.visible = false;
+        EventDeclarer.UsingUI?.Invoke(false);
+
+        if (string.IsNullOrEmpty(lastWords) || !isActiveAndEnabled)
         {
-            //SetNPC_Text(npcData.Greeting);        
-            StartSlowTextCoroutine(npcData.Greeting);
-            PresentResponseOptions(npcData.Greeting);
+            HidePanel();
+            return;
         }
+        Type(lastWords);
+        closing = StartCoroutine(CloseAfter(lastWords.Length * LetterSeconds + LastWordsSeconds));
     }
 
-    private void PresentResponseOptions(string words)
+    private void EndSilently() => EndConversation(null);
+
+    // The NPC says something, and the player's answers to it are offered, with Goodbye last.
+    private void Say(string words, AudioClip voice)
     {
-        List<string> playerResponses = GetAllPlayerResponses(words);
-        CreateButtons(playerResponses);
-    }
-
-    #region Show/Hide screen
-
-    public void ShowDialogueScreen()
-    {
-        dialoguePanel.style.display = DisplayStyle.Flex;
-    }
-    private void HideDialogueScreen()
-    {
-        dialoguePanel.style.display = DisplayStyle.None;
-    }
-    #endregion
-
-    #region NPC image
-
-    private void SetNPC_Image(Sprite npc_Sprite)
-    {
-        if (imageSlot != null && npc_Sprite != null) imageSlot.style.backgroundImage = new StyleBackground(npc_Sprite);
-    }
-
-    #endregion
-
-    #region NPC dialogue
-
-
-    private void SetNPC_Text(string new_npc_text)
-    {
-        if (npc_text != null && new_npc_text != interactString)
-            StartSlowTextCoroutine(new_npc_text);
-        //
-        //npc_text.text = $"{npcData.npc_Name} says: " + new_npc_text;
-        else if (npc_text != null) npc_text.text = new_npc_text;
-        else Logging.Error("Npc text label is null.");
-    }
-
-    private void StartSlowTextCoroutine(string new_npc_text)
-    {
-        textUpdateProgress = 0;
-        textCoroutine = StartCoroutine(SlowlySetText(new_npc_text));
-    }
-
-    private IEnumerator SlowlySetText(string full_npc_text)
-    {
-
-        while (full_npc_text.Length > textUpdateProgress)
+        Type(words);
+        if (audioSource != null && voice != null)
         {
-
-            string currentText = full_npc_text.Substring(0, textUpdateProgress + 1);
-            npc_text.text = $"{npcData.npc_Name}: " + currentText;
-            textUpdateProgress++;
-            yield return new WaitForSeconds(textUpdateSpeed);
-
-
-            // else// (textUpdateProgress == full_npc_text.Length)
-            //     StopCoroutine(textCoroutine);
-        }
-
-    }
-
-    private void SetMetaInfo(string new_Info)
-    {
-
-    }
-    private void ClearNPC_Text()
-    {
-        if (npc_text != null) npc_text.text = "";
-        else Logging.Error("Npc text label is null.");
-    }
-
-    #endregion
-
-    #region Player response buttons
-
-    public void CreateButtons(List<string> labels)
-    {
-        ClearButtons();
-        foreach (string label in labels)
-        {
-            Button newButton = UI_DocHandler.NewButton(label);
-            newButton.clicked += () => OnOptionSelected(label);
-            spawnedButtons.Add(newButton);
-            playerOptions.Add(newButton);
-            newButton.style.width = Length.Percent(30);
-            newButton.style.height = Length.Percent(10);
-
-        }
-        // The cursor stays locked while talking, so a controller needs a response focused to pick one.
-        MenuNavigation.FocusFirst(playerOptions);
-    }
-    private void SetButtonSize(Button button, int width = 10, int height = 5)
-    {
-        button.style.width = Length.Percent(width); // limit size of payment
-        button.style.height = Length.Percent(height);
-    }
-    public void ClearButtons()
-    {
-        foreach (Button btn in spawnedButtons)
-        {
-            playerOptions.Remove(btn);
-        }
-        spawnedButtons.Clear();
-
-    }
-    private void OnOptionSelected(string playerResponse)
-    {
-        Tuple<string, AudioClip> NPC_Words = npcData.Dialogue.GetNPCResponseToPlayer(playerResponse, npcHandler.dialogueUnlocked);
-        //Logging.Info($"Option selected: {playerResponse}. npc RESPONSE = {NPC_Words.Item1}");
-
-        audioSource.clip = NPC_Words.Item2;
-        if (audioSource.clip != null)
+            audioSource.clip = voice;
             audioSource.Play();
-        SetNPC_Text(NPC_Words.Item1);
-        List<string> playerResponses = GetAllPlayerResponses(NPC_Words.Item1);
-        CreateButtons(playerResponses);
+        }
+
+        ClearAnswers();
+        Dialogue_SO dialogue = Character.Dialogue;
+        if (dialogue != null)
+            foreach (string answer in dialogue.GetPlayerResponses(words, npcHandler.dialogueUnlocked)) AddAnswer(answer);
+        AddAnswer(GoodbyeAnswer);
+        // A controller needs an answer focused to pick one.
+        MenuNavigation.FocusFirst(answers);
     }
 
-    private List<string> GetAllPlayerResponses(string NPC_Words)
+    private void OnAnswer(string answer)
     {
-        List<string> playerResponses = npcData.Dialogue.GetPlayerResponses(NPC_Words, npcHandler.dialogueUnlocked);
-        return playerResponses;
+        if (!IsTalking) return;
+        if (answer == GoodbyeAnswer || Character.Dialogue == null)
+        {
+            EndConversation(Character.Goodbye);
+            return;
+        }
+        System.Tuple<string, AudioClip> reply = Character.Dialogue.GetNPCResponseToPlayer(answer, npcHandler.dialogueUnlocked);
+        Say(reply.Item1, reply.Item2);
+    }
+
+    #region Panel
+    private bool FindPanel()
+    {
+        if (npcText != null && answers != null) return true;
+        if (UI_DocHandler.Instance == null || UI_DocHandler.Instance.ui == null) return false;
+        VisualElement root = UI_DocHandler.Instance.ui.rootVisualElement;
+        npcText = root.Q<Label>("NPC_Text");
+        answers = root.Q<VisualElement>("NPC_Options");
+        if (npcText == null || answers == null) Debug.LogError("The game UI has no NPC_Text or NPC_Options for conversations (GamePlayUI.uxml).", this);
+        return npcText != null && answers != null;
+    }
+
+    private void AddAnswer(string answer)
+    {
+        Button button = UI_DocHandler.NewButton(answer, () => OnAnswer(answer));
+        button.style.marginBottom = 6;
+        buttons.Add(button);
+        answers.Add(button);
+    }
+
+    private void ClearAnswers()
+    {
+        foreach (Button button in buttons) button.RemoveFromHierarchy();
+        buttons.Clear();
+    }
+
+    private void HidePanel()
+    {
+        if (typing != null) StopCoroutine(typing);
+        typing = null;
+        // Another NPC may have the panel by now.
+        if (npcText == null || talking != null) return;
+        npcText.text = "";
+        npcText.style.display = DisplayStyle.None;
+    }
+
+    private IEnumerator CloseAfter(float seconds)
+    {
+        yield return new WaitForSeconds(seconds);
+        closing = null;
+        HidePanel();
     }
     #endregion
 
-}
+    #region Typing the NPC's words
+    private void Type(string words)
+    {
+        if (typing != null) StopCoroutine(typing);
+        npcText.style.display = DisplayStyle.Flex;
+        typing = StartCoroutine(TypeOut(words ?? ""));
+    }
 
+    private IEnumerator TypeOut(string words)
+    {
+        string speaker = Character != null ? $"{Character.Name}: " : "";
+        WaitForSeconds letter = new(LetterSeconds);
+        for (int shown = 1; shown <= words.Length; shown++)
+        {
+            npcText.text = speaker + words.Substring(0, shown);
+            yield return letter;
+        }
+        npcText.text = speaker + words;
+        typing = null;
+    }
+    #endregion
+}

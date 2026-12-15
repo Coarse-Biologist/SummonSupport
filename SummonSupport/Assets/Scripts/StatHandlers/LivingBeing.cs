@@ -126,7 +126,7 @@ public abstract class LivingBeing : MonoBehaviour
         {
             SE_Handler = se;
         }
-        if (abilityHandler == null) throw new Exception($"{Name} has no ability handler some how");
+        if (abilityHandler == null && UsesAbilities) throw new Exception($"{Name} has no ability handler some how");
     }
 
     protected virtual void Update()
@@ -318,7 +318,7 @@ public abstract class LivingBeing : MonoBehaviour
         ResourceChanged?.Invoke(this, attributeType);
         if (!Dead && GetAttribute(AttributeType.CurrentHitpoints) <= 0)
             Die();
-        else if (attributeType == AttributeType.CurrentPower && value <= 0)
+        else if (attributeType == AttributeType.CurrentPower && value <= 0 && abilityHandler != null)
             abilityHandler.HandleNoMana();
     }
 
@@ -462,6 +462,16 @@ public abstract class LivingBeing : MonoBehaviour
     #endregion
 
     public abstract void Die();
+
+    /// <summary>Whether the being has abilities, and so an AbilityHandler. Villagers and buildings have none.</summary>
+    protected virtual bool UsesAbilities => true;
+
+    /// <summary>
+    /// Whether the being stays in the world after it dies: downed beings (I_Downable) lying where they fell, and ruined
+    /// houses. Online, clients show such a death themselves when the host shares it (NetworkCreature); beings that do
+    /// not remain are removed by the host instead.
+    /// </summary>
+    public virtual bool RemainsWhenDead => this is I_Downable;
 
     /// <summary>One line per element the being has a base affinity for.</summary>
     protected string GetAffinitiesString()

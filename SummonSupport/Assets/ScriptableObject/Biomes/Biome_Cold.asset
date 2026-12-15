@@ -39,3 +39,5 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.6, g: 0.8, b: 0.95, a: 1}
   <PoolGlow>k__BackingField: 0
   <PoolDamagePerSecond>k__BackingField: 0
+  <Villagers>k__BackingField:
+  - {fileID: 11400000, guid: abd07f570794a11498b10468d242aa7e, type: 2}

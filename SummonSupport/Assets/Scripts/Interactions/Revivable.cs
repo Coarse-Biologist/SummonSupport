@@ -1,9 +1,10 @@
 using UnityEngine;
 
 /// <summary>
-/// On a downed player, minion or guard (an I_Downable) while it can be brought back: a living player or a commanded minion that
-/// stays close for a few seconds resurrects it (see I_Resurrector). Lives exactly as long as the being is down, so
-/// interactions (which go by the component being there) end when it comes back.
+/// On a downed player, minion, guard or villager (an I_Downable) while it can be brought back: a living player or a
+/// commanded minion that stays close for a few seconds resurrects it (see I_Resurrector), if the being accepts them
+/// (I_Downable.CanBeResurrectedBy: a villager only accepts those with the skill for it). Lives exactly as long as the
+/// being is down, so interactions (which go by the component being there) end when it comes back.
 /// </summary>
 public class Revivable : MonoBehaviour, I_Interactable
 {
@@ -55,15 +56,18 @@ public class Revivable : MonoBehaviour, I_Interactable
     private bool CanResurrect(GameObject interactor)
     {
         if (interactor == gameObject) return false;
-        if (!interactor.TryGetComponent(out LivingBeing being) || being.Dead) return false;
+        if (!interactor.TryGetComponent(out LivingBeing being) || being.Dead || !Accepts(being)) return false;
         if (being is PlayerStats) return being == PlayerStats.Instance;
         return NetworkSession.IsAuthority;
     }
 
+    private bool Accepts(LivingBeing resurrector) => !TryGetComponent(out I_Downable downable) || downable.CanBeResurrectedBy(resurrector);
+
     public void ShowInteractionOption()
     {
-        if (!resurrecting)
-            FloatingInfoHandler.Instance.ShowInteractionOption(transform.position, "Z to resurrect");
+        if (resurrecting) return;
+        bool accepted = PlayerStats.Instance == null || Accepts(PlayerStats.Instance);
+        FloatingInfoHandler.Instance.ShowInteractionOption(transform.position, accepted ? "Z to resurrect" : "Beyond your skill to bring back");
     }
 
     public void SetResurrecting(bool isResurrecting)

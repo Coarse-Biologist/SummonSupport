@@ -21,6 +21,8 @@ using UnityEngine.UIElements;
 /// way back, and checks the first village is as it was left. Clients follow until the host leaves.
 /// Before leaving, the host or offline player asks the nearest guard to come along and logs whether it follows once
 /// the storms end, and that it stays home when the party travels.
+/// Every status line counts the villagers by mood and the cottages by damage; at the end the host or offline game
+/// puts an enemy by a cottage once a storm comes (LureAnEnemyToACottage), and at the end wrecks a cottage (WreckACottage).
 /// </summary>
 public class MultiplayerSmokeTest : MonoBehaviour
 {
@@ -114,7 +116,9 @@ public class MultiplayerSmokeTest : MonoBehaviour
         {
             SceneManager.LoadScene(scene);
             Log($"offline loaded {scene}");
+            StartCoroutine(LureAnEnemyToACottage());
             yield return new WaitForSecondsRealtime(hold);
+            yield return WreckACottage();
             Report(nm);
         }
         else if (role == "host")
@@ -124,6 +128,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
             yield return new WaitForSeconds(3f);
             nm.SceneManager.LoadScene(scene, LoadSceneMode.Single);
             Log($"host requested {scene}");
+            StartCoroutine(LureAnEnemyToACottage());
             yield return new WaitForSeconds(8f);
             if (FindFirstObjectByType<WorldGenerator>() == null)
             {
@@ -138,6 +143,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
             }
             // Realtime: the client pauses the game for everyone near the end.
             yield return new WaitForSecondsRealtime(hold);
+            yield return WreckACottage();
             Report(nm);
         }
         else
@@ -185,6 +191,52 @@ public class MultiplayerSmokeTest : MonoBehaviour
             AlchemyHandler.Instance.RestoreSavedMinion(new MinionData { profile = profile, location = player.transform.position + Vector3.forward * 2f, rotation = Quaternion.identity });
             Log("client asked for a minion");
         }
+    }
+
+    // Host or offline: once a storm's enemies are about, puts one by a cottage, and logs what it goes for (the cottage,
+    // or a villager there) and what the cottage lost.
+    private static IEnumerator LureAnEnemyToACottage()
+    {
+        AIStateHandler enemy = null;
+        HouseStats house = null;
+        while (enemy == null || house == null)
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            enemy = FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).Where(e => !e.Dead).Select(e => e.GetComponent<AIStateHandler>()).FirstOrDefault(h => h != null && h.enabled);
+            house = HouseStats.All.FirstOrDefault(h => !h.Dead);
+        }
+        Vector3 beside = house.Entrance + (house.Entrance - house.transform.position).normalized * 3f;
+        enemy.SetAsleep(true);
+        enemy.transform.position = beside;
+        enemy.SetAsleep(false);
+        float before = house.GetAttribute(AttributeType.CurrentHitpoints);
+        Log($"HOUSE put enemy {enemy.name} by {house.name}");
+        for (int second = 0; second < 10; second++)
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            string target = enemy == null || enemy.target == null ? "none" : $"{enemy.target.GetType().Name}";
+            Log($"HOUSE enemy by the cottage: target={target} dead={(enemy == null || enemy.livingBeing.Dead)} houseHitpointsLost={before - house.GetAttribute(AttributeType.CurrentHitpoints):F0}");
+        }
+    }
+
+    // Host or offline, at the end: breaks a cottage's door, then brings the cottage down, and logs that whoever hid
+    // inside ran out and that the ruin stays; clients see it through the HOUSES status line.
+    private static IEnumerator WreckACottage()
+    {
+        HouseStats house = HouseStats.All.Where(h => !h.Dead).OrderByDescending(h => h.Occupants.Count).FirstOrDefault();
+        if (house == null)
+        {
+            Log("HOUSE no standing cottage to wreck");
+            yield break;
+        }
+        int inside = house.Occupants.Count;
+        float max = house.GetAttribute(AttributeType.MaxHitpoints);
+        house.SetAttribute(AttributeType.CurrentHitpoints, max * (1f - BalanceSettings_SO.Current.HouseDoorShare) - 1f);
+        Log($"HOUSE broke the door of {house.name}: doorBroken={house.DoorBroken} shelters={house.Shelters} hidingBefore={inside} hidingNow={house.Occupants.Count}");
+        yield return new WaitForSecondsRealtime(3f);
+        house.SetAttribute(AttributeType.CurrentHitpoints, 0f);
+        yield return new WaitForSecondsRealtime(3f);
+        Log($"HOUSE after collapsing: dead={house.Dead} stillThere={(house != null && house.gameObject.activeInHierarchy)} villagersHiding={VillagerStats.All.Count(v => v.Mood == VillagerMood.Hiding)}");
     }
 
     #region Travel
@@ -346,6 +398,15 @@ public class MultiplayerSmokeTest : MonoBehaviour
             IReadOnlyList<GuardStats> guards = GuardStats.All;
             Log($"GUARDS count={guards.Count} awake={guards.Count(g => g.GetComponent<AIStateHandler>().enabled)} onDuty={guards.Count(g => g.OnDuty)} " +
                 $"down={guards.Count(g => g.Dead)} following={guards.Count(g => g.FollowedPlayer != null)}");
+            // What the enemies here are after: cottages and villagers are targets as players are.
+            AIStateHandler[] hunters = FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).Select(e => e.GetComponent<AIStateHandler>()).Where(h => h != null && h.enabled).ToArray();
+            IReadOnlyList<VillagerStats> villagers = VillagerStats.All;
+            Log($"VILLAGERS count={villagers.Count} awake={villagers.Count(v => v.GetComponent<AIStateHandler>().enabled)} calm={villagers.Count(v => !v.Dead && v.Mood == VillagerMood.Calm)} " +
+                $"fleeing={villagers.Count(v => !v.Dead && v.Mood == VillagerMood.Fleeing)} hiding={villagers.Count(v => !v.Dead && v.Mood == VillagerMood.Hiding)} dead={villagers.Count(v => v.Dead)} " +
+                $"named={villagers.Count(v => v.GetComponent<NPC_Handler>().npcData != null)} huntedBy={hunters.Count(h => h.target is VillagerStats)}");
+            IReadOnlyList<HouseStats> houses = HouseStats.All;
+            float lowest = houses.Count == 0 ? 0f : houses.Min(h => h.GetAttribute(AttributeType.CurrentHitpoints) / h.GetAttribute(AttributeType.MaxHitpoints));
+            Log($"HOUSES count={houses.Count} spawned={houses.Count(h => h.GetComponent<NetworkObject>().IsSpawned)} doorBroken={houses.Count(h => h.DoorBroken)} ruined={houses.Count(h => h.Dead)} lowestHP={lowest:P0} huntedBy={hunters.Count(h => h.target is HouseStats)}");
             Log($"WORLDSTATE village={world.CurrentVillage + 1} travelling={world.Travelling} doors={doors.Length} spawned={doors.Count(d => d.IsSpawned)} locked={doors.Count(d => d.Locked)} open={doors.Count(d => d.Open)} " +
                 $"chests={chests.Length} spawned={chests.Count(c => c.IsSpawned)} opened={chests.Count(c => c.Opened)} enemies={creatures} countdown='{StormCountdownText()}'");
         }
