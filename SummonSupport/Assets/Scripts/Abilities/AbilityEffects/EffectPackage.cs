@@ -15,11 +15,24 @@ public class EffectPackage
     [field: SerializeField] public List<StatusEffects> StatusEffects { get; private set; } = new();
     [field: SerializeField] public SpecialAbilityAttribute SpecialAbilityAttribute { get; private set; } = new();
 
+    /// <summary>
+    /// The pool this package tops up, so supporters (e.g. a heal turret) know who needs it: the heal's pool
+    /// (hitpoints or power), else the overshield it grants, else hitpoints.
+    /// </summary>
+    public AttributeType RestoredPool()
+    {
+        if (Heal.Value > 0) return Heal.Resource;
+        if (HealOverTime.Value > 0) return HealOverTime.Resource;
+        foreach (TempAttrIncrease_AT increase in AttributeUp)
+            if (increase.ResourceAttribute == AttributeType.Overshield && increase.Value > 0) return AttributeType.Overshield;
+        return AttributeType.CurrentHitpoints;
+    }
+
     public string GetPackageInfo()
     {
         string packageInfo = "";
-        if (Heal.Value > 0) packageInfo += $"\nInstantly heals target by {Heal.Value} health.";
-        if (HealOverTime.Value > 0) packageInfo += $"\nHeals the target by {HealOverTime.Value} per second during abilities duration.";
+        if (Heal.Value > 0) packageInfo += $"\nInstantly restores {Heal.Value} of the target's {(Heal.RestoresPower ? "power" : "health")}.";
+        if (HealOverTime.Value > 0) packageInfo += $"\nRestores {HealOverTime.Value} of the target's {(HealOverTime.RestoresPower ? "power" : "health")} per second during abilities duration.";
         if (Damage.Value > 0) packageInfo += $"\nDeals {Damage.Value} damage to the target.";
         if (DamageOverTime.Value > 0) packageInfo += $"\nDeals {DamageOverTime.Value} per second during the abilities duration.";
         foreach (TempAttrChange tempBuff in AttributeUp)

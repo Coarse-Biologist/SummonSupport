@@ -14,13 +14,13 @@ GameObject:
   - component: {fileID: 3587660070194886959}
   - component: {fileID: 5700169036039766404}
   - component: {fileID: 5469552160048565923}
-  - component: {fileID: 8875079696745540598}
   - component: {fileID: 8215957815775318066}
   - component: {fileID: 2381431553521449507}
   - component: {fileID: 485068674075403870}
   - component: {fileID: 4913614373251763327}
   - component: {fileID: 1259026463883460064}
   - component: {fileID: 5094339020759155991}
+  - component: {fileID: 266797446871986205}
   m_Layer: 3
   m_Name: 3DPlayerArmored
   m_TagString: Player
@@ -108,12 +108,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 936c0bdb5b28308449dcc0d8515586f0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  <MovementSpeed>k__BackingField: 0.5
-  <AttackSpeed>k__BackingField: 1
-  <DashBoost>k__BackingField: 5
-  <DashCoolDown>k__BackingField: 1
-  <DashDuration>k__BackingField: 0.1
-  <Weight>k__BackingField: 0.1
+  baseMovementSpeed: 0.5
+  baseAttackSpeed: 1
+  baseDashBoost: 5
+  baseDashCoolDown: 1
+  baseDashDuration: 0.1
+  baseWeight: 0.1
   mainCamera: {fileID: 0}
   <DashDust>k__BackingField: {fileID: 169964125273157245, guid: 86f911b403dc6d84a85da2e9d6e6b234,
     type: 3}
@@ -130,15 +130,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAbilityHandler
   <abilitySpawn>k__BackingField: {fileID: 7538319549239340809}
-  statsHandler: {fileID: 5469552160048565923}
   <Abilities>k__BackingField:
   - {fileID: 11400000, guid: 5d20d6cc1fa7eb547ba5d0f9aefcc225, type: 2}
   - {fileID: 11400000, guid: 893aad7fae2993c4da43dc50c4147674, type: 2}
   - {fileID: 11400000, guid: 3426d86dfddd8b342b4b8164207c3157, type: 2}
   - {fileID: 11400000, guid: e959c2ee0da79214a833f2b04de5f78c, type: 2}
   - {fileID: 11400000, guid: 2c411350804b90246b5fcb0c56b66a2c, type: 2}
-  abilitiesOnCooldown: 
-  <WeaponInfo>k__BackingField: {fileID: 0}
+  <SlottedAbilities>k__BackingField: []
   currentAnimation: 
 --- !u!114 &5469552160048565923
 MonoBehaviour:
@@ -165,42 +163,31 @@ MonoBehaviour:
   <TickRateRegenerationInSeconds>k__BackingField: 1
   <HealthRegeneration>k__BackingField: 1
   <PowerRegeneration>k__BackingField: 1
-  locSphere: {fileID: 0}
-  <Cold>k__BackingField: 0
-  <Water>k__BackingField: 0
-  <Earth>k__BackingField: 0
-  <Heat>k__BackingField: 0
-  <Air>k__BackingField: 0
-  <Electricity>k__BackingField: 0
-  <Poison>k__BackingField: 0
-  <Acid>k__BackingField: 0
-  <Bacteria>k__BackingField: 0
-  <Fungi>k__BackingField: 0
-  <Plant>k__BackingField: 0
-  <Virus>k__BackingField: 0
-  <Radiation>k__BackingField: 0
-  <Light>k__BackingField: 0
-  <Psychic>k__BackingField: 0
-  <Piercing>k__BackingField: 0
-  <Bludgeoning>k__BackingField: 0
-  <Slashing>k__BackingField: 0
-  <AffectedByAbilities>k__BackingField: []
+  affinities:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  physicalResistances:
+  - 0
+  - 0
+  - 0
+  - 0
   <XP_OnDeath>k__BackingField: 5
-  <SkillPoints>k__BackingField: 100
   <TotalControlllableMinions>k__BackingField: 2
-  <AbilitySlots>k__BackingField: 2
---- !u!114 &8875079696745540598
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5369172574488311089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bf6e2c2e7a35ed14a8e559a025cea79d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AbilityModHandler
+  <AbilityPotionTransformList>k__BackingField: []
 --- !u!114 &8215957815775318066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -237,6 +224,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4da05eec575c354a86ee554fb9f6f5f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerUIHandler
+  DirectionArrow: {fileID: 0}
+  <ShowDirection>k__BackingField: 0
   minions: []
 --- !u!114 &4913614373251763327
 MonoBehaviour:
@@ -263,6 +252,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16bef7c66a308e74cb5949517c590f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimationControllerScript
+  ShowTopMostFoldoutHeaderGroup: 1
   AnimatorStringLine: 
   currentMovementAnimation: 
 --- !u!114 &5094339020759155991
@@ -296,6 +286,22 @@ MonoBehaviour:
   m_DefaultActionMap: Player
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
+--- !u!114 &266797446871986205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6d78ff37de04c80a5f244c7dfd3de30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerProgression
+  <CurrentLevel>k__BackingField: 1
+  <CurrentXP>k__BackingField: 0
+  <MaxXP>k__BackingField: 100
+  <SkillPoints>k__BackingField: 100
 --- !u!1 &7538319549239340809
 GameObject:
   m_ObjectHideFlags: 0

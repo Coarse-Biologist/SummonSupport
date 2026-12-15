@@ -29,7 +29,7 @@ public class ChargeAbilityMono : MonoBehaviour
         chargeAbility = assignedAbility;
         abilityHandler = casterStats.abilityHandler;
         caster = casterStats;
-        abilityHandler.SetCharging(true);
+        abilityHandler.Charging = true;
         ToggleStuckInAbilityAnimation(user, true);
 
         SetRunAnimation();
@@ -37,7 +37,6 @@ public class ChargeAbilityMono : MonoBehaviour
         SetAndApplyMods();
 
 
-        //Debug.Log($"Max pierce = {maxPierce}");
 
         originTransform = user.transform;
         rb = user.GetComponentInParent<Rigidbody>();
@@ -102,14 +101,13 @@ public class ChargeAbilityMono : MonoBehaviour
     // keeps going through, so pierce barely limits it. Don't narrow this to TryResolveHit without asking.
     void OnTriggerEnter(Collider collision)
     {
-        //if (collision is BoxCollider wall) EndCharge();
         Ability abilityToCast = chargeAbility.ActivateOnHit;
         if (abilityToCast == null)
         {
             EndCharge();
             return;
         }
-        bool success = abilityToCast.Activate(caster);
+        bool success = abilityToCast.Activate(new CastContext(caster));
         if (success)
         {
             if (chargeAbility.OnHitEffect != null)
@@ -128,7 +126,7 @@ public class ChargeAbilityMono : MonoBehaviour
     {
         if (trailEffect != null) Destroy(trailEffect);
         if (chargeCoroutine != null) StopCoroutine(chargeCoroutine);
-        abilityHandler.SetCharging(false);
+        abilityHandler.Charging = false;
         if (fullBodyChargeAnimation && abilityHandler.anim != null)
             abilityHandler.anim.PlayLayerOnce("ChargeEnd", AnimationControllerScript.MovementLayer);
         ToggleStuckInAbilityAnimation(transform.parent.gameObject, false);

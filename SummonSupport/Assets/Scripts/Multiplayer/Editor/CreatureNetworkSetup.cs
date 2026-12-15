@@ -47,7 +47,7 @@ public static class CreatureNetworkSetup
         GameObject root = PrefabUtility.LoadPrefabContents(path);
         if (root.GetComponent<NetworkObject>() == null) root.AddComponent<NetworkObject>();
         if (root.GetComponent<NetworkTransform>() == null) root.AddComponent<NetworkTransform>();
-        if (root.GetComponent<NetworkEnemy>() == null) root.AddComponent<NetworkEnemy>();
+        if (root.GetComponent<NetworkCreature>() == null) root.AddComponent<NetworkCreature>();
         PrefabUtility.SaveAsPrefabAsset(root, path);
         PrefabUtility.UnloadPrefabContents(root);
     }

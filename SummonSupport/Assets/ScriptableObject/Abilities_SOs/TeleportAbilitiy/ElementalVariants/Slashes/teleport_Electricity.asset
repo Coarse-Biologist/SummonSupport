@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17ba5c26a93ef3f4d8708059b97a420b, type: 3}
   m_Name: teleport_Electricity
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 97
   <Name>k__BackingField: Wave-Knife Duality
   <Description>k__BackingField: Teleports to an enemy and instantly slashes them
     with an elemental melee ability with small range

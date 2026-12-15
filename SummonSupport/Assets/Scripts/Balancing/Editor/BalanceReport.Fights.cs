@@ -91,7 +91,7 @@ public static partial class BalanceReport
         if (element != Element.None)
         {
             f.Affinity[element] = Mathf.Min(200f, f.Affinity[element] + EnemySpawnHandler.ElementAffinityGain(level, inputs.SpawnInfo));
-            Ability melee = MeleeOf(inputs.Library, element) ?? inputs.Library?.defaultAttack;
+            Ability melee = inputs.Library?.MeleeAbilityFor(element) ?? inputs.Library?.defaultAttack;
             if (melee != null) abilities.Add(melee);
             abilities.AddRange(RandomOf(WithinBudget(ElementalOf(inputs.Library, element), budget), level - 1));
         }
@@ -99,7 +99,7 @@ public static partial class BalanceReport
         {
             abilities.Add(inputs.Library.defaultAttack);
             List<Ability> extras = RandomOf(WithinBudget(PhysicalOf(inputs.Library, physical), budget), level - 1).ToList();
-            if (extras.Count == 0 && level - 1 > 0) extras.Add(inputs.Library.defaultAttack); // as AbilityLibrary.GetRandomAbilities(physical)
+            if (extras.Count == 0 && level - 1 > 0) extras.Add(inputs.Library.defaultAttack); // as GameCatalog.RandomAbilities(physical)
             abilities.AddRange(extras);
         }
 
@@ -107,26 +107,18 @@ public static partial class BalanceReport
         return f;
     }
 
-    private static Ability MeleeOf(AbilityLibrary_SO library, Element element)
-    {
-        if (library?.MeleeEntries == null) return null;
-        foreach (AbilityLibrary_SO.MeleeCategories c in library.MeleeEntries)
-            if (c.Element == element && c.Abilities != null && c.Abilities.Count > 0) return c.Abilities[0];
-        return null;
-    }
-
-    private static List<Ability> ElementalOf(AbilityLibrary_SO library, Element element)
+    private static List<Ability> ElementalOf(GameCatalog library, Element element)
     {
         if (library?.ElementalEntries == null) return new List<Ability>();
-        foreach (AbilityLibrary_SO.ElementCategories c in library.ElementalEntries)
+        foreach (GameCatalog.ElementCategories c in library.ElementalEntries)
             if (c.Element == element && c.Abilities != null) return c.Abilities.Where(a => a != null).Distinct().ToList();
         return new List<Ability>();
     }
 
-    private static List<Ability> PhysicalOf(AbilityLibrary_SO library, PhysicalType physical)
+    private static List<Ability> PhysicalOf(GameCatalog library, PhysicalType physical)
     {
         if (library?.PhysicalEntries == null) return new List<Ability>();
-        foreach (AbilityLibrary_SO.PhysicalCategories c in library.PhysicalEntries)
+        foreach (GameCatalog.PhysicalCategories c in library.PhysicalEntries)
             if (c.PhysicalType == physical && c.Abilities != null) return c.Abilities.Where(a => a != null).Distinct().ToList();
         return new List<Ability>();
     }
@@ -164,7 +156,7 @@ public static partial class BalanceReport
         if (starter != null && starter.Abilities.Count > 0) abilities.AddRange(starter.Abilities.Where(a => a != null));
         else if (inputs.Library?.defaultAttack != null) abilities.Add(inputs.Library.defaultAttack);
         int slots = Mathf.Max(1, (int)(f.MaxPower / CreatureAbilityHandler.PowerPerAbilitySlot));
-        if (build.AddElementalMelee && build.Element != Element.None && MeleeOf(inputs.Library, build.Element) is Ability melee && abilities.Count < slots)
+        if (build.AddElementalMelee && build.Element != Element.None && inputs.Library?.MeleeAbilityFor(build.Element) is Ability melee && abilities.Count < slots)
             abilities.Add(melee);
         f.Attacks = abilities.Take(slots).Where(IsSimulatedAttack).ToList();
         return f;
@@ -280,7 +272,7 @@ public static partial class BalanceReport
         };
     }
 
-    // As LivingBeing.RegenerateRoutine: health (with damage over time), then power, once per tick.
+    // As LivingBeing.RegenerateTick: health (with damage over time), then power, once per tick.
     private static void Regenerate(Fighter f, float t)
     {
         f.NextTick += f.TickSeconds;

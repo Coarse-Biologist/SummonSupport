@@ -1,0 +1,112 @@
+using System.Collections;
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+/// <summary>
+/// A village's storms: the creatures of one path at a time march down it on the village. When a storm is cleared,
+/// a quiet countdown shows until the next one; with more players or a higher difficulty several paths can march at
+/// once (BalanceSettings_SO.StormDirectionsAtOnce). When the last storm is cleared the village's gate unlocks.
+/// The host runs the storms; the countdown is shared, so every player sees it.
+/// </summary>
+public class VillageStorms : NetworkBehaviour
+{
+    private static readonly string[] DirectionNames = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" };
+
+    [SerializeField] private EnemySpawnHandler spawner;
+
+    // When the next storm marches (server time; negative: no storm is coming), and from which directions (a bit each).
+    private readonly NetworkVariable<double> sharedCountdownEnd = new(-1);
+    private readonly NetworkVariable<int> sharedNextDirections = new();
+    // The same, offline.
+    private double countdownEnd = -1;
+    private int nextDirections;
+
+    private int shownSeconds = -1; // the countdown on screen, so its text is only rebuilt once a second
+
+    private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
+
+    private double Now => IsSpawned ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
+    private double CountdownEnd => IsSpawned ? sharedCountdownEnd.Value : countdownEnd;
+    private int NextDirections => IsSpawned ? sharedNextDirections.Value : nextDirections;
+
+    /// <summary>A path's storm: where it gathers and the direction it comes from.</summary>
+    public struct Storm
+    {
+        public SpawnLocationInfo Point;
+        public int Direction;
+    }
+
+    /// <summary>Host or offline: starts the village's storms; <paramref name="gate"/> unlocks when all are cleared.</summary>
+    public void Begin(List<Storm> storms, DoorHandler gate)
+    {
+        StartCoroutine(RunStorms(storms, gate));
+    }
+
+    private IEnumerator RunStorms(List<Storm> storms, DoorHandler gate)
+    {
+        List<Storm> waiting = new(storms);
+        for (int i = waiting.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            (waiting[i], waiting[j]) = (waiting[j], waiting[i]);
+        }
+
+        float delay = Balance.FirstStormDelay;
+        List<Storm> marching = new();
+        while (waiting.Count > 0)
+        {
+            int atOnce = Mathf.Min(waiting.Count, Balance.StormDirectionsAtOnce(PlayerCount, spawner.CurrentDifficulty));
+            marching.Clear();
+            marching.AddRange(waiting.GetRange(0, atOnce));
+            waiting.RemoveRange(0, atOnce);
+
+            int directions = 0;
+            foreach (Storm storm in marching) directions |= 1 << storm.Direction;
+            SetCountdown(Now + delay, directions);
+            yield return new WaitForSeconds(delay);
+
+            SetCountdown(-1, 0);
+            foreach (Storm storm in marching) spawner.SpawnEnemies(storm.Point);
+            yield return new WaitUntil(() => marching.TrueForAll(storm => storm.Point.Cleared));
+            delay = Balance.StormCountdown;
+        }
+
+        gate.SetLocked(false);
+        if (IsSpawned) AnnounceGateOpenRpc();
+        else AnnounceGateOpen();
+    }
+
+    private static int PlayerCount => NetworkSession.IsOnline ? NetworkManager.Singleton.ConnectedClientsIds.Count : 1;
+
+    private void SetCountdown(double end, int directions)
+    {
+        countdownEnd = end;
+        nextDirections = directions;
+        if (!IsSpawned) return;
+        sharedCountdownEnd.Value = end;
+        sharedNextDirections.Value = directions;
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void AnnounceGateOpenRpc() => AnnounceGateOpen();
+
+    private void AnnounceGateOpen() => FloatingInfoHandler.Instance.DisplayGoldenLetters("The storms are over. The village gate is open.", 4f);
+
+    void Update()
+    {
+        if (PlayerUIHandler.Instance == null) return;
+        int seconds = CountdownEnd < 0 ? -1 : Mathf.Max(0, Mathf.CeilToInt((float)(CountdownEnd - Now)));
+        if (seconds == shownSeconds) return;
+        shownSeconds = seconds;
+        PlayerUIHandler.Instance.ShowStormCountdown(seconds < 0 ? null : $"Storm from the {DirectionText(NextDirections)} in {seconds}");
+    }
+
+    private static string DirectionText(int directions)
+    {
+        List<string> names = new();
+        for (int d = 0; d < DirectionNames.Length; d++)
+            if ((directions & (1 << d)) != 0) names.Add(DirectionNames[d]);
+        return string.Join(" and ", names);
+    }
+}

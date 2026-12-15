@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fceeef8cfafe41444bf6aa890ebad1b7, type: 3}
   m_Name: Projectile_Bacteria_Enemy
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 258
   <Name>k__BackingField: Bacterial Ball
   <Description>k__BackingField: Ranged projectile ability
   <Icon>k__BackingField: {fileID: 3837697726249093711, guid: a949de51ac63b994784528b4e06be2b5,

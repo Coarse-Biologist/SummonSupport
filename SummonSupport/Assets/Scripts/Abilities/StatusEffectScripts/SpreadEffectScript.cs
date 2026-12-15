@@ -1,9 +1,8 @@
 using System;
 using UnityEngine;
 
-public class SpreadEffectScript : MonoBehaviour
+public class SpreadEffectScript : MonoBehaviour, I_StatusEffectVisual
 {
-    [field: SerializeField] public Ability abilityPackageToSpread;
     [field: SerializeField] public Element element;
 
 
@@ -14,15 +13,13 @@ public class SpreadEffectScript : MonoBehaviour
     private LivingBeing thisBeing;
     private int beingsInfected = 0;
 
-    public void SetSource(LivingBeing c)
+    /// <summary>Infects the being this was spawned on, and from it up to three enemies nearby.</summary>
+    public void Begin(LivingBeing being)
     {
-        source = c;
-    }
-    public void SetandEffectBeing(LivingBeing b)
-    {
-        thisBeing = b;
+        thisBeing = being;
         // Drains one hitpoint per regeneration tick for as long as this infection is on the being.
         thisBeing.Modifiers.Add(StatKey.Regeneration(AttributeType.CurrentHitpoints), -1f, this);
+        InvokeRepeating(nameof(InfectArea), 0f, .5f);
     }
 
     void OnDestroy()
@@ -51,19 +48,11 @@ public class SpreadEffectScript : MonoBehaviour
                     Destroy(newEffectInstance, duration);
 
                     SpreadEffectScript newEffectScript = newEffectInstance.GetComponent<SpreadEffectScript>();
-
-                    HandleNewInstance(newEffectScript, thisBeing, being);
+                    newEffectScript.source = thisBeing;
+                    newEffectScript.Begin(being);
                 }
             }
         }
     }
-
-    public void HandleNewInstance(SpreadEffectScript newScriptInstance, LivingBeing sourceBeing, LivingBeing recieverBeing)
-    {
-        newScriptInstance.SetandEffectBeing(recieverBeing);
-        newScriptInstance.SetSource(sourceBeing);
-        newScriptInstance.InvokeRepeating("InfectArea", 0f, .5f);
-    }
-
 
 }

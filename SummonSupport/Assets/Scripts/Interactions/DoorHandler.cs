@@ -1,79 +1,83 @@
-using System.Collections.Generic;
 using Quest;
 using SummonSupportEvents;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
 /// A door anyone can open or close. Online, the player's machine checks the lock (it has their real affinities),
-/// then NetworkPlayer.RequestDoorToggle asks the host, which tells everyone the new state (see NetworkPlayer.Doors.cs).
-/// Doors are scene objects, not network objects: each finds the same DoorId on every machine from its place in the scene.
+/// then asks the host, which changes the shared state; every machine, including players who join later, follows it.
+///
+/// A locked door opens for a player with enough affinity in its element (BalanceSettings_SO.ElementalDoorAffinity).
+/// A locked door without an element stays shut until it is unlocked: by its quest, or by the host (a village's gate
+/// once its storms are cleared). Online, whether it is locked and its element are shared from the host.
 /// </summary>
-public class DoorHandler : MonoBehaviour, I_Interactable
+public class DoorHandler : NetworkBehaviour, I_Interactable
 {
-    [SerializeField] public bool Open { get; private set; } = false;
-
+    /// <summary>Whether the door is open on this machine.</summary>
+    public bool Open { get; private set; } = false;
+    // Online: whether the door is open for everyone. Only the host changes it.
+    private readonly NetworkVariable<bool> sharedOpen = new();
+    // Online: the lock as the host has it, so doors set up at runtime are locked alike on every machine.
+    private readonly NetworkVariable<bool> sharedLocked = new();
+    private readonly NetworkVariable<Element> sharedRequisite = new();
 
     private int readyCooldownTime = 1;
     private float nextToggleTime; // this machine: stops a held Z from toggling (or asking the host) again straight away
     private float nextHostToggleTime; // host: the cooldown that counts online, so two players can't toggle at once
     private bool localPlayerInRange; // whether the local player is being shown this door's prompt
 
-    private static readonly Dictionary<int, DoorHandler> doors = new();
-    public int DoorId { get; private set; }
     [SerializeField] public bool Locked = false;
 
     [field: SerializeField] public Quest_SO QuestToUnlock { private set; get; } = null;
 
     [SerializeField] public Element elementalRequisite;
-    [SerializeField] public int difficulty = 1;
-    private Collider doorCollider;
     [field: SerializeField] public Transform DestinationDoor { get; protected set; }
     [field: SerializeField] public Transform canvasSpawnLoc { get; private set; }
     private Quaternion startRotation;
     private TextMeshProUGUI infoCanvasText;
 
+    private static int AffinityToOpen => BalanceSettings_SO.Current.ElementalDoorAffinity;
 
     public void Awake()
     {
         startRotation = transform.rotation;
-        doorCollider = GetComponent<Collider>();
         if (canvasSpawnLoc == null) canvasSpawnLoc = transform;
-        Register();
     }
 
-    void OnDestroy()
+    /// <summary>Sets the lock of a door made at runtime. The host calls it before spawning the door.</summary>
+    public void Configure(bool locked, Element requisite)
     {
-        if (doors.TryGetValue(DoorId, out DoorHandler registered) && registered == this) doors.Remove(DoorId);
+        Locked = locked;
+        elementalRequisite = requisite;
     }
 
-    public static bool TryGetDoor(int doorId, out DoorHandler door)
+    public override void OnNetworkSpawn()
     {
-        return doors.TryGetValue(doorId, out door) && door != null;
-    }
-
-    public static IEnumerable<DoorHandler> AllDoors => doors.Values;
-
-    // The id comes from the scene and the door's path in it, so every machine that loads the scene finds the same one.
-    private void Register()
-    {
-        string path = gameObject.scene.name;
-        for (Transform t = transform; t != null; t = t.parent)
-            path += "/" + t.GetSiblingIndex() + ":" + t.name;
-
-        uint hash = 2166136261; // FNV-1a: string.GetHashCode isn't guaranteed to match between machines
-        foreach (char c in path)
+        sharedOpen.OnValueChanged += OnSharedOpenChanged;
+        sharedLocked.OnValueChanged += OnSharedLockedChanged;
+        if (IsServer)
         {
-            hash ^= c;
-            hash *= 16777619;
+            sharedLocked.Value = Locked;
+            sharedRequisite.Value = elementalRequisite;
         }
-        DoorId = (int)hash;
-
-        // A copy left over from before the scene reloaded is replaced; two doors in the same scene would be a real clash.
-        if (TryGetDoor(DoorId, out DoorHandler other) && other != this && other.gameObject.scene == gameObject.scene)
-            Debug.LogWarning($"{name} and {other.name} have the same door id, so only one of them is kept in step online.");
-        else doors[DoorId] = this;
+        else
+        {
+            Locked = sharedLocked.Value;
+            elementalRequisite = sharedRequisite.Value;
+        }
+        ApplyOpen(sharedOpen.Value, false); // a player who joins sees the doors as they are
     }
+
+    public override void OnNetworkDespawn()
+    {
+        sharedOpen.OnValueChanged -= OnSharedOpenChanged;
+        sharedLocked.OnValueChanged -= OnSharedLockedChanged;
+    }
+
+    private void OnSharedOpenChanged(bool previous, bool next) => ApplyOpen(next, false);
+    private void OnSharedLockedChanged(bool previous, bool next) => Locked = next;
+
     void OnEnable()
     {
         EventDeclarer.QuestCompleted?.AddListener(CheckQuestRelatedDoor);
@@ -90,26 +94,40 @@ public class DoorHandler : MonoBehaviour, I_Interactable
     public void Interact(GameObject interactor)
     {
         if (Time.time < nextToggleTime || !interactor.TryGetComponent(out LivingBeing livingBeing)) return;
-        if (Locked && !HasElementalRequisite(livingBeing)) return;
-
-        if (NetworkSession.IsOnline && interactor.TryGetComponent(out NetworkPlayer networkPlayer) && networkPlayer.IsSpawned)
+        if (Locked && !CanUnlock(livingBeing))
         {
             nextToggleTime = Time.time + readyCooldownTime;
-            networkPlayer.RequestDoorToggle(this);
+            FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, "Failed to open");
+            return;
+        }
+
+        if (IsSpawned)
+        {
+            nextToggleTime = Time.time + readyCooldownTime;
+            ToggleRpc();
         }
         else ApplyOpen(!Open, true);
     }
 
-    /// <summary>Host side: true if the door may change now, and starts its cooldown.</summary>
-    public bool TryStartHostToggle()
+    [Rpc(SendTo.Server)]
+    private void ToggleRpc(RpcParams rpcParams = default)
     {
-        if (Time.time < nextHostToggleTime) return false;
+        // The host's cooldown, so two players can't toggle it at once.
+        if (Time.time < nextHostToggleTime) return;
         nextHostToggleTime = Time.time + readyCooldownTime;
-        return true;
+        sharedOpen.Value = !sharedOpen.Value;
+        if (sharedOpen.Value && DestinationDoor != null) GoThroughRpc(RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
     }
 
-    /// <summary>Opens or closes the door on this machine. Only the player who opened it goes through to DestinationDoor.</summary>
-    public void ApplyOpen(bool open, bool teleportLocalPlayer)
+    // Only the player who opened the door goes through to DestinationDoor.
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void GoThroughRpc(RpcParams rpcParams)
+    {
+        if (PlayerStats.Instance != null) PlayerStats.Instance.transform.position = DestinationDoor.position;
+    }
+
+    /// <summary>Opens or closes the door on this machine. Offline, the player who opened it goes through to DestinationDoor.</summary>
+    private void ApplyOpen(bool open, bool teleportLocalPlayer)
     {
         nextToggleTime = Time.time + readyCooldownTime;
         if (open == Open) return;
@@ -120,9 +138,7 @@ public class DoorHandler : MonoBehaviour, I_Interactable
     public void ShowInteractionOption()
     {
         localPlayerInRange = true;
-
-        if (!Open) infoCanvasText = FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, "Z to Open");
-        else infoCanvasText = FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, "Z to Close");
+        infoCanvasText = FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, PromptText());
     }
 
     public void HideInteractionOption()
@@ -131,10 +147,14 @@ public class DoorHandler : MonoBehaviour, I_Interactable
         FloatingInfoHandler.Instance.HideInteractionOption();
 
     }
-    private void SetLocked(bool isLocked)
+
+    /// <summary>Locks or unlocks the door. Online, only the host's call counts; it reaches every machine.</summary>
+    public void SetLocked(bool isLocked)
     {
         Locked = isLocked;
+        if (IsSpawned && IsServer) sharedLocked.Value = isLocked;
     }
+
     private void CheckQuestRelatedDoor(Quest_SO quest)
     {
         if (quest == QuestToUnlock)
@@ -143,35 +163,32 @@ public class DoorHandler : MonoBehaviour, I_Interactable
         }
     }
 
-    private bool HasElementalRequisite(LivingBeing livingBeing)
+    private bool CanUnlock(LivingBeing livingBeing) =>
+        elementalRequisite != Element.None && livingBeing.GetAffinityValue(elementalRequisite) >= AffinityToOpen;
+
+    private string PromptText()
     {
-        if (elementalRequisite == Element.None) return true;
-        if (livingBeing.GetAffinityValue(elementalRequisite) > difficulty * 10) return true;
-        else
-        {
-            //Logging.Info($"{livingBeing.name} did not have the required elemental affinity to open the door");
-            FloatingInfoHandler.Instance.ShowInteractionOption(transform.position, "Failed to open");
-            return false;
-        }
+        if (Open) return "Z to Close";
+        if (!Locked) return "Z to Open";
+        return elementalRequisite != Element.None ? $"Z to Open (needs {AffinityToOpen} {elementalRequisite} affinity)" : "Locked";
     }
+
     void HandleOpen(bool teleportLocalPlayer)
     {
-        SetPromptText("Z to Close");
         if (teleportLocalPlayer && DestinationDoor != null && PlayerStats.Instance != null)
             PlayerStats.Instance.gameObject.transform.position = DestinationDoor.position;
 
-        transform.rotation = new Quaternion(0, 90, 0, 0);
+        // Swings a quarter turn on its hinge, however the door was placed.
+        transform.rotation = startRotation * Quaternion.Euler(0f, 90f, 0f);
         Open = true;
+        SetPromptText(PromptText());
     }
 
     void HandleClose()
     {
-        SetPromptText("Z to Open");
-
-        //if (doorCollider != null)
-        //    doorCollider.enabled = true;
         transform.rotation = startRotation;
         Open = false;
+        SetPromptText(PromptText());
     }
 
     // Another player can move the door while the local player isn't near it, when there's no prompt of ours to update.

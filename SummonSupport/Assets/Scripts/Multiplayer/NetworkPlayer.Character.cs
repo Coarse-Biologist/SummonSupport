@@ -23,7 +23,7 @@ public partial class NetworkPlayer
         if (!IsOwner)
         {
             ApplyCharacterName(characterName.Value);
-            GetComponent<PlayerStats>().SetLevel(characterLevel.Value);
+            GetComponent<PlayerProgression>().SetLevel(characterLevel.Value);
         }
     }
 
@@ -37,7 +37,7 @@ public partial class NetworkPlayer
     private void UpdateCharacterName()
     {
         PlayerStats stats = GetComponent<PlayerStats>();
-        if (characterLevel.Value != stats.CurrentLevel) characterLevel.Value = stats.CurrentLevel;
+        if (characterLevel.Value != stats.Progression.CurrentLevel) characterLevel.Value = stats.Progression.CurrentLevel;
 
         string name = stats.Name ?? "";
         if (name == lastSharedName) return;
@@ -55,7 +55,7 @@ public partial class NetworkPlayer
 
     private void OnCharacterLevelChanged(int previous, int next)
     {
-        if (!IsOwner) GetComponent<PlayerStats>().SetLevel(next);
+        if (!IsOwner) GetComponent<PlayerProgression>().SetLevel(next);
     }
 
     private void ApplyCharacterName(FixedString64Bytes name)
@@ -71,13 +71,13 @@ public partial class NetworkPlayer
     {
         NetworkManager networkManager = NetworkManager.Singleton;
         if (networkManager == null || !networkManager.IsListening)
-            return PlayerStats.Instance != null ? UnityEngine.Mathf.Max(1, PlayerStats.Instance.CurrentLevel) : 1;
+            return PlayerStats.Instance != null ? UnityEngine.Mathf.Max(1, PlayerStats.Instance.Progression.CurrentLevel) : 1;
 
         int total = 0, players = 0;
         foreach (NetworkClient client in networkManager.ConnectedClientsList)
         {
             if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent(out PlayerStats stats)) continue;
-            total += stats.CurrentLevel;
+            total += stats.Progression.CurrentLevel;
             players++;
         }
         return players > 0 ? UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(total / (float)players)) : 1;

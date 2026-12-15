@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fceeef8cfafe41444bf6aa890ebad1b7, type: 3}
   m_Name: Heal_Ball
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 162
   <Name>k__BackingField: Healing Orb
   <Description>k__BackingField: Ranged projectile ability
   <Icon>k__BackingField: {fileID: 21300000, guid: a8a8a273a7606954eaf4412382e92ac5,

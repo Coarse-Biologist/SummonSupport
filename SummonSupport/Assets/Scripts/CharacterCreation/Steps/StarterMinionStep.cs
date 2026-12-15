@@ -33,7 +33,7 @@ public class StarterMinionStep : ICharacterCreationStep
     // The minion prefab's own maximums and regeneration, no affinities, and only the given abilities.
     private static MinionProfileData BuildProfile(MinionStats prefabStats, StarterMinionDefinition definition)
     {
-        int[] abilities = ResolveAbilities(definition).Select(AbilityRegistry.IndexOf).Where(i => i >= 0).ToArray();
+        int[] abilities = ResolveAbilities(definition).Where(a => a.Id >= 0).Select(a => a.Id).ToArray();
         return new MinionProfileData
         {
             maxHitpoints = prefabStats.MaxHP,
@@ -53,8 +53,8 @@ public class StarterMinionStep : ICharacterCreationStep
     {
         if (definition.Abilities.Count > 0) return definition.Abilities.Where(a => a != null);
 
-        Ability defaultAttack = AbilityLibrary.abilityLibrary != null ? AbilityLibrary.abilityLibrary.defaultAttack : null;
-        if (defaultAttack == null) throw new Exception("The starter minion has no abilities and the ability library has no default attack.");
+        Ability defaultAttack = GameCatalog.Current != null ? GameCatalog.Current.defaultAttack : null;
+        if (defaultAttack == null) throw new Exception("The starter minion has no abilities and the game catalog has no default attack.");
         return new[] { defaultAttack };
     }
 

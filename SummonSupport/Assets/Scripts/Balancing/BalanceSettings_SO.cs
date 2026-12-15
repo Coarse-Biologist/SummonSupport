@@ -170,6 +170,10 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Elemental abilities never deal less than this share of their damage, however low the caster's affinity. " +
              "Low on purpose: elements make up for it with range, area, status effects and healing allies of that element.")]
     [SerializeField, Range(0, 1)] private float minElementalDamageScale = 0.4f;
+
+    [Header("Combat: overshield")]
+    [Tooltip("An overshield resists each physical type with this share of its caster's physical resistance (1: as well as the caster).")]
+    [SerializeField, Min(0)] private float overshieldResistanceShare = 1f;
     #endregion
 
     #region Ability strength and cost
@@ -218,6 +222,38 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float combinedCastScalar = 1f;
     #endregion
 
+    #region World: elemental rooms and storms
+    [Header("World: elemental rooms")]
+    [Tooltip("Affinity in a locked door's element that a player needs to open it (the elemental rooms at the ends of the paths).")]
+    [SerializeField, Min(0)] private int elementalDoorAffinity = 50;
+    [Tooltip("Loot drops (ether, organs, cores of the room's element) an elemental room's chest gives.")]
+    [SerializeField, Min(0)] private int roomLootDrops = 3;
+    [Tooltip("The affinity a room chest's drops are rolled at (as if dropped by a creature this strong in the room's element).")]
+    [SerializeField, Min(0)] private float roomLootAffinity = 100f;
+    [Tooltip("The hitpoints and power a room chest's drops are rolled at (organ and core tiers).")]
+    [SerializeField, Min(0)] private float roomLootStrength = 120f;
+    [Tooltip("Random upgrades (as bought at the bench with skill points) each player gets from a room chest.")]
+    [SerializeField, Min(0)] private int roomUpgrades = 1;
+    [Tooltip("Random ability mods each player gets from a room chest, on one of their own abilities.")]
+    [SerializeField, Min(0)] private int roomAbilityMods = 1;
+    [Tooltip("Alchemy tools each player not yet owning them gets from a room chest.")]
+    [SerializeField, Min(0)] private int roomTools = 1;
+
+    [Header("World: storms")]
+    [Tooltip("Seconds before a village's first storm marches.")]
+    [SerializeField, Min(0)] private float firstStormDelay = 60f;
+    [Tooltip("Seconds between clearing a storm and the next one marching.")]
+    [SerializeField, Min(0)] private float stormCountdown = 30f;
+    [SerializeField, Min(1)] private int stormWaves = 3;
+    [Tooltip("Creatures per wave of a storm, before the difficulty adds some.")]
+    [SerializeField, Min(1)] private int stormCreaturesPerWave = 4;
+    [SerializeField, Min(1)] private int stormSecondsPerWave = 15;
+    [Tooltip("Extra directions storms march from at once, for each player beyond the first (rounded down).")]
+    [SerializeField, Min(0)] private float stormDirectionsPerExtraPlayer = 0f;
+    [Tooltip("Extra directions storms march from at once, for each difficulty step above Novice (rounded down).")]
+    [SerializeField, Min(0)] private float stormDirectionsPerDifficulty = 0f;
+    #endregion
+
     #region Accessors
     public float HealthPerOrganMass => healthPerOrganMass;
     public float KnowledgeToAffinity => knowledgeToAffinity;
@@ -256,6 +292,7 @@ public class BalanceSettings_SO : ScriptableObject
 
     public float AffinityForFullElementalDamage => affinityForFullElementalDamage;
     public float MinElementalDamageScale => minElementalDamageScale;
+    public float OvershieldResistanceShare => overshieldResistanceShare;
 
     public float PowerPerStrength => powerPerStrength;
     public float MinimumAbilityCost => minimumAbilityCost;
@@ -274,6 +311,23 @@ public class BalanceSettings_SO : ScriptableObject
 
     public float CombinedCostScalar => combinedCostScalar;
     public float CombinedCastScalar => combinedCastScalar;
+
+    public int ElementalDoorAffinity => elementalDoorAffinity;
+    public int RoomLootDrops => roomLootDrops;
+    public float RoomLootAffinity => roomLootAffinity;
+    public float RoomLootStrength => roomLootStrength;
+    public int RoomUpgrades => roomUpgrades;
+    public int RoomAbilityMods => roomAbilityMods;
+    public int RoomTools => roomTools;
+    public float FirstStormDelay => firstStormDelay;
+    public float StormCountdown => stormCountdown;
+    public int StormWaves => stormWaves;
+    public int StormCreaturesPerWave => stormCreaturesPerWave;
+    public int StormSecondsPerWave => stormSecondsPerWave;
+
+    /// <summary>How many directions a village's storms march from at once.</summary>
+    public int StormDirectionsAtOnce(int players, Difficulty difficulty) =>
+        1 + Mathf.FloorToInt(Mathf.Max(0, players - 1) * stormDirectionsPerExtraPlayer + (int)difficulty * stormDirectionsPerDifficulty);
 
     /// <summary>Crafting potential an ingredient is worth (before tool bonuses); 0 if it isn't listed.</summary>
     public int PotentialValue(AlchemyLoot loot) => FindLoot(loot)?.Potential ?? 0;

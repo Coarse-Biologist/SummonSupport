@@ -1,29 +1,17 @@
-using System.Collections.Generic;
 using System.Linq;
 
 using UnityEngine;
-using UnityEngine.Rendering.VirtualTexturing;
 
 public class SetupManager : MonoBehaviour
 {
     [field: Header("Setup particle effect color handler")]
     public static SetupManager Instance { get; private set; }
-    [field: SerializeField] public ParticleSystem BleedEffect { get; private set; } = null;
-    [field: SerializeField] public Light DefaultLight { get; private set; } = null;
 
     [field: SerializeField] public GradientLibraryAsset colorGradientLibrary { get; private set; } = null;
     [field: SerializeField] public Material[] GlowMaterials { get; private set; } = null;
 
 
 
-    [field: Header("Setup ability library")]
-    [field: SerializeField] public Ability_Library_Enemy Enemy_Ability_SO { get; private set; } = null;
-
-    [field: SerializeField] public AbilityLibrary_SO ElementToAbilityLibrary_SO { get; private set; } = null;
-    [field: SerializeField] public List<Ability> AllAbilities { get; private set; } = null;
-    [field: SerializeField] public List<Ability> AllHealAbilities { get; private set; } = null;
-
-    [field: SerializeField] public StatusEffectsLibrary StatusEffectsLibrary { get; private set; }
     [field: SerializeField] public GameObject PlayerPrefab { get; private set; }
     [field: SerializeField] public CharacterCreationProfile_SO CharacterCreationProfile { get; private set; }
     [field: Tooltip("Testing: while above 0, the player's knowledge of every element is at least this (new and loaded characters; it gets saved).")]
@@ -42,29 +30,12 @@ public class SetupManager : MonoBehaviour
     {
         if (Instance != null) Destroy(this);
         else Instance = this;
-        if (colorGradientLibrary != null && BleedEffect != null && GlowMaterials.Count() == 4)
+        if (colorGradientLibrary != null && GlowMaterials.Count() == 4)
         {
-            ColorChanger.Setup(BleedEffect, colorGradientLibrary, GlowMaterials);
+            ColorChanger.Setup(colorGradientLibrary, GlowMaterials);
         }
         else throw new System.Exception("there were too few Glow shaders to initialize");
 
-        if (ElementToAbilityLibrary_SO != null)
-
-            AbilityLibrary.SetAbilityLibrary(ElementToAbilityLibrary_SO);
-        else throw new System.Exception("Ability library asset for enemies is not set in in the Setup manager.");
-
-
-        if (Enemy_Ability_SO != null)
-        {
-            AbilityLibrary.SetAbilityLibrary(Enemy_Ability_SO);
-        }
-        else throw new System.Exception("The ability library scriptable object is not loaded into the SetupManager");
-
-        if (StatusEffectsLibrary.entries.Count() != 0)
-        {
-            AbilityLibrary.SetStatusEffectLibrary(StatusEffectsLibrary);
-        }
-        else throw new System.Exception("The status effects scriptable objects are not loaded into the SetupManager");
 
         Debug.Log($"[SetupManager] online={NetworkSession.IsOnline} playerInstance={(PlayerStats.Instance != null)}");
         if (!NetworkSession.IsOnline && PlayerStats.Instance == null && PlayerPrefab != null)
@@ -78,15 +49,10 @@ public class SetupManager : MonoBehaviour
         if (!NetworkSession.IsOnline) StartCoroutine(CharacterCreationPipeline.LoadOrCreateWhenReady(GameSession.TakeHostCharacter()));
 
     }
-    public StatusEffectsLibrary GetStatusEffectLibrary()
-    {
-        return StatusEffectsLibrary;
-    }
     public void DebugLocation(Vector3 loc, Color specialColorRequest, int duration = 2)
     {
         if (!DebugMode) return;
         if (loc == Vector3.negativeInfinity) return;
-        //Debug.Log($"Debugging location. {Instance.transform.position}");
         GameObject instance = Instantiate(LocSphere, loc, Quaternion.identity);
         instance.GetComponent<MeshRenderer>().material.color = specialColorRequest;
 

@@ -1,10 +1,11 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class SummonSupportLightEffects : MonoBehaviour
 {
-    [field: SerializeField] new public Light light;
+    [SerializeField, FormerlySerializedAs("light")] private Light flashLight;
     [field: SerializeField] public int flashStrength = 10000;
     private WaitForSeconds waitTime = new WaitForSeconds(.05f);
     public bool flashing = false;
@@ -36,11 +37,11 @@ public class SummonSupportLightEffects : MonoBehaviour
         float flashDuration = UnityEngine.Random.Range(.2f, 1f);
         while (flashDuration > 0)
         {
-            light.intensity *= flashDuration * flashStrength * Math.Abs((float)Math.Cos(flashDuration));
+            flashLight.intensity *= flashDuration * flashStrength * Math.Abs((float)Math.Cos(flashDuration));
             yield return waitTime;
             flashDuration -= .05f;
         }
-        light.intensity = 1;
+        flashLight.intensity = 1;
         flashDelay = UnityEngine.Random.Range(5f, 11f);
         flashing = false;
     }

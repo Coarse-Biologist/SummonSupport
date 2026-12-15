@@ -4,6 +4,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Abilities/Projectile Ability")]
 public class ProjectileAbility : Ability
 {
+    public ProjectileAbility() => CastAnimation = CastAnimation.AlternatingHands;
+
     [field: Header("Projectile settings")]
     [field: SerializeField] public float Speed { get; protected set; }
     [field: SerializeField] public GameObject Projectile { get; protected set; }
@@ -20,8 +22,9 @@ public class ProjectileAbility : Ability
 
     private const float ShotSpreadDegrees = 10f;
 
-    public override bool Activate(LivingBeing casterStats)
+    public override bool Activate(CastContext cast)
     {
+        LivingBeing casterStats = cast.Caster;
         return Shoot(casterStats, casterStats.transform.position);
     }
 
@@ -36,24 +39,21 @@ public class ProjectileAbility : Ability
 
         for (int i = 0; i < shots; i += 1)
         {
-            GameObject projectile = Instantiate(Projectile, origin, Quaternion.identity);
-            projectile.transform.localScale *= sizeScale; // the whole projectile grows, not one axis
-            Projectile projectileScript = projectile.GetComponent<Projectile>();
+            // Pooled: the projectile puts itself away after its lifetime, or sooner when it ends on a hit.
+            Projectile projectileScript = global::Projectile.Spawn(Projectile, origin, lifetime);
+            projectileScript.transform.localScale *= sizeScale; // the whole projectile grows, not one axis
 
             if (ElementTypes.Count != 0)
             {
                 Material glowMaterial = ColorChanger.GetGlowStrengthByElement(ElementTypes[0]);
-                ColorChanger.ChangeMatByAffinity(projectile.GetComponent<Renderer>(), glowMaterial);
+                ColorChanger.ChangeMatByAffinity(projectileScript.GetComponent<Renderer>(), glowMaterial);
             }
 
             Quaternion rotation = Quaternion.Euler(0, GeneralFunctions.FanAngle(i, shots, ShotSpreadDegrees), 0);
             Vector3 newDirection = rotation * aimDirection;
-            //Debug.Log($"  user: {user.GetComponent<LivingBeing>().Name} is using the ability {projectileScript.name}");
             projectileScript.SetActive(this, casterStats, mods);
             projectileScript.SetProjectilePhysics(newDirection);
             projectileScript.SetParticleTrailEffects(newDirection);
-
-            Destroy(projectile, lifetime);
         }
 
         return true;

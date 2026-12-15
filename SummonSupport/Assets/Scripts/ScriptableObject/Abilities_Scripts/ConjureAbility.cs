@@ -5,6 +5,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Abilities/Conjure Ability")]
 public class ConjureAbility : Ability
 {
+    public ConjureAbility() => CastAnimation = CastAnimation.Throw;
+
     [field: Header("Conjure settings"), Tooltip("Ability prefab")]
     [field: SerializeField] public GameObject ObjectToSpawn { get; protected set; }
 
@@ -35,14 +37,10 @@ public class ConjureAbility : Ability
         return CurrentAuraGroup;
     }
 
-    public override bool Activate(LivingBeing casterStats)
+    public override bool Activate(CastContext cast)
     {
-        Quaternion rotation = casterStats.transform.rotation;
-        return Activate(casterStats, rotation);
-    }
-
-    public bool Activate(LivingBeing casterStats, Quaternion rotation)
-    {
+        LivingBeing casterStats = cast.Caster;
+        Quaternion rotation = cast.Rotation;
         CurrentAuraGroup = null;
 
         ResolvedAbility mods = ResolvedAbility.For(this, casterStats);

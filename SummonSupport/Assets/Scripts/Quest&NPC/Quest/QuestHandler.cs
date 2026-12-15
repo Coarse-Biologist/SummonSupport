@@ -3,15 +3,16 @@ using UnityEngine;
 using System.Linq;
 using Quest;
 using SummonSupportEvents;
+using Unity.Netcode;
 
 /// <summary>
 /// The quests of the game, shared by everyone in it. The host (or the single player) decides them:
 /// - progress made on a client (collecting, crafting) is sent to the host, which counts it (IncrementIntQuest);
-/// - the host tells every client when a quest starts or completes and how far each count has got (NetworkPlayer.Quests.cs);
+/// - the host tells every client when a quest starts or completes and how far each count has got;
 /// - each machine gives its own player a completed quest's rewards;
 /// - a joining player is sent the whole state, and the state is saved with the session (QuestProgressData).
 /// </summary>
-public class QuestHandler : MonoBehaviour
+public class QuestHandler : NetworkBehaviour
 {
     [field: SerializeField] public Quest_SO sceneStartingQuest;
     [field: SerializeField] public List<Questline_Pair> Questline_Chain;
@@ -66,7 +67,7 @@ public class QuestHandler : MonoBehaviour
         if (saved != null)
         {
             ApplyProgress(saved);
-            NetworkPlayer.BroadcastQuestProgress(); // e.g. a restart: everyone goes back to the saved quests
+            BroadcastProgress(); // e.g. a restart: everyone goes back to the saved quests
         }
         if (sceneStartingQuest != null && !HasActiveQuest(sceneStartingQuest) && !HasCompletedQuest(sceneStartingQuest))
             EventDeclarer.QuestStarted?.Invoke(sceneStartingQuest);
@@ -140,7 +141,7 @@ public class QuestHandler : MonoBehaviour
         }
         return complete;
     }
-    // On a client this only hears quests the host started (see NetworkPlayer.QuestStartedClientRpc).
+    // On a client this only hears quests the host started (see QuestStartedRpc).
     public void AddActiveQuest(Quest_SO quest)
     {
         if (quest == null) throw new System.Exception("QuestHandler: AddActiveQuest called with null quest");
@@ -149,7 +150,7 @@ public class QuestHandler : MonoBehaviour
         {
             ActiveQuests.Add(quest);
             RecordBaseline(quest);
-            if (NetworkSession.IsHost) NetworkPlayer.BroadcastQuestStarted(quest);
+            if (SendsToClients) QuestStartedRpc(quest.name);
         }
         if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowQuestInfo(quest);
     }
@@ -162,7 +163,7 @@ public class QuestHandler : MonoBehaviour
             ActiveQuests.Remove(quest);
             questBaselines.Remove(quest);
             if (!CompletedQuests.Contains(quest)) CompletedQuests.Add(quest);
-            if (NetworkSession.IsHost) NetworkPlayer.BroadcastQuestCompleted(quest);
+            if (SendsToClients) QuestCompletedRpc(quest.name);
             if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowCompletedQuestInfo(quest);
             GrantCompletionRewards(quest);
             if (PlayerStats.Instance != null) FloatingInfoHandler.Instance.ShowDialogue(PlayerStats.Instance.transform, "Quest Completed!");
@@ -182,14 +183,14 @@ public class QuestHandler : MonoBehaviour
             AlchemyInventory.Local.ConvertIngredientsToPotential(ingredient, quest.AlchemyLootNum);
         }
         FloatingInfoHandler.Instance.DisplayXPGain(quest.XP_Reward);
-        if (PlayerStats.Instance != null) PlayerStats.Instance.GainXP(quest.XP_Reward);
+        if (PlayerStats.Instance != null) PlayerStats.Instance.Progression.GainXP(quest.XP_Reward);
     }
     public void IncrementIntQuest(RepeatableAccomplishments intQuest, int value = 1)
     {
         if (!NetworkSession.IsAuthority)
         {
             // Done on this client (collecting, crafting): the host counts it for everyone.
-            if (value != 0) NetworkPlayer.ReportQuestProgress(intQuest, value);
+            if (value != 0 && IsSpawned) ReportProgressRpc(intQuest, value);
             return;
         }
         //Debug.Log($"Increment func called for {intQuest}. change value  = {value}");
@@ -207,7 +208,7 @@ public class QuestHandler : MonoBehaviour
             QuestRepTracker.Add(intQuest, value);
             // Debug.Log($"quest: {intQuest} increased by {value}. Current total num = {value}");
         }
-        if (NetworkSession.IsHost) NetworkPlayer.BroadcastQuestCount(intQuest, QuestRepTracker[intQuest]);
+        if (SendsToClients) QuestCountRpc(intQuest, QuestRepTracker[intQuest]);
         CheckQuestCompletionsForActiveQuests(intQuest);
     }
     private void CheckQuestCompletionsForActiveQuests(RepeatableAccomplishments updatedQuest)
@@ -240,7 +241,7 @@ public class QuestHandler : MonoBehaviour
         if (!NetworkSession.IsAuthority) return;
         QuestRepTracker[RepeatableAccomplishments.EnemiesDefeated]++;
         TotalRepTracker[RepeatableAccomplishments.EnemiesDefeated]++;
-        if (NetworkSession.IsHost) NetworkPlayer.BroadcastQuestCount(RepeatableAccomplishments.EnemiesDefeated, QuestRepTracker[RepeatableAccomplishments.EnemiesDefeated]);
+        if (SendsToClients) QuestCountRpc(RepeatableAccomplishments.EnemiesDefeated, QuestRepTracker[RepeatableAccomplishments.EnemiesDefeated]);
         CheckQuestCompletionsForActiveQuests(RepeatableAccomplishments.EnemiesDefeated);
 
     }
@@ -308,7 +309,7 @@ public class QuestHandler : MonoBehaviour
     {
         if (!NetworkSession.IsAuthority || CompletedBoolQuests.Contains(accomplishment)) return;
         CompletedBoolQuests.Add(accomplishment);
-        if (NetworkSession.IsHost) NetworkPlayer.BroadcastQuestProgress();
+        BroadcastProgress();
         foreach (Quest_SO activeQuest in ActiveQuests.ToList())
         {
             if (!activeQuest.BoolQuestReqs.Contains(accomplishment)) continue;
@@ -318,6 +319,54 @@ public class QuestHandler : MonoBehaviour
             CheckForNextQuest(activeQuest);
         }
     }
+
+    #region Keeping clients in step
+
+    private bool SendsToClients => NetworkSession.IsHost && IsSpawned;
+
+    // A joining player is sent the whole state.
+    public override void OnNetworkSpawn()
+    {
+        if (!IsServer) RequestProgressRpc();
+    }
+
+    [Rpc(SendTo.Server)]
+    private void RequestProgressRpc(RpcParams rpcParams = default)
+    {
+        ProgressRpc(JsonUtility.ToJson(BuildProgress()), RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
+    }
+
+    /// <summary>Host side: sends every client the whole quest state, e.g. after going back to a save.</summary>
+    public void BroadcastProgress()
+    {
+        if (SendsToClients) ProgressRpc(JsonUtility.ToJson(BuildProgress()), RpcTarget.NotServer);
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void ProgressRpc(string progressJson, RpcParams rpcParams)
+    {
+        ApplyProgress(JsonUtility.FromJson<QuestProgressData>(progressJson));
+    }
+
+    // Progress made on a client (collecting, crafting), for the host to count.
+    [Rpc(SendTo.Server)]
+    private void ReportProgressRpc(RepeatableAccomplishments accomplishment, int value)
+    {
+        IncrementIntQuest(accomplishment, value);
+    }
+
+    // The host has already applied these itself, so each one is for the clients only.
+
+    [Rpc(SendTo.NotServer)]
+    private void QuestStartedRpc(string questName) => ApplyQuestStarted(questName);
+
+    [Rpc(SendTo.NotServer)]
+    private void QuestCompletedRpc(string questName) => ApplyQuestCompleted(questName);
+
+    [Rpc(SendTo.NotServer)]
+    private void QuestCountRpc(RepeatableAccomplishments accomplishment, int count) => ApplyQuestCount(accomplishment, count);
+
+    #endregion
 
     public static QuestProgressData BuildProgress()
     {

@@ -732,11 +732,6 @@ PrefabInstance:
       propertyPath: 'rigidbodies.Array.data[6]'
       value: 
       objectReference: {fileID: 5220978882493305122}
-    - target: {fileID: 5964188555912298956, guid: 6eb2daf00740bba47aac2befdc6b070e,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 4.15
-      objectReference: {fileID: 0}
     - target: {fileID: 6881935197926149321, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
       propertyPath: m_Size.x

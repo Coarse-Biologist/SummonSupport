@@ -11,7 +11,6 @@ public class Mod_Base
     public float HealOverTime_Mod { get; protected set; } = 0;
     public float Cooldown_Mod { get; protected set; } = 0;
     public float Cost_Mod { get; protected set; } = 0;
-    public float Range_Mod { get; protected set; } = 0;
     public float Duration_Mod { get; protected set; } = 0;
     public float Radius_Mod { get; protected set; } = 0;
 
@@ -47,7 +46,6 @@ public class Mod_Base
     }
 
 
-    //public List<AbilityModTypes> AquiredBool_Mods { get; protected set; } = new();
 
     /// <summary>Adds the status effect to the ability. False if the ability already has it (nothing changes).</summary>
     public bool Mod_AddStatusEffect(StatusEffects status)
@@ -59,7 +57,6 @@ public class Mod_Base
 
     public List<StatusEffects> GetStatusEffects()
     {
-        //Debug.Log($"here I am asked to return {StatusEffects_Mod}");
         return StatusEffects_Mod;
     }
 
@@ -68,7 +65,6 @@ public class Mod_Base
     {
         if (Base_Mods.TryGetValue(modType, out var func))
         {
-            //Debug.Log($"Changing  {modType} by {changeValue}");
             func.Set(changeValue + func.Get()); // the stored value, not the rounded one, so fractions add up
         }
         else throw new System.Exception("You are trying to modify an an attribute which cannot be changed");

@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17ba5c26a93ef3f4d8708059b97a420b, type: 3}
   m_Name: teleport_LightAura
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 85
   <Name>k__BackingField: Lightspeed Slash
   <Description>k__BackingField: Teleport to an enemy target and activates an elemental
     aura

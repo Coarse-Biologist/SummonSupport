@@ -20,7 +20,6 @@ public class AlchemyObjectInteraction : MonoBehaviour, I_Interactable
 
     public void HideInteractionOption()
     {
-        //Debug.Log("destroying potions or maybe not?");
         if (leftPotion != null && rightPotion != null)
         {
             Destroy(leftPotion);
@@ -33,7 +32,6 @@ public class AlchemyObjectInteraction : MonoBehaviour, I_Interactable
 
     public void Interact(GameObject interactor)
     {
-        //Debug.Log("interqct called on screeglers neegler");
         if (leftPotion == null && rightPotion == null)
         {
             leftPotion = Instantiate(potion1, playerHand_L.transform.position, upsideDownRotation);

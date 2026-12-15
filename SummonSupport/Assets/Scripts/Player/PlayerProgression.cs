@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+using SummonSupportEvents;
+using UnityEngine;
+
+/// <summary>
+/// A player's experience, level and skill points, and the rewards levels and the alchemy bench give, which change
+/// the player's stats (see PlayerStats.Progression).
+/// </summary>
+[RequireComponent(typeof(PlayerStats))]
+public class PlayerProgression : MonoBehaviour
+{
+    [field: SerializeField] public int CurrentLevel { private set; get; } = 1;
+    [field: SerializeField] public float CurrentXP { private set; get; } = 0;
+    [field: SerializeField] public float MaxXP { private set; get; } = 100;
+    [field: SerializeField] public int SkillPoints { private set; get; } = 100;
+    /// <summary>Current or maximum XP changed.</summary>
+    public event Action XpChanged;
+
+    private PlayerStats stats;
+
+    private void Awake()
+    {
+        stats = GetComponent<PlayerStats>();
+    }
+
+    private void OnEnable()
+    {
+        EventDeclarer.EnemyDefeated?.AddListener(GainXP);
+    }
+
+    private void OnDisable()
+    {
+        EventDeclarer.EnemyDefeated?.RemoveListener(GainXP);
+    }
+
+    private void GainXP(LivingBeing defeatedEnemy)
+    {
+        if (NetworkSession.IsOnline) return;
+        GainXP((int)defeatedEnemy.XP_OnDeath);
+    }
+    public void GainXP(int amount)
+    {
+        int XpToGain = amount;
+        while (XpToGain > 0) // While we have enough XP to level up
+        {
+            CurrentXP += XpToGain;
+            if (CurrentXP > MaxXP)
+            {
+                XpToGain = (int)(CurrentXP - MaxXP);
+                CurrentXP = MaxXP;
+            }
+            else XpToGain = 0;
+
+            if (CurrentXP == MaxXP) LevelUp();
+        }
+
+        XpChanged?.Invoke();
+    }
+    public void SetXp(int xp)
+    {
+        CurrentXP = xp;
+        XpChanged?.Invoke();
+
+    }
+    public void SetMaxXp(int xp)
+    {
+        MaxXP = xp;
+        XpChanged?.Invoke();
+
+    }
+
+    private void LevelUp()
+    {
+        CurrentLevel += 1;
+        CurrentXP = 0;
+        MaxXP *= 2;
+        // The skill point of a level up is one of its rewards (see LevelUpHandler.GetLevelRewards).
+        GainLevelRewards(LevelUpHandler.GetLevelRewards(CurrentLevel), Element.None);
+        EventDeclarer.PlayerLevelUp?.Invoke(LevelUpHandler.GetLevelRewardString(CurrentLevel));
+    }
+    public void SetLevel(int level)
+    {
+        CurrentLevel = level;
+    }
+    public void SetSkillPoints(int value)
+    {
+        SkillPoints = value;
+    }
+    /// <summary>The skill points these bench upgrades cost (see LevelUpHandler.RewardsCostDict).</summary>
+    public static int UpgradeCost(Dictionary<LevelRewards, int> upgrades)
+    {
+        int cost = 0;
+        foreach (KeyValuePair<LevelRewards, int> upgrade in upgrades) cost += LevelUpHandler.RewardsCostDict[upgrade.Key] * upgrade.Value;
+        return cost;
+    }
+
+    /// <summary>What the player still has to choose for these bench upgrades (the element of an affinity upgrade, the physical type of a resistance upgrade); null if nothing.</summary>
+    public static string MissingChoice(Dictionary<LevelRewards, int> upgrades, Element element, PhysicalType physical)
+    {
+        if (element == Element.None && upgrades.TryGetValue(LevelRewards.ElementalAffinity, out int affinity) && affinity > 0)
+            return "Choose the element to raise the affinity of.";
+        if (physical == PhysicalType.None && upgrades.TryGetValue(LevelRewards.PhysicalResistance, out int resistance) && resistance > 0)
+            return "Choose the physical type to raise the resistance to.";
+        return null;
+    }
+
+    /// <summary>
+    /// Buys bench upgrades with skill points. Buys nothing and returns false if they cost more than the player has,
+    /// or a choice they need is missing (see MissingChoice).
+    /// </summary>
+    public bool TryBuyUpgrades(Dictionary<LevelRewards, int> upgrades, Element element, PhysicalType physical)
+    {
+        int cost = UpgradeCost(upgrades);
+        if (cost > SkillPoints || MissingChoice(upgrades, element, physical) != null) return false;
+        SkillPoints -= cost;
+        GainLevelRewards(upgrades, element, physical);
+        return true;
+    }
+
+    /// <summary>Grants each reward in the list once (a reward listed twice is granted twice).</summary>
+    public void GainLevelRewards(List<LevelRewards> rewards, Element element)
+    {
+        if (rewards == null) return;
+        Dictionary<LevelRewards, int> counts = new();
+        foreach (LevelRewards reward in rewards)
+            counts[reward] = counts.TryGetValue(reward, out int count) ? count + 1 : 1;
+        GainLevelRewards(counts, element);
+    }
+    /// <summary>
+    /// The element an affinity reward goes to when none was chosen (the automatic level-up reward):
+    /// the element the player knows most about, or with no knowledge yet, a random element.
+    /// </summary>
+    private Element GetAffinityRewardElement()
+    {
+        Element element = Element.None;
+        int bestKnowledge = 0;
+        foreach (SS_Structs.ElementKnowledge entry in stats.Alchemy.Knowledge)
+        {
+            if (entry.value > bestKnowledge && entry.elementType != Element.None)
+            {
+                bestKnowledge = entry.value;
+                element = entry.elementType;
+            }
+        }
+        if (element != Element.None) return element;
+
+        // Any element but None, which comes first.
+        Element[] elements = (Element[])Enum.GetValues(typeof(Element));
+        return elements[UnityEngine.Random.Range(1, elements.Length)];
+    }
+
+
+    /// <summary>
+    /// Grants each reward the given number of times. The one place level-up and bench rewards are applied.
+    /// An affinity reward without an element goes to GetAffinityRewardElement; a resistance reward needs a physical type.
+    /// </summary>
+    public void GainLevelRewards(Dictionary<LevelRewards, int> rewards, Element element, PhysicalType physical = PhysicalType.None)
+    {
+        if (rewards == null) return;
+        foreach (KeyValuePair<LevelRewards, int> reward in rewards)
+        {
+            int times = reward.Value;
+            if (times <= 0) continue;
+            switch (reward.Key)
+            {
+                case LevelRewards.SkillPoint:
+                    SkillPoints += times;
+                    break;
+                case LevelRewards.MaximumHealth:
+                    stats.ChangeAttribute(AttributeType.MaxHitpoints, stats.GetBaseAttribute(AttributeType.MaxHitpoints) * times / 100f);
+                    stats.RestoreResources();
+                    break;
+                case LevelRewards.MaximumPower:
+                    stats.ChangeAttribute(AttributeType.MaxPower, stats.GetBaseAttribute(AttributeType.MaxPower) * times / 100f);
+                    stats.RestoreResources();
+                    break;
+                case LevelRewards.HealthRegeneration:
+                    stats.ChangeHealthRegeneration(times);
+                    break;
+                case LevelRewards.PowerRegeneration:
+                    stats.ChangePowerRegeneration(times);
+                    break;
+                case LevelRewards.TotalControlllableMinions:
+                    stats.AddControllableMinions(times);
+                    break;
+                case LevelRewards.ElementalAffinity:
+                    stats.ChangeAffinity(element != Element.None ? element : GetAffinityRewardElement(), LevelUpHandler.AffinityPerReward * times);
+                    break;
+                case LevelRewards.PhysicalResistance:
+                    if (physical == PhysicalType.None) Debug.LogWarning("A physical resistance reward needs a physical type; none was given.");
+                    else stats.ChangePhysicalResistance(physical, LevelUpHandler.PhysicalResistancePerReward * times);
+                    break;
+                default:
+                    Debug.LogWarning($"There is no behavior implimented for the level up reward {reward.Key}");
+                    break;
+            }
+        }
+    }
+}

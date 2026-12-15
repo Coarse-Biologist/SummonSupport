@@ -171,24 +171,25 @@ public static class SaveHandler
 
         foreach (Element element in Enum.GetValues(typeof(Element)))
             statData.Affinity.Add(new ElementAffinity { elementType = element, value = stats.GetBaseAffinity(element) });
-        foreach (var physical in stats.PhysicalDict)
-            statData.Physical.Add(new PhysicalResistanceData { physicalType = physical.Key, value = physical.Value.Get() });
+        foreach (PhysicalType physical in Enum.GetValues(typeof(PhysicalType)))
+            if (physical != PhysicalType.None)
+                statData.Physical.Add(new PhysicalResistanceData { physicalType = physical, value = stats.GetBasePhysicalResistance(physical) });
 
         foreach (Ability ability in stats.abilityHandler.Abilities)
         {
-            int index = AbilityRegistry.IndexOf(ability);
+            int index = GameCatalog.IdOf(ability);
             if (index >= 0) saveData.player.abilityData.knownAbilities.Add(index);
         }
         foreach (SlottedAbilities slotted in stats.abilityHandler.SlottedAbilities)
         {
-            int index = AbilityRegistry.IndexOf(slotted.ability);
+            int index = GameCatalog.IdOf(slotted.ability);
             if (index >= 0) saveData.player.abilityData.SlottedAbilities.Add(new SavedAbilitySlot { slot = slotted.slot, ability = index });
         }
 
-        saveData.player.levelData.level = stats.CurrentLevel;
-        saveData.player.levelData.currentXp = (int)stats.CurrentXP;
-        saveData.player.levelData.maxXp = (int)stats.MaxXP;
-        saveData.player.levelData.skillPoints = stats.SkillPoints;
+        saveData.player.levelData.level = stats.Progression.CurrentLevel;
+        saveData.player.levelData.currentXp = (int)stats.Progression.CurrentXP;
+        saveData.player.levelData.maxXp = (int)stats.Progression.MaxXP;
+        saveData.player.levelData.skillPoints = stats.Progression.SkillPoints;
         saveData.player.levelData.controllableMinions = stats.TotalControlllableMinions;
     }
 
@@ -238,16 +239,16 @@ public static class SaveHandler
         if (statData.Physical != null)
             foreach (PhysicalResistanceData physical in statData.Physical) stats.SetPhysicalResist(physical.physicalType, physical.value);
 
-        stats.SetLevel(data.levelData.level);
-        stats.SetMaxXp(data.levelData.maxXp);
-        stats.SetXp(data.levelData.currentXp);
-        stats.SetSkillPoints(data.levelData.skillPoints);
+        stats.Progression.SetLevel(data.levelData.level);
+        stats.Progression.SetMaxXp(data.levelData.maxXp);
+        stats.Progression.SetXp(data.levelData.currentXp);
+        stats.Progression.SetSkillPoints(data.levelData.skillPoints);
         if (data.levelData.controllableMinions >= 0) stats.SetControllableMinions(data.levelData.controllableMinions);
 
         foreach (int index in data.abilityData.knownAbilities)
-            if (AbilityRegistry.AbilityAt(index) is Ability ability) stats.abilityHandler.LearnAbility(ability);
+            if (GameCatalog.AbilityById(index) is Ability ability) stats.abilityHandler.LearnAbility(ability);
         foreach (SavedAbilitySlot slot in data.abilityData.SlottedAbilities)
-            if (AbilityRegistry.AbilityAt(slot.ability) is Ability ability) EventDeclarer.SlotChanged?.Invoke(slot.slot, ability);
+            if (GameCatalog.AbilityById(slot.ability) is Ability ability) EventDeclarer.SlotChanged?.Invoke(slot.slot, ability);
 
         if (NetworkSession.IsOnline)
         {

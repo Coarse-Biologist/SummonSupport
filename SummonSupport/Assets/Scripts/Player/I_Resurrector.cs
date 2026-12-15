@@ -28,7 +28,7 @@ public class I_Resurrector : MonoBehaviour
         }
     }
     /// <summary>Resurrects a dead minion or a downed player, if this being stays close for ResurrectTime.</summary>
-    public void Resurrect(GameObject target, I_InteractResurrect interactable)
+    public void Resurrect(GameObject target, Revivable interactable)
     {
         StartCoroutine(CheckResurrection(target, interactable));
         if (TryGetComponent(out AIStateHandler sH))
@@ -37,7 +37,7 @@ public class I_Resurrector : MonoBehaviour
             stateHandler.SetStuckInAbilityAnimation(true);
         }
     }
-    private IEnumerator CheckResurrection(GameObject target, I_InteractResurrect interactable)
+    private IEnumerator CheckResurrection(GameObject target, Revivable interactable)
     {
 
         if (!target.TryGetComponent(out LivingBeing targetStats))

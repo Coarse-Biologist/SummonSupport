@@ -3,6 +3,8 @@ using System.Collections.Generic;
 [CreateAssetMenu(menuName = "Abilities/Aura Ability")]
 public class AuraAbility : Ability
 {
+    public AuraAbility() => CastAnimation = CastAnimation.BuffStart;
+
     [field: SerializeField, Header("Aura settings"), Tooltip("time in [seconds]")]
     public float Radius { get; protected set; } = 2f;
 
@@ -12,8 +14,9 @@ public class AuraAbility : Ability
     [field: SerializeField, Tooltip("How far a split aura searches for a new target.")]
     public float SplitSearchRadius { get; protected set; } = 10f;
 
-    public override bool Activate(LivingBeing casterStats)
+    public override bool Activate(CastContext cast)
     {
+        LivingBeing casterStats = cast.Caster;
         ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
 
         Transform auraGroup = Aura.CreateAuraGroup(casterStats, this, followCaster: true);

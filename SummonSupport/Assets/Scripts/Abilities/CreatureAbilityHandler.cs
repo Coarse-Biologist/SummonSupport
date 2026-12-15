@@ -73,7 +73,6 @@ public class CreatureAbilityHandler : AbilityHandler
 
         foreach (SlottedAbilities abilityStruct in SlottedAbilities) // make list of support and attack abilities
         {
-            //UnityEngine.Debug.Log($"Creature Ability Handler checking ability {ability.Name}");
             if (abilityStruct.ability == null) continue;
             if (abilityStruct.ability.AbilityTypeTag == AbilityTypeTag.DebuffsTarget)
             {
@@ -92,7 +91,7 @@ public class CreatureAbilityHandler : AbilityHandler
     }
     /// <summary>
     /// Replaces what the creature knows and has slotted, for example with a crafted minion's abilities sent by
-    /// its crafter (see NetworkEnemy).
+    /// its crafter (see NetworkCreature).
     /// </summary>
     public void ReplaceAbilities(List<Ability> known, List<(int slot, Ability ability)> slotted)
     {
@@ -217,17 +216,7 @@ public class CreatureAbilityHandler : AbilityHandler
     // alreadyKnown: the creature knows the ability (or the combo it is part of), so no affinity is needed.
     private bool CanUsePart(Ability ability, bool alreadyKnown, out string reason)
     {
-        reason = null;
-        if (ability is DashAbility)
-        {
-            reason = $"{ability.Name} is a dash; only players dash.";
-            return false;
-        }
-        if (ability is TurretAbility && !MayPlaceTurrets)
-        {
-            reason = $"{ability.Name} places a turret; only players and minions place turrets.";
-            return false;
-        }
+        if (!IsKindItMayUse(ability, out reason)) return false;
         if (!alreadyKnown && !Abilities.Contains(ability) && !HasAffinityFor(ability))
         {
             reason = $"{Stats.Name} needs at least {AffinityToUseElement} affinity in {ElementList(ability)} to use {ability.Name}.";
@@ -258,6 +247,58 @@ public class CreatureAbilityHandler : AbilityHandler
     }
 
     /// <summary>
+    /// Learns and slots the element's melee ability (the default attack if it has none) and
+    /// <paramref name="level"/> - 1 random abilities of the element.
+    /// </summary>
+    /// <param name="maxCoreCost">The random abilities are only those whose Core Power cost to learn is at most this.</param>
+    public void LearnElementalAbilities(int level, Element element, int maxCoreCost = int.MaxValue)
+    {
+        GameCatalog catalog = GameCatalog.Current;
+        Ability melee = catalog.MeleeAbilityFor(element);
+        if (melee == null) melee = catalog.defaultAttack; // elements without a melee ability fight with the default attack
+        if (melee != null)
+        {
+            LearnAbility(melee);
+            AddNextAbilitySlot(melee);
+        }
+        LearnAndSlot(catalog.RandomAbilities(element, level - 1, maxCoreCost));
+    }
+
+    /// <summary>Learns and slots the default attack and <paramref name="level"/> - 1 random abilities of the physical type.</summary>
+    /// <param name="maxCoreCost">The random abilities are only those whose Core Power cost to learn is at most this.</param>
+    public void LearnPhysicalAbilities(int level, PhysicalType physical, int maxCoreCost = int.MaxValue)
+    {
+        GameCatalog catalog = GameCatalog.Current;
+        LearnAbility(catalog.defaultAttack);
+        AddNextAbilitySlot(catalog.defaultAttack);
+        LearnAndSlot(catalog.RandomAbilities(physical, level - 1, maxCoreCost));
+    }
+
+    // Whether this kind of creature may use this kind of ability at all, whatever its affinities: dashes are for
+    // players, turrets for players and minions. Every way of slotting an ability checks this.
+    private bool IsKindItMayUse(Ability ability, out string reason)
+    {
+        reason = null;
+        if (ability is DashAbility)
+        {
+            reason = $"{ability.Name} is a dash; only players dash.";
+            return false;
+        }
+        if (ability is TurretAbility && !MayPlaceTurrets)
+        {
+            reason = $"{ability.Name} places a turret; only players and minions place turrets.";
+            return false;
+        }
+        return true;
+    }
+
+    private void LearnAndSlot(List<Ability> abilities)
+    {
+        foreach (Ability ability in abilities)
+            if (IsKindItMayUse(ability, out _) && TryLearnAbility(ability)) AddNextAbilitySlot(ability);
+    }
+
+    /// <summary>
     /// The abilities to offer when choosing what this creature slots: what it knows, every library ability of an
     /// element it has enough affinity in, and those of <paramref name="offered"/> (e.g. the abilities its player knows)
     /// it has the affinity for. Whether each one fits its power is up to <see cref="CanSlot"/>.
@@ -267,14 +308,14 @@ public class CreatureAbilityHandler : AbilityHandler
         List<Ability> candidates = new();
         foreach (Ability ability in Abilities) AddCandidate(candidates, ability);
 
-        AbilityLibrary_SO library = AbilityLibrary.abilityLibrary;
-        if (library != null)
+        GameCatalog catalog = GameCatalog.Current;
+        if (catalog != null)
         {
-            if (library.MeleeEntries != null)
-                foreach (AbilityLibrary_SO.MeleeCategories category in library.MeleeEntries)
+            if (catalog.MeleeEntries != null)
+                foreach (GameCatalog.ElementCategories category in catalog.MeleeEntries)
                     if (Stats.GetBaseAffinity(category.Element) >= AffinityToUseElement) AddCandidates(candidates, category.Abilities);
-            if (library.ElementalEntries != null)
-                foreach (AbilityLibrary_SO.ElementCategories category in library.ElementalEntries)
+            if (catalog.ElementalEntries != null)
+                foreach (GameCatalog.ElementCategories category in catalog.ElementalEntries)
                     if (Stats.GetBaseAffinity(category.Element) >= AffinityToUseElement) AddCandidates(candidates, category.Abilities);
         }
         if (offered != null) AddCandidates(candidates, offered);
@@ -312,7 +353,7 @@ public class CreatureAbilityHandler : AbilityHandler
     /// </summary>
     public bool AddNextAbilitySlot(Ability ability)
     {
-        if (ability == null || CheckAbilityAlreadySlotted(ability))
+        if (ability == null || CheckAbilityAlreadySlotted(ability) || !IsKindItMayUse(ability, out _))
         {
             return false;
         }
@@ -336,7 +377,6 @@ public class CreatureAbilityHandler : AbilityHandler
 
     public void UseAbility(LivingBeing target, Ability ability)
     {
-        //UnityEngine.Debug.Log($"Target is {target.Name} in use ability func");
 
         // Creatures pay power for their abilities like players do; the same check as a player's cast.
         if (ability != null && HasPowerFor(ability))

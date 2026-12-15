@@ -62,7 +62,7 @@ public class InteractHandler : MonoBehaviour
         if (inputActions.Player.Interact.IsPressed()) Current.Interact(gameObject);
     }
 
-    // An interactable can be destroyed or removed while we stand in it (e.g. a resurrected minion's I_InteractResurrect).
+    // An interactable can be destroyed or removed while we stand in it (e.g. a resurrected minion's Revivable).
     private void RemoveDestroyed()
     {
         interactablesInRange.RemoveAll(interactable => !IsUsable(interactable));

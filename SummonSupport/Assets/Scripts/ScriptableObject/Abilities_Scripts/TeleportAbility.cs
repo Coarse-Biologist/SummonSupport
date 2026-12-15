@@ -6,6 +6,8 @@ using System.Collections;
 [CreateAssetMenu(menuName = "Abilities/Teleport Ability")]
 public class TeleportAbility : Ability
 {
+    public TeleportAbility() => CastAnimation = CastAnimation.BuffHold;
+
     [Header("Teleport settings")]
 
     [field: SerializeField] public Ability ActivateOnUse { get; private set; }
@@ -16,8 +18,9 @@ public class TeleportAbility : Ability
     private const float BaseCastRadius = 4f;
     private const float SpeedDelayReductionPerMod = .05f;
 
-    public bool Activate(LivingBeing casterStats, Vector3 targetLocation)
+    public override bool Activate(CastContext cast)
     {
+        LivingBeing casterStats = cast.Caster;
         ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
         TargetQuery query = TargetQuery.Line(casterStats.abilityHandler.GetAim(), Range, BaseCastRadius + mods.SizeBonus * .5f, 1 + mods.ExtraCount);
         query.Shared = true;
@@ -25,14 +28,9 @@ public class TeleportAbility : Ability
         Targeting.Find(casterStats, this, query, validTargets);
         if (validTargets.Count == 0) return false;
 
-        if (ActivateOnUse != null) ActivateOnUse.Activate(casterStats);
+        if (ActivateOnUse != null) ActivateOnUse.Activate(new CastContext(casterStats));
         CoroutineManager.Instance.StartCustomCoroutine(TeleportToTargets(casterStats, validTargets));
         return true;
-    }
-
-    public override bool Activate(LivingBeing user)
-    {
-        throw new System.NotImplementedException();
     }
 
 
@@ -66,7 +64,7 @@ public class TeleportAbility : Ability
         // Child abilities own their own effect packages, so do not apply this ability's effects twice.
         if (ActivateOnArrive != null)
         {
-            ActivateOnArrive.Activate(casterStats);
+            ActivateOnArrive.Activate(new CastContext(casterStats));
             return;
         }
 

@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine.UIElements;
+using SummonSupportEvents;
+
+/// <summary>
+/// Choosing which abilities go in the slots of the player or one of their minions. Without a being it asks whose
+/// abilities to slot, and opens itself for that being.
+/// </summary>
+public class AbilitySlotScreen : BenchScreen
+{
+    private readonly LivingBeing being;
+    private readonly List<Button> slotButtons = new();
+    private Ability selectedAbility;
+    private int selectedSlot = -1;
+
+    /// <param name="being">Whose slots to fill; null to ask.</param>
+    public AbilitySlotScreen(AlchemyBenchUI bench, LivingBeing being) : base(bench) => this.being = being;
+
+    private bool IsPlayer => being.CharacterTag == CharacterTag.Player;
+    private CreatureAbilityHandler CreatureHandler => being.abilityHandler as CreatureAbilityHandler;
+
+    public override void Show()
+    {
+        if (being == null) ShowBeings();
+        else ShowSlots();
+    }
+
+    private void ShowBeings()
+    {
+        Bench.SetInstructionsText("Select whose abilities you would like to slot.");
+        VisualElement beingRow = Bench.CreateButtonRow(Bench.ListPanel);
+        Bench.CreateButton("Player Abilities", beingRow, () => Bench.Open(new AbilitySlotScreen(Bench, PlayerStats.Instance)));
+        foreach (MinionStats minion in Bench.AlchemyHandler.activeMinions)
+        {
+            string label = minion.abilityHandler is CreatureAbilityHandler creatureHandler
+                ? $"{minion.Name} ({creatureHandler.MaxAbilitySlots} slots)"
+                : minion.Name;
+            Bench.CreateButton(label, beingRow, () => Bench.Open(new AbilitySlotScreen(Bench, minion)));
+        }
+    }
+
+    private void ShowSlots()
+    {
+        AddSlotButtons();
+        AddAbilityButtons();
+
+        Bench.CreateButton("Confirm", Bench.ActionsPanel, Confirm);
+        if (!IsPlayer && CreatureHandler != null) Bench.CreateButton("Empty Slot", Bench.ActionsPanel, EmptySlot);
+        Bench.CreateButton("Clear Selection", Bench.ActionsPanel, () =>
+        {
+            selectedAbility = null;
+            SelectSlot(-1);
+        });
+        Bench.SetInstructionsText(SlotOverviewText());
+    }
+
+    /// <summary>Draws the slots again after one changed, with the result in the instructions.</summary>
+    private void ShowResult(string message)
+    {
+        selectedAbility = null;
+        selectedSlot = -1;
+        Bench.Redraw();
+        Bench.SetInstructionsText(message);
+    }
+
+    private string SlotOverviewText()
+    {
+        if (!IsPlayer && CreatureHandler != null)
+        {
+            int power = (int)being.GetBaseAttribute(AttributeType.MaxPower);
+            return $"{being.Name} has {power} power and {CreatureHandler.MaxAbilitySlots} ability slots " +
+                   $"(one per {CreatureAbilityHandler.PowerPerAbilitySlot} power, next slot in {CreatureHandler.PowerUntilNextSlot} power).\n" +
+                   "Select a slot and an ability, then confirm.";
+        }
+        return "Select a slot and an ability, then confirm.";
+    }
+
+    private void Confirm()
+    {
+        if (selectedAbility == null)
+        {
+            Bench.SetInstructionsText("Select an ability first.");
+            return;
+        }
+
+        if (IsPlayer)
+        {
+            if (selectedAbility is DashAbility dashAbility)
+            {
+                PlayerAbilityHandler.SetDashAbility(dashAbility);
+                ShowResult($"{selectedAbility.Name} will be used when dashing.");
+                return;
+            }
+            if (selectedSlot < 0)
+            {
+                Bench.SetInstructionsText("Select a slot first.");
+                return;
+            }
+            EventDeclarer.SlotChanged?.Invoke(selectedSlot, selectedAbility);
+            ShowResult($"{selectedAbility.Name} slotted in slot {SlotName(selectedSlot)}.");
+        }
+        else if (CreatureHandler != null)
+        {
+            if (selectedSlot < 0)
+            {
+                Bench.SetInstructionsText("Select a slot first.");
+                return;
+            }
+            ShowResult(CreatureHandler.SlotAbility(selectedAbility, selectedSlot, out string reason)
+                ? $"{being.Name} will now use {selectedAbility.Name} in slot {SlotName(selectedSlot)}."
+                : reason);
+        }
+    }
+
+    private void EmptySlot()
+    {
+        if (selectedSlot < 0)
+        {
+            Bench.SetInstructionsText("Select the slot you would like to empty.");
+            return;
+        }
+        string slotName = SlotName(selectedSlot);
+        ShowResult(CreatureHandler.UnslotAbility(selectedSlot) ? $"Slot {slotName} emptied." : $"Slot {slotName} is already empty.");
+    }
+
+    private int SlotCount()
+    {
+        if (IsPlayer) return PlayerAbilityHandler.SlotCount;
+        return CreatureHandler != null ? CreatureHandler.MaxAbilitySlots : 0;
+    }
+
+    /// <summary> Player slots use their key binding (1, 2, 3, Q, E, F); minion slots are numbered 1..x. </summary>
+    private string SlotName(int slot)
+    {
+        if (IsPlayer && slot >= 0 && slot < PlayerAbilityHandler.SlotNames.Length) return PlayerAbilityHandler.SlotNames[slot];
+        return (slot + 1).ToString();
+    }
+
+    private void AddSlotButtons()
+    {
+        slotButtons.Clear();
+        VisualElement slotRow = Bench.CreateButtonRow(Bench.ListPanel, "Slots");
+        for (int i = 0; i < SlotCount(); i++)
+        {
+            int slot = i;
+            Ability slotted = being.abilityHandler.GetAbilityInSlot(slot);
+            string label = $"{SlotName(slot)}: {(slotted != null ? slotted.Name : "Empty")}";
+            slotButtons.Add(Bench.CreateButton(label, slotRow, () => SelectSlot(slot), AlchemyBenchUI.ButtonSize.Small));
+        }
+    }
+
+    /// <summary>
+    /// The abilities that can go in the being's slots: the player's known abilities, or for a minion what it knows,
+    /// what the player knows and every ability of an element it has enough affinity in (CreatureAbilityHandler.GetSlotCandidates).
+    /// </summary>
+    private void AddAbilityButtons()
+    {
+        PlayerAbilityHandler playerAbilityHandler = Bench.PlayerAbilityHandler;
+        if (playerAbilityHandler == null) throw new Exception("The bench has no player ability handler: it is only shown while a player uses it.");
+
+        List<Ability> abilities;
+        string rowTitle;
+        if (IsPlayer)
+        {
+            abilities = playerAbilityHandler.Abilities;
+            rowTitle = "Known Abilities";
+        }
+        else if (CreatureHandler != null)
+        {
+            abilities = CreatureHandler.GetSlotCandidates(playerAbilityHandler.Abilities);
+            rowTitle = "Usable Abilities";
+        }
+        else
+        {
+            abilities = being.abilityHandler.Abilities;
+            rowTitle = "Known Abilities";
+        }
+
+        VisualElement abilityRow = Bench.CreateButtonRow(Bench.ListPanel, rowTitle);
+        foreach (Ability ability in abilities)
+        {
+            if (ability == null) continue;
+            Button abilityButton = Bench.CreateButton(ability.Name, abilityRow, () => SelectAbility(ability));
+            abilityButton.RegisterCallback<PointerEnterEvent>(_ => Bench.SetInstructionsText(ability.DisplayAbilityInfo()));
+        }
+    }
+
+    private void SelectAbility(Ability ability)
+    {
+        selectedAbility = ability;
+        if (!IsPlayer && CreatureHandler != null && !CreatureHandler.CanSlot(ability, out string reason))
+            Bench.SetInstructionsText(reason);
+        else if (ability is DashAbility && IsPlayer)
+            Bench.SetInstructionsText($"Confirm if you would like {ability.Name} to be used upon dashing.");
+        else if (selectedSlot >= 0)
+            Bench.SetInstructionsText($"Confirm to place {ability.Name} in slot {SlotName(selectedSlot)}.");
+        else
+            Bench.SetInstructionsText($"Select the slot in which you would like to store the ability {ability.Name}.");
+    }
+
+    private void SelectSlot(int slot)
+    {
+        selectedSlot = slot;
+        for (int i = 0; i < slotButtons.Count; i++)
+            AlchemyBenchUI.SetButtonHighlighted(slotButtons[i], i == slot);
+
+        if (slot < 0)
+        {
+            Bench.SetInstructionsText(SlotOverviewText());
+            return;
+        }
+        string abilityText = selectedAbility != null ? selectedAbility.Name : "none (select an ability)";
+        Bench.SetInstructionsText($"Slot selected: {SlotName(slot)}. Ability selected for the slot: {abilityText}");
+    }
+}

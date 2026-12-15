@@ -1,22 +1,22 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
-using System.Linq;
-
-
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Pool;
 
+/// <summary>
+/// A flying projectile. Projectiles are local on every machine (each one shoots and splits its own copy), so they are
+/// recycled through a plain object pool per prefab: take one with <see cref="Spawn"/>, and it puts itself away when its
+/// lifetime runs out or it ends on a hit.
+/// </summary>
 [RequireComponent(typeof(Collider))]
 public class Projectile : MonoBehaviour
 {
     [field: SerializeField]
-    public Collider physicsCollider { private set; get; } = null;
-    List<GameObject> ignoreGameObjects = new List<GameObject>();
+    private readonly List<GameObject> ignoreGameObjects = new();
     // Beings this projectile (and the one it split from) already hit, so a being with several colliders is hit once.
-    private HashSet<LivingBeing> hitBeings = new();
+    private readonly HashSet<LivingBeing> hitBeings = new();
     public GameObject SpawnEffectOnHit { get; set; }
-    private GameObject particleTrailSystem;
 
     public ProjectileAbility ability;
     public int piercedAlready { private set; get; } = 0;
@@ -34,7 +34,147 @@ public class Projectile : MonoBehaviour
     Rigidbody rb;
     float speed;
 
+    // The ability's own trail prefab, kept as a child and reused while the same prefab is wanted.
+    private GameObject particleTrailSystem;
+    private GameObject trailPrefab;
+    private Vector3 trailBaseScale;
+    private ParticleSystem[] trailSystems;
 
+    #region Pooling
+
+    private static readonly Dictionary<GameObject, ObjectPool<Projectile>> pools = new();
+    private static Transform poolRoot;
+
+    private ObjectPool<Projectile> pool;
+    private bool inUse;
+    private Func<float> expireTick;
+    private Vector3 prefabScale;
+    private Renderer meshRenderer;
+    private Material[] prefabMaterials;
+    private Collider ownCollider;
+    private Collider ignoredCasterCollider;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        pools.Clear();
+        poolRoot = null;
+    }
+
+    private bool initialized;
+
+    void Awake()
+    {
+        Initialize();
+    }
+
+    // Caches what the prefab looks like. Run by Awake, or by the pool for an instance made while inactive.
+    private void Initialize()
+    {
+        if (initialized) return;
+        initialized = true;
+        rb = GetComponent<Rigidbody>();
+        ownCollider = GetComponent<Collider>();
+        meshRenderer = GetComponent<Renderer>();
+        if (meshRenderer != null) prefabMaterials = meshRenderer.sharedMaterials;
+        prefabScale = transform.localScale;
+        expireTick = Expire;
+    }
+
+    /// <summary>
+    /// Takes a projectile of <paramref name="prefab"/> from its pool (making one if none is free), placed at
+    /// <paramref name="position"/> with the prefab's scale and materials, and puts it away after <paramref name="lifetime"/>
+    /// seconds unless it ends sooner. Set it up with SetActive, SetProjectilePhysics and SetParticleTrailEffects.
+    /// </summary>
+    public static Projectile Spawn(GameObject prefab, Vector3 position, float lifetime)
+    {
+        if (!pools.TryGetValue(prefab, out ObjectPool<Projectile> prefabPool))
+        {
+            prefabPool = new ObjectPool<Projectile>(
+                createFunc: () => Create(prefab),
+                actionOnRelease: p => p.gameObject.SetActive(false),
+                actionOnDestroy: p => { if (p != null) Destroy(p.gameObject); },
+                collectionCheck: false,
+                defaultCapacity: 16,
+                maxSize: 256);
+            pools[prefab] = prefabPool;
+        }
+
+        Projectile projectile = prefabPool.Get();
+        while (projectile == null) projectile = prefabPool.Get(); // skips any destroyed from outside; makes a new one when empty
+
+        Transform t = projectile.transform;
+        t.SetPositionAndRotation(position, Quaternion.identity);
+        t.localScale = projectile.prefabScale;
+        if (projectile.meshRenderer != null) projectile.meshRenderer.sharedMaterials = projectile.prefabMaterials;
+        projectile.inUse = true;
+        projectile.gameObject.SetActive(true);
+        if (projectile.rb != null)
+        {
+            projectile.rb.linearVelocity = Vector3.zero;
+            projectile.rb.angularVelocity = Vector3.zero;
+        }
+        TickManager.Schedule(projectile.expireTick, lifetime);
+        return projectile;
+    }
+
+    private static Projectile Create(GameObject prefab)
+    {
+        if (poolRoot == null)
+        {
+            GameObject root = new("[Projectiles]");
+            DontDestroyOnLoad(root);
+            poolRoot = root.transform;
+        }
+        GameObject instance = Instantiate(prefab, poolRoot);
+        instance.SetActive(false);
+        Projectile projectile = instance.GetComponent<Projectile>();
+        projectile.Initialize();
+        projectile.pool = pools[prefab];
+        return projectile;
+    }
+
+    /// <summary>Puts the projectile away after <paramref name="delay"/> seconds (or at its lifetime's end, if sooner).</summary>
+    private void ReleaseAfter(float delay)
+    {
+        TickManager.Schedule(expireTick, delay);
+    }
+
+    private float Expire()
+    {
+        Release();
+        return -1f;
+    }
+
+    /// <summary>Ends the projectile: it is reset and returned to its pool (or destroyed if it never came from one).</summary>
+    private void Release()
+    {
+        if (!inUse && pool != null) return;
+        inUse = false;
+        TickManager.Cancel(expireTick);
+
+        if (ignoredCasterCollider != null && ownCollider != null)
+            Physics.IgnoreCollision(ownCollider, ignoredCasterCollider, false);
+        ignoredCasterCollider = null;
+        AbilityVfx.Unfollow(transform);
+
+        active = false;
+        ability = null;
+        userLivingBeing = null;
+        SpawnEffectOnHit = null;
+        ignoreGameObjects.Clear();
+        hitBeings.Clear();
+        piercedAlready = 0;
+        ricochedAlready = 0;
+        splitAlready = false;
+        split = pierce = ricochet = 0;
+        kitTrailAttached = false;
+
+        if (pool != null) pool.Release(this);
+        else Destroy(gameObject);
+    }
+
+    #endregion
 
     /// <param name="castMods">The ability's mods for the caster, resolved once for the cast (see ResolvedAbility).</param>
     public void SetActive(ProjectileAbility ab, LivingBeing lb, ResolvedAbility castMods)
@@ -49,14 +189,11 @@ public class Projectile : MonoBehaviour
 
         ignoreGameObjects.Add(lb.gameObject);
         active = true;
-
     }
 
 
     public void SetProjectilePhysics(Vector3 newDirection)
     {
-
-        rb = GetComponent<Rigidbody>();
         speed = ability.Speed + mods.Speed;
 
         IgnoreCasterCollider();
@@ -66,12 +203,14 @@ public class Projectile : MonoBehaviour
         float angle = Mathf.Atan2(newDirection.x, newDirection.z) * Mathf.Rad2Deg;
 
         transform.rotation = Quaternion.Euler(new Vector3(0, angle + 90, 0));
-
     }
 
     private void IgnoreCasterCollider()
     {
-        Physics.IgnoreCollision(rb.GetComponent<Collider>(), userLivingBeing.GetComponent<Collider>(), true);
+        Collider casterCollider = userLivingBeing.GetComponent<Collider>();
+        if (casterCollider == null || ownCollider == null) return;
+        Physics.IgnoreCollision(ownCollider, casterCollider, true);
+        ignoredCasterCollider = casterCollider; // undone when the projectile is put away
     }
     public void SetEffects(GameObject effectOnHit)
     {
@@ -79,31 +218,20 @@ public class Projectile : MonoBehaviour
     }
     public void HandleRicochet()
     {
-        //Debug.Log("Rico shetting");
         if (ricochedAlready >= ricochet)
         {
-            //Debug.Log($"destroying because: ricocheted already = {ricochedAlready}. max ricochet = {ricochet}");
-            Destroy(gameObject);
-
+            Release();
         }
         else if (Physics.Raycast(transform.position, rb.linearVelocity.normalized, out RaycastHit hit, 1f))
         {
-            //Debug.Log("ray cast hits in handle ricochet func");
             Vector3 normal = hit.normal;
             Vector3 incomingV = rb.linearVelocity;
             Vector3 reflectDir = Vector3.Reflect(incomingV.normalized, normal);
             rb.linearVelocity = reflectDir * speed;
             SpawnEffect(transform.position);
-            ReorientSpin();
+            SetParticleTrailEffects(rb.linearVelocity); // the trail turns to the new direction
             ricochedAlready++;
         }
-
-    }
-    private void ReorientSpin()
-    {
-        if (particleTrailSystem != null) Destroy(particleTrailSystem);
-
-        SetParticleTrailEffects(rb.linearVelocity);
     }
 
     private void SpawnEffect(Transform targetTransform = null)
@@ -124,7 +252,12 @@ public class Projectile : MonoBehaviour
         AbilityVfx.PlayPrefab(ability.OnHitEffect, loc, Quaternion.identity);
         AbilityVfx.Impact(ability, loc, userLivingBeing);
     }
-    public GameObject SetParticleTrailEffects(Vector3 direction) // -user.transform.right
+
+    /// <summary>
+    /// Starts the projectile's trails facing away from <paramref name="direction"/>: the kit trail once per flight, and the
+    /// ability's own trail prefab, which is kept on the projectile and restarted rather than made again.
+    /// </summary>
+    public void SetParticleTrailEffects(Vector3 direction) // -user.transform.right
     {
         if (!kitTrailAttached)
         {
@@ -133,21 +266,32 @@ public class Projectile : MonoBehaviour
             AbilityVfx.AttachProjectile(ability, transform, 1f + kitSizeMod / 2f);
         }
 
-        GameObject particleSystem = null;
-        if (ability.ProjectileParticleSystem != null)
+        GameObject wantedTrail = ability.ProjectileParticleSystem;
+        if (wantedTrail == null)
         {
-            particleSystem = Instantiate(ability.ProjectileParticleSystem, gameObject.transform.position, Quaternion.identity, gameObject.transform);
-            Quaternion rotation = Quaternion.LookRotation(-direction);
-            particleSystem.transform.rotation = rotation;
-            int sizeMod = mods.SizeBonus;
-            if (sizeMod > 0)
-            {
-                particleSystem.transform.localScale *= 1 + sizeMod / 2f;
-            }
-
+            if (particleTrailSystem != null) particleTrailSystem.SetActive(false);
+            return;
         }
-        particleTrailSystem = particleSystem;
-        return particleSystem;
+
+        if (particleTrailSystem == null || trailPrefab != wantedTrail)
+        {
+            if (particleTrailSystem != null) Destroy(particleTrailSystem);
+            particleTrailSystem = Instantiate(wantedTrail, transform.position, Quaternion.identity, transform);
+            trailPrefab = wantedTrail;
+            trailBaseScale = particleTrailSystem.transform.localScale;
+            trailSystems = particleTrailSystem.GetComponentsInChildren<ParticleSystem>(true);
+        }
+
+        Transform trail = particleTrailSystem.transform;
+        trail.SetPositionAndRotation(transform.position, Quaternion.LookRotation(-direction));
+        int sizeMod = mods.SizeBonus;
+        trail.localScale = sizeMod > 0 ? trailBaseScale * (1 + sizeMod / 2f) : trailBaseScale;
+        particleTrailSystem.SetActive(true);
+        foreach (ParticleSystem system in trailSystems)
+        {
+            system.Clear(false);
+            system.Play(false);
+        }
     }
 
     void OnTriggerEnter(Collider other)
@@ -156,9 +300,8 @@ public class Projectile : MonoBehaviour
         {
             if (other.gameObject.TryGetComponent(out NavMeshObstacle obstacle))
             {
-                //Debug.Log("Box collider entered");
+                SpawnEffect(transform); // before the ricochet, which may end the projectile and put it away
                 HandleRicochet();
-                SpawnEffect(transform);
             }
             else if (other.gameObject.TryGetComponent(out Projectile otherProjectileScript) || ignoreGameObjects.Contains(other.gameObject))
                 return;
@@ -168,7 +311,7 @@ public class Projectile : MonoBehaviour
                 // Trigger zones that aren't beings (other abilities' areas, interaction zones) don't stop a projectile.
                 if (other.isTrigger) return;
                 AbilityVfx.Impact(ability, transform.position, userLivingBeing);
-                Destroy(gameObject);
+                Release();
                 return;
             }
 
@@ -177,13 +320,11 @@ public class Projectile : MonoBehaviour
                 return;
             else
             {
-                //if (ability.TargetEffects.StatusEffects.Count > 0) throw new Exception($"{ability.name} has status effect {ability.TargetEffects.StatusEffects[0]}");
                 SpawnEffect(otherLivingBeing.transform);
                 CombatStatHandler.HandleEffectPackage(ability, userLivingBeing, otherLivingBeing, ability.TargetEffects);
                 HandleOnHitBehaviour(otherLivingBeing);
             }
         }
-
     }
     // What happens after hitting a being: split into new projectiles (which replace this one), pierce on, ricochet,
     // or end here.
@@ -192,7 +333,7 @@ public class Projectile : MonoBehaviour
         if (!splitAlready && (ability.PiercingMode == OnHitBehaviour.Split || split > 0))
         {
             SplitProjectile(other, split);
-            Destroy(gameObject);
+            Release();
             return;
         }
         if (piercedAlready < ability.MaxPierce + pierce)
@@ -205,10 +346,8 @@ public class Projectile : MonoBehaviour
             HandleRicochet();
             return;
         }
-        Destroy(gameObject, .1f);
+        ReleaseAfter(.1f);
     }
-
-
 
 
     private const float SplitSpreadDegrees = 30f;
@@ -222,37 +361,26 @@ public class Projectile : MonoBehaviour
         Vector3 flightDirection = Vector3.ProjectOnPlane(rb != null ? rb.linearVelocity : Vector3.zero, Vector3.up);
         flightDirection = flightDirection.sqrMagnitude > 0.0001f ? flightDirection.normalized : Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
 
-        //int left = -1;
-        for (int i = 0; i < maxSplit; i += 1) // i starts at -1, code block is completed as long as i is less than or equal to one. upon completion it goes up by 2. the code block will therefore happen once?
+        for (int i = 0; i < maxSplit; i++)
         {
-
-            Quaternion rotation;
-            rotation = Quaternion.Euler(0, GeneralFunctions.FanAngle(i, maxSplit, SplitSpreadDegrees), 0);
-
+            Quaternion rotation = Quaternion.Euler(0, GeneralFunctions.FanAngle(i, maxSplit, SplitSpreadDegrees), 0);
             Vector3 direction = rotation * flightDirection;
             // Split projectiles stay local: every machine splits its own copy of the projectile when it hits.
-            GameObject newProjectile = Instantiate(ability.Projectile, transform.position, Quaternion.identity);
-            Projectile projectileScript = newProjectile.GetComponent<Projectile>();
+            Projectile projectileScript = Spawn(ability.Projectile, transform.position, ability.Lifetime);
 
             if (ability.ElementTypes.Count != 0)
             {
                 Material glowMaterial = ColorChanger.GetGlowStrengthByElement(ability.ElementTypes[0]);
-                ColorChanger.ChangeMatByAffinity(newProjectile.GetComponent<Renderer>(), glowMaterial);
+                ColorChanger.ChangeMatByAffinity(projectileScript.meshRenderer, glowMaterial);
             }
-            projectileScript.ignoreGameObjects = new List<GameObject>(ignoreGameObjects) { other.gameObject };
-            projectileScript.hitBeings = new HashSet<LivingBeing>(hitBeings);
+            projectileScript.ignoreGameObjects.AddRange(ignoreGameObjects);
+            projectileScript.ignoreGameObjects.Add(other.gameObject);
+            projectileScript.hitBeings.UnionWith(hitBeings);
 
-            projectileScript.splitAlready = this.splitAlready;
+            projectileScript.splitAlready = splitAlready;
             projectileScript.SetActive(ability, userLivingBeing, mods);
             projectileScript.SetProjectilePhysics(direction);
             projectileScript.SetParticleTrailEffects(direction);
-            Destroy(newProjectile, ability.Lifetime);
-
         }
     }
-
 }
-
-
-
-

@@ -12,7 +12,6 @@ public class Aura : MonoBehaviour, IEffectHolder
     LivingBeing caster;
     Ability ability;
 
-    private Mod_Base abilityMod;
 
     List<LivingBeing> ignoreTargets = new();
     // The beings this aura applied its effects to and that are still inside it. Their lasting effects from this aura
@@ -42,7 +41,6 @@ public class Aura : MonoBehaviour, IEffectHolder
     {
         if (gameObject.TryGetComponent(out ParticleSystem systemParticular))
             ps = systemParticular;
-        //Invoke("Activate", ActivationTime);
     }
 
     /// <summary>
@@ -110,7 +108,6 @@ public class Aura : MonoBehaviour, IEffectHolder
     }
     private void AlterApparentRadius()
     {
-        //Debug.Log($"radius = {radius}");
         gameObject.transform.localScale *= 1 + radius * SizeScalar;
         if (gameObject.TryGetComponent(out CapsuleCollider collider))
         {
@@ -162,7 +159,6 @@ public class Aura : MonoBehaviour, IEffectHolder
         pierceMod = Mathf.Max(0, mods.MaxPierce);
         maxPierce += pierceMod;
         maxSplit = Mathf.Max(0, mods.MaxSplit);
-        //Debug.Log($"max split = {maxSplit}");
     }
 
     private void StartSplitSeek()
@@ -176,8 +172,6 @@ public class Aura : MonoBehaviour, IEffectHolder
     private void Activate()
     {
         Active = true;
-        //if (capsuleCollider != null)
-        //    capsuleCollider.enabled = true;
 
     }
 
@@ -191,7 +185,6 @@ public class Aura : MonoBehaviour, IEffectHolder
                 if (!ignoreTargets.Contains(otherLivingBeing) && !heldTargets.Contains(otherLivingBeing))
                     HandleTriggerEntered(otherLivingBeing);
             }
-            //else Debug.Log($"OnTrigger Enter func called but the trigger object {ability} is not a living being");
         }
     }
 
@@ -281,7 +274,6 @@ public class Aura : MonoBehaviour, IEffectHolder
 
     private IEnumerator SeekTarget(LivingBeing target)
     {
-        //if (target == null) yield break;
         if (target == null)
         {
             target = caster;

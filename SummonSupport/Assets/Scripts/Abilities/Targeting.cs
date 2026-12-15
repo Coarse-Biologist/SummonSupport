@@ -28,8 +28,8 @@ public enum TargetOrder
     Nearest,
     /// <summary>Closest to the aim direction first.</summary>
     MostCentral,
-    /// <summary>Lowest share of their maximum hitpoints first.</summary>
-    LowestHealth,
+    /// <summary>Emptiest first: lowest share of the query's Pool (see LivingBeing.GetPoolShare).</summary>
+    LowestPoolShare,
     Random,
 }
 
@@ -62,6 +62,8 @@ public struct TargetQuery
     /// <summary>At most this many targets; 0 or less means no limit.</summary>
     public int MaxTargets;
     public TargetOrder Order;
+    /// <summary>The pool LowestPoolShare orders by.</summary>
+    public AttributeType Pool;
     /// <summary>Leaves out targets that every line from the origin to them is blocked for.</summary>
     public bool RequireLineOfSight;
     /// <summary>
@@ -240,8 +242,9 @@ public static class Targeting
             case TargetOrder.MostCentral:
                 beings.Sort((a, b) => Vector3.Angle(direction, a.transform.position - origin).CompareTo(Vector3.Angle(direction, b.transform.position - origin)));
                 break;
-            case TargetOrder.LowestHealth:
-                beings.Sort((a, b) => HealthShare(a).CompareTo(HealthShare(b)));
+            case TargetOrder.LowestPoolShare:
+                AttributeType pool = query.Pool;
+                beings.Sort((a, b) => a.GetPoolShare(pool).CompareTo(b.GetPoolShare(pool)));
                 break;
             case TargetOrder.Random:
                 for (int i = beings.Count - 1; i > 0; i--)
@@ -251,12 +254,6 @@ public static class Targeting
                 }
                 break;
         }
-    }
-
-    private static float HealthShare(LivingBeing being)
-    {
-        float max = being.GetAttribute(AttributeType.MaxHitpoints);
-        return max > 0 ? being.GetAttribute(AttributeType.CurrentHitpoints) / max : 0f;
     }
 
     #region Shared targets of a cast

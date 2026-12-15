@@ -8,6 +8,8 @@ using UnityEngine;
 
 public abstract class Ability : ScriptableObject
 {
+    /// <summary>Saves and network messages name the ability by this (see GameCatalog). Given out by GameCatalogSync; -1 until then.</summary>
+    [field: SerializeField, HideInInspector] public int Id { get; protected set; } = -1;
     [field: SerializeField] public string Name { get; protected set; }
     [field: SerializeField] public string Description { get; protected set; }
 
@@ -25,6 +27,8 @@ public abstract class Ability : ScriptableObject
     [field: SerializeField] public PhysicalType PhysicalType { get; protected set; } = new();
     [field: SerializeField] public GameObject OnHitEffect { get; protected set; }
     [field: SerializeField] public AbilitySoundPackage Sounds { get; protected set; }
+    [field: SerializeField, Tooltip("What the caster plays when it casts this. Each ability type sets its usual one.")]
+    public CastAnimation CastAnimation { get; protected set; }
 
 
     public virtual string DisplayAbilityInfo()
@@ -66,7 +70,7 @@ public abstract class Ability : ScriptableObject
     /// Uses the ability. Returns true if it did something, which is what makes the cast cost power and start its
     /// cooldown (see AbilityHandler.CastAbility); return false when nothing happened.
     /// </summary>
-    public abstract bool Activate(LivingBeing Caster);
+    public abstract bool Activate(CastContext cast);
 
 
     /// <summary>

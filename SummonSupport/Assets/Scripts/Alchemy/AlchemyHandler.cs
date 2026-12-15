@@ -5,14 +5,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System;
 using SummonSupportEvents;
+using Unity.Netcode;
 
 
 
 #endregion
-public class AlchemyHandler : MonoBehaviour
+public class AlchemyHandler : NetworkBehaviour
 {
     #region Class Variables
-    public string minionPrefabAddress { private set; get; } = "Assets/Prefabs/AIPrefab/MinionPrefab2.prefab";
     private GameObject craftedMinion;
     public GameObject minionPrefab;
     // Crafting rules come from the balance settings; the tool-based ones improve with the local player's tools (see ApplyToolScaling).
@@ -30,7 +30,6 @@ public class AlchemyHandler : MonoBehaviour
     /// <summary>Max hitpoints a crafted minion gains per point of organ mass.</summary>
     public static float HealthScalar => Balance.HealthPerOrganMass * ToolBonus;
     public static int ElementThreshhold => Balance.ElementalMinionAffinity;
-    public static float AffinityToColorScalar { private set; get; } = .01f; // likelihood per affinity that a portion of the elemental will show affinity in their material.
 
 
 
@@ -61,12 +60,12 @@ public class AlchemyHandler : MonoBehaviour
     }
     void OnEnable()
     {
-        EventDeclarer.newMinionAdded?.AddListener(AddActiveMinion);
+        EventDeclarer.NewMinionAdded?.AddListener(AddActiveMinion);
 
     }
     void OnDisable()
     {
-        EventDeclarer.newMinionAdded?.RemoveListener(AddActiveMinion);
+        EventDeclarer.NewMinionAdded?.RemoveListener(AddActiveMinion);
     }
 
     #region Crafting Minion
@@ -83,10 +82,12 @@ public class AlchemyHandler : MonoBehaviour
     {
         string craftingResults = "";
 
+        if (!HasRoomForMinion) return NoMinionRoomMessage;
+        if (combinedPotential[CraftingPotential.OrganMass] <= 0 || combinedPotential[CraftingPotential.CorePower] <= 0)
+            return "A minion needs both organ mass and core power.";
         if (!AlchemyInventory.Local.CanAfford(combinedPotential))
             return "You do not have enough crafting potential for that combination.";
-
-        AlchemyInventory.Local.ExpendCraftingPotential(combinedPotential);
+        // The potential is spent as the minion is built (UpgradeMinion), so ether its affinity cannot take is kept.
 
         if (combinedPotential.Keys.Count > 0)
         {
@@ -108,7 +109,6 @@ public class AlchemyHandler : MonoBehaviour
                 EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
 
                 craftingResults += $"You have gained {knowledgeGain} alchemic knowledge.\n";
-                //Logging.Info($"You have just gained a total of {knowledgeGain} knowledge from alchemic work.");
             }
             else throw new Exception($"Minion prefab was null when trying to craft minion");
         }
@@ -122,30 +122,29 @@ public class AlchemyHandler : MonoBehaviour
     /// </summary>
     private string RequestNetworkCraft(Dictionary<CraftingPotential, int> combinedPotential, Element element, Vector3 spawnPos)
     {
-        NetworkPlayer requester = PlayerStats.Instance.GetComponent<NetworkPlayer>();
-        if (requester == null) throw new Exception("The local player has no NetworkPlayer, so the minion cannot be crafted online.");
-
         uint requestId = ++nextCraftRequestId;
         pendingCrafts[requestId] = (new Dictionary<CraftingPotential, int>(combinedPotential), element);
-        requester.RequestCraftMinion(spawnPos, requestId);
+        RequestCraftMinionRpc(spawnPos, requestId);
 
         int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
         return $"Your minion is taking shape by the bench.\nYou have gained {knowledgeGain} alchemic knowledge.\n";
     }
 
-    /// <summary>Host side: spawns a crafted minion that belongs to the player who crafted it.</summary>
-    public void SpawnNetworkedMinion(Vector3 spawnPos, ulong crafterClientId, uint requestId)
+    /// <summary>Host side: spawns a crafted minion that belongs to the player who asked for it.</summary>
+    [Rpc(SendTo.Server)]
+    private void RequestCraftMinionRpc(Vector3 spawnPos, uint requestId, RpcParams rpcParams = default)
     {
+        ulong crafterClientId = rpcParams.Receive.SenderClientId;
         if (minionPrefab == null) throw new Exception($"Minion prefab was null when trying to craft minion");
 
         GameObject minion = Instantiate(minionPrefab, spawnPos, Quaternion.identity);
-        if (!minion.TryGetComponent(out NetworkEnemy networkEnemy) || !minion.TryGetComponent(out Unity.Netcode.NetworkObject networkObject))
+        if (!minion.TryGetComponent(out NetworkCreature networkCreature) || !minion.TryGetComponent(out Unity.Netcode.NetworkObject networkObject))
         {
             Destroy(minion);
-            throw new Exception($"{minionPrefab.name} needs a NetworkObject and a NetworkEnemy to be crafted online.");
+            throw new Exception($"{minionPrefab.name} needs a NetworkObject and a NetworkCreature to be crafted online.");
         }
-        networkEnemy.SetCrafter(crafterClientId, requestId);
+        networkCreature.SetCrafter(crafterClientId, requestId);
         networkObject.Spawn(destroyWithScene: true); // minions belong to the level; a restart rebuilds them from the save
     }
 
@@ -170,7 +169,7 @@ public class AlchemyHandler : MonoBehaviour
     public static void HandleMinionRecycling(MinionStats minionStats)
     {
         if (minionStats == null) throw new SystemException("Minionstats is null when trying to recycle a minion");
-        EventDeclarer.minionRecycled?.Invoke(minionStats.gameObject);
+        EventDeclarer.MinionRecycled?.Invoke(minionStats.gameObject);
 
         // What crafting added on top of a fresh minion is what recycling gives back (a share of it).
         MinionStats fresh = Instance != null && Instance.minionPrefab != null ? Instance.minionPrefab.GetComponent<MinionStats>() : null;
@@ -183,8 +182,8 @@ public class AlchemyHandler : MonoBehaviour
         AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.OrganMass, (int)(minionHP * RecycleExchangeRate));
 
         // Recycled minions are gone for good (not knocked down). Online, the host runs the minion, so it removes it.
-        if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && minionStats.TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
-            networkEnemy.RequestRecycle();
+        if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && minionStats.TryGetComponent(out NetworkCreature networkCreature) && networkCreature.IsSpawned)
+            networkCreature.RequestRecycle();
         else
             minionStats.TrueDeath();
     }
@@ -260,6 +259,25 @@ public class AlchemyHandler : MonoBehaviour
         return elementUpgrade;
     }
 
+    /// <summary>Whether the local player has room for another minion.</summary>
+    public bool HasRoomForMinion => activeMinions.Count < PlayerStats.Instance.TotalControlllableMinions;
+    public const string NoMinionRoomMessage = "You already have your maximum number of minions. Upgrade your current minions, recycle and replace them, or acquire more minion slots.";
+
+    /// <summary>
+    /// Upgrades one of the local player's minions with crafting potential at the bench. Ether past what the minion's
+    /// affinity can still take is not used. Returns what happened.
+    /// </summary>
+    public string HandleUpgradeResults(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element)
+    {
+        Dictionary<CraftingPotential, int> potential = new(potentialUsed);
+        int etherRoom = LivingBeing.MaxAffinity - minionStats.GetBaseAffinity(element);
+        potential[CraftingPotential.EtherDensity] = Math.Min(etherRoom, potential[CraftingPotential.EtherDensity]);
+        if (!AlchemyInventory.Local.CanAfford(potential))
+            return "You do not have enough crafting potential for that combination.";
+        return UpgradeMinion(minionStats, potential, element);
+    }
+
+    /// <summary>Builds a minion up with crafting potential, spending it from the local player's inventory.</summary>
     public string UpgradeMinion(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element)
     {
         string upgradeResults = "";
@@ -282,6 +300,48 @@ public class AlchemyHandler : MonoBehaviour
 
         return upgradeResults;
     }
+    #region Concocting and combining abilities
+    /// <summary>Teaches the local player an ability for its core power crafting cost. Returns what happened.</summary>
+    public static string ConcoctAbility(Ability ability)
+    {
+        int price = Ability.GetCoreCraftingCost(ability);
+        if (!AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price))
+            return $"You do not have sufficient core resources to concoct {ability.Name}.";
+
+        // Minions don't learn here: on the Slot screen a minion can use any ability of an element it has enough
+        // affinity in (CreatureAbilityHandler.CanSlot).
+        EventDeclarer.PlayerLearnedAbility?.Invoke(ability);
+        return $"You have concocted the ability {ability.name} with {price} core power!";
+    }
+
+    /// <summary>
+    /// Teaches the local player the combination of two of their abilities, for (learn cost A + learn cost B) x
+    /// CombinedCostScalar core power. Returns whether it did, and what happened.
+    /// </summary>
+    public static bool CombineAbilities(Ability first, Ability second, ComboOrder order, out string result)
+    {
+        CombinedAbility combo = CombinedAbility.Get(first, second, order, out result);
+        if (combo == null) return false;
+        if (PlayerStats.Instance.abilityHandler.Abilities.Contains(combo))
+        {
+            result = $"You already know {combo.Name}.";
+            return false;
+        }
+
+        int price = CombinedAbility.GetConcoctPrice(first, second);
+        int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
+        if (!AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price))
+        {
+            result = $"Combining {first.Name} and {second.Name} costs {price} core power; you have {corePower}.";
+            return false;
+        }
+
+        EventDeclarer.PlayerLearnedAbility?.Invoke(combo);
+        result = $"You have combined them into {combo.Name} for {price} core power! Place it in a slot under Set Slot.";
+        return true;
+    }
+    #endregion
+
     #region Give Minions Abilities
     private void AddAbilitiesToCraftedMinion(MinionStats minionStats)
     {
@@ -290,8 +350,8 @@ public class AlchemyHandler : MonoBehaviour
         int powerInt = abilityHandler.MaxAbilitySlots - abilityHandler.SlottedAbilities.Count;
         Element element = minionStats.GetHighestAffinity(out float dontCare);
         if (element != Element.None)
-            AbilityLibrary.AddElementalAbilities(powerInt, minionStats, element);
-        else AbilityLibrary.AddPhysicalAbilities(powerInt, minionStats, PhysicalType.Slashing);
+            abilityHandler.LearnElementalAbilities(powerInt, element);
+        else abilityHandler.LearnPhysicalAbilities(powerInt, PhysicalType.Slashing);
 
 
     }
@@ -313,7 +373,7 @@ public class AlchemyHandler : MonoBehaviour
         {
             nameModifier = strongestElement.ToString();
             stats.SetName(nameModifier + " Elemental");
-            EventDeclarer.renameMinion.Invoke(stats);
+            EventDeclarer.RenameMinion.Invoke(stats);
         }
         else stats.SetName("Flesh Atronach");
     }
@@ -348,11 +408,9 @@ public class AlchemyHandler : MonoBehaviour
     {
         if (NetworkSession.IsOnline)
         {
-            NetworkPlayer requester = PlayerStats.Instance != null ? PlayerStats.Instance.GetComponent<NetworkPlayer>() : null;
-            if (requester == null) return;
             uint requestId = ++nextCraftRequestId;
             pendingSavedMinions[requestId] = minionData.profile;
-            requester.RequestCraftMinion(minionData.location, requestId);
+            RequestCraftMinionRpc(minionData.location, requestId);
             return;
         }
 
@@ -381,7 +439,7 @@ public class AlchemyHandler : MonoBehaviour
             Debug.Log($"Indeed adding Active minion: {minion.Name}");
 
             activeMinions.Add(minion);
-            EventDeclarer.newMinionAdded?.Invoke(minion);
+            EventDeclarer.NewMinionAdded?.Invoke(minion);
         }
     }
     public void RemoveActiveMinion(MinionStats minion)

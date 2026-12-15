@@ -126,6 +126,8 @@ MonoBehaviour:
   - {fileID: 8852634478417728053, guid: 2c4381ebdae7d9946ad423f08dabc809, type: 3}
   - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
   - {fileID: 2472053300577050913, guid: ca71af75b4393944bbb40a13b04d4eb4, type: 3}
+  - {fileID: 5394389436813788678, guid: ee1bf548f7a695e4680c193af286c80d, type: 3}
+  - {fileID: 2159108126122534497, guid: 5c82581b6724034489cf3c108bc27ba7, type: 3}
   <TargetLocation>k__BackingField: {fileID: 2499620190177935877}
   <Trigger>k__BackingField: {fileID: 5651085235464683089}
 --- !u!136 &4454912522623828167

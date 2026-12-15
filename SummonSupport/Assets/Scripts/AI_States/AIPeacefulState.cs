@@ -1,21 +1,20 @@
 using UnityEngine;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine.AI;
 
 
 public class AIPeacefulState : AIState
 {
-    [field: SerializeField] WaitForSeconds FOVCheckFrequency = new WaitForSeconds(0.5f);
+    private const float FOVCheckInterval = .5f;
+    private System.Func<float> fovTick;
     private bool canSeeTarget;
     private AIStateHandler stateHandler;
     private AIChaseState chaseState;
     private GameObject player => stateHandler != null ? stateHandler.player : null;
     private Rigidbody rb;
     #region Support ability use handling
-    private bool runningSupportLoop = false;
-    private WaitForSeconds supportSpeed = new WaitForSeconds(5);
-    private Coroutine supportCoroutine;
+    private const float SupportInterval = 5f;
+    private System.Func<float> supportTick;
     private LivingBeing peaceStateTarget;
     [field: SerializeField] private float playerFollowRadius = 2f;
     #endregion
@@ -28,9 +27,17 @@ public class AIPeacefulState : AIState
     private float nextRetargetTime;
     private readonly List<LivingBeing> candidates = new();
     private readonly List<(LivingBeing being, float weight)> candidateWeights = new();
+    // Shared by every creature: target searches run one at a time on the main thread. Grows when a search fills it.
+    private static Collider[] overlapBuffer = new Collider[128];
     #endregion
 
+    private bool started;
 
+    void Awake()
+    {
+        fovTick = FOVTick;
+        supportTick = SupportTick;
+    }
 
     void Start()
     {
@@ -42,16 +49,25 @@ public class AIPeacefulState : AIState
         stateHandler = gameObject.GetComponent<AIStateHandler>();
         chaseState = gameObject.GetComponent<AIChaseState>();
         rb = GetComponent<Rigidbody>();
-        StartCoroutine(FOVRoutine());
+        started = true;
+        TickManager.Schedule(fovTick, FOVCheckInterval);
     }
 
-    private IEnumerator FOVRoutine()
+    void OnEnable()
     {
-        while (true)
-        {
-            yield return FOVCheckFrequency;
-            FieldOfViewCheck();
-        }
+        if (started) TickManager.Schedule(fovTick, FOVCheckInterval);
+    }
+
+    void OnDisable()
+    {
+        TickManager.Cancel(fovTick);
+        TickManager.Cancel(supportTick);
+    }
+
+    private float FOVTick()
+    {
+        FieldOfViewCheck();
+        return FOVCheckInterval;
     }
 
     public bool FieldOfViewCheck()
@@ -115,9 +131,15 @@ public class AIPeacefulState : AIState
     private LivingBeing ChooseWeightedTarget(LivingBeing current)
     {
         candidates.Clear();
-        Collider[] rangeChecks = Physics.OverlapSphere(transform.position, stateHandler.DetectionRadius, Targeting.LivingBeingMask);
-        foreach (Collider collider in rangeChecks)
+        int hits = Physics.OverlapSphereNonAlloc(transform.position, stateHandler.DetectionRadius, overlapBuffer, Targeting.LivingBeingMask);
+        while (hits == overlapBuffer.Length) // full: there may be more, so search again with room for them
         {
+            overlapBuffer = new Collider[overlapBuffer.Length * 2];
+            hits = Physics.OverlapSphereNonAlloc(transform.position, stateHandler.DetectionRadius, overlapBuffer, Targeting.LivingBeingMask);
+        }
+        for (int i = 0; i < hits; i++)
+        {
+            Collider collider = overlapBuffer[i];
             // A creature can have several colliders (e.g. the resurrect trigger), so each counts once.
             if (collider.TryGetComponent(out LivingBeing being) && !candidates.Contains(being)
                 && IsValidHostile(being, stateHandler.DetectionRadius) && !CheckVisionBlocked(being))
@@ -171,51 +193,43 @@ public class AIPeacefulState : AIState
     {
         if (canSeeTarget)
         {
-            if (runningSupportLoop && supportCoroutine != null) // new change where crews brain has possibly lost the ability to write or understand c#
-            {
-                runningSupportLoop = false;
-                StopCoroutine(supportCoroutine);
-            }
+            TickManager.Cancel(supportTick);
             return chaseState;
         }
         else if (stateHandler.charType == CharacterTag.Minion)
         {
             stateHandler.SetTarget(stateHandler.playerStats);
             GoToPlayer();
-            if (!runningSupportLoop)
-                supportCoroutine = StartCoroutine(HandleSupportloop());
+            // The support loop takes a step straight away, then repeats every SupportInterval.
+            if (!TickManager.IsScheduled(supportTick))
+                TickManager.Schedule(supportTick, SupportTick());
 
             return this;
         }
         else return this;
     }
-    private IEnumerator HandleSupportloop()
+    // One step of a minion's support loop: pick a friend and help it if an ability fits and reaches.
+    private float SupportTick()
     {
-        LivingBeing targetStats;
-        Ability ability;
-        runningSupportLoop = true;
-        while (true)
+        LivingBeing targetStats = SelectFriendlyTarget();
+        stateHandler.SetTarget(targetStats);
+        Ability ability = stateHandler.abilityHandler.GetAbilityForTarget(targetStats, targetStats == stateHandler.minionStats);
+        if (ability != null)
         {
-            targetStats = SelectFriendlyTarget();
-            stateHandler.SetTarget(targetStats);
-            ability = stateHandler.abilityHandler.GetAbilityForTarget(targetStats, targetStats == stateHandler.minionStats);
-            if (ability != null)
+            chaseState.SetAbilityRange(AIStateHandler.ReachOf(ability));
+            if (stateHandler.DistanceTo(targetStats) < chaseState.SelectedAbilityAttackRange)
             {
-                chaseState.SetAbilityRange(AIStateHandler.ReachOf(ability));
-                if (stateHandler.DistanceTo(targetStats) < chaseState.SelectedAbilityAttackRange)
-                {
-                    stateHandler.abilityHandler.UseAbility(targetStats, ability);
-                }
+                stateHandler.abilityHandler.UseAbility(targetStats, ability);
             }
-            yield return supportSpeed;
         }
+        return SupportInterval;
     }
     private LivingBeing SelectFriendlyTarget()
     {
         List<LivingBeing> friendlies = new() { stateHandler.playerStats };
         // A minion supports its own leader and that leader's other minions.
         List<LivingBeing> minions = stateHandler.livingBeing is MinionStats
-            ? NetworkEnemy.FellowMinionsOf(stateHandler.livingBeing)
+            ? NetworkCreature.FellowMinionsOf(stateHandler.livingBeing)
             : new List<LivingBeing>(AlchemyHandler.Instance.activeMinions);
         foreach (LivingBeing minion in minions)
         {
@@ -228,14 +242,12 @@ public class AIPeacefulState : AIState
 
     public void GoToPlayer()
     {
-        //Debug.Log("Going to player function called");
         if (stateHandler.StuckInAbilityAnimation || player == null) return;
         float sqrDistance = (player.transform.position - transform.position).sqrMagnitude;
         float followDistance = stateHandler.navAgent.stoppingDistance + playerFollowRadius;
         float abilityRange = chaseState.SelectedAbilityAttackRange;
         if (sqrDistance >= followDistance * followDistance || sqrDistance >= abilityRange * abilityRange)
         {
-            //Debug.Log($"Going to player becuase: Distance = {distance}. stopping distance = {stateHandler.navAgent.stoppingDistance}. chase state selected ability = {chaseState.SelectedAbilityAttackRange}");
 
             stateHandler.navAgent.SetDestination(player.transform.position);
 
@@ -244,7 +256,6 @@ public class AIPeacefulState : AIState
         }
         else
         {
-            //Debug.Log($"NOToing to player becuase: Distance = {distance}. stopping distance = {stateHandler.navAgent.stoppingDistance}. chase state selected ability = {chaseState.SelectedAbilityAttackRange}");
 
             stateHandler.navAgent.ResetPath();
 

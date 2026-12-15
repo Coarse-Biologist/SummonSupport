@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3c13530f7208ff4eb2390a91d90efc5, type: 3}
   m_Name: Explode
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 172
   <Name>k__BackingField: Explode
   <Description>k__BackingField: Inflicts fire damage on a single ranged target
   <Icon>k__BackingField: {fileID: 0}

@@ -12,8 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9aea4a5536635d742ae35c809c15f9f8, type: 3}
   m_Name: Overheated_Heat
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffects
+  <Id>k__BackingField: 4
   <Name>k__BackingField: OverHeated
   <Icon>k__BackingField: {fileID: 21300000, guid: f5be0153cedc73845a41957c906bbf0a,
     type: 3}
   <EffectType>k__BackingField: 8
   <Duration>k__BackingField: 6
+  <Visual>k__BackingField: {fileID: 5291799827672474129, guid: 2f4ef90fa0ee1b3479aea395590a7cbb, type: 3}
+  <VisualMinStacks>k__BackingField: 1
+  <VisualLifetime>k__BackingField: 6
+  <VisualFollowsCreature>k__BackingField: 1
+  <VisualOffset>k__BackingField: {x: 0, y: 0, z: 0}
+  <DeathEffect>k__BackingField: {fileID: 6168741503744869238, guid: 3d3fda254b1285f40be4cd3046f526e3, type: 3}
+  <DeathEffectMinStacks>k__BackingField: 2

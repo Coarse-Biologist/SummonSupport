@@ -7,7 +7,7 @@ using UnityEngine;
 ///
 /// The host (or single player) sets it up from its caster when placing it: the caster's max hitpoints and affinities
 /// (so its elemental damage scales like the caster's), and the time it stands. Clients get its hitpoints and look
-/// through NetworkEnemy, and see its shots as replayed casts.
+/// through NetworkCreature, and see its shots as replayed casts.
 /// </summary>
 public class TurretStats : LivingBeing
 {
@@ -33,10 +33,8 @@ public class TurretStats : LivingBeing
         Ability = ability;
         SetName($"{(string.IsNullOrEmpty(ability.Name) ? ability.name : ability.Name)} ({caster.Name})");
 
-        foreach (Element element in Affinities.Keys)
-        {
+        foreach (Element element in System.Enum.GetValues(typeof(Element)))
             SetAffinity(element, caster.GetAffinityValue(element));
-        }
 
         float hitpoints = caster.GetAttribute(AttributeType.MaxHitpoints);
         SetAttribute(AttributeType.MaxHitpoints, hitpoints);
@@ -64,22 +62,4 @@ public class TurretStats : LivingBeing
         else Destroy(gameObject);
     }
 
-    public override void HandleUIAttrDisplay(AttributeType attributeType, float newValue)
-    {
-        switch (attributeType)
-        {
-            case AttributeType.CurrentHitpoints:
-                resourceBarInterface?.SetHealthBarValue(GetAttribute(attributeType));
-                break;
-            case AttributeType.CurrentPower:
-                resourceBarInterface?.SetPowerBarValue(GetAttribute(attributeType));
-                break;
-            case AttributeType.MaxHitpoints:
-                resourceBarInterface?.SetHealthBarMaxValue(GetAttribute(attributeType));
-                break;
-            case AttributeType.MaxPower:
-                resourceBarInterface?.SetPowerBarMaxValue(GetAttribute(attributeType));
-                break;
-        }
-    }
 }

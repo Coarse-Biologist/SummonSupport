@@ -25,11 +25,9 @@ public class LivingBeingAudioHandler : MonoBehaviour
     }
     public IEnumerator CreatureDamagedSound(float damageAmount)
     {
-        //Debug.Log(AudioHandlerInstance + "exists?");
         damageAmount = Math.Abs(damageAmount);
         float volume = Math.Min(damageAmount / 100f, .3f);
 
-        //Debug.Log($"Triggering creature damaged sound.");
         yield return DamageSoundDelay;
         AudioClip clip = CreatureDamagedClips[UnityEngine.Random.Range(0, CreatureDamagedClips.Length)];
         if (clip != null)

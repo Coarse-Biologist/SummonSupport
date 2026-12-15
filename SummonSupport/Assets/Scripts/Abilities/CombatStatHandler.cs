@@ -28,15 +28,18 @@ public static class CombatStatHandler
         public float DamageOverTime;
         public float Heal;
         public float HealOverTime;
+        /// <summary>The pools Heal and HealOverTime refill (hitpoints or power).</summary>
+        public AttributeType HealResource;
+        public AttributeType HealOverTimeResource;
         public float Duration;
     }
 
     private static void RecordAttacker(LivingBeing caster, LivingBeing target)
     {
-        if (caster == null || !target.TryGetComponent(out NetworkEnemy enemy)) return;
+        if (caster == null || !target.TryGetComponent(out NetworkCreature enemy)) return;
         if (caster.TryGetComponent(out NetworkPlayer player) && player.IsSpawned) enemy.RecordAttacker(player.OwnerClientId);
         // A minion's hits count as its crafter's, so the crafter gets the final-hit XP bonus.
-        else if (caster is MinionStats && caster.TryGetComponent(out NetworkEnemy minion) && minion.IsSpawned) enemy.RecordAttacker(minion.CrafterClientId);
+        else if (caster is MinionStats && caster.TryGetComponent(out NetworkCreature minion) && minion.IsSpawned) enemy.RecordAttacker(minion.CrafterClientId);
     }
 
     /// <param name="holder">Optional: the package's lasting effects last while it holds the target instead of for the ability's duration.</param>
@@ -58,7 +61,7 @@ public static class CombatStatHandler
 
         ApplyDamageOverTime(context);
 
-        ApplyOverTime(context, context.HealOverTime);
+        ApplyOverTime(context, context.HealOverTimeResource, context.HealOverTime);
 
         ApplyDamage(context, effectPackage.Damage, effectPackage.SpecialAbilityAttribute);
 
@@ -84,6 +87,8 @@ public static class CombatStatHandler
             DamageOverTime = effectPackage.DamageOverTime.Value,
             Heal = effectPackage.Heal.Value,
             HealOverTime = effectPackage.HealOverTime.Value,
+            HealResource = effectPackage.Heal.Resource,
+            HealOverTimeResource = effectPackage.HealOverTime.Resource,
             Duration = ability.Duration
         };
 
@@ -112,18 +117,19 @@ public static class CombatStatHandler
 
         EventDeclarer.ShakeCamera?.Invoke(1f);
         float harm = ModifyDamageValueByCasterAffinity(context, GetDamageByType(context, damage_AT));
-        harm = Mitigate(context.Target, context.Ability, harm);
+        // Armor comes after the overshield (see TakeDamage), which has resistances of its own.
+        harm = MitigateElements(context.Target, context.Ability, harm);
         // Below zero, the target thrives on the element (affinity over 100): the hit heals it.
         if (harm < 0)
         {
-            RestoreHitpoints(context.Target, -harm);
+            Restore(context.Target, AttributeType.CurrentHitpoints, -harm);
             return harm;
         }
 
-        float dealt = TakeDamage(context.Target, harm);
+        float dealt = TakeDamage(context.Target, context.Ability.PhysicalType, harm);
         // Syphon gives the caster what was actually taken from the target.
         if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon && context.Caster != null && !context.Caster.Dead)
-            RestoreHitpoints(context.Caster, dealt);
+            Restore(context.Caster, AttributeType.CurrentHitpoints, dealt);
 
         return harm;
     }
@@ -141,7 +147,7 @@ public static class CombatStatHandler
     private static float ApplyHeal(EffectContext context)
     {
         if (context.Heal <= 0) return 0;
-        return RestoreHitpoints(context.Target, context.Heal);
+        return Restore(context.Target, context.HealResource, context.Heal);
     }
 
     private static float ApplyTempChange(EffectContext context, TempAttrChange tempAttr)
@@ -177,6 +183,8 @@ public static class CombatStatHandler
         target.ChangeAttribute(attribute, changeValue);
         float applied = target.GetAttribute(attribute) - before;
         if (applied == 0) return;
+        // An added overshield brings its caster's armor (see LivingBeing.GetOvershieldResistance).
+        if (attribute == AttributeType.Overshield && applied > 0) target.BlendOvershieldResistances(context.Caster, before, applied);
         target.Modifiers.Schedule(context.Duration, context.Holder, () =>
         {
             if (target != null && !target.Dead) target.ChangeAttribute(attribute, -applied);
@@ -194,16 +202,16 @@ public static class CombatStatHandler
 
         float harm = ModifyDamageValueByCasterAffinity(context, context.DamageOverTime);
         float damagePerTick = -Mitigate(context.Target, context.Ability, harm);
-        ApplyOverTime(context, damagePerTick);
+        ApplyOverTime(context, AttributeType.CurrentHitpoints, damagePerTick);
 
         return damagePerTick;
     }
 
-    /// <summary>Damage (negative) or healing (positive) per regeneration tick, for the ability's duration.</summary>
-    private static void ApplyOverTime(EffectContext context, float changeValue)
+    /// <summary>Loss (negative) or gain (positive) of a pool (hitpoints or power) per regeneration tick, for the ability's duration.</summary>
+    private static void ApplyOverTime(EffectContext context, AttributeType resource, float changeValue)
     {
         if (changeValue == 0) return;
-        AddModifier(context, StatKey.Regeneration(AttributeType.CurrentHitpoints), changeValue);
+        AddModifier(context, StatKey.Regeneration(resource), changeValue);
     }
 
     #endregion
@@ -216,12 +224,19 @@ public static class CombatStatHandler
     /// <param name="harm">The amount of harm, as a positive number.</param>
     private static float Mitigate(LivingBeing target, Ability ability, float harm)
     {
+        harm = MitigateElements(target, ability, harm);
+        if (ability != null && ability.PhysicalType != PhysicalType.None) harm = AdjustBasedOnArmor(target, ability.PhysicalType, harm);
+        return harm;
+    }
+
+    /// <summary>The first half of <see cref="Mitigate"/>: each of the ability's elements reduced by the target's affinity to it.</summary>
+    private static float MitigateElements(LivingBeing target, Ability ability, float harm)
+    {
         if (harm <= 0 || ability == null) return harm;
         foreach (Element element in ability.ElementTypes)
         {
             if (element != Element.None) harm = AdjustBasedOnAffinity(target, element, harm);
         }
-        if (ability.PhysicalType != PhysicalType.None) harm = AdjustBasedOnArmor(target, ability.PhysicalType, harm);
         return harm;
     }
 
@@ -237,6 +252,13 @@ public static class CombatStatHandler
     /// Above 100 the share is negative: elemental hits heal a target with that much affinity (armor stops at 0).
     /// </summary>
     public static float ResistanceDamageScale(float resistance) => resistance > 0 ? 1f - resistance / 100f : 1f;
+
+    /// <summary>
+    /// Harm from the world rather than an ability (a lava pool, say): reduced by the target's affinity to the element,
+    /// then taken like a hit. Host or offline. Returns how much was taken.
+    /// </summary>
+    public static float TakeEnvironmentalDamage(LivingBeing target, Element element, float harm) =>
+        TakeDamage(target, PhysicalType.None, element == Element.None ? harm : AdjustBasedOnAffinity(target, element, harm));
 
     /// <summary>
     /// How much a caster's affinity in an ability's first element scales its damage: affinity / AffinityForFullElementalDamage,
@@ -263,16 +285,28 @@ public static class CombatStatHandler
         return changeValue * CasterAffinityDamageScale(context.Caster.GetAffinity(context.Ability.ElementTypes[0]));
     }
 
-    /// <summary>Takes damage from the overshield first, then from the hitpoints. Returns how much was taken in total.</summary>
-    private static float TakeDamage(LivingBeing target, float damage)
+    /// <summary>
+    /// Takes a hit (after elemental mitigation) from the overshield first, which its own resistances reduce, and what the
+    /// overshield doesn't stop from the hitpoints, which the target's armor reduces. Returns how much was taken in total.
+    /// </summary>
+    private static float TakeDamage(LivingBeing target, PhysicalType physical, float harm)
     {
-        if (damage <= 0) return 0;
+        if (harm <= 0) return 0;
         float shield = target.GetAttribute(AttributeType.Overshield);
-        float current = target.GetAttribute(AttributeType.CurrentHitpoints);
+        float fromShield = 0;
+        if (shield > 0)
+        {
+            float scale = physical == PhysicalType.None ? 1f : Mathf.Max(0f, ResistanceDamageScale(target.GetOvershieldResistance(physical)));
+            // The share of the hit the overshield stops: all of it, unless the overshield breaks.
+            float stopped = scale > 0 ? Mathf.Min(harm, shield / scale) : harm;
+            fromShield = Mathf.Min(shield, stopped * scale);
+            harm -= stopped;
+            target.SetAttribute(AttributeType.Overshield, shield - fromShield);
+        }
+        if (physical != PhysicalType.None) harm = AdjustBasedOnArmor(target, physical, harm);
 
-        float fromShield = Mathf.Min(shield, damage);
-        float fromHitpoints = Mathf.Min(current, damage - fromShield);
-        if (fromShield > 0) target.SetAttribute(AttributeType.Overshield, shield - fromShield);
+        float current = target.GetAttribute(AttributeType.CurrentHitpoints);
+        float fromHitpoints = Mathf.Min(current, Mathf.Max(0f, harm));
         if (fromHitpoints > 0)
         {
             if (fromHitpoints > 10 && target.audioHandler != null) PlayCreatureDamagedSound(-fromHitpoints, target);
@@ -281,14 +315,15 @@ public static class CombatStatHandler
         return fromShield + fromHitpoints;
     }
 
-    /// <summary>Heals up to the maximum hitpoints. Returns how much was healed.</summary>
-    private static float RestoreHitpoints(LivingBeing target, float amount)
+    /// <summary>Refills a pool (CurrentHitpoints or CurrentPower) up to its maximum. Returns how much was restored.</summary>
+    private static float Restore(LivingBeing target, AttributeType resource, float amount)
     {
         if (amount <= 0) return 0;
-        float current = target.GetAttribute(AttributeType.CurrentHitpoints);
-        float healed = Mathf.Min(amount, Mathf.Max(0f, target.GetAttribute(AttributeType.MaxHitpoints) - current));
-        if (healed > 0) target.SetAttribute(AttributeType.CurrentHitpoints, current + healed);
-        return healed;
+        AttributeType maximum = resource == AttributeType.CurrentPower ? AttributeType.MaxPower : AttributeType.MaxHitpoints;
+        float current = target.GetAttribute(resource);
+        float restored = Mathf.Min(amount, Mathf.Max(0f, target.GetAttribute(maximum) - current));
+        if (restored > 0) target.SetAttribute(resource, current + restored);
+        return restored;
     }
     #endregion
 

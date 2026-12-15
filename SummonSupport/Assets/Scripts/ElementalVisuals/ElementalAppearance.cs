@@ -15,7 +15,7 @@ using UnityEngine;
 /// <see cref="ElementalModel"/>. Call <see cref="Refresh"/> (or <see cref="TryRefresh"/>) whenever affinities change.
 ///
 /// Multiplayer: the look is worked out on every machine from the creature's affinities, which are already
-/// shared (minions through MinionProfileData, enemies through NetworkEnemy). Colors are seeded from the
+/// shared (minions through MinionProfileData, enemies through NetworkCreature). Colors are seeded from the
 /// NetworkObjectId, so every machine picks the same ones.
 /// </summary>
 [DisallowMultipleComponent]

@@ -1,9 +1,6 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using SummonSupportEvents;
 using UnityEngine;
-using UnityEngine.Animations;
 
 public class StatusEffectHandler : MonoBehaviour
 {
@@ -12,11 +9,23 @@ public class StatusEffectHandler : MonoBehaviour
     public Rigidbody rigidBody { private set; get; }
     private NetworkCombatant networkCombatant;
     public Dictionary<StatusEffectType, int> SufferedStatusEffects { get; private set; } = new();
+    // Effects this handler applied and when each wears off. Only the side that decides status effects keeps these.
+    private readonly List<(StatusEffects status, float endTime)> expiries = new();
+    private Func<float> expiryTick;
 
     void Awake()
     {
         InitializeStatusEffectDict();
         networkCombatant = GetComponent<NetworkCombatant>();
+        expiryTick = ExpiryTick;
+    }
+    void OnEnable()
+    {
+        if (expiries.Count > 0) TickManager.Schedule(expiryTick, 0f);
+    }
+    void OnDisable()
+    {
+        TickManager.Cancel(expiryTick);
     }
     void Start()
     {
@@ -46,57 +55,42 @@ public class StatusEffectHandler : MonoBehaviour
 
     public void HandleStatusEffect(StatusEffects status, bool add)
     {
-        //Debug.Log($"Adding {status.EffectType} = {true}");
 
         if (stateHandler == null) return;
         // One-off reactions when an effect lands.
         if (add)
         {
-            switch (status.EffectType)
-            {
-                case StatusEffectType.Chilled:
-                    {
-                        if (GetStatusEffectValue(StatusEffectType.Chilled) > 4)
-                            EventDeclarer.FrozenSolid?.Invoke(livingBeing);
-                        break;
-                    }
-                case StatusEffectType.Overheated:
-                    {
-                        EventDeclarer.Overheating?.Invoke(livingBeing);
-                        break;
-                    }
-                case StatusEffectType.KnockBack:
-                    {
-                        KnockInTheAir();
-                        break;
-                    }
-                case StatusEffectType.Pulled:
-                    {
-                        if (GetStatusEffectValue(StatusEffectType.Pulled) > 0)
-                        {
-                            EventDeclarer.GraspingVines?.Invoke(livingBeing);
-                        }
-                        break;
-                    }
-                case StatusEffectType.Infected:
-                    {
-                        if (GetStatusEffectValue(StatusEffectType.Infected) > 4)
-                        {
-                            EventDeclarer.SpreadVirus?.Invoke(livingBeing);
-                        }
-                        break;
-                    }
-                case StatusEffectType.Slipping:
-                    {
-                        if (GetStatusEffectValue(StatusEffectType.Slipping) > 3)
-                        {
-                            EventDeclarer.Slipping?.Invoke(livingBeing);
-                        }
-                        break;
-                    }
-            }
+            if (GetStatusEffectValue(status.EffectType) >= status.VisualMinStacks) ShowVisual(status);
+            if (status.EffectType == StatusEffectType.KnockBack) KnockInTheAir();
         }
         RefreshLastingEffects();
+    }
+
+    /// <summary>Spawns the effect's visual on this creature (see StatusEffects.Visual).</summary>
+    public void ShowVisual(StatusEffects status)
+    {
+        if (status.Visual == null) return;
+        Vector3 position = transform.position + status.VisualOffset;
+        GameObject visual = status.VisualFollowsCreature
+            ? Instantiate(status.Visual, position, Quaternion.identity, transform)
+            : Instantiate(status.Visual, position, Quaternion.identity);
+        if (status.VisualLifetime > 0f) Destroy(visual, status.VisualLifetime);
+        Begin(visual, livingBeing);
+    }
+
+    /// <summary>Spawns the death effect of every effect the creature dies with enough stacks of (see StatusEffects.DeathEffect).</summary>
+    public void SpawnDeathEffects()
+    {
+        foreach (StatusEffects status in GameCatalog.Current.StatusEffects)
+        {
+            if (status == null || status.DeathEffect == null || GetStatusEffectValue(status.EffectType) < status.DeathEffectMinStacks) continue;
+            Begin(Instantiate(status.DeathEffect, transform.position, Quaternion.identity), livingBeing);
+        }
+    }
+
+    private static void Begin(GameObject effect, LivingBeing creature)
+    {
+        foreach (I_StatusEffectVisual part in effect.GetComponentsInChildren<I_StatusEffectVisual>()) part.Begin(creature);
     }
 
     /// <summary>
@@ -124,7 +118,11 @@ public class StatusEffectHandler : MonoBehaviour
 
         effectSource = source;
         ChangeStatusEffect(status, Add);
-        if (Add) StartCoroutine(RemoveStatusEffect(status, status.Duration));
+        if (Add)
+        {
+            expiries.Add((status, Time.time + status.Duration));
+            TickManager.Schedule(expiryTick, status.Duration);
+        }
     }
 
     /// <summary>Applies a status effect change the host sent. The host also says when it ends.</summary>
@@ -153,11 +151,23 @@ public class StatusEffectHandler : MonoBehaviour
             HandleStatusEffect(status, false);
         }
     }
-    private IEnumerator RemoveStatusEffect(StatusEffects status, float duration)
+    // Ends every effect whose time is up, then waits until the next one is due (or stops when none are left).
+    private float ExpiryTick()
     {
-        yield return new WaitForSeconds(duration);
+        float now = Time.time;
+        // Ending an effect can start others, which are added at the end of the list, so walking backwards is safe.
+        for (int i = expiries.Count - 1; i >= 0; i--)
+        {
+            if (expiries[i].endTime > now) continue;
+            StatusEffects status = expiries[i].status;
+            expiries.RemoveAt(i);
+            AlterStatusEffectList(status, false);
+        }
 
-        AlterStatusEffectList(status, false);
+        if (expiries.Count == 0) return -1f;
+        float soonest = float.MaxValue;
+        foreach ((StatusEffects _, float endTime) in expiries) soonest = Mathf.Min(soonest, endTime);
+        return Mathf.Max(0f, soonest - now);
     }
     public bool HasStatusEffect(StatusEffectType status)
     {

@@ -49,7 +49,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 935145911426341056}
   - {fileID: 3814510259495128087}
   - {fileID: 3804665462750470749}
   m_Father: {fileID: 0}
@@ -79,24 +78,28 @@ MonoBehaviour:
   <TickRateRegenerationInSeconds>k__BackingField: 1
   <HealthRegeneration>k__BackingField: 1
   <PowerRegeneration>k__BackingField: 1
-  <Cold>k__BackingField: 0
-  <Water>k__BackingField: 0
-  <Earth>k__BackingField: 0
-  <Heat>k__BackingField: 0
-  <Air>k__BackingField: 0
-  <Electricity>k__BackingField: 0
-  <Poison>k__BackingField: 0
-  <Acid>k__BackingField: 0
-  <Bacteria>k__BackingField: 0
-  <Fungi>k__BackingField: 0
-  <Plant>k__BackingField: 0
-  <Virus>k__BackingField: 0
-  <Radiation>k__BackingField: 0
-  <Light>k__BackingField: 0
-  <Psychic>k__BackingField: 0
-  <Piercing>k__BackingField: 0
-  <Bludgeoning>k__BackingField: 0
-  <Slashing>k__BackingField: 0
+  affinities:
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  physicalResistances:
+  - 0
+  - 0
+  - 0
+  - 0
   <XP_OnDeath>k__BackingField: 5
 --- !u!114 &6420015540202892481
 MonoBehaviour:
@@ -202,7 +205,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4cddb68e1da92324a873ad3ce098c4ee, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CreatureHPCanvasHandler
+  m_EditorClassIdentifier: Assembly-CSharp::CreatureHealthBar
 --- !u!65 &5058052080107270826
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -480,100 +483,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4428025582669882376}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &2114070764427918350
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 4428025582669882376}
-    m_Modifications:
-    - target: {fileID: 1219155355801866678, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.19
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1728148701469152973, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4228870143303046649, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7067589349283284503, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_Name
-      value: Minion_HP_Canvas
-      objectReference: {fileID: 0}
-    - target: {fileID: 8011221658953694246, guid: 109eb7ae7e7f50749833eb11d6225f44,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 109eb7ae7e7f50749833eb11d6225f44, type: 3}
---- !u!4 &935145911426341056 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1273672520364090574, guid: 109eb7ae7e7f50749833eb11d6225f44,
-    type: 3}
-  m_PrefabInstance: {fileID: 2114070764427918350}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3694739955261441462
 PrefabInstance:
   m_ObjectHideFlags: 0

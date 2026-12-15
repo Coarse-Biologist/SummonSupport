@@ -13,7 +13,7 @@ using UnityEngine;
 ///  - an Animator on the model with the model's Avatar (the FBX importer is set to Generic / create avatar if needed),
 ///  - an Animator Controller laid out like the other creature controllers (Idle, Run, Melee, Projectile,
 ///    SpecialAbility, the three action states falling back to Idle), filled with the FBX's clips,
-///  - the hitbox (the root BoxCollider) fitted to the model's renderers, and the HP bar moved to the top of it,
+///  - the hitbox (the root BoxCollider) fitted to the model's renderers (the HP bar sits on top of it: CreatureHealthBar),
 ///  - the ability spawn point placed at the front of the model, plus a hand-tuned offset and rotation,
 ///  - ragdoll bodies: a small collider for each piece of the model on the bone that moves it, optionally joined,
 ///  - the variant registered in the network prefab lists (the project has one: DefaultNetworkPrefabs).
@@ -29,7 +29,6 @@ public class EnemyFromMeshSetup : EditorWindow
     private const string EnemiesFolder = "Assets/Prefabs/LivingBeings/Enemies";
     private const string AnimatorsFolder = "Assets/Animation/Animators";
     private const string PreviewClipPrefix = "__preview__";
-    private const string HpCanvasName = "HP_Canvas";
     private const float TransitionDuration = 0.25f;
 
     // The states the creature scripts play by name (AIChaseState, AIPeacefulState, AIObedienceState, ChargeAbilityMono).
@@ -196,7 +195,6 @@ public class EnemyFromMeshSetup : EditorWindow
         try
         {
             BoxCollider hitbox = root.GetComponent<BoxCollider>();
-            float oldHitboxTop = hitbox != null ? hitbox.center.y + hitbox.size.y * 0.5f : 0f;
             Animator oldAnimator = root.GetComponentInChildren<Animator>(true);
             AnimatorCullingMode cullingMode = oldAnimator != null ? oldAnimator.cullingMode : AnimatorCullingMode.CullUpdateTransforms;
 
@@ -213,7 +211,6 @@ public class EnemyFromMeshSetup : EditorWindow
                     bounds.center -= new Vector3(0f, bounds.min.y, 0f);
                 }
                 FitHitbox(hitbox, bounds, report);
-                MoveHpCanvas(root.transform, bounds.max.y - oldHitboxTop);
                 PlaceAbilitySpawn(root, bounds, report);
             }
 
@@ -493,14 +490,6 @@ public class EnemyFromMeshSetup : EditorWindow
         hitbox.center = bounds.center;
         hitbox.size = bounds.size;
         report.AppendLine($"Hitbox fitted: center {bounds.center:F2}, size {bounds.size:F2}.");
-    }
-
-    /// <summary>Keeps the HP bar the same height above the hitbox as it had before.</summary>
-    private static void MoveHpCanvas(Transform root, float topChange)
-    {
-        Transform canvas = root.Find(HpCanvasName);
-        if (canvas == null) return;
-        canvas.localPosition += new Vector3(0f, topChange, 0f);
     }
 
     private void PlaceAbilitySpawn(GameObject root, Bounds bounds, StringBuilder report)

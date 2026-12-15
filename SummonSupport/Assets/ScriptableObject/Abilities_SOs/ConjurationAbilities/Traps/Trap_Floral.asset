@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6f72222c874821e41bccb5f49eee621c, type: 3}
   m_Name: Trap_Floral
   m_EditorClassIdentifier: Assembly-CSharp::ConjureAbility
+  <Id>k__BackingField: 37
   <Name>k__BackingField: Floral Trap
   <Description>k__BackingField: Throws a trap which then remains to effect others
   <Icon>k__BackingField: {fileID: 0}

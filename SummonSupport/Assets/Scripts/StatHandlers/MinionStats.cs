@@ -13,34 +13,6 @@ public class MinionStats : LivingBeing
     public float BodyScale { private set; get; } = 1f;
     private Vector3 prefabScale;
 
-    //private I_HealthBar healthbarInterface;
-
-    public override void HandleUIAttrDisplay(AttributeType attributeType, float newValue)
-    {
-        // The minion bars live in the local player's UI; there is none before the local player exists.
-        if (PlayerStats.Instance != null && PlayerStats.Instance.UiHandler != null) PlayerStats.Instance.UiHandler.UpdateResourceBar(this, attributeType);
-        switch (attributeType)
-        {
-            case AttributeType.MaxHitpoints:
-                resourceBarInterface?.SetHealthBarMaxValue(GetAttribute(attributeType));
-                break;
-
-            case AttributeType.CurrentHitpoints:
-                resourceBarInterface?.SetHealthBarValue(GetAttribute(attributeType));
-                break;
-
-            case AttributeType.MaxPower:
-                resourceBarInterface?.SetPowerBarMaxValue(GetAttribute(attributeType));
-                break;
-
-            case AttributeType.CurrentPower:
-                resourceBarInterface?.SetPowerBarValue(GetAttribute(attributeType));
-                break;
-            default:
-                break;
-
-        }
-    }
 
     protected override void Start()
     {
@@ -58,9 +30,8 @@ public class MinionStats : LivingBeing
         yield return null; // wartet 1 Frame – nach allen Start()-Methoden
 
         // Online, each player only controls (and sees the health bars of) the minions they crafted.
-        if (!NetworkEnemy.IsLocalPlayersMinion(this)) yield break;
-        EventDeclarer.newMinionAdded?.Invoke(this);
-        PlayerUIHandler.Instance.AddMinionHP(this);
+        if (!NetworkCreature.IsLocalPlayersMinion(this)) yield break;
+        EventDeclarer.NewMinionAdded?.Invoke(this);
     }
 
     /// <summary>Max hitpoints + max power + strongest base affinity; see <see cref="IsGreaterForm"/>.</summary>
@@ -108,12 +79,12 @@ public class MinionStats : LivingBeing
         if (maxHitpoints > 0 && ResourceAttributesDict.TryGetValue(AttributeType.MaxHitpoints, out var maxHp))
         {
             maxHp.Set(maxHitpoints);
-            HandleUIAttrDisplay(AttributeType.MaxHitpoints, maxHitpoints);
+            NotifyResourceChanged(AttributeType.MaxHitpoints);
         }
         if (maxPower > 0 && ResourceAttributesDict.TryGetValue(AttributeType.MaxPower, out var maxPow))
         {
             maxPow.Set(maxPower);
-            HandleUIAttrDisplay(AttributeType.MaxPower, maxPower);
+            NotifyResourceChanged(AttributeType.MaxPower);
         }
     }
 
@@ -121,7 +92,7 @@ public class MinionStats : LivingBeing
     {
         base.RestoreResources();
         // Online, the host's hitpoints and power are the real ones, so it has to fill them too.
-        if (NetworkSession.IsOnline && TryGetComponent(out NetworkEnemy networkEnemy)) networkEnemy.RequestRestoreResources();
+        if (NetworkSession.IsOnline && TryGetComponent(out NetworkCreature networkCreature)) networkCreature.RequestRestoreResources();
     }
 
     private bool removed;
@@ -152,7 +123,7 @@ public class MinionStats : LivingBeing
     private void OnDestroy()
     {
         if (AlchemyHandler.Instance != null) AlchemyHandler.Instance.RemoveActiveMinion(this);
-        if (!Dead) EventDeclarer.minionDied?.Invoke(gameObject); // a minion that died already said so in Die
+        if (!Dead) EventDeclarer.MinionDied?.Invoke(gameObject); // a minion that died already said so in Die
     }
 
     public override void Die()
@@ -160,79 +131,34 @@ public class MinionStats : LivingBeing
         if (Dead) return;
         Dead = true;
         abilityHandler.StopAllToggledAbilities();
-        EventDeclarer.minionDied?.Invoke(gameObject);
-        // No regeneration change needed: the dead don't regenerate (LivingBeing.RegenerateRoutine).
+        EventDeclarer.MinionDied?.Invoke(gameObject);
+        // No regeneration change needed: the dead don't regenerate (LivingBeing.RegenerateTick).
         if (ragdollScript != null) ragdollScript.CauseDestruction(true);
-        ToggleDeath(true);
-    }
-
-    private bool deathShown;
-
-    // Death and resurrection undo each other exactly, and showing the same one twice does nothing.
-    private void ToggleDeath(bool dead)
-    {
-        if (deathShown == dead) return;
-        deathShown = dead;
-
-        if (dead)
-        {
-            if (!TryGetComponent(out I_InteractResurrect _)) gameObject.AddComponent<I_InteractResurrect>();
-            if (TryGetComponent(out BoxCollider collider))
-            {
-                collider.isTrigger = true;
-                collider.size *= 3f;
-            }
-            if (gameObject.TryGetComponent(out AIStateHandler stateHandler))
-            {
-                stateHandler.SetDead(true);
-            }
-        }
-        else
-        {
-            if (gameObject.TryGetComponent(out I_InteractResurrect resurrectScript))
-                Destroy(resurrectScript);
-            if (TryGetComponent(out BoxCollider collider))
-            {
-                collider.isTrigger = false;
-                collider.size /= 3f;
-
-            }
-            if (gameObject.TryGetComponent(out AIStateHandler stateHandler))
-            {
-                stateHandler.SetDead(false);
-
-                //Debug.Log("Setting state handler death to false");
-                //stateHandler.StartCoroutine(stateHandler.RunStateMachine());
-            }
-            // Dying took the minion's health bar away (minionDied), so coming back brings it back.
-            if (NetworkEnemy.IsLocalPlayersMinion(this) && PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.AddMinionHP(this);
-
-        }
+        Revivable.SetDown(this, true);
     }
 
     public void Resurrect()
     {
         if (!Dead) return;
-        // Online, the host resurrects the minion and every machine sees it come back (see NetworkEnemy).
-        if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && TryGetComponent(out NetworkEnemy networkEnemy) && networkEnemy.IsSpawned)
+        // Online, the host resurrects the minion and every machine sees it come back (see NetworkCreature).
+        if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && TryGetComponent(out NetworkCreature networkCreature) && networkCreature.IsSpawned)
         {
-            networkEnemy.RequestResurrect();
+            networkCreature.RequestResurrect();
             return;
         }
 
-        //Debug.Log($"Resurrecting minion {Name}");
-        ToggleDeath(false);
-        SetDead(false);
+        ApplyReplicatedResurrection();
         ChangeAttribute(AttributeType.CurrentHitpoints, 50f);
-        if (ragdollScript != null) ragdollScript.ReverseDestruction();
     }
 
     /// <summary>Client side: shows a resurrection the host made. The host also sends the new hitpoints.</summary>
     public void ApplyReplicatedResurrection()
     {
-        ToggleDeath(false);
+        Revivable.SetDown(this, false);
         SetDead(false);
         if (ragdollScript != null) ragdollScript.ReverseDestruction();
+        // Dying took the minion out of the party (MinionDied: its health bar went), so coming back brings it back.
+        if (NetworkCreature.IsLocalPlayersMinion(this)) EventDeclarer.NewMinionAdded?.Invoke(this);
     }
 
 }

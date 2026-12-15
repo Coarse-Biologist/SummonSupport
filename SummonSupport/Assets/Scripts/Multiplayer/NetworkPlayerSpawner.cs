@@ -4,10 +4,14 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>
+/// Host side: spawns each player's object once a gameplay scene has loaded for the session, and for players who join
+/// later. Every scene the session loads through Netcode is a gameplay scene (the menu is returned to after the session
+/// ends), so this works for any level the host starts.
+/// </summary>
 public class NetworkPlayerSpawner : MonoBehaviour
 {
     [SerializeField] private NetworkObject playerPrefab;
-    [SerializeField] private string gameplaySceneName = "Map1";
 
     private readonly Dictionary<ulong, NetworkObject> players = new();
     private NetworkManager networkManager;
@@ -63,7 +67,7 @@ public class NetworkPlayerSpawner : MonoBehaviour
     {
         if (networkManager == null || !networkManager.IsListening || !networkManager.IsServer) return;
 
-        ulong killer = enemy.GetComponent<NetworkEnemy>() is NetworkEnemy networkEnemy ? networkEnemy.LastAttackerClientId : NetworkManager.ServerClientId;
+        ulong killer = enemy.GetComponent<NetworkCreature>() is NetworkCreature networkCreature ? networkCreature.LastAttackerClientId : NetworkManager.ServerClientId;
         float baseXp = enemy.XP_OnDeath;
 
         foreach (ulong clientId in networkManager.ConnectedClientsIds)
@@ -72,14 +76,13 @@ public class NetworkPlayerSpawner : MonoBehaviour
             NetworkObject playerObject = networkManager.SpawnManager.GetPlayerNetworkObject(clientId);
             if (playerObject == null) continue;
 
-            if (clientId == NetworkManager.ServerClientId) playerObject.GetComponent<PlayerStats>().GainXP(amount);
-            else playerObject.GetComponent<NetworkPlayer>().GrantXp(amount, clientId);
+            playerObject.GetComponent<NetworkPlayer>().GrantXpRpc(amount);
         }
     }
 
     private void OnLoadEventCompleted(string sceneName, LoadSceneMode loadSceneMode, List<ulong> clientsCompleted, List<ulong> clientsTimedOut)
     {
-        gameplayLoaded = sceneName == gameplaySceneName;
+        gameplayLoaded = loadSceneMode == LoadSceneMode.Single;
         if (!gameplayLoaded) return;
 
         foreach (ulong clientId in networkManager.ConnectedClientsIds)
@@ -113,8 +116,9 @@ public class NetworkPlayerSpawner : MonoBehaviour
             if (client.PlayerObject != null && client.PlayerObject.IsSpawned) client.PlayerObject.Despawn(true);
         players.Clear();
 
-        SceneEventProgressStatus status = networkManager.SceneManager.LoadScene(gameplaySceneName, LoadSceneMode.Single);
-        if (status != SceneEventProgressStatus.Started) Debug.LogError($"[Spawner] could not restart {gameplaySceneName}: {status}");
+        string level = SceneManager.GetActiveScene().name;
+        SceneEventProgressStatus status = networkManager.SceneManager.LoadScene(level, LoadSceneMode.Single);
+        if (status != SceneEventProgressStatus.Started) Debug.LogError($"[Spawner] could not restart {level}: {status}");
     }
 
     private void SpawnPlayer(ulong clientId)

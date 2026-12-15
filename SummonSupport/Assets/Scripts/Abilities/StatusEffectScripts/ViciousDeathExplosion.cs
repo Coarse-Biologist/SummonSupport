@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class ViciousDeathExplosion : MonoBehaviour
+public class ViciousDeathExplosion : MonoBehaviour, I_StatusEffectVisual
 {
     [field: SerializeField] public float ExplosionDamage { private set; get; } = 30;
     private List<LivingBeing> livingBeings = new();
-    public void CheckTargetToExplodeOn(CharacterTag characterType)
+    /// <summary>Hurts the allies of the creature that died around where it died.</summary>
+    public void Begin(LivingBeing deadCreature)
     {
+        CharacterTag characterType = deadCreature.CharacterTag;
         Collider[] hits = Physics.OverlapCapsule(transform.position + Vector3.up, transform.position - Vector3.up, 10);
         foreach (Collider hitObject in hits)
         {

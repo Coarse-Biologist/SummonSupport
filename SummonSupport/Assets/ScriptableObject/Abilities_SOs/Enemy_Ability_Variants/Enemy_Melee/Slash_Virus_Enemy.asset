@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7d1854101543804bb043f80b060a821, type: 3}
   m_Name: Slash_Virus_Enemy
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 254
   <Name>k__BackingField: Water Slash
   <Description>k__BackingField: Melee attack with small area of effect directly ahead
     of the caster

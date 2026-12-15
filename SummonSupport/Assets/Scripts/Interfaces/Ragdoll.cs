@@ -53,7 +53,6 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
 
     public void CauseDestruction(bool SaveTransformData = false)
     {
-        //Debug.Log($"causing destruction");
         if (SaveTransformData) SavePreRagdollTransformData();
 
         RagDoll(true);

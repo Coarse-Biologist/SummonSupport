@@ -13,10 +13,14 @@ public class PlayerUIHandler : MonoBehaviour
     [field: SerializeField] public bool ShowDirection { private set; get; } = false;
 
     private UIDocument uiDoc;
-    private VisualTreeAsset UIPrefabAssets;
+    private const string HealthBarClass = "healthbar";
+    /// <summary>The HUD bars of the player's minions, and the one selected for orders (ResourceBarStyle.uss).</summary>
+    private const string MinionHealthBarClass = "minion-healthbar";
+    private const string SelectedMinionClass = "minion-healthbar--selected";
 
 
     PlayerStats playerStats;
+    PlayerProgression progression;
     private VisualElement root;
     private VisualElement minionHPBars;
     private VisualElement playerUI;
@@ -25,8 +29,8 @@ public class PlayerUIHandler : MonoBehaviour
     private ProgressBar playerPowerBar;
     private ProgressBar playerXP_Bar;
     private VisualElement questInfoContainer;
-    private int activeQuestIndex = 0;
     private Label questInfoLabel;
+    private Label stormCountdownLabel;
 
     private List<Quest_SO> ActiveQuests = new();
 
@@ -36,6 +40,8 @@ public class PlayerUIHandler : MonoBehaviour
     private Dictionary<LivingBeing, ProgressBar> HPDict = new Dictionary<LivingBeing, ProgressBar>();
     void Awake()
     {
+        playerStats = GetComponent<PlayerStats>();
+        progression = GetComponent<PlayerProgression>();
         if (NetworkSession.IsOnline) return;
         if (Instance == null)
             Instance = this;
@@ -50,32 +56,40 @@ public class PlayerUIHandler : MonoBehaviour
 
     void OnEnable()
     {
-        EventDeclarer.renameMinion?.AddListener(SetMinionName);
-        EventDeclarer.newMinionAdded?.AddListener(AddMinionHP);
-        EventDeclarer.minionRecycled?.AddListener(RemoveMinionHP);
-        EventDeclarer.minionDied?.AddListener(RemoveMinionHP);
+        EventDeclarer.RenameMinion?.AddListener(SetMinionName);
+        EventDeclarer.NewMinionAdded?.AddListener(AddMinionHP);
+        EventDeclarer.MinionRecycled?.AddListener(RemoveMinionHP);
+        EventDeclarer.MinionDied?.AddListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.AddListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.AddListener(RemoveActiveQuest);
+        EventDeclarer.UsingUI?.AddListener(HideResourceBars);
+        playerStats.ResourceChanged += OnPlayerResourceChanged;
+        progression.XpChanged += ShowPlayerXP;
+        foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged += OnMinionResourceChanged;
     }
 
     void OnDisable()
     {
-        EventDeclarer.renameMinion?.RemoveListener(SetMinionName);
-        EventDeclarer.newMinionAdded?.RemoveListener(AddMinionHP);
-        EventDeclarer.minionRecycled?.RemoveListener(RemoveMinionHP);
-        EventDeclarer.minionDied?.RemoveListener(RemoveMinionHP);
+        EventDeclarer.RenameMinion?.RemoveListener(SetMinionName);
+        EventDeclarer.NewMinionAdded?.RemoveListener(AddMinionHP);
+        EventDeclarer.MinionRecycled?.RemoveListener(RemoveMinionHP);
+        EventDeclarer.MinionDied?.RemoveListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.RemoveListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.RemoveListener(RemoveActiveQuest);
-
+        EventDeclarer.UsingUI?.RemoveListener(HideResourceBars);
+        playerStats.ResourceChanged -= OnPlayerResourceChanged;
+        progression.XpChanged -= ShowPlayerXP;
+        foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged -= OnMinionResourceChanged;
     }
 
     void Start()
     {
         SetUpUI();
-        UpdateMaxValueResourceBar(playerStats, AttributeType.CurrentHitpoints);
-        UpdateResourceBar(playerStats, AttributeType.CurrentHitpoints);
-        UpdateResourceBar(playerStats, AttributeType.CurrentPower);
-        SetPlayerXP(playerStats.CurrentXP);
+        OnPlayerResourceChanged(playerStats, AttributeType.MaxHitpoints);
+        OnPlayerResourceChanged(playerStats, AttributeType.CurrentHitpoints);
+        OnPlayerResourceChanged(playerStats, AttributeType.MaxPower);
+        OnPlayerResourceChanged(playerStats, AttributeType.CurrentPower);
+        ShowPlayerXP();
         InvokeRepeating("QuestLocCheckLoop", 10, 5f);
 
     }
@@ -83,7 +97,6 @@ public class PlayerUIHandler : MonoBehaviour
     private void SetUpUI()
     {
         uiDoc = UI_DocHandler.Instance.ui;
-        UIPrefabAssets = UI_DocHandler.Instance.UIPrefabAssets;
         root = uiDoc.rootVisualElement;
         playerUI = root.Q<VisualElement>("MainUI");
 
@@ -94,6 +107,7 @@ public class PlayerUIHandler : MonoBehaviour
 
         questInfoContainer = playerUI.Q<VisualElement>("QuestInfoContainer");
         questInfoLabel = questInfoContainer.Q<Label>("QuestInfoLabel");
+        stormCountdownLabel = playerUI.Q<Label>("StormCountdownLabel");
 
 
 
@@ -105,37 +119,34 @@ public class PlayerUIHandler : MonoBehaviour
 
         playerUI.style.opacity = 100f;
         craftingUI.style.opacity = 100f;
-        playerStats = PlayerStats.Instance;
 
         // Quests can arrive before this label exists (online, a joining player is sent them as their player spawns).
         if (QuestHandler.ActiveQuests.Count > 0) ShowQuestInfo(QuestHandler.ActiveQuests[0]);
     }
 
-    void UpdateMaxValueResourceBar(LivingBeing creature, AttributeType attributeType)
-    {
-        playerHealthBar.highValue = playerStats.GetAttribute(AttributeType.MaxHitpoints);
-        playerPowerBar.highValue = playerStats.GetAttribute(AttributeType.MaxPower);
-        playerXP_Bar.highValue = playerStats.MaxXP;
-    }
-
     public void AddMinionHP(LivingBeing livingBeing)
     {
-        //Debug.Log($"adding health bar for {livingBeing}");
-        TemplateContainer prefabContainer = UIPrefabAssets.Instantiate();
-
-        ProgressBar minionHP = prefabContainer.Q<ProgressBar>("HealthbarPrefab");
-
-        if (HPDict.TryAdd(livingBeing, minionHP))
+        if (!HPDict.ContainsKey(livingBeing))
         {
-            if (minionHP == null) minionHP = new ProgressBar();
+            ProgressBar minionHP = new();
+            minionHP.AddToClassList(HealthBarClass);
+            minionHP.AddToClassList(MinionHealthBarClass);
+            HPDict.Add(livingBeing, minionHP);
+            livingBeing.ResourceChanged += OnMinionResourceChanged;
             ShowMinionHitpoints(minionHP, livingBeing);
             if (minionHPBars == null) Debug.Log("Error: minion HP visual element doesnt exist");
             minionHPBars.Add(minionHP);
-            minionHP.RegisterCallback<ClickEvent>(evt => OnMinionSelect(minionHP));
+            // Clicking a minion's bar selects it for orders, or deselects it.
+            minionHP.RegisterCallback<ClickEvent>(_ => minionHP.EnableInClassList(SelectedMinionClass, CommandMinion.ToggleSelectedMinion(livingBeing)));
         }
         CommandMinion.SetMinionHPColor(playerStats.GetHighestAffinity(out float dontCare, 1));
-        //else Debug.Log("The minion HP progress bar is already present ");
     }
+    /// <summary> The HP, power and XP bars are hidden while the player uses a bench, whose screens take their place. </summary>
+    private void HideResourceBars(bool usingUI)
+    {
+        resourceBarsContainer.style.visibility = usingUI ? Visibility.Hidden : Visibility.Visible;
+    }
+
     private void SetMinionName(LivingBeing minionStats)
     {
         if (HPDict.TryGetValue(minionStats, out ProgressBar minionHP))
@@ -152,24 +163,13 @@ public class PlayerUIHandler : MonoBehaviour
             ProgressBar minionHP = GetLivingBeingHPBar(livingBeing);
             if (minionHP != null)
             {
+                livingBeing.ResourceChanged -= OnMinionResourceChanged;
                 HPDict.Remove(livingBeing);
                 minionHPBars.Remove(minionHP);
             }
         }
 
     }
-    private LivingBeing GetLivingBeingFromHPBar(ProgressBar minionHP)
-    {
-        LivingBeing minion = null;
-        foreach (KeyValuePair<LivingBeing, ProgressBar> kvp in HPDict)
-            if (HPDict[kvp.Key] == minionHP)
-            {
-                minion = kvp.Key;
-                return minion;
-            }
-        return minion;
-    }
-
     private ProgressBar GetLivingBeingHPBar(LivingBeing minion)
     {
         if (HPDict.TryGetValue(minion, out ProgressBar bar))
@@ -179,39 +179,11 @@ public class PlayerUIHandler : MonoBehaviour
             return null;
         }
     }
-    private void OnMinionSelect(ProgressBar minionHP)
-    {
-        LivingBeing minionStats = GetLivingBeingFromHPBar(minionHP);
-        if (minionStats == null) return;
 
-        bool selected = CommandMinion.ToggleSelectedMinion(minionStats);
-        SetHPGlow(minionHP, selected);
-    }
-
-    private void SetHPGlow(ProgressBar minionHP, bool glow)
+    private void OnMinionResourceChanged(LivingBeing minion, AttributeType attributeType)
     {
-        Color color = glow ? Color.yellow : Color.clear;
-        minionHP.style.borderBottomColor = color;
-        minionHP.style.borderRightColor = color;
-        minionHP.style.borderLeftColor = color;
-        minionHP.style.borderTopColor = color;
-    }
-
-    public void UpdateResourceBar(LivingBeing livingBeing, AttributeType attributeType)
-    {
-        if (livingBeing.CharacterTag == CharacterTag.Player)
-        {
-            SetPlayerAttribute(attributeType);
-        }
-        else if (livingBeing.CharacterTag == CharacterTag.Minion)
-        {
-            SetMinionHealthBar(livingBeing);
-        }
-    }
-    private void SetMinionHealthBar(LivingBeing livingBeing)
-    {
-        ProgressBar hpBar = GetLivingBeingHPBar(livingBeing);
-        if (hpBar != null) ShowMinionHitpoints(hpBar, livingBeing);
+        if (attributeType != AttributeType.CurrentHitpoints && attributeType != AttributeType.MaxHitpoints) return;
+        if (HPDict.TryGetValue(minion, out ProgressBar hpBar)) ShowMinionHitpoints(hpBar, minion);
     }
 
     // The bar's maximum is the minion's maximum hitpoints (temporary changes included), set every time, so it
@@ -224,19 +196,24 @@ public class PlayerUIHandler : MonoBehaviour
         hpBar.title = $"{minion.Name} HP: {hp}";
     }
 
-    private void SetPlayerAttribute(AttributeType attributeType)
+    private void OnPlayerResourceChanged(LivingBeing player, AttributeType attributeType)
     {
-        if (playerHealthBar == null || playerPowerBar == null || playerStats == null) return;
-        if (attributeType == AttributeType.CurrentHitpoints)
-            playerHealthBar.value = playerStats.GetAttribute(attributeType);
-        if (attributeType == AttributeType.CurrentPower)
-            playerPowerBar.value = playerStats.GetAttribute(attributeType);
+        if (playerHealthBar == null) return; // the UI is set up in Start
+        float value = player.GetAttribute(attributeType);
+        switch (attributeType)
+        {
+            case AttributeType.CurrentHitpoints: playerHealthBar.value = value; break;
+            case AttributeType.MaxHitpoints: playerHealthBar.highValue = value; break;
+            case AttributeType.CurrentPower: playerPowerBar.value = value; break;
+            case AttributeType.MaxPower: playerPowerBar.highValue = value; break;
+        }
     }
-    public void SetPlayerXP(float playerXP)
+
+    private void ShowPlayerXP()
     {
-        if (playerXP_Bar == null || playerStats == null) return;
-        playerXP_Bar.value = playerStats.CurrentXP;
-        playerXP_Bar.highValue = playerStats.MaxXP;
+        if (playerXP_Bar == null) return;
+        playerXP_Bar.value = progression.CurrentXP;
+        playerXP_Bar.highValue = progression.MaxXP;
     }
 
     public void ShowQuestInfo(Quest_SO quest)
@@ -246,6 +223,14 @@ public class PlayerUIHandler : MonoBehaviour
             questInfoLabel.text = $"{QuestHandler.GetQuestInfo(quest)}";
         }
     }
+    /// <summary>The quiet line at the top of the screen counting down to the next storm; null hides it.</summary>
+    public void ShowStormCountdown(string text)
+    {
+        if (stormCountdownLabel == null) return;
+        stormCountdownLabel.text = text ?? "";
+        stormCountdownLabel.style.display = text != null ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
     private void AddActiveQuest(Quest_SO quest) => ActiveQuests.Add(quest);
     private void RemoveActiveQuest(Quest_SO quest) => ActiveQuests.Remove(quest);
 

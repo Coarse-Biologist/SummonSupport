@@ -132,7 +132,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1184544669183294209, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
-      propertyPath: <Cold>k__BackingField
+      propertyPath: affinities.Array.data[1]
       value: 200
       objectReference: {fileID: 0}
     - target: {fileID: 1749411863740822461, guid: c49ee3750403ce64dbcdf2f4a2694c33,
@@ -216,21 +216,6 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4014094282819054032, guid: c49ee3750403ce64dbcdf2f4a2694c33,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5220289390946239552, guid: c49ee3750403ce64dbcdf2f4a2694c33,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5275264051146453304, guid: c49ee3750403ce64dbcdf2f4a2694c33,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.4100001
-      objectReference: {fileID: 0}
-    - target: {fileID: 5720381638099960635, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
       propertyPath: m_AnchorMax.y
       value: 0

@@ -82,7 +82,7 @@ public struct PhysicalResistanceData
     public float value;
 }
 
-/// <summary>Abilities are stored as ability registry indices (SetupManager.AllAbilities), which stay valid between runs.</summary>
+/// <summary>Abilities and status effects are stored by id (GameCatalog), which stays valid between runs.</summary>
 [Serializable]
 public class AbilityData
 {

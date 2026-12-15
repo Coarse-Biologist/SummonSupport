@@ -13,10 +13,7 @@ public class EnemySpawnHandler : MonoBehaviour
 
 
 
-    [field: SerializeField] public GameObject[] enemyPrefab { get; private set; } = new GameObject[3];
     [field: SerializeField] public GameObject SpawnCenter { get; private set; } = null;
-    [field: SerializeField] public List<GameObject> AllCreatures { get; private set; } = new();
-    [field: SerializeField] public List<CreatureDict> ElementCreatureDict { get; private set; } = new();
 
     #region Creature scaling
     // How creatures scale with their level, and the level chances per difficulty, are in the balance settings (BalanceSettings_SO).
@@ -32,7 +29,6 @@ public class EnemySpawnHandler : MonoBehaviour
     #region Setup
     void Start()
     {
-        //if (Active) InvokeRepeating("SpawnEnemies", 0f, 10f);
     }
 
 
@@ -59,9 +55,9 @@ public class EnemySpawnHandler : MonoBehaviour
         if (spawnInfo == null) throw new Exception("Spawn info doesnt exist for the function: (Spawn waves of enemies)!");
         if (spawnInfo.Creatures.Length > 0)
         {
+            spawnInfo.BeginSpawning();
             for (int i = spawnInfo.Waves; i > 0; i--)
             {
-                //Debug.Log($"Spawning wave {i}");
                 List<LivingBeing> spawnedCreatures = new();
 
                 List<Vector3> spawnLocs = GetSpawnLocations(spawnInfo.transform.position, spawnInfo.Radius, spawnInfo.MinimumCreaturesPerWave);
@@ -85,6 +81,7 @@ public class EnemySpawnHandler : MonoBehaviour
                         MoveTowardTarget(lb, spawnInfo.TargetLocation.position);
                     }
                 }
+                spawnInfo.RecordWave(spawnedCreatures);
                 // increment Rounds of enemies spawned.
                 IncrementRoundsSpawned(true);
                 yield return new WaitForSeconds(spawnInfo.SecondsPerWave);
@@ -187,15 +184,11 @@ public class EnemySpawnHandler : MonoBehaviour
     /// <summary>Resistance to its physical type that a creature of the level gains.</summary>
     public static float PhysicalResistanceGain(int level, SpawnLocationInfo spawnInfo) => spawnInfo.CreaturStrengthScalar * Balance.PhysicalResistancePerLevel * level;
 
-    private Element SelectCreatureElement(SpawnLocationInfo spawnInfo = null)
+    // ElementChance decides whether a creature has an element at all; it is then a random one or the spawn point's own.
+    private Element SelectCreatureElement(SpawnLocationInfo spawnInfo)
     {
-        if (spawnInfo.RandomElement)
-        {
-            if (spawnInfo.ElementChance > UnityEngine.Random.Range(0, 100))
-                return GeneralFunctions.GetRandomElement();
-            else return Element.None;
-        }
-        else return spawnInfo.PreferedElement;
+        if (spawnInfo.ElementChance <= UnityEngine.Random.Range(0, 100)) return Element.None;
+        return spawnInfo.RandomElement ? GeneralFunctions.GetRandomElement() : spawnInfo.PreferedElement;
     }
     private PhysicalType SelectCreaturePhysical(SpawnLocationInfo spawnInfo = null)
     {
@@ -206,18 +199,12 @@ public class EnemySpawnHandler : MonoBehaviour
     public void ModifyCreatureAbilties(int level, LivingBeing livingBeing, Element element, PhysicalType physical)
     {
         CreatureAbilityHandler abilityHandler = (CreatureAbilityHandler)livingBeing.abilityHandler;
-        int budget = AbilityCoreBudget(level, NetworkPlayer.AveragePartyLevel());
-        if (element != Element.None) foreach (Ability ability in AbilityLibrary.Enemy_Ability_Library.GetAbilityForElementAndLevel(element, level))
-        {
-            abilityHandler.AddNextAbilitySlot(ability);
-        }
-
-        else abilityHandler.AddNextAbilitySlot(AbilityLibrary.Enemy_Ability_Library.defaultAttack);
+        List<Ability> abilities = element != Element.None ? GameCatalog.Current.EnemyAbilitiesFor(element, level) : null;
+        // Without an element, or with no table entry for it, the enemy fights with the default attack.
+        if (abilities == null || abilities.Count == 0) abilityHandler.AddNextAbilitySlot(GameCatalog.Current.EnemyDefaultAttack);
+        else foreach (Ability ability in abilities) abilityHandler.AddNextAbilitySlot(ability);
     }
 
-    //abilityHandler.LearnAbility(SetupManager.Instance.Enemy_Ability_SO.defaultAttack);
-    //AbilityLibrary.AddElementalAbilities(level, livingBeing, element, budget);
-    //if (physical != PhysicalType.None) AbilityLibrary.AddPhysicalAbilities(level, livingBeing, physical, budget);
 
     #endregion
 }

@@ -1,0 +1,81 @@
+/* The bars over every creature's head, drawn by CreatureBarOverlay in the CreatureBars layer of GamePlayUI.uxml. */
+
+.creature-bars {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* A point at the creature's head, moved there every frame by its translate. */
+.creature-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+/* The bars, hanging centred above that point. */
+.creature-bar__body {
+    position: absolute;
+    bottom: 0;
+    left: -32px;
+    width: 64px;
+}
+
+.creature-bar__status {
+    flex-direction: row;
+    justify-content: center;
+    margin-bottom: 1px;
+}
+
+.creature-bar__status-icon {
+    width: 14px;
+    height: 14px;
+    margin: 0 1px;
+}
+
+.creature-bar__track {
+    height: 7px;
+    background-color: rgba(0, 0, 0, 0.6);
+    border-width: 1px;
+    border-color: rgb(0, 0, 0);
+}
+
+.creature-bar__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    transform-origin: left;
+}
+
+.creature-bar__hp-fill {
+    background-color: rgb(25, 230, 0);
+}
+
+.creature-bar--enemy .creature-bar__hp-fill {
+    background-color: rgb(180, 0, 0);
+}
+
+.creature-bar__overshield-fill {
+    background-color: rgba(255, 217, 77, 0.8);
+    scale: 0 1;
+}
+
+.creature-bar__power {
+    height: 4px;
+    margin-top: 1px;
+}
+
+.creature-bar__power-fill {
+    background-color: rgb(30, 40, 200);
+}
+
+.creature-bar--highlight .creature-bar__track {
+    border-color: rgb(255, 230, 0);
+    background-color: rgba(255, 230, 0, 0.5);
+}

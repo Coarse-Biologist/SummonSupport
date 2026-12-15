@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17ba5c26a93ef3f4d8708059b97a420b, type: 3}
   m_Name: teleport_PlantTrap
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 190
   <Name>k__BackingField: Gaias Escape
   <Description>k__BackingField: Teleports to a location ahead of the user and leaves
     behind a trap

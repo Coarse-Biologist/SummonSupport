@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7d1854101543804bb043f80b060a821, type: 3}
   m_Name: Melee_Heal
   m_EditorClassIdentifier: Assembly-CSharp::MeleeAbility
+  <Id>k__BackingField: 164
   <Name>k__BackingField: First-Aid
   <Description>k__BackingField: Applies heal to an ally directly in front of the
     caster.

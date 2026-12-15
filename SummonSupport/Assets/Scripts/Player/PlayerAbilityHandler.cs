@@ -7,12 +7,11 @@ public class PlayerAbilityHandler : AbilityHandler
 {
     PlayerInputActions inputActions;
     public static Ability DashAbility { private set; get; }
-    public Ability selectedAbility { private set; get; }
     private LivingBeing playerStats;
-    public string currentAnimation;
-    private int currentAbilityIndex;
     /// <summary>The player's ability slots: 1, 2, 3, Q, E and F.</summary>
     public const int SlotCount = 6;
+    /// <summary>Each slot's key binding, by slot number.</summary>
+    public static readonly string[] SlotNames = { "1", "2", "3", "Q", "E", "F" };
 
     /// <summary>Raised when what is in this player's slots changed (e.g. so its potion belt can follow).</summary>
     public event System.Action SlotsChanged;
@@ -22,8 +21,6 @@ public class PlayerAbilityHandler : AbilityHandler
         base.Start();
         SetAllAbilitySlots();
         UpdateAbilities();
-        //playerStats = GetComponent<LivingBeing>();
-        //modHandler = AbilityModHandler.Instance;
         playerStats = GetComponent<PlayerStats>();
         SlotsChanged?.Invoke();
     }
@@ -39,7 +36,6 @@ public class PlayerAbilityHandler : AbilityHandler
     void OnEnable()
     {
         inputActions ??= new PlayerInputActions();
-        //RegisterInputEvents(true);
         EventDeclarer.PlayerLearnedAbility?.AddListener(LearnAbility);
 
 
@@ -59,7 +55,6 @@ public class PlayerAbilityHandler : AbilityHandler
 
     void OnDisable()
     {
-        //RegisterInputEvents(false);
         EventDeclarer.PlayerLearnedAbility?.RemoveListener(LearnAbility);
 
         inputActions.Player.Ability1.performed -= OnAbility1;
@@ -156,21 +151,14 @@ public class PlayerAbilityHandler : AbilityHandler
     public void OnAbilityE(InputAction.CallbackContext context) => OnSlot(4);
     public void OnAbilityF(InputAction.CallbackContext context) => OnSlot(5);
 
-    // Every slot key works the same: the slot's ability becomes the selected one, then it is used if it can be.
+    // Every slot key works the same: the slot's ability is used if it can be.
     private void OnSlot(int slot)
     {
         Ability ability = GetAbilityInSlot(slot);
-        SetSelectedAbility(ability, slot);
         if (!CheckAbilityUsePossible(ability)) return;
         OnAbility(ability, slot);
     }
 
-    public void OnSelectedAbility(InputAction.CallbackContext context)
-    {
-        if (!CheckAbilityUsePossible(selectedAbility)) return;
-
-        OnAbility(selectedAbility, currentAbilityIndex);
-    }
 
     private void OnAbility(Ability ability, int index)
     {
@@ -181,12 +169,6 @@ public class PlayerAbilityHandler : AbilityHandler
 
     #endregion
 
-    private void SetSelectedAbility(Ability ability, int index)
-    {
-        currentAbilityIndex = index;
-        if (ability != null)
-            selectedAbility = ability;
-    }
 
     public Vector3 GetCenterOfScreen(float distance)
     {

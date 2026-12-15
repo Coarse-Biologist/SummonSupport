@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9aea4a5536635d742ae35c809c15f9f8, type: 3}
   m_Name: Charmed_Psychic
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 1
   <Name>k__BackingField: Charm
   <Icon>k__BackingField: {fileID: 21300000, guid: 9a16434928bf46145991df5259d51513,
     type: 3}

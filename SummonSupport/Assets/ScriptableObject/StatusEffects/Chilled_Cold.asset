@@ -12,8 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9aea4a5536635d742ae35c809c15f9f8, type: 3}
   m_Name: Chilled_Cold
   m_EditorClassIdentifier: 
+  <Id>k__BackingField: 5
   <Name>k__BackingField: Chilled
   <Icon>k__BackingField: {fileID: 21300000, guid: 787f466796bbbbe4caa71f2cdd8d68fa,
     type: 3}
   <EffectType>k__BackingField: 9
   <Duration>k__BackingField: 5
+  <Visual>k__BackingField: {fileID: 7918154803457884069, guid: 394b1df6304c5ad41a304a195e69215c, type: 3}
+  <VisualMinStacks>k__BackingField: 5
+  <VisualLifetime>k__BackingField: 5
+  <VisualFollowsCreature>k__BackingField: 0
+  <VisualOffset>k__BackingField: {x: 0, y: -1, z: 0}
+  <DeathEffect>k__BackingField: {fileID: 0}
+  <DeathEffectMinStacks>k__BackingField: 1

@@ -677,11 +677,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 769321958157101763, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 810306928598971056, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: m_Name
@@ -707,21 +702,6 @@ PrefabInstance:
       propertyPath: previewAffinity
       value: 200
       objectReference: {fileID: 0}
-    - target: {fileID: 935145911426341056, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.934
-      objectReference: {fileID: 0}
-    - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
-      propertyPath: <Air>k__BackingField
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
-      propertyPath: <Heat>k__BackingField
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: <MaxHP>k__BackingField
@@ -729,18 +709,28 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
-      propertyPath: <Psychic>k__BackingField
+      propertyPath: 'affinities.Array.data[4]'
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
-      propertyPath: <Bacteria>k__BackingField
+      propertyPath: 'affinities.Array.data[5]'
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
+        type: 3}
+      propertyPath: 'affinities.Array.data[9]'
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: <MaxPower>k__BackingField
       value: 200
+      objectReference: {fileID: 0}
+    - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
+        type: 3}
+      propertyPath: 'affinities.Array.data[15]'
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2038755144732919392, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
@@ -845,7 +835,7 @@ PrefabInstance:
     - target: {fileID: 5058052080107270826, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: m_Size.y
-      value: 1
+      value: 1.6315908
       objectReference: {fileID: 0}
     - target: {fileID: 5058052080107270826, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
@@ -855,26 +845,11 @@ PrefabInstance:
     - target: {fileID: 5058052080107270826, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: m_Center.y
-      value: 0.5
+      value: 0.8157954
       objectReference: {fileID: 0}
     - target: {fileID: 5058052080107270826, guid: deb0299c2f7c5ee468cb23755c8d92da,
         type: 3}
       propertyPath: m_Center.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6245285409836106668, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
-      propertyPath: m_Color.b
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6245285409836106668, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
-      propertyPath: m_Color.g
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6245285409836106668, guid: deb0299c2f7c5ee468cb23755c8d92da,
-        type: 3}
-      propertyPath: m_Color.r
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6420015540202892481, guid: deb0299c2f7c5ee468cb23755c8d92da,

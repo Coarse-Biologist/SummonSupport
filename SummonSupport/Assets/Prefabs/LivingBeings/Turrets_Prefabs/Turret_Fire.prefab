@@ -132,7 +132,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1184544669183294209, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}
-      propertyPath: <Heat>k__BackingField
+      propertyPath: affinities.Array.data[4]
       value: 200
       objectReference: {fileID: 0}
     - target: {fileID: 1749411863740822461, guid: c49ee3750403ce64dbcdf2f4a2694c33,
@@ -214,11 +214,6 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5275264051146453304, guid: c49ee3750403ce64dbcdf2f4a2694c33,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.4100001
       objectReference: {fileID: 0}
     - target: {fileID: 6731906360168147314, guid: c49ee3750403ce64dbcdf2f4a2694c33,
         type: 3}

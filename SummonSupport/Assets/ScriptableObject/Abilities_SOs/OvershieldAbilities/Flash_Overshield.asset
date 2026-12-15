@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3c13530f7208ff4eb2390a91d90efc5, type: 3}
+  m_Name: Flash_Overshield
+  m_EditorClassIdentifier: 
+  <Id>k__BackingField: 284
+  <Name>k__BackingField: Shielding Flash
+  <Description>k__BackingField: 
+  <Icon>k__BackingField: {fileID: -5213843486968170516, guid: 71d4e6f2bf9eae84f9b9d55dc9f41410,
+    type: 3}
+  <Cooldown>k__BackingField: 2
+  <CostType>k__BackingField: 1
+  <Cost>k__BackingField: 15
+  <Range>k__BackingField: 20
+  <Duration>k__BackingField: 8
+  <AbilityTypeTag>k__BackingField: 0
+  <ListUsableOn>k__BackingField: 00000000
+  <TargetEffects>k__BackingField:
+    <EffectDescription>k__BackingField: 
+    <Heal>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+    <HealOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+    <Damage>k__BackingField:
+      <Value>k__BackingField: 0
+    <DamageOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+    <AttributeUp>k__BackingField:
+    - <ResourceAttribute>k__BackingField: 3
+      <MovementAttribute>k__BackingField: 0
+      <ElementalAffinity>k__BackingField: 0
+      <PhysicalResistance>k__BackingField: 0
+      <Value>k__BackingField: 55
+    <AttributeDown>k__BackingField: []
+    <StatusEffects>k__BackingField: []
+    <SpecialAbilityAttribute>k__BackingField: 0
+  <SelfEffects>k__BackingField:
+    <EffectDescription>k__BackingField: 
+    <Heal>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+    <HealOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+    <Damage>k__BackingField:
+      <Value>k__BackingField: 0
+    <DamageOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+    <AttributeUp>k__BackingField: []
+    <AttributeDown>k__BackingField: []
+    <StatusEffects>k__BackingField: []
+    <SpecialAbilityAttribute>k__BackingField: 0
+  <ElementTypes>k__BackingField: 
+  <PhysicalType>k__BackingField: 0
+  <OnHitEffect>k__BackingField: {fileID: 7418358774842603446, guid: b5a233bd758ec9a17c3774409df571c7,
+    type: 3}
+  <Sounds>k__BackingField: {fileID: 0}
+  <SpawnEffectOnHit>k__BackingField: {fileID: 7418358774842603446, guid: b5a233bd758ec9a17c3774409df571c7,
+    type: 3}
+  <EffectOrientation>k__BackingField: 0

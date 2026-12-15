@@ -14,7 +14,7 @@ using UnityEngine;
 ///  - the muzzle (where shots start) found by name, or placed at the front of the barrel (or head), under the head so
 ///    it turns with it, plus a hand-tuned offset; it becomes the turret's ability spawn,
 ///  - colliders inside the model removed (the turret's own shots would hit them), the hitbox (the root CapsuleCollider)
-///    fitted to the model, and the HP bar moved to the top of it,
+///    fitted to the model (the HP bar sits on top of it: CreatureHealthBar),
 ///  - the variant registered in the network prefab lists (the project has one: DefaultNetworkPrefabs),
 ///  - optionally, set as the turret prefab of an element's turret abilities (turret_P_Element, turret_W_Element),
 ///  - optionally, colored with an element's gradient: models baked in Grayscale mode by the Blender turret baker get
@@ -35,7 +35,6 @@ public class TurretFromMeshSetup : EditorWindow
     private const string BaseTurretGuid = "c49ee3750403ce64dbcdf2f4a2694c33";
     private const string ModelChildName = "Model";
     private const string MuzzleName = "Muzzle";
-    private const string HpCanvasName = "Minion_HP_Canvas";
     private const string HealKey = "Heal";
     private const string DontAssign = "(don't assign)";
     private const string OwnMaterials = "(model's own materials)";
@@ -249,14 +248,13 @@ public class TurretFromMeshSetup : EditorWindow
         try
         {
             CapsuleCollider hitbox = root.GetComponent<CapsuleCollider>();
-            float oldHitboxTop = hitbox != null ? hitbox.center.y + hitbox.height * 0.5f : 0f;
 
             GameObject modelInstance = ReplaceModel(root, report);
             RemoveColliders(modelInstance, report);
             ApplyElementColors(modelInstance, report);
 
             bool hasBounds = TryGetBounds(root.transform, modelInstance.GetComponentsInChildren<Renderer>(true), out Bounds bounds);
-            if (!hasBounds) report.AppendLine("No renderers found on the model: hitbox, HP bar and muzzle were not fitted.");
+            if (!hasBounds) report.AppendLine("No renderers found on the model: hitbox and muzzle were not fitted.");
             else if (groundModel)
             {
                 modelInstance.transform.localPosition -= new Vector3(0f, bounds.min.y, 0f);
@@ -272,11 +270,7 @@ public class TurretFromMeshSetup : EditorWindow
             if (muzzleHeight > MaxGoodMuzzleHeight)
                 report.AppendLine($"Warning: the muzzle is {muzzleHeight:F2} m up; shots fly level, so small enemies will be shot over. Lower it (Muzzle Offset Y, Scale, or the model) to about 0.5–1 m.");
 
-            if (hasBounds)
-            {
-                FitHitbox(hitbox, bounds, report);
-                MoveHpCanvas(root.transform, bounds.max.y - oldHitboxTop);
-            }
+            if (hasBounds) FitHitbox(hitbox, bounds, report);
 
             PrefabUtility.SaveAsPrefabAsset(root, VariantPath);
         }
@@ -462,12 +456,6 @@ public class TurretFromMeshSetup : EditorWindow
         hitbox.height = bounds.size.y;
         hitbox.radius = Mathf.Min(Mathf.Max(bounds.size.x, bounds.size.z) * 0.5f, bounds.size.y * 0.5f);
         report.AppendLine($"Hitbox fitted: center {bounds.center:F2}, height {hitbox.height:F2}, radius {hitbox.radius:F2}.");
-    }
-
-    private static void MoveHpCanvas(Transform root, float topChange)
-    {
-        Transform canvas = root.Find(HpCanvasName);
-        if (canvas != null) canvas.localPosition += new Vector3(0f, topChange, 0f);
     }
 
     #endregion
