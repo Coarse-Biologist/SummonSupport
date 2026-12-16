@@ -48,6 +48,14 @@ public class WorldGenerator : NetworkBehaviour
     private const float ArrivalSpacing = 2.5f; // between players arriving together
     private const int VillageSeedStep = 1000003;
 
+    [Header("Testing")]
+    [Tooltip("Build only a flat, walled plane with the first village's guards, cottages and villagers on it: no paths, rooms, mountains, props, boss arena, gates or storms. For quick playtesting without the large map.")]
+    [SerializeField] private bool flatPlaneOnly;
+    [Tooltip("Side of the flat test plane, in metres.")]
+    [SerializeField, Min(10)] private float flatPlaneSize = 120f;
+    [Tooltip("Height of the low wall round the flat test plane, in metres (0: none, and you can walk off the edge).")]
+    [SerializeField, Min(0)] private float flatPlaneWallHeight = 1.5f;
+
     [Header("Seed")]
     [Tooltip("Off: a new world for each game. On: always the world of Fixed Seed, to reproduce or test one world. A world's seed is in the name of its root object.")]
     [SerializeField] private bool useFixedSeed;
@@ -74,6 +82,10 @@ public class WorldGenerator : NetworkBehaviour
     [Tooltip("A URP Lit material; each region tints it with its biome's colours.")]
     [SerializeField] private Material groundMaterial;
     [SerializeField] private Material wallMaterial;
+    [Tooltip("The village clearing's floor (and the flat test plane's), shown with its own colours and texture, untinted. Empty: the ground material tinted by Village Ground Color.")]
+    [SerializeField] private Material villageGroundMaterial;
+    [Tooltip("Metres one repeat of a ground or wall texture covers (the material's own tiling multiplies this).")]
+    [SerializeField, Min(0.1f)] private float textureTileMetres = 4f;
     [SerializeField] private Color villageGroundColor = new(0.45f, 0.5f, 0.35f);
     [SerializeField] private Color villageWallColor = new(0.4f, 0.38f, 0.35f);
     [Tooltip("The ground outside the paths, under the props.")]
@@ -241,6 +253,14 @@ public class WorldGenerator : NetworkBehaviour
         village.Root.SetParent(transform, true);
         builtVillages[index] = village;
 
+        if (flatPlaneOnly)
+        {
+            BuildFlatPlane(village);
+            progress?.Invoke(1f);
+            Debug.Log($"[World] built the flat test plane ({flatPlaneSize:F0} m) for village {index + 1}.");
+            yield break;
+        }
+
         int steps = 4 + village.Layout.Paths.Count, step = 0;
         float margin = shape.PathWidthMax + shape.RoomSize + propClearance + propSpread + outsideMargin;
         village.Terrain = new WorldTerrain(village.Layout, shape, BiomeFor, BossElement(index), cellSize, margin, transform.position, seed);
@@ -328,10 +348,10 @@ public class WorldGenerator : NetworkBehaviour
         MeshBuilder[] walls = new MeshBuilder[regionCount];
         for (int r = WorldTerrain.VillageCell; r < regionCount; r++)
         {
-            grounds[r] = new MeshBuilder();
-            walls[r] = new MeshBuilder();
+            grounds[r] = new MeshBuilder(textureTileMetres);
+            walls[r] = new MeshBuilder(textureTileMetres);
         }
-        MeshBuilder outside = new();
+        MeshBuilder outside = new(textureTileMetres);
         MeshBuilder[] hills = new MeshBuilder[village.Paths.Count];
 
         int width = terrain.Width, depth = terrain.Depth;
@@ -371,7 +391,7 @@ public class WorldGenerator : NetworkBehaviour
 
         int groundLayer = LayerMask.NameToLayer(GroundLayer);
         AddRegionObject(world, "Outside", outside, groundMaterial, Tint(outsideGroundColor, groundTintStrength), groundLayer);
-        AddRegionObject(world, "Village ground", grounds[WorldTerrain.VillageCell], groundMaterial, Tint(villageGroundColor, groundTintStrength), groundLayer);
+        AddVillageGround(world, grounds[WorldTerrain.VillageCell], groundLayer);
         AddRegionObject(world, "Village walls", walls[WorldTerrain.VillageCell], wallMaterial, Tint(villageWallColor, wallTintStrength), 0);
         for (int p = 0; p < village.Paths.Count; p++)
         {
@@ -390,6 +410,38 @@ public class WorldGenerator : NetworkBehaviour
         AddRegionObject(world, "Arena walls", walls[terrain.ArenaRegion], wallMaterial, Tint(arenaBiome != null ? arenaBiome.WallColor : villageWallColor, wallTintStrength), 0);
     }
 
+    // The village clearing's floor: the village ground material untinted, or the ground material tinted.
+    private void AddVillageGround(VillageWorld world, MeshBuilder ground, int layer)
+    {
+        if (villageGroundMaterial != null) AddRegionObject(world, "Village ground", ground, villageGroundMaterial, Color.white, layer);
+        else AddRegionObject(world, "Village ground", ground, groundMaterial, Tint(villageGroundColor, groundTintStrength), layer);
+    }
+
+    // The flat test plane: one square of village ground round the village's centre, with a low wall round it.
+    private void BuildFlatPlane(VillageWorld world)
+    {
+        Vector3 center = world.Layout.Center;
+        float half = flatPlaneSize * 0.5f;
+        MeshBuilder ground = new(textureTileMetres);
+        ground.AddGroundQuad(new Vector3(center.x - half, center.y, center.z - half), flatPlaneSize, flatPlaneSize);
+        AddVillageGround(world, ground, LayerMask.NameToLayer(GroundLayer));
+        if (flatPlaneWallHeight <= 0f) return;
+
+        MeshBuilder walls = new(textureTileMetres);
+        Vector3 up = Vector3.up * flatPlaneWallHeight;
+        Vector3[] corners =
+        {
+            new(center.x - half, center.y, center.z - half), new(center.x - half, center.y, center.z + half),
+            new(center.x + half, center.y, center.z + half), new(center.x + half, center.y, center.z - half),
+        };
+        for (int i = 0; i < corners.Length; i++)
+        {
+            Vector3 from = corners[i], to = corners[(i + 1) % corners.Length];
+            walls.AddWall(from, from + up, to + up, to);
+        }
+        AddRegionObject(world, "Plane walls", walls, wallMaterial, Tint(villageWallColor, wallTintStrength), 0);
+    }
+
     private Biome_SO ArenaBiome(WorldTerrain terrain) => terrain.ArenaElement != Element.None ? BiomeFor(terrain.ArenaElement) : null;
 
     // Whether a cell's four corners stand at one height (of its region's ground, or of the outside), and which.
@@ -402,10 +454,10 @@ public class WorldGenerator : NetworkBehaviour
     }
 
     // The mesh of the mountain an outside cell's slope belongs to.
-    private static MeshBuilder Hill(WorldTerrain terrain, MeshBuilder[] hills, int x, int z)
+    private MeshBuilder Hill(WorldTerrain terrain, MeshBuilder[] hills, int x, int z)
     {
         int owner = Mathf.Max(Mathf.Max(terrain.HillOwner(x, z), terrain.HillOwner(x + 1, z)), Mathf.Max(terrain.HillOwner(x, z + 1), terrain.HillOwner(x + 1, z + 1)));
-        return hills[owner] ??= new MeshBuilder();
+        return hills[owner] ??= new MeshBuilder(textureTileMetres);
     }
 
     // A wall along one cell edge, from corner a to corner b. It reaches from the lower of the region's ground and the
@@ -494,11 +546,19 @@ public class WorldGenerator : NetworkBehaviour
         }
     }
 
-    /// <summary>Collects quads into one mesh.</summary>
+    /// <summary>
+    /// Collects quads into one mesh, with texture coordinates in world metres (one repeat every <c>tileMetres</c>):
+    /// floors and gentle slopes are mapped from above, walls and steep slopes from the side, so a texture keeps its
+    /// size across neighbouring pieces.
+    /// </summary>
     private class MeshBuilder
     {
         private readonly List<Vector3> vertices = new();
+        private readonly List<Vector2> uvs = new();
         private readonly List<int> triangles = new();
+        private readonly float tileMetres;
+
+        public MeshBuilder(float tileMetres = 4f) => this.tileMetres = Mathf.Max(0.1f, tileMetres);
 
         public bool IsEmpty => vertices.Count == 0;
 
@@ -518,6 +578,7 @@ public class WorldGenerator : NetworkBehaviour
             vertices.Add(a);
             vertices.Add(b);
             vertices.Add(c);
+            AddUVs(Vector3.Cross(b - a, c - a), a, b, c);
             triangles.Add(first);
             triangles.Add(first + 1);
             triangles.Add(first + 2);
@@ -531,6 +592,7 @@ public class WorldGenerator : NetworkBehaviour
             vertices.Add(b);
             vertices.Add(c);
             vertices.Add(d);
+            AddUVs(Vector3.Cross(b - a, c - a), a, b, c, d);
             triangles.Add(first);
             triangles.Add(first + 1);
             triangles.Add(first + 2);
@@ -539,10 +601,20 @@ public class WorldGenerator : NetworkBehaviour
             triangles.Add(first + 3);
         }
 
+        // Seen from above where the face looks mostly up or down; otherwise from its side, along the wall and up it.
+        private void AddUVs(Vector3 normal, params Vector3[] corners)
+        {
+            bool floor = Mathf.Abs(normal.normalized.y) >= 0.7f;
+            Vector3 along = floor ? Vector3.right : Vector3.Cross(Vector3.up, normal).normalized;
+            foreach (Vector3 corner in corners)
+                uvs.Add(floor ? new Vector2(corner.x, corner.z) / tileMetres : new Vector2(Vector3.Dot(corner, along), corner.y) / tileMetres);
+        }
+
         public Mesh ToMesh(string name)
         {
             Mesh mesh = new() { name = name, indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
@@ -661,7 +733,8 @@ public class WorldGenerator : NetworkBehaviour
     }
 
     // The point on the ground of the village, path or room under it (see WorldTerrain.GroundHeightAt: inside them only).
-    private static Vector3 OnGround(VillageWorld world, Vector3 position) => new(position.x, world.Terrain.GroundHeightAt(position), position.z);
+    private static Vector3 OnGround(VillageWorld world, Vector3 position) =>
+        new(position.x, world.Terrain != null ? world.Terrain.GroundHeightAt(position) : world.Layout.Center.y, position.z);
     #endregion
 
     #region Host
@@ -680,6 +753,18 @@ public class WorldGenerator : NetworkBehaviour
         Village home = new GameObject($"Village {village.Index + 1}").AddComponent<Village>();
         home.transform.SetParent(transform, false);
         home.transform.position = village.Center;
+
+        if (flatPlaneOnly)
+        {
+            // Only the village's people: no doors, chests, gates, boss or storms, so nothing locks and nothing marches.
+            home.SetUp(village, null, null);
+            villages[village.Index] = home;
+            home.SetUpArena(null, null);
+            SpawnGuards(world, home);
+            SpawnHouses(world, home);
+            home.SetAwake(true);
+            return;
+        }
 
         List<VillageStorms.Storm> villageStorms = new();
         foreach (PathLayout path in village.Paths)
@@ -711,8 +796,14 @@ public class WorldGenerator : NetworkBehaviour
         storms.Begin(home, villageStorms);
     }
 
-    // The village's guards at their posts: some side by side where each path leaves the village, the rest around its
-    // centre, each looking out from the centre.
+    // How many of something a village has, from min to max, drawn by the village's seed (salted, so the guards' and
+    // the villagers' draws differ).
+    private int InhabitantCount(VillageLayout village, int min, int max, int salt) =>
+        new System.Random(unchecked(VillageSeed(village.Index) + salt)).Next(min, Mathf.Max(min, max) + 1);
+
+    // The village's guards at their posts (World Shape: Guards Min / Max): some side by side where each path leaves
+    // the village, the rest around its centre, shared in the proportion of the balance settings' Guards Per Path and
+    // Guards At Center, each looking out from the centre.
     private void SpawnGuards(VillageWorld world, Village home)
     {
         if (guardPrefab == null)
@@ -721,19 +812,27 @@ public class WorldGenerator : NetworkBehaviour
             return;
         }
         VillageLayout village = world.Layout;
-        foreach (PathLayout path in village.Paths)
+        int total = InhabitantCount(village, shape.GuardsMin, shape.GuardsMax, 101);
+        int pathCount = flatPlaneOnly ? 0 : village.Paths.Count; // the flat test plane has no paths to guard
+        int pathWeight = pathCount * Balance.GuardsPerPath, weight = pathWeight + Balance.GuardsAtCenter;
+        int atCenter = pathCount == 0 || weight == 0 ? total : Mathf.RoundToInt(total * Balance.GuardsAtCenter / (float)weight);
+        int atPaths = total - atCenter;
+
+        for (int p = 0; p < pathCount; p++)
         {
-            Vector3 outward = WorldLayout.DirectionVector(path.Direction);
+            int here = atPaths / pathCount + (p < atPaths % pathCount ? 1 : 0);
+            Vector3 outward = WorldLayout.DirectionVector(village.Paths[p].Direction);
             Vector3 side = new(outward.z, 0f, -outward.x);
             Vector3 post = village.Center + outward * (village.Radius * Balance.GuardPostInset);
-            for (int i = 0; i < Balance.GuardsPerPath; i++)
-                SpawnGuard(world, home, post + side * ((i - (Balance.GuardsPerPath - 1) * 0.5f) * Balance.GuardSpacing));
+            for (int i = 0; i < here; i++)
+                SpawnGuard(world, home, post + side * ((i - (here - 1) * 0.5f) * Balance.GuardSpacing));
         }
-        for (int i = 0; i < Balance.GuardsAtCenter; i++)
+        for (int i = 0; i < atCenter; i++)
         {
-            float angle = (i + 0.5f) * Mathf.PI * 2f / Balance.GuardsAtCenter;
+            float angle = (i + 0.5f) * Mathf.PI * 2f / atCenter;
             SpawnGuard(world, home, village.Center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * (village.Radius * Balance.GuardCenterSpread));
         }
+        Debug.Log($"[World] village {village.Index + 1}: {total} guards ({atPaths} at the paths, {atCenter} round the centre).");
     }
 
     private void SpawnGuard(VillageWorld world, Village home, Vector3 post)
@@ -814,9 +913,13 @@ public class WorldGenerator : NetworkBehaviour
                     break;
                 }
 
+        // The village's villagers (World Shape: Villagers Min / Max), dealt round the cottages built.
+        int villagerCount = placed.Count > 0 ? InhabitantCount(village, shape.VillagersMin, shape.VillagersMax, 202) : 0;
         int villagerNumber = 0;
-        foreach (Vector3 spot in placed)
+        for (int h = 0; h < placed.Count; h++)
         {
+            Vector3 spot = placed[h];
+            int living = villagerCount / placed.Count + (h < villagerCount % placed.Count ? 1 : 0);
             Vector3 position = OnGround(world, spot);
             Vector3 towardsCenter = village.Center - spot;
             towardsCenter.y = 0f;
@@ -825,9 +928,9 @@ public class WorldGenerator : NetworkBehaviour
             home.AddHouse(house);
 
             Vector3 side = Vector3.Cross(Vector3.up, towardsCenter.normalized);
-            for (int k = 0; k < Balance.VillagersPerHouse; k++)
+            for (int k = 0; k < living; k++)
             {
-                Vector3 standing = OnGround(world, house.Entrance + side * ((k - (Balance.VillagersPerHouse - 1) * 0.5f) * 1.2f));
+                Vector3 standing = OnGround(world, house.Entrance + side * ((k - (living - 1) * 0.5f) * 1.2f));
                 SpawnVillager(home, house, standing, villagerNumber++);
             }
         }
@@ -852,12 +955,9 @@ public class WorldGenerator : NetworkBehaviour
         Vector3 spot = village.Center + outward * radius;
         if (radius + room.Reach > village.Radius) return false;
 
-        // Clear of the walk in from each path, and from the gates. A cottage faces the centre, so its side faces them.
-        foreach (PathLayout path in village.Paths)
-            if (DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(path.Direction)) < path.Width * 0.5f + room.Side) return false;
-        float gateway = Mathf.Max(shape.DoorWidth, shape.PathWidthMin) * 0.5f + room.Side;
-        if (DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(village.GateDirection)) < gateway) return false;
-        if (village.HasWayBack && DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(village.EntryDirection)) < gateway) return false;
+        // Clear of the walk in from each path, and from the gates (the flat test plane has neither). A cottage faces
+        // the centre, so its side faces them.
+        if (!flatPlaneOnly && !ClearOfWalkways(village, spot, room)) return false;
 
         foreach (GuardStats guard in home.Guards)
             if (guard != null && FlatDistance(spot, guard.Post) < room.Reach) return false;
@@ -873,6 +973,16 @@ public class WorldGenerator : NetworkBehaviour
             return false;
 
         placed.Add(spot);
+        return true;
+    }
+
+    private bool ClearOfWalkways(VillageLayout village, Vector3 spot, HouseRoom room)
+    {
+        foreach (PathLayout path in village.Paths)
+            if (DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(path.Direction)) < path.Width * 0.5f + room.Side) return false;
+        float gateway = Mathf.Max(shape.DoorWidth, shape.PathWidthMin) * 0.5f + room.Side;
+        if (DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(village.GateDirection)) < gateway) return false;
+        if (village.HasWayBack && DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(village.EntryDirection)) < gateway) return false;
         return true;
     }
 

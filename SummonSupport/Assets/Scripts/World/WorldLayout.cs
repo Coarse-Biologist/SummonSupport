@@ -317,6 +317,16 @@ public class WorldShape
     [Tooltip("Distance between the centres of neighbouring villages, in metres. Never less than twice the farthest a village's paths and rooms reach, so villages never overlap; the rest is room for mountains and props.")]
     [Min(100)] public float VillageSpacing = 1500f;
 
+    [Header("Village inhabitants")]
+    [Tooltip("Fewest guards a village has. Each village draws its count from Guards Min to Guards Max by its seed; they are shared between the posts where its paths leave it and the posts round its centre, in the proportion of Guards Per Path and Guards At Center (balance settings).")]
+    [Min(0)] public int GuardsMin = 4;
+    [Tooltip("Most guards a village has.")]
+    [Min(0)] public int GuardsMax = 8;
+    [Tooltip("Fewest villagers a village has. Each village draws its count from Villagers Min to Villagers Max by its seed; they are dealt round its cottages (Houses Per Village, balance settings).")]
+    [Min(0)] public int VillagersMin = 8;
+    [Tooltip("Most villagers a village has.")]
+    [Min(0)] public int VillagersMax = 14;
+
     [Header("Boss arenas")]
     [Tooltip("Radius of the round boss arena behind each village's gate, in metres. It is never made smaller: next to a path the passage grows longer instead.")]
     [Min(5)] public float ArenaRadius = 20f;
@@ -385,6 +395,8 @@ public class WorldShape
         ArenaPoolRadius = Mathf.Min(ArenaPoolRadius, ArenaRadius * 0.25f);
         PathLengthMax = Mathf.Max(PathLengthMax, PathLengthMin);
         PathWidthMax = Mathf.Max(PathWidthMax, PathWidthMin);
+        GuardsMax = Mathf.Max(GuardsMax, GuardsMin);
+        VillagersMax = Mathf.Max(VillagersMax, VillagersMin);
         // Neighbouring paths leave the village 45 degrees apart; its edge must have room between them for the widest.
         VillageRadius = Mathf.Max(VillageRadius, PathWidthMax / (2f * Mathf.Sin(Mathf.PI / WorldLayout.DirectionCount)));
         // Each village reaches as far as its longest, widest path wandering sideways, then its door passage and room.

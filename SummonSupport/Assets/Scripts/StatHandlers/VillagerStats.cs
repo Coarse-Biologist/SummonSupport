@@ -256,7 +256,7 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
             else ApplyMood(VillagerMood.Fleeing);
         }
         if (conversation != null && conversation.IsTalking) conversation.EndConversation(null);
-        if (ragdollScript != null) ragdollScript.CauseDestruction(true);
+        if (HasRagdoll) ragdollScript.CauseDestruction(true);
         else stateHandler.anim.ChangeAnimation("Death");
         Revivable.SetDown(this, true);
         if (FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.DisplayGoldenLetters($"{Name} was killed.", 2f);
@@ -289,7 +289,7 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     {
         Revivable.SetDown(this, false);
         SetDead(false);
-        if (ragdollScript != null) ragdollScript.ReverseDestruction();
+        if (HasRagdoll) ragdollScript.ReverseDestruction();
         else stateHandler.anim.ChangeAnimation("Idle");
     }
 

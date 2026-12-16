@@ -758,6 +758,7 @@ MonoBehaviour:
   outsideTileSize: 100
   groundMaterial: {fileID: 2100000, guid: 3b25afaede859754a956b4b4e4823870, type: 2}
   wallMaterial: {fileID: 2100000, guid: c56563cd0a393c947b060eaee419694e, type: 2}
+  villageGroundMaterial: {fileID: 2100000, guid: 507bf26757064eab9d89388107087163, type: 2}
   villageGroundColor: {r: 0.45, g: 0.5, b: 0.35, a: 1}
   villageWallColor: {r: 0.4, g: 0.38, b: 0.35, a: 1}
   outsideGroundColor: {r: 0.15, g: 0.16, b: 0.14, a: 1}

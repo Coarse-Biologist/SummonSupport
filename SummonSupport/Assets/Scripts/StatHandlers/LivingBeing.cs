@@ -65,6 +65,8 @@ public abstract class LivingBeing : MonoBehaviour
 
     public I_ResourceBar resourceBarInterface { protected set; get; }
     public I_Destruction ragdollScript;
+    /// <summary>Whether it falls as a ragdoll when it dies: it has a ragdoll with bodies to fall (a Ragdoll without any, as on a model not yet set up, plays the Death animation instead).</summary>
+    protected bool HasRagdoll => ragdollScript is Ragdoll ragdoll ? ragdoll.HasBodies : ragdollScript != null;
     public AbilityHandler abilityHandler { protected set; get; }
     public MovementScript movementScript { protected set; get; }
     public LivingBeingAudioHandler audioHandler { protected set; get; }

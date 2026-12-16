@@ -192,7 +192,7 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
         if (Dead) return;
         Dead = true;
         abilityHandler.StopAllToggledAbilities();
-        if (ragdollScript != null) ragdollScript.CauseDestruction(true);
+        if (HasRagdoll) ragdollScript.CauseDestruction(true);
         else stateHandler.anim.ChangeAnimation("Death");
         Revivable.SetDown(this, true);
         if (NetworkSession.IsAuthority) ScheduleRecovery();
@@ -216,7 +216,7 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
     {
         Revivable.SetDown(this, false);
         SetDead(false);
-        if (ragdollScript != null) ragdollScript.ReverseDestruction();
+        if (HasRagdoll) ragdollScript.ReverseDestruction();
         else stateHandler.anim.ChangeAnimation("Idle");
     }
     #endregion

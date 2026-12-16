@@ -233,7 +233,7 @@ public class AIChaseState : AIState
 
             if (stateHandler.DistanceTo(stateHandler.target) < SelectedAbilityAttackRange || ability is AuraAbility)
             {
-                if (ability is MeleeAbility) stateHandler.anim.ChangeAnimation("Melee");
+                if (ability is MeleeAbility) stateHandler.anim.ChangeToMelee();
                 else if (ability is ProjectileAbility) stateHandler.anim.ChangeAnimation("Projectile");
                 else stateHandler.anim.ChangeAnimation("SpecialAbility");
 

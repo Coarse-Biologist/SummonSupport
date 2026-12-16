@@ -10,7 +10,7 @@ using UnityEngine;
 /// <summary>
 /// Turns an imported creature model (an FBX that already holds its animations) into a playable creature of a kind:
 /// an enemy (a variant of the base Enemy prefab), a village guard (a variant of the base Guard prefab, see GuardStats) or
-/// a villager (a variant of the base Villager prefab, see VillagerStats; its animator only needs Idle and Run, plus a
+/// a villager (a variant of the base Villager prefab, see VillagerStats; its animator needs Idle and Run, and Walk for strolling, plus a
 /// Death state added by hand as GuardAnimator has) or a boss (a variant of the base Boss prefab, see BossStats, given
 /// the Boss asset that says what it does in each stage of its fight):
 ///  - a prefab variant of the kind's base prefab whose model is replaced by the new one,
@@ -66,6 +66,11 @@ public class CreatureFromMeshSetup : EditorWindow
         new StateSpec("Melee", "melee", loops: false, returnsToIdle: true, "projectile", "buff", "idle"),
         new StateSpec("Projectile", "projectile", loops: false, returnsToIdle: true, "melee", "buff", "idle"),
         new StateSpec("SpecialAbility", "buff", loops: false, returnsToIdle: true, "melee", "projectile", "idle"),
+        // More swings, picked at random with Melee (AnimationControllerScript.ChangeToMelee); without their own clips they play the melee.
+        new StateSpec("Melee2", "melee2", loops: false, returnsToIdle: true, "melee", "idle"),
+        new StateSpec("Melee3", "melee3", loops: false, returnsToIdle: true, "melee", "idle"),
+        // Strolling (villagers, patrolling guards: AIPeacefulState); without a walk clip it plays the run.
+        new StateSpec("Walk", "walk", loops: true, returnsToIdle: false, "run", "idle"),
     };
 
     [SerializeField] private CreatureKind kind = CreatureKind.Enemy;
@@ -556,11 +561,17 @@ public class CreatureFromMeshSetup : EditorWindow
         report.AppendLine($"Ability spawn '{spawn.name}' at {spawn.localPosition:F2}.");
     }
 
-    /// <summary>Points the Ragdoll at the new model's animator and, if asked, at ragdoll bodies built for its pieces.</summary>
+    /// <summary>Points the Ragdoll (added if the prefab has none) at the new model's animator and, if asked, at ragdoll bodies built for its pieces.</summary>
     private void SetUpRagdoll(GameObject root, Animator animator, BoxCollider hitbox, GameObject modelInstance, StringBuilder report)
     {
+        // Villagers and guards fall as ragdolls too, as enemies and minions do: their base prefabs have no Ragdoll yet.
         Ragdoll ragdoll = root.GetComponent<Ragdoll>();
-        if (ragdoll == null) return;
+        if (ragdoll == null)
+        {
+            if (!buildRagdoll) return;
+            ragdoll = root.AddComponent<Ragdoll>();
+            report.AppendLine("Added a Ragdoll.");
+        }
         ragdoll.animator = animator;
         ragdoll.rigidbodies.Clear();
         ragdoll.colliders.Clear();

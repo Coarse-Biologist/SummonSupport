@@ -338,7 +338,8 @@ public class AIPeacefulState : AIState
         {
             atStrollSpot = false;
             stateHandler.navAgent.SetDestination(strollSpot);
-            stateHandler.anim.ChangeAnimation("Run", .2f);
+            // Strolling about is walking; fleeing (AIFleeState) and chasing run.
+            stateHandler.anim.ChangeToWalk(.2f);
             return;
         }
 

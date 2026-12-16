@@ -256,9 +256,9 @@ public class BalanceSettings_SO : ScriptableObject
 
     #region Village: guards
     [Header("Village: guards")]
-    [Tooltip("Guards posted where each of a village's paths leaves it, side by side.")]
+    [Tooltip("Weight of the posts where a village's paths leave it, per path: a village's guards (World Shape: Guards Min / Max on the WorldGenerator) are shared between these posts and the centre in the proportion paths x this : Guards At Center.")]
     [SerializeField, Min(0)] private int guardsPerPath = 1;
-    [Tooltip("Guards posted around a village's centre.")]
+    [Tooltip("Weight of the posts round a village's centre, against Guards Per Path for each path.")]
     [SerializeField, Min(0)] private int guardsAtCenter = 2;
     [Tooltip("How far from the centre the posts at the paths stand, as a share of the village's radius (1: on its edge).")]
     [SerializeField, Range(0.2f, 1f)] private float guardPostInset = 0.8f;
@@ -305,8 +305,6 @@ public class BalanceSettings_SO : ScriptableObject
     [Header("Village: villagers and their houses")]
     [Tooltip("Cottages around each village's clearing. Fewer are built where there is no room for them (paths, gates, guard posts and buildings already standing take room first); the log says so.")]
     [SerializeField, Min(0)] private int housesPerVillage = 6;
-    [Tooltip("Villagers living in each cottage, so a village has Houses Per Village x this many.")]
-    [SerializeField, Min(0)] private int villagersPerHouse = 2;
     [Tooltip("How close to the centre cottages may stand, as a share of the village's radius. They stand as far out as they fit (where a village has the most room), and move in no further than this.")]
     [SerializeField, Range(0.2f, 0.95f)] private float houseRingInset = 0.45f;
     [Tooltip("Least gap between a cottage and anything else (paths, gateways, guard posts, buildings, other cottages), in metres.")]
@@ -541,7 +539,6 @@ public class BalanceSettings_SO : ScriptableObject
     public float GuardPatrolPause() => UnityEngine.Random.Range(guardPatrolPauseMin, Mathf.Max(guardPatrolPauseMin, guardPatrolPauseMax));
 
     public int HousesPerVillage => housesPerVillage;
-    public int VillagersPerHouse => villagersPerHouse;
     public float HouseRingInset => houseRingInset;
     public float HouseClearance => houseClearance;
     public float HouseHitpoints => houseHitpoints;

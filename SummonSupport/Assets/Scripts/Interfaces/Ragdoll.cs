@@ -11,6 +11,9 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
     [field: SerializeField] public List<Rigidbody> rigidbodies = new();
     [field: SerializeField] public List<Collider> colliders = new();
 
+    /// <summary>Whether it has bodies to fall with; without any, dying only stops its animator.</summary>
+    public bool HasBodies => rigidbodies.Count > 0;
+
     private Animator defaultAnimator;
     private List<Rigidbody> defaultRigidbodies;
     private List<Collider> defaultColliders;

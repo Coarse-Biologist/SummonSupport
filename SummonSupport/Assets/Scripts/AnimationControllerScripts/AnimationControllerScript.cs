@@ -161,6 +161,28 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
         return clipLengths.TryGetValue(clipName, out float length) ? length : 0f;
     }
 
+    /// <summary>Whether the base layer has a state of this name (a creature's controller may lack one, e.g. Walk).</summary>
+    public bool HasState(string animationName) => anim != null && anim.HasState(0, Animator.StringToHash(animationName));
+
+    /// <summary>Walking pace: the Walk state where the creature has one, else Run.</summary>
+    public void ChangeToWalk(float crossFadeDuration = .2f) => ChangeAnimation(HasState("Walk") ? "Walk" : "Run", crossFadeDuration);
+
+    private static readonly string[] MeleeStates = { "Melee", "Melee2", "Melee3" };
+    private readonly System.Collections.Generic.List<string> meleeChoices = new();
+
+    /// <summary>
+    /// A melee swing: one of the Melee states the creature has (Melee, Melee2, Melee3), at random and, where it has
+    /// more than one, never the swing it is already playing, so swings in a row vary.
+    /// </summary>
+    public void ChangeToMelee(float crossFadeDuration = .2f)
+    {
+        meleeChoices.Clear();
+        foreach (string state in MeleeStates)
+            if (HasState(state)) meleeChoices.Add(state);
+        if (meleeChoices.Count > 1) meleeChoices.Remove(currentMovementAnimation);
+        ChangeAnimation(meleeChoices.Count > 0 ? meleeChoices[UnityEngine.Random.Range(0, meleeChoices.Count)] : "Melee", crossFadeDuration);
+    }
+
     public bool HasLayerState(string animationName, int layerIndex)
     {
         return anim != null && layerIndex > 0 && layerIndex < anim.layerCount && anim.HasState(layerIndex, Animator.StringToHash(animationName));
