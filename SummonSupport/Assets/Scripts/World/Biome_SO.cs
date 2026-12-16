@@ -14,10 +14,12 @@ public class Biome_SO : ScriptableObject
     [field: Header("Look")]
     [field: SerializeField] public Color GroundColor { get; private set; } = Color.gray;
     [field: SerializeField] public Color WallColor { get; private set; } = Color.gray;
-    [field: Tooltip("Placed along the path's edges and in the room's corners.")]
+    [field: Tooltip("Placed outside the path's walls: in a band along its edges, and over its mountain (with an elevation).")]
     [field: SerializeField] public GameObject[] Props { get; private set; } = new GameObject[0];
-    [field: Tooltip("Props per metre of path edge.")]
+    [field: Tooltip("Props per metre of path edge, in the band just outside the path's walls (each side counts). The generator's Prop Density Multiplier multiplies it.")]
     [field: SerializeField, Min(0)] public float PropDensity { get; private set; } = 0.15f;
+    [field: Tooltip("Props per 100 square metres of the mountain around the room, outside the walls (with an elevation; 0 leaves it bare). The generator's Prop Density Multiplier multiplies it.")]
+    [field: SerializeField, Min(0)] public float MountainPropDensity { get; private set; } = 0.75f;
 
     [field: Header("Terrain")]
     [field: Tooltip("How high the path climbs to its room, in metres; 0 keeps it level. The outside rises with it into a ridge and a mountain around the room.")]

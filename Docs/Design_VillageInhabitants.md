@@ -111,6 +111,10 @@ Branch: `claude/villager-ai-f284cf` (from the guards' commit on `Crew/12-26/Star
   A cottage's hit points are its door's and its own together. When it has lost the door's share
   (`HouseDoorHitpoints`), the door is broken: whoever hid inside runs out, and nobody hides in it any more. At 0 it
   collapses into a ruin, which stays. Cottages show their health bar only once hurt.
+- **Villagers' bars.** A villager's health bar shows only while the local player is within 5 m of it (*Show Within
+  Distance* on the `CreatureHealthBar` of `Villager.prefab`), so a village full of villagers stays uncluttered.
+  Villagers have no power bar: they have no abilities (no `AbilityHandler`), and only beings that pay power for
+  their abilities show one.
 - **Villagers attacked.** Enemies target villagers (`VillagerTargetWeight`) and kill them for good: the body lies
   for `VillagerCorpseSeconds` ("*name* was killed." in golden letters), then is gone.
 - **Resurrection hook.** Villagers are `I_Downable`, so the existing resurrection (`Revivable`, `I_Resurrector`,
@@ -178,7 +182,10 @@ them); `villagerHitpoints`, `villagerHealthRegeneration`, `villagerLevelsPerVill
 - `NPC_SO`: the `NPCName` enum is replaced by a free `Name`, plus `BusyLine`.
 - `Dialogue_SO.GetPlayerResponses` added unlocked answers to the asset's own list (they piled up in the asset);
   it now returns a copy.
-- `CreatureHealthBar`: *Only When Hurt*.
+- `CreatureHealthBar`: *Only When Hurt*, and *Show Within Distance*: the bars show only while the local player is
+  that close (0: at any distance). Villagers 5 m, enemies 40 m (`Enemy.prefab`; this replaces the unmerged branch
+  `claude/enemy-healthbar-range-03b9e4`, which hid enemy bars beyond 40 m on the old per-creature canvas,
+  `CreatureHPCanvasHandler`, since removed). Guards, minions, turrets and cottages keep 0.
 - `CreatureFromMeshSetup`: the *Villager* kind.
 - Removed: `Quest&NPC/Villagertest1/NPC_Prefab.prefab`, the unused 2D test NPC (circle trigger, "Tab to interact").
   `NPC_Test.asset` and `Dialogue_Villager1.asset` stay as examples.
@@ -190,6 +197,10 @@ them); `villagerHitpoints`, `villagerHealthRegeneration`, `villagerLevelsPerVill
 about, a host or offline run puts one by a cottage and logs what it goes for and what the cottage lost. At the end it
 wrecks a cottage (`HOUSE` lines): it breaks the door of the one with the most villagers inside,
 checks they came out, then brings it down and checks the ruin stays.
+The `VILLAGERS` line also counts the villagers' bars the local player sees within 5 m and farther away
+(`barsNear`, `barsFar`) and their power bars (`powerBars`, always 0). A host or offline run brings a calm villager
+next to its player and logs `BAR` lines: the villager's bar before (far, hidden) and after (shown, no power bar),
+and an enemy's.
 
 ## 3. Bosses (done)
 

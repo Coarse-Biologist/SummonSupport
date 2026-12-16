@@ -23,6 +23,9 @@ using UnityEngine.UIElements;
 /// the storms end, and that it stays home when the party travels.
 /// Every status line counts the villagers by mood and the cottages by damage; at the end the host or offline game
 /// puts an enemy by a cottage once a storm comes (LureAnEnemyToACottage), and at the end wrecks a cottage (WreckACottage).
+/// The VILLAGERS line also counts the villagers' bars shown near the local player and farther away, and their power
+/// bars (BAR lines: enemies' too); the host or offline game brings a villager to its player (BringAVillagerClose).
+/// A PROPS line counts the props built outside the walls, along each path and over each mountain.
 ///
 /// -mpBoss (with a generated world): the host or offline game ends the first village's storms and opens its gate, and
 /// every machine sends its player into the boss arena behind it. The host keeps the players alive, shoots at the boss
@@ -163,6 +166,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
             SceneManager.LoadScene(scene);
             Log($"offline loaded {scene}");
             StartCoroutine(LureAnEnemyToACottage());
+            StartCoroutine(BringAVillagerClose());
             yield return new WaitForSecondsRealtime(hold);
             yield return WreckACottage();
             Report(nm);
@@ -175,6 +179,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
             nm.SceneManager.LoadScene(scene, LoadSceneMode.Single);
             Log($"host requested {scene}");
             StartCoroutine(LureAnEnemyToACottage());
+            StartCoroutine(BringAVillagerClose());
             yield return new WaitForSeconds(8f);
             if (FindFirstObjectByType<WorldGenerator>() == null)
             {
@@ -263,6 +268,52 @@ public class MultiplayerSmokeTest : MonoBehaviour
             string target = enemy == null || enemy.target == null ? "none" : $"{enemy.target.GetType().Name}";
             Log($"HOUSE enemy by the cottage: target={target} dead={(enemy == null || enemy.livingBeing.Dead)} houseHitpointsLost={before - house.GetAttribute(AttributeType.CurrentHitpoints):F0}");
         }
+    }
+
+    // Host or offline: once the village is built, brings a calm villager next to the local player, whose bars should
+    // then show (within the villager's Show Within Distance), and logs them on the next frames.
+    private static IEnumerator BringAVillagerClose()
+    {
+        VillagerStats villager = null;
+        while (villager == null || PlayerStats.Instance == null)
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            villager = VillagerStats.All.FirstOrDefault(v => !v.Dead && v.Mood == VillagerMood.Calm);
+        }
+        Log($"BAR before: {BarState(villager)}");
+        villager.GetComponent<AIStateHandler>().Teleport(PlayerStats.Instance.transform.position + PlayerStats.Instance.transform.forward * 2f);
+        yield return null;
+        yield return null;
+        Log($"BAR villager brought to the player: {BarState(villager)}");
+        EnemyStats enemy = null;
+        while (enemy == null)
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            enemy = FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).FirstOrDefault(e => !e.Dead);
+        }
+        Log($"BAR an enemy: {BarState(enemy)}");
+    }
+
+    private static bool BarShown(CreatureHealthBar bar) => bar != null && bar.Bar != null && bar.Bar.Root.resolvedStyle.display != DisplayStyle.None;
+
+    private static bool PowerShown(CreatureHealthBar bar) =>
+        BarShown(bar) && bar.Bar.Root.Q(className: "creature-bar__power").resolvedStyle.display != DisplayStyle.None;
+
+    private static string BarState(LivingBeing being)
+    {
+        CreatureHealthBar bar = being.GetComponent<CreatureHealthBar>();
+        float distance = PlayerStats.Instance != null ? Vector3.Distance(PlayerStats.Instance.transform.position, being.transform.position) : -1f;
+        return $"{being.Name} distance={distance:F1} hidden={(bar != null && bar.Hidden)} barShown={BarShown(bar)} powerShown={PowerShown(bar)}";
+    }
+
+    // Every machine: the local player's view of the villagers' bars, near (within 5 m) and farther away.
+    private static string VillagerBars(IReadOnlyList<VillagerStats> villagers)
+    {
+        if (PlayerStats.Instance == null) return "bars=no local player";
+        Vector3 player = PlayerStats.Instance.transform.position;
+        CreatureHealthBar[] near = villagers.Where(v => Vector3.Distance(v.transform.position, player) <= 5f).Select(v => v.GetComponent<CreatureHealthBar>()).ToArray();
+        CreatureHealthBar[] far = villagers.Where(v => Vector3.Distance(v.transform.position, player) > 5f).Select(v => v.GetComponent<CreatureHealthBar>()).ToArray();
+        return $"barsNear={near.Count(BarShown)}/{near.Length} barsFar={far.Count(BarShown)}/{far.Length} powerBars={near.Concat(far).Count(PowerShown)}";
     }
 
     // Host or offline, at the end: breaks a cottage's door, then brings the cottage down, and logs that whoever hid
@@ -670,6 +721,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
     private IEnumerator StatusLoop(NetworkManager nm)
     {
         bool worldLogged = false;
+        bool propsLogged = false;
         while (true)
         {
             yield return new WaitForSeconds(2f);
@@ -683,6 +735,13 @@ public class MultiplayerSmokeTest : MonoBehaviour
                 string paths = string.Join(" ", village.Paths.Select(p => $"{p.Element}@{p.Direction}:w{p.Width:F2}:end{p.Points[^1]:F1}"));
                 Log($"WORLD seed={world.Layout.Seed} gate={village.GateDirection} paths=[{paths}] villages={world.Layout.Villages.Count}");
             }
+            if (!propsLogged && VillagerStats.All.Count > 0)
+            {
+                // The props are built by then (the villagers come after the static world).
+                propsLogged = true;
+                Transform[] holders = FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name.EndsWith(" props")).OrderBy(t => t.name).ToArray();
+                Log($"PROPS outside the walls: total={holders.Sum(h => h.childCount)} [{string.Join(" ", holders.Select(h => $"{h.name.Replace(' ', '_')}={h.childCount}"))}]");
+            }
             DoorHandler[] doors = FindObjectsByType<DoorHandler>(FindObjectsSortMode.None);
             LootChest[] chests = FindObjectsByType<LootChest>(FindObjectsSortMode.None);
             int creatures = FindObjectsByType<NetworkCreature>(FindObjectsSortMode.None).Count(c => c.GetComponent<EnemyStats>() != null);
@@ -694,7 +753,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
             IReadOnlyList<VillagerStats> villagers = VillagerStats.All;
             Log($"VILLAGERS count={villagers.Count} awake={villagers.Count(v => v.GetComponent<AIStateHandler>().enabled)} calm={villagers.Count(v => !v.Dead && v.Mood == VillagerMood.Calm)} " +
                 $"fleeing={villagers.Count(v => !v.Dead && v.Mood == VillagerMood.Fleeing)} hiding={villagers.Count(v => !v.Dead && v.Mood == VillagerMood.Hiding)} dead={villagers.Count(v => v.Dead)} " +
-                $"named={villagers.Count(v => v.GetComponent<NPC_Handler>().npcData != null)} huntedBy={hunters.Count(h => h.target is VillagerStats)}");
+                $"named={villagers.Count(v => v.GetComponent<NPC_Handler>().npcData != null)} huntedBy={hunters.Count(h => h.target is VillagerStats)} {VillagerBars(villagers)}");
             IReadOnlyList<HouseStats> houses = HouseStats.All;
             float lowest = houses.Count == 0 ? 0f : houses.Min(h => h.GetAttribute(AttributeType.CurrentHitpoints) / h.GetAttribute(AttributeType.MaxHitpoints));
             Log($"HOUSES count={houses.Count} spawned={houses.Count(h => h.GetComponent<NetworkObject>().IsSpawned)} doorBroken={houses.Count(h => h.DoorBroken)} ruined={houses.Count(h => h.Dead)} lowestHP={lowest:P0} huntedBy={hunters.Count(h => h.target is HouseStats)}");
