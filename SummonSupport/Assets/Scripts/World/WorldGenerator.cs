@@ -952,9 +952,11 @@ public class WorldGenerator : NetworkBehaviour
         Element element = BossDefinition(prefab).Element;
         GameObject[] summons = BiomeFor(element).Creatures;
         Quaternion facing = Quaternion.LookRotation(-WorldLayout.DirectionVector(village.GateDirection));
-        GameObject boss = SpawnShared(prefab, OnGround(world, village.ArenaCenter), facing,
-            spawned => spawned.GetComponent<BossStats>().Configure(home, village.ArenaCenter, village.ArenaRadius, summons));
-        Debug.Log($"[World] village {village.Index + 1}'s arena: {BossDefinition(prefab).BossName} ({element}), an arena of radius {village.ArenaRadius:F0} m.");
+        Vector3 center = OnGround(world, village.ArenaCenter);
+        GameObject boss = SpawnShared(prefab, center, facing,
+            spawned => spawned.GetComponent<BossStats>().Configure(home, center, village.ArenaRadius, summons));
+        Debug.Log($"[World] village {village.Index + 1}'s arena: {BossDefinition(prefab).BossName} ({element}), radius {village.ArenaRadius:F0} m, " +
+                  $"{Mathf.Abs(village.ArenaHeight):F0} m {(village.ArenaHeight >= 0f ? "above" : "below")} the village, along a {village.ArenaPassageLength:F0} m ramp.");
         return boss.GetComponent<BossStats>();
     }
     #endregion

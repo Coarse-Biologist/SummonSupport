@@ -9,6 +9,9 @@ public class StatusEffectHandler : MonoBehaviour
     public Rigidbody rigidBody { private set; get; }
     private NetworkCombatant networkCombatant;
     public Dictionary<StatusEffectType, int> SufferedStatusEffects { get; private set; } = new();
+    /// <summary>Every machine: a status effect started (true) or ended (false) on this being; SufferedStatusEffects
+    /// already counts it. The boss bar shows a boss's effects with it.</summary>
+    public event Action<StatusEffects, bool> StatusEffectChanged;
     // Effects this handler applied and when each wears off. Only the side that decides status effects keeps these.
     private readonly List<(StatusEffects status, float endTime)> expiries = new();
     private Func<float> expiryTick;
@@ -142,6 +145,7 @@ public class StatusEffectHandler : MonoBehaviour
             }
             SufferedStatusEffects[status.EffectType] += 1;
             HandleStatusEffect(status, true);
+            StatusEffectChanged?.Invoke(status, true);
         }
         else
         {
@@ -149,6 +153,7 @@ public class StatusEffectHandler : MonoBehaviour
             if (SufferedStatusEffects[status.EffectType] <= 0) return;
             SufferedStatusEffects[status.EffectType] -= 1;
             HandleStatusEffect(status, false);
+            StatusEffectChanged?.Invoke(status, false);
         }
     }
     // Ends every effect whose time is up, then waits until the next one is due (or stops when none are left).

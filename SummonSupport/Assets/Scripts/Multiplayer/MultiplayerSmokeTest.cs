@@ -334,9 +334,26 @@ public class MultiplayerSmokeTest : MonoBehaviour
             yield break;
         }
         Log($"BOSS fight on: stage={boss.FightStage} hp={boss.MaxHP:F0} target={boss.GetComponent<AIStateHandler>().target?.name}");
+        // Walkable from the village, up or down the ramp, once the gate is open (the NavMesh goes through doorways).
+        VillageLayout layout = world.Layout.Villages[world.CurrentVillage];
+        Vector3 inVillage = layout.GatePosition - WorldLayout.DirectionVector(layout.GateDirection) * 4f;
+        UnityEngine.AI.NavMeshPath path = new();
+        bool found = UnityEngine.AI.NavMesh.SamplePosition(inVillage, out UnityEngine.AI.NavMeshHit from, 3f, UnityEngine.AI.NavMesh.AllAreas)
+                     && UnityEngine.AI.NavMesh.SamplePosition(boss.ArenaCenter, out UnityEngine.AI.NavMeshHit to, 3f, UnityEngine.AI.NavMesh.AllAreas)
+                     && UnityEngine.AI.NavMesh.CalculatePath(from.position, to.position, UnityEngine.AI.NavMesh.AllAreas, path);
+        Log($"BOSS walking from the village to the arena's centre ({layout.ArenaHeight:+0;-0} m, ramp {layout.ArenaPassageLength:F0} m): path={(found ? path.status.ToString() : "none")} corners={path.corners.Length}");
 
-        // Stage one: the boss fights as it likes for a while.
+        // Stage one: the boss fights as it likes for a while; then it is chilled twice and poisoned, which its bar shows.
         yield return KeepThePartyUp(12f);
+        StatusEffectHandler effects = boss.GetComponent<StatusEffectHandler>();
+        effects.AlterStatusEffectList(GameCatalog.StatusEffectOfType(StatusEffectType.Chilled), true);
+        effects.AlterStatusEffectList(GameCatalog.StatusEffectOfType(StatusEffectType.Chilled), true);
+        effects.AlterStatusEffectList(GameCatalog.StatusEffectOfType(StatusEffectType.Poisoned), true);
+        yield return KeepThePartyUp(1f);
+        Log($"BOSS status effects on: chilled={effects.GetStatusEffectValue(StatusEffectType.Chilled)} poisoned={effects.GetStatusEffectValue(StatusEffectType.Poisoned)} barIcons={PlayerUIHandler.Instance.BossStatusIconsShown}");
+        ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"boss-status-{role}.png"));
+        yield return KeepThePartyUp(6f);
+        Log($"BOSS status effects worn off: chilled={effects.GetStatusEffectValue(StatusEffectType.Chilled)} poisoned={effects.GetStatusEffectValue(StatusEffectType.Poisoned)} barIcons={PlayerUIHandler.Instance.BossStatusIconsShown}");
         // Into each later stage, shooting at it to see it dodge.
         foreach (float threshold in boss.StageThresholds().ToArray())
         {
@@ -427,11 +444,26 @@ public class MultiplayerSmokeTest : MonoBehaviour
             VillageLayout village = world.Layout.Villages[world.CurrentVillage];
             Vector3 inward = (village.ArenaEntrance - village.ArenaCenter).normalized;
             Vector3 spot = village.ArenaCenter + inward * (village.ArenaRadius * 0.55f) + Vector3.Cross(Vector3.up, inward) * (NetworkManager.Singleton.LocalClientId * 2f);
+            spot.y = GroundBelow(spot, village.ArenaHeight);
             arenaSpot = spot + Vector3.up * 0.5f;
             player.GetComponent<PlayerMovement>().Teleport(arenaSpot.Value, Quaternion.LookRotation(-inward));
-            Log($"BOSS stepped into the arena of village {world.CurrentVillage + 1} at {spot:F1}");
+            Log($"BOSS stepped into the arena of village {world.CurrentVillage + 1} at {spot:F1} (arena {village.ArenaHeight:+0;-0} m from the village, ramp {village.ArenaPassageLength:F0} m)");
             yield break;
         }
+    }
+
+    // The arena's ground under a point (the lowest surface there: nothing stands under the ground).
+    private static float GroundBelow(Vector3 point, float arenaHeight)
+    {
+        float lowest = arenaHeight;
+        bool found = false;
+        foreach (RaycastHit hit in Physics.RaycastAll(point + Vector3.up * 60f, Vector3.down, 120f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (!found || hit.point.y < lowest)
+            {
+                lowest = hit.point.y;
+                found = true;
+            }
+        return lowest;
     }
 
     // Every machine: counts the telegraphs it is shown.
@@ -476,7 +508,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
         }
         int summons = FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).Count(e => !(e is BossStats) && !e.Dead && Vector3.Distance(e.transform.position, boss.transform.position) < 40f);
         return $"BOSS {boss.Name} stage={boss.FightStage} hp={boss.GetPoolShare(AttributeType.CurrentHitpoints):P0} of {boss.MaxHP:F0} dead={boss.Dead} " +
-               $"bar={barShown} barStage='{(barShown ? ui.BossStageText : "")}' telegraphsNow={TelegraphIndicator.Active.Count} telegraphsSeen={telegraphsSeen} creaturesNear={summons} " +
+               $"bar={barShown} barStage='{(barShown ? ui.BossStageText : "")}' barIcons={(barShown ? ui.BossStatusIconsShown : 0)} telegraphsNow={TelegraphIndicator.Active.Count} telegraphsSeen={telegraphsSeen} creaturesNear={summons} " +
                $"player hp={(PlayerStats.Instance != null ? PlayerStats.Instance.GetAttribute(AttributeType.CurrentHitpoints) : 0f):F0} dead={(PlayerStats.Instance != null && PlayerStats.Instance.Dead)} timeScale={Time.timeScale}";
     }
     #endregion

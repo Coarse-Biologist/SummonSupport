@@ -70,7 +70,11 @@ public class PlayerUIHandler : MonoBehaviour
         progression.XpChanged += ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged += OnMinionResourceChanged;
         BossStats.FightChanged += OnBossFightChanged;
-        if (shownBoss != null) shownBoss.ResourceChanged += OnBossResourceChanged;
+        if (shownBoss != null)
+        {
+            shownBoss.ResourceChanged += OnBossResourceChanged;
+            shownBossEffects.StatusEffectChanged += OnBossStatusEffectChanged;
+        }
     }
 
     void OnDisable()
@@ -86,7 +90,7 @@ public class PlayerUIHandler : MonoBehaviour
         progression.XpChanged -= ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged -= OnMinionResourceChanged;
         BossStats.FightChanged -= OnBossFightChanged;
-        if (shownBoss != null) shownBoss.ResourceChanged -= OnBossResourceChanged;
+        if (shownBoss != null) StopWatchingBoss();
     }
 
     void Start()
@@ -140,11 +144,15 @@ public class PlayerUIHandler : MonoBehaviour
     private const float BossTrailSpeed = 0.35f; // share of the bar per second the lost hitpoints' trail catches up
     private static readonly Color BossMarkerColor = new(1f, 0.93f, 0.75f, 0.9f);
     private static readonly Color PassedMarkerColor = new(1f, 0.93f, 0.75f, 0.25f);
-    private VisualElement bossBar, bossBarFill, bossBarTrail, bossBarMarkers;
+    private const float BossStatusIconSize = 30f;
+    private VisualElement bossBar, bossBarFill, bossBarTrail, bossBarMarkers, bossStatusEffects;
     private Label bossNameLabel, bossEpithetLabel, bossStageLabel, bossValueLabel;
     private BossStats shownBoss;
+    private StatusEffectHandler shownBossEffects;
     private float bossShare = 1f, bossTrailShare = 1f;
     private readonly List<(VisualElement marker, float share)> bossMarkers = new();
+    // One icon per kind of status effect on the boss, with its stacks.
+    private readonly Dictionary<StatusEffectType, (VisualElement icon, Label stacks)> bossStatusIcons = new();
 
     // A boss whose fight is already on (a player joining mid-fight) shows at once.
     private void SetUpBossBar()
@@ -158,6 +166,7 @@ public class PlayerUIHandler : MonoBehaviour
         bossEpithetLabel = bossBar.Q<Label>("BossEpithet");
         bossStageLabel = bossBar.Q<Label>("BossStage");
         bossValueLabel = bossBar.Q<Label>("BossBarValue");
+        bossStatusEffects = bossBar.Q<VisualElement>("BossStatusEffects");
         foreach (BossStats boss in BossStats.All)
             if (boss.InFight) OnBossFightChanged(boss);
     }
@@ -187,9 +196,13 @@ public class PlayerUIHandler : MonoBehaviour
 
     private void ShowBossBar(BossStats boss)
     {
-        if (shownBoss != null) shownBoss.ResourceChanged -= OnBossResourceChanged;
+        if (shownBoss != null) StopWatchingBoss();
         shownBoss = boss;
         boss.ResourceChanged += OnBossResourceChanged;
+        shownBossEffects = boss.GetComponent<StatusEffectHandler>(); // its own: the being's SE_Handler is only set in its Start
+        shownBossEffects.StatusEffectChanged += OnBossStatusEffectChanged;
+        bossStatusEffects.Clear();
+        bossStatusIcons.Clear();
         bossNameLabel.text = boss.Name;
         bossEpithetLabel.text = boss.Definition.Epithet;
         bossEpithetLabel.style.display = string.IsNullOrEmpty(boss.Definition.Epithet) ? DisplayStyle.None : DisplayStyle.Flex;
@@ -219,9 +232,58 @@ public class PlayerUIHandler : MonoBehaviour
 
     private void HideBossBar()
     {
-        if (shownBoss != null) shownBoss.ResourceChanged -= OnBossResourceChanged;
+        if (shownBoss != null) StopWatchingBoss();
         shownBoss = null;
         bossBar.style.display = DisplayStyle.None;
+    }
+
+    private void StopWatchingBoss()
+    {
+        shownBoss.ResourceChanged -= OnBossResourceChanged;
+        shownBossEffects.StatusEffectChanged -= OnBossStatusEffectChanged;
+    }
+
+    // The boss's status effects show under its bar while they last, each kind once with its stacks.
+    private void OnBossStatusEffectChanged(StatusEffects status, bool started)
+    {
+        if (status.Icon == null) return;
+        int stacks = shownBossEffects.GetStatusEffectValue(status.EffectType);
+        if (!bossStatusIcons.TryGetValue(status.EffectType, out var shown))
+        {
+            if (stacks <= 0) return;
+            VisualElement icon = new() { pickingMode = PickingMode.Ignore };
+            icon.style.width = BossStatusIconSize;
+            icon.style.height = BossStatusIconSize;
+            icon.style.marginLeft = 2;
+            icon.style.marginRight = 2;
+            Label count = new() { pickingMode = PickingMode.Ignore };
+            count.style.position = Position.Absolute;
+            count.style.right = 0;
+            count.style.bottom = -2;
+            count.style.fontSize = 14;
+            count.style.color = new Color(1f, 0.95f, 0.85f);
+            count.style.unityTextOutlineWidth = 1;
+            count.style.unityTextOutlineColor = Color.black;
+            icon.Add(count);
+            bossStatusEffects.Add(icon);
+            shown = (icon, count);
+            bossStatusIcons.Add(status.EffectType, shown);
+        }
+        shown.icon.style.backgroundImage = new StyleBackground(status.Icon);
+        shown.icon.style.display = stacks > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        shown.stacks.text = stacks > 1 ? stacks.ToString() : "";
+    }
+
+    /// <summary>How many kinds of status effect the boss bar shows now.</summary>
+    public int BossStatusIconsShown
+    {
+        get
+        {
+            int count = 0;
+            foreach (var (icon, _) in bossStatusIcons.Values)
+                if (icon.style.display.value == DisplayStyle.Flex) count++;
+            return count;
+        }
     }
 
     private void ShowBossStage()

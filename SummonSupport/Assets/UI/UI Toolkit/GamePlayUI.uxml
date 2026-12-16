@@ -42,6 +42,7 @@
                 <ui:VisualElement name="BossBarMarkers" picking-mode="Ignore" style="position: absolute; left: 0; top: 0; bottom: 0; right: 0;" />
                 <ui:Label name="BossBarValue" text="" picking-mode="Ignore" style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&amp;guid=3bf54017e8857c1428c5b414e1701729&amp;type=3#Jersey10-Regular&quot;); font-size: 18px; color: rgb(252, 242, 226); -unity-text-align: middle-center; -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(24, 10, 6);" />
             </ui:VisualElement>
+            <ui:VisualElement name="BossStatusEffects" picking-mode="Ignore" style="flex-direction: row; justify-content: center; margin-top: 4px; min-height: 0;" />
             <ui:Label name="BossStage" text="" picking-mode="Ignore" style="-unity-font-definition: url(&quot;project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&amp;guid=3bf54017e8857c1428c5b414e1701729&amp;type=3#Jersey10-Regular&quot;); font-size: 20px; color: rgb(236, 156, 96); -unity-text-align: upper-center; margin-top: 4px; -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(24, 10, 6);" />
         </ui:VisualElement>
     </ui:VisualElement>

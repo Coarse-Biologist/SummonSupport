@@ -8,8 +8,8 @@ using UnityEngine;
 ///
 /// The 15 elements are shuffled and dealt into villages of <see cref="WorldShape.ElementsPerVillage"/> (4, 4, 4 and 3
 /// by default, in a seeded order). Each village sends one path per element out in its own compass direction; each
-/// path ends in an elemental room. Behind each village's gate a passage leads into its boss arena, a round clearing
-/// with a gate on its far side (none in the last village). Village k + 1 lies <see cref="WorldShape.VillageSpacing"/>
+/// path ends in an elemental room. Behind each village's gate a passage, a ramp up or down, leads into its boss arena,
+/// a round clearing on its own level with a gate on its far side (none in the last village). Village k + 1 lies <see cref="WorldShape.VillageSpacing"/>
 /// beyond village k's gate and is entered from the opposite side, where it has a second gate: the way back.
 /// </summary>
 public class WorldLayout
@@ -92,28 +92,55 @@ public class WorldLayout
         return village;
     }
 
-    // The boss arena straight out from the gate, beyond its alcove and a passage. Next to a path (45 degrees round) it
-    // is made smaller, so it never touches one.
+    // The boss arena straight out from the gate, beyond its alcove and a passage: a ramp up or down (the seed picks) to
+    // the arena's own level. The arena always has its full radius; where a path or room (45 degrees round) comes near,
+    // the passage grows longer instead, carrying the arena out past it.
     private void LayOutArena(VillageLayout village)
     {
         Vector3 outward = DirectionVector(village.GateDirection);
         village.ArenaEntrance = village.GatePosition + outward * shape.GateAlcoveDepth;
-        float edge = village.Radius + shape.GateAlcoveDepth + shape.ArenaPassageLength;
-        float radius = shape.ArenaRadius;
-        while (radius > WorldShape.MinArenaRadius && !ArenaClearOfPaths(village, village.Center + outward * (edge + radius), radius)) radius -= 1f;
-        village.ArenaRadius = radius;
-        village.ArenaCenter = village.Center + outward * (edge + radius);
-        village.ArenaExitPosition = village.ArenaCenter + outward * radius;
+        village.ArenaRadius = shape.ArenaRadius;
+        village.ArenaHeight = random.NextDouble() < 0.5 ? shape.ArenaHeight : -shape.ArenaHeight;
+        float passage = shape.ArenaPassageLength;
+        while (!ArenaClearOfPaths(village, outward, passage) && passage < shape.ArenaPassageMax) passage += 1f;
+        if (!ArenaClearOfPaths(village, outward, passage))
+            Debug.LogWarning($"WorldLayout: village {village.Index + 1}'s boss arena still touches a path with a passage of {passage:F0} m (Arena Passage Max). Raise Arena Passage Max or lower Arena Radius.");
+        village.ArenaPassageLength = passage;
+        village.ArenaCenter = village.ArenaEntrance + outward * (passage + village.ArenaRadius);
+        village.ArenaExitPosition = village.ArenaCenter + outward * village.ArenaRadius;
         village.HasArenaExit = village.Index < ElementGroups.Count - 1;
     }
 
-    private bool ArenaClearOfPaths(VillageLayout village, Vector3 center, float radius)
+    // Whether the passage of this length and the arena beyond it keep Arena Path Clearance from every path and room.
+    private bool ArenaClearOfPaths(VillageLayout village, Vector3 outward, float passage)
     {
+        Vector2 entrance = Flat(village.ArenaEntrance);
+        Vector2 passageEnd = Flat(village.ArenaEntrance + outward * passage);
+        Vector2 center = Flat(village.ArenaEntrance + outward * (passage + village.ArenaRadius));
+        float passageHalfWidth = shape.ArenaPassageWidth * 0.5f;
         foreach (PathLayout path in village.Paths)
+        {
+            float pathGap = path.Width * 0.5f + shape.ArenaPathClearance;
             foreach (Vector3 point in path.Points)
-                if (Vector2.Distance(new Vector2(point.x, point.z), new Vector2(center.x, center.z)) < radius + path.Width * 0.5f + shape.ArenaPathClearance)
-                    return false;
+            {
+                Vector2 flat = Flat(point);
+                if (Vector2.Distance(flat, center) < village.ArenaRadius + pathGap) return false;
+                if (DistanceToSegment(flat, entrance, passageEnd) < passageHalfWidth + pathGap) return false;
+            }
+            float roomGap = shape.RoomSize * 0.71f + shape.ArenaPathClearance; // to the room's corners
+            if (Vector2.Distance(Flat(path.RoomCenter), center) < village.ArenaRadius + roomGap) return false;
+            if (DistanceToSegment(Flat(path.RoomCenter), entrance, passageEnd) < passageHalfWidth + roomGap) return false;
+        }
         return true;
+    }
+
+    private static Vector2 Flat(Vector3 v) => new(v.x, v.z);
+
+    private static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(point - a, ab) / ab.sqrMagnitude) : 0f;
+        return Vector2.Distance(point, a + ab * t);
     }
 
     // The boss gate takes one of the directions no path uses (directions[pathCount..], already in seeded order).
@@ -230,6 +257,10 @@ public class VillageLayout
     public Vector3 GatePosition;
     /// <summary>Where the passage into the boss arena starts: the outer end of the gate's alcove.</summary>
     public Vector3 ArenaEntrance;
+    /// <summary>The length of the passage, a ramp from the village's level to the arena's.</summary>
+    public float ArenaPassageLength;
+    /// <summary>How far above (positive) or below (negative) the village the arena's ground lies.</summary>
+    public float ArenaHeight;
     public Vector3 ArenaCenter;
     public float ArenaRadius;
     /// <summary>On the arena's far edge: its gate on to the next village (see <see cref="HasArenaExit"/>).</summary>
@@ -287,10 +318,14 @@ public class WorldShape
     [Min(100)] public float VillageSpacing = 1500f;
 
     [Header("Boss arenas")]
-    [Tooltip("Radius of the round boss arena behind each village's gate, in metres. Next to a path it is made smaller, down to 10, so it keeps Arena Path Clearance from the path.")]
-    [Min(MinArenaRadius)] public float ArenaRadius = 20f;
-    [Tooltip("Length of the passage from the gate's alcove into the arena, in metres.")]
-    [Min(1)] public float ArenaPassageLength = 6f;
+    [Tooltip("Radius of the round boss arena behind each village's gate, in metres. It is never made smaller: next to a path the passage grows longer instead.")]
+    [Min(5)] public float ArenaRadius = 20f;
+    [Tooltip("How far above or below the village the arena lies, in metres; the seed picks above or below for each village. The passage is a ramp between the two.")]
+    [Min(0)] public float ArenaHeight = 4f;
+    [Tooltip("Shortest passage from the gate's alcove into the arena, in metres. Never so short that its ramp is steeper than 30 degrees.")]
+    [Min(1)] public float ArenaPassageLength = 12f;
+    [Tooltip("Longest the passage grows to carry the arena past nearby paths and rooms, in metres.")]
+    [Min(1)] public float ArenaPassageMax = 80f;
     [Tooltip("Width of the passage into the arena, in metres.")]
     [Min(2)] public float ArenaPassageWidth = 5f;
     [Tooltip("Least gap between the arena's edge and a path's, in metres.")]
@@ -338,12 +373,15 @@ public class WorldShape
     [Tooltip("How widely a storm's creatures spread where they gather, as a share of the path's width.")]
     [Range(0.05f, 0.5f)] public float StormSpawnSpread = 0.3f;
 
-    public const float MinArenaRadius = 10f;
+    // The steepest the ramp into an arena may be (the ramp eases in and out, so its middle is 1.5 times its average).
+    private const float MaxRampDegrees = 30f;
 
     /// <summary>Corrects combinations that would break the layout; warns about what it cannot correct.</summary>
     public void Validate()
     {
         ArenaPassageWidth = Mathf.Max(ArenaPassageWidth, DoorWidth);
+        ArenaPassageLength = Mathf.Max(ArenaPassageLength, 1.5f * ArenaHeight / Mathf.Tan(MaxRampDegrees * Mathf.Deg2Rad));
+        ArenaPassageMax = Mathf.Max(ArenaPassageMax, ArenaPassageLength);
         ArenaPoolRadius = Mathf.Min(ArenaPoolRadius, ArenaRadius * 0.25f);
         PathLengthMax = Mathf.Max(PathLengthMax, PathLengthMin);
         PathWidthMax = Mathf.Max(PathWidthMax, PathWidthMin);
@@ -352,7 +390,7 @@ public class WorldShape
         // Each village reaches as far as its longest, widest path wandering sideways, then its door passage and room.
         float villageReach = VillageRadius + PathLengthMax + PathWander + PathWidthMax + DoorGap + RoomSize;
         // Towards the next village it reaches across its boss arena instead.
-        float arenaReach = VillageRadius + GateAlcoveDepth + ArenaPassageLength + 2f * ArenaRadius + GateAlcoveDepth;
+        float arenaReach = VillageRadius + GateAlcoveDepth + ArenaPassageMax + 2f * ArenaRadius + GateAlcoveDepth;
         VillageSpacing = Mathf.Max(VillageSpacing, villageReach + Mathf.Max(villageReach, arenaReach));
         // A door wider than the narrowest path or the room would cut through their walls.
         DoorWidth = Mathf.Clamp(DoorWidth, 1f, Mathf.Min(PathWidthMin, RoomSize - 2f));

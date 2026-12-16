@@ -13,7 +13,8 @@ using UnityEngine;
 ///
 /// Each path's biome shapes its ground (<see cref="Biome_SO"/>, Terrain and Pools): the path can climb to its room
 /// while the outside rises with it into a ridge and a mountain around the room, its ground can be uneven, and it can
-/// hold pools of liquid. The arena is level with the village, of its boss's biome, with pools of the boss's element.
+/// hold pools of liquid. The arena lies above or below the village (its passage is a ramp), of its boss's biome, with
+/// pools of the boss's element.
 /// </summary>
 public class WorldTerrain
 {
@@ -142,7 +143,7 @@ public class WorldTerrain
         // The passage from the gate's alcove into the arena, reaching a cell into both so it joins them, the arena, and
         // the alcove of its gate out.
         Vector3 outward = WorldLayout.DirectionVector(Village.GateDirection);
-        DrawRect(Village.ArenaEntrance + outward * (shape.ArenaPassageLength * 0.5f), outward, shape.ArenaPassageLength * 0.5f + CellSize, shape.ArenaPassageWidth * 0.5f, ArenaRegion);
+        DrawRect(Village.ArenaEntrance + outward * (Village.ArenaPassageLength * 0.5f), outward, Village.ArenaPassageLength * 0.5f + CellSize, shape.ArenaPassageWidth * 0.5f, ArenaRegion);
         DrawDisc(Village.ArenaCenter, Village.ArenaRadius, ArenaRegion);
         if (Village.HasArenaExit) DrawAlcove(Village.ArenaExitPosition, Village.GateDirection, ArenaRegion);
     }
@@ -260,7 +261,7 @@ public class WorldTerrain
 
     private float RegionHeight(int region, Vector3 point)
     {
-        if (region == ArenaRegion) return DigPools(ArenaPath, point, 0f); // level with the village
+        if (region == ArenaRegion) return DigPools(ArenaPath, point, ArenaGround(point));
         int p = PathOf(region);
         if (p < 0) return 0f;
         Biome_SO biome = biomeFor(Village.Paths[p].Element);
@@ -269,6 +270,13 @@ public class WorldTerrain
 
         courses[p].Locate(point, out float along, out _);
         return DigPools(p, point, PathHeight(p, biome, along, point));
+    }
+
+    // The arena's ground: its passage ramps from the village's level (at the alcove) to the arena's, where it stays.
+    private float ArenaGround(Vector3 point)
+    {
+        float along = Vector3.Dot(point - Village.ArenaEntrance, WorldLayout.DirectionVector(Village.GateDirection));
+        return Village.ArenaHeight * Smooth(0f, Village.ArenaPassageLength, along);
     }
 
     // The ground of a path (or the arena) at a point, lowered into the bowls of its pools.
@@ -386,7 +394,7 @@ public class WorldTerrain
         {
             float angle = start + i * Mathf.PI * 2f / shape.ArenaPools;
             Vector3 center = Village.ArenaCenter + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * (Village.ArenaRadius * 0.6f);
-            center.y = Origin.y;
+            center.y = Origin.y + Village.ArenaHeight;
             if (!PoolFits(ArenaRegion, center, radius)) continue;
             Pools.Add(new PoolLayout { Path = ArenaPath, Element = ArenaElement, Center = center, Radius = radius, Depth = shape.ArenaPoolDepth, SurfaceShare = PoolSurfaceShare });
         }

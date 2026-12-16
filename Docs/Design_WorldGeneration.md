@@ -64,7 +64,8 @@ What multiplayer requires: only the host decides things and spawns `NetworkObjec
     to the end boss).
 - **Boss gate**: the way to the boss arena and the next village. It is a gate on the village edge that can be
   opened or destroyed once the last enemy of the village's last storm is defeated (section 4).
-- **Boss arena**: a round clearing with a boss spawn point. Beyond it lies the road to the next village.
+- **Boss arena**: a round clearing with a boss spawn point, on a level of its own above or below the village, reached
+  by a ramp. Beyond it lies the road to the next village.
 - **Final alchemist**: after the last village's rooms, its arena is the alchemist's workshop. He retreats when
   defeated, and his crafting station becomes a large loot chest.
 
@@ -360,7 +361,9 @@ removes it when disabled).
   direction, which none of its paths uses. Each later village has a second gate there, **the way back**. The spacing
   is checked against the farthest a village's paths, rooms and props can reach, and towards the next village
   against its boss arena, so villages never overlap. Behind the gate lies the village's boss arena (section 7,
-  item 8): the party travels from the arena's own gate, which opens once its boss is defeated.
+  item 8): the party travels from the arena's own gate, which opens once its boss is defeated. The arena lies
+  `ArenaHeight` above or below the village (the seed picks), up or down a ramp passage. It is never made smaller:
+  where a path or room comes near, the passage grows longer (up to `ArenaPassageMax`) and carries the arena past it.
 - **Gateways.** Behind each gate, in its alcove, is a gateway. When the gate is open and **every living player
   stands in the gateway**, the host sends the party through. A player standing there is told that the party must
   gather. Onward, the gateway is behind the boss arena's gate; the village's own gate only leads into the arena.

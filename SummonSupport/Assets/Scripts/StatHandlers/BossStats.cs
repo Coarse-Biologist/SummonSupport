@@ -18,7 +18,7 @@ using UnityEngine;
 /// player). Every machine learns where the fight stands through NetworkCreature, for the boss bar and announcements;
 /// its abilities, telegraphs included, show on every machine through the cast sharing all abilities use.
 /// </summary>
-[RequireComponent(typeof(AIStateHandler))]
+[RequireComponent(typeof(AIStateHandler), typeof(StatusEffectHandler))]
 public class BossStats : EnemyStats
 {
     /// <summary><see cref="FightStage"/> before the fight starts and after it resets.</summary>

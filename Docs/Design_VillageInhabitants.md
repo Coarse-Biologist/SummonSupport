@@ -197,8 +197,11 @@ Branch: `claude/boss-ai-1a9e71` (from the villagers' commit on `Crew/12-26/Start
 
 ### 3.1 Behaviour
 
-- **The arena.** Behind every village's gate a passage leads into a round **boss arena**, level with the village,
-  with the look of its boss's biome and pools of the boss's element (`WorldShape`, *Boss arenas*). Its own gate on
+- **The arena.** Behind every village's gate a passage leads into a round **boss arena** on a level of its own:
+  the passage is a ramp up or down (the seed picks, `ArenaHeight`) to the arena's ground. The arena has the look of
+  its boss's biome and pools of the boss's element (`WorldShape`, *Boss arenas*). It always has its full
+  `ArenaRadius`: where a path or room comes near, the passage grows longer instead (up to `ArenaPassageMax`),
+  carrying the arena out past it. Its own gate on
   the far side is the way on: it stays locked until the boss is defeated, and the party travels to the next village
   by gathering in that gate's gateway. The last village's arena has no gate out. Coming back from the next village,
   the party arrives inside the village by its gate, as before.
@@ -235,7 +238,7 @@ Branch: `claude/boss-ai-1a9e71` (from the villagers' commit on `Crew/12-26/Start
   through the storms' spawner (`EnemySpawnHandler`, `SpawnLocationInfo`): they go for the nearest player.
 - **The bar.** Every player in the game sees the boss bar at the top of the screen while the fight is on: the boss's
   name and epithet, its hit points (the lost part trails behind), a marker where each later stage starts (dimmed once
-  passed), and the stage it is in. It shows *Defeated* until the boss is gone. A player who joins mid-fight sees it
+  passed), the icons of the status effects on it while they last (with their stacks), and the stage it is in. It shows *Defeated* until the boss is gone. A player who joins mid-fight sees it
   at once.
 - **Defeat.** The boss drops `BossLootDrops` loot rolls (the usual loot table), the arena's gate unlocks, and its
   defeat is announced on every screen.
@@ -254,7 +257,7 @@ Branch: `claude/boss-ai-1a9e71` (from the villagers' commit on `Crew/12-26/Start
 | `TerrainPool` | `Scripts/World` | Pools now know their element and heal what thrives on it (and still harm what does not, if the biome says so). `TerrainPool.All` for the bosses to find them. |
 | Arena | `WorldLayout.LayOutArena`, `WorldTerrain` (arena region and pools), `WorldGenerator` (region *Bosses*: `BossFor`, `SpawnBoss`; arena ground and walls; the arena's gate) | Lays out, builds and fills the arena; travel onward starts from the arena's gate. |
 | `Village` | `Scripts/World` | Its boss and arena gate (`SetUpArena`, `BossDefeated`); a sleeping village's boss is back at its arena's centre. |
-| Boss bar | `PlayerUIHandler` (region *Boss bar*), `BossBar` in `GamePlayUI.uxml` | The HUD bar. |
+| Boss bar | `PlayerUIHandler` (region *Boss bar*), `BossBar` in `GamePlayUI.uxml` | The HUD bar, with the boss's status effects from `StatusEffectHandler.StatusEffectChanged`. |
 | Network | `NetworkCreature` (region *Bosses*) | The host runs the boss; every machine gets the fight's stage (`bossFightStage`), hit points through the usual vitals, and its abilities and telegraphs through the usual cast sharing. |
 | Assets | `Prefabs/LivingBeings/Bosses/Boss.prefab`, `ScriptableObject/Bosses/Boss_EmberWyrm.asset`, `ScriptableObject/Abilities_SOs/BossAbilities/*_Heat_Boss.asset` | The placeholder boss, see 3.4. |
 
@@ -273,9 +276,10 @@ Branch: `claude/boss-ai-1a9e71` (from the villagers' commit on `Crew/12-26/Start
   `bossPoolHealBelow`, `bossPoolHealUntil`, `bossPoolHealCooldown`, `bossPoolHealGiveUp`.
 - *Summons and rewards:* `bossSummonRadius`, `bossSummonStrength`, `bossLootDrops`.
 
-The arena's size and pools are world-shape settings with the rest of the layout (`WorldGenerator` > *Shape* > *Boss
-arenas*: `ArenaRadius`, `ArenaPassageLength`, `ArenaPassageWidth`, `ArenaPathClearance`, `ArenaPools`,
-`ArenaPoolRadius`, `ArenaPoolDepth`). The telegraphed attacks' damage, cooldown, cost, range, sizes and wind-up are
+The arena's size, level and pools are world-shape settings with the rest of the layout (`WorldGenerator` > *Shape* >
+*Boss arenas*: `ArenaRadius`, `ArenaHeight`, `ArenaPassageLength` (never so short that the ramp is steeper than 30
+degrees), `ArenaPassageMax`, `ArenaPassageWidth`, `ArenaPathClearance`, `ArenaPools`, `ArenaPoolRadius`,
+`ArenaPoolDepth`). The telegraphed attacks' damage, cooldown, cost, range, sizes and wind-up are
 on their ability assets, as for every ability.
 
 ### 3.4 Making a new boss, and putting in real models
@@ -291,8 +295,7 @@ on their ability assets, as for every ability.
   set, registered in the network prefab list. Add it to `WorldGenerator.bossPrefabs` in `generatedMap1`.
 - **Animations:** bosses use the creature controller's states (Idle, Run, Melee, Projectile, SpecialAbility);
   telegraphed abilities play *SpecialAbility*.
-- `Boss.prefab` has no `CreatureHealthBar` (the HUD bar replaces it), so a boss's status effects show no symbols
-  over it.
+- `Boss.prefab` has no `CreatureHealthBar`: the HUD bar replaces it, status effect icons included.
 
 ### 3.5 Changes to existing systems
 
@@ -304,6 +307,9 @@ on their ability assets, as for every ability.
 - `LivingBeing.ThrivesOn` (affinity over `ThrivingAffinity`, 100): one place for what `Ability.HasElementalSynergy`
   checked by itself; pools and bosses use it too.
 - `CombatStatHandler.Restore` is public (pools heal with it).
+- `StatusEffectHandler.StatusEffectChanged`: raised on every machine when an effect starts or ends on a being, after
+  `SufferedStatusEffects` counts it. The boss bar uses it; the creature bars still get their icons through
+  `EnemyStats.AddStatusEffectSymbol` and `I_ResourceBar`, which could move to this event.
 - `Projectile`: a list of the projectiles in flight (`Projectile.Flying`), with their caster and velocity, for
   dodging.
 - `LootSpawnHandler`: a boss rolls `BossLootDrops` times.
@@ -332,7 +338,10 @@ What the runs showed (15 December 2026, placeholder Ember Wyrm, level 1):
   the player; the bar showed *Stage 1 of 3: Smoulder*, then *Blaze* and *Inferno* as the stages came, with 3 and 4
   Heat creatures summoned; the boss dodged the player's projectiles in the dodging stages; below 45 % it walked to a
   Heat pool and healed (23 % to 59 % before giving up after 12 s); defeated, its arena's gate unlocked. 32
-  telegraphs in the fight.
+  telegraphs in the fight. The test also chills the boss twice and poisons it, and checks the bar shows two icons
+  and none once they wear off (on the host and the client alike). Raised (+4 m) and lowered (-4 m) arenas were both
+  fought through, each with a complete NavMesh path from the village up or down the 12 m ramp to the arena's centre;
+  laid out over 40 seeds, 83 arenas came out raised and 77 lowered.
 - Host + client: 6400 hit points for a party of 2; the client saw the same telegraphs in the same places, the bar
   with the same stages and hit points, *Defeated*, and the boss gone. No exceptions on either machine.
 - Earlier runs found that a player standing still dies to one Meteor Rain at normal hit points (three circles on
