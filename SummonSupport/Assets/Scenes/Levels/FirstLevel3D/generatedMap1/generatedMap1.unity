@@ -707,13 +707,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1144299112}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6, y: 0, z: 38}
+  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!114 &1144299115
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -727,6 +727,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldGenerator
   ShowTopMostFoldoutHeaderGroup: 1
+  flatPlaneOnly: 0
+  flatPlaneSize: 120
+  flatPlaneWallHeight: 1.5
   useFixedSeed: 1
   fixedSeed: 0
   shape:
@@ -735,6 +738,20 @@ MonoBehaviour:
     ShuffleVillageOrder: 1
     GatePlacement: 0
     GateAlcoveDepth: 4.5
+    VillageSpacing: 1500
+    GuardsMin: 4
+    GuardsMax: 8
+    VillagersMin: 8
+    VillagersMax: 14
+    ArenaRadius: 20
+    ArenaHeight: 4
+    ArenaPassageLength: 12
+    ArenaPassageMax: 80
+    ArenaPassageWidth: 5
+    ArenaPathClearance: 6
+    ArenaPools: 2
+    ArenaPoolRadius: 3.5
+    ArenaPoolDepth: 1
     PathStartInset: 0.8
     PathLengthMin: 260
     PathLengthMax: 380
@@ -758,7 +775,9 @@ MonoBehaviour:
   outsideTileSize: 100
   groundMaterial: {fileID: 2100000, guid: 3b25afaede859754a956b4b4e4823870, type: 2}
   wallMaterial: {fileID: 2100000, guid: c56563cd0a393c947b060eaee419694e, type: 2}
-  villageGroundMaterial: {fileID: 2100000, guid: 507bf26757064eab9d89388107087163, type: 2}
+  villageGroundMaterial: {fileID: -8761910824519130491, guid: 70ee2e7ef9b5453449e5ab3f673ef916,
+    type: 3}
+  textureTileMetres: 4
   villageGroundColor: {r: 0.45, g: 0.5, b: 0.35, a: 1}
   villageWallColor: {r: 0.4, g: 0.38, b: 0.35, a: 1}
   outsideGroundColor: {r: 0.15, g: 0.16, b: 0.14, a: 1}
@@ -793,11 +812,15 @@ MonoBehaviour:
     type: 3}
   sealedDoorPrefab: {fileID: 5108437753562864975, guid: f021f868109086443983dc81c0ac0500,
     type: 3}
-  guardPrefab: {fileID: 810306928598971056, guid: 8546e797de671114aa7dfdd4fa3fe683, type: 3}
-  housePrefab: {fileID: 4123863667187816185, guid: 293148f4f9bd9a546ba5d19b2df7ebf6, type: 3}
-  villagerPrefab: {fileID: 4802501643825679926, guid: 6ccfcaaa5af5c594f889099d27959bd9, type: 3}
+  guardPrefab: {fileID: 8648326463618758574, guid: d4e608e5807383845a55c243ec2f92ad,
+    type: 3}
+  housePrefab: {fileID: 4123863667187816185, guid: 293148f4f9bd9a546ba5d19b2df7ebf6,
+    type: 3}
+  villagerPrefab: {fileID: 4553598073640478141, guid: f0256e43356d4de4c97a53876a09e0da,
+    type: 3}
   bossPrefabs:
   - {fileID: 7291239964177696312, guid: 7116f15938307b04094698307cba94c7, type: 3}
+  villagesKeptBuilt: 3
   navMeshSurface: {fileID: 1144299117}
   storms: {fileID: 1144299116}
 --- !u!114 &1144299116
@@ -2142,7 +2165,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 3065.4724, y: 1072.9153}
+  m_LightCookieOffset: {x: 49.413208, y: 17.294622}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0
