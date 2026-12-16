@@ -114,8 +114,8 @@ Each `Biome_SO` shapes its path under *Terrain* and *Pools*:
 - **Climb and mountain** (`Elevation`, `MountainHeight`, `MountainRadius`, `HillSpread`, `MountainColor`): the path
   climbs smoothly to its room, which stands `Elevation` above the village. The climb runs from 15 % to 85 % of the
   path. The outside rises with it as a ridge, falling away over `HillSpread` on either side, and as a mountain
-  around the room, `MountainHeight` higher still. Its slopes are bumpy, take the biome's props, and are coloured
-  `MountainColor`. The room is cut into the mountain, its walls rising to the slopes.
+  around the room, `MountainHeight` higher still. Its slopes are bumpy, take the biome's props
+  (`MountainPropDensity` per 100 m², see *Props outside the walls*), and are coloured `MountainColor`. The room is cut into the mountain, its walls rising to the slopes.
 - **Uneven ground** (`GroundRoughness`): seeded bumps in the path, as dunes, rubble or roots. They fade out
   towards the village and the room, so the path meets both level.
 - **Walls** (`WallHeightMultiplier`): multiplies the generator's wall height along the path and in its room,
@@ -239,12 +239,26 @@ narrowest path or the room, cells too coarse for the door) and warns when the vi
 | | Outside Margin, Outside Tile Size | Ground beyond the outermost props, and the longest level quad. |
 | Look | Materials, village and outside colours | As before. |
 | | Ground / Wall Tint Strength | How strongly regions take their colour (0: the material's own colour). |
-| Props | Prop Density Multiplier | Multiplies every biome's prop density. |
+| Props | Prop Density Multiplier | Multiplies every biome's prop densities (along the walls and on the mountains). |
 | | Prop Scale Min/Max | Random scale of each prop. |
 | | Prop Clearance, Prop Spread | Gap between a path's wall and the nearest prop, and the depth of the band of props. |
 
 A prop's size comes from its prefab's meshes (measured once per prefab), so a prop that would reach into a path is
 skipped before it is ever placed.
+
+**Props outside the walls.** Everything beyond the walls is the outside; a biome's props (`Biome_SO.Props`) stand
+there in two places, each with its own density on the biome, both multiplied by the generator's *Prop Density
+Multiplier*:
+
+| Where | Biome setting | Default |
+|---|---|---|
+| A band along both sides of the path, just outside its walls (*Prop Clearance*, *Prop Spread*) | `PropDensity`: props per metre of path edge, each side | 0.15 |
+| Over the mountain around the room (biomes with an `Elevation`) | `MountainPropDensity`: props per 100 m² of mountain | 0.75 |
+
+`MountainPropDensity` replaced a constant in `WorldGenerator` (the mountain took 5 % of `PropDensity` per m²); its
+default gives the same number of props as before. Props that would stand in a region (path, room, village) are
+skipped, so the count actually built is a little lower. The smoke test's `PROPS` line counts what was built, per
+holder (`<Element> props`, `<Element> mountain props`).
 
 **Preview in the editor.** The generator's context menu (the ⋮ of the component) has *Regenerate preview*, which
 builds the ground, walls, mountains, pools, props and room furniture in edit mode with the current settings (the fixed seed if one is

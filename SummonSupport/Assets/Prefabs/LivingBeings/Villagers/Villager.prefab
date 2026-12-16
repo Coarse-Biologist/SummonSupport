@@ -3151,6 +3151,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CreatureHealthBar
   onlyWhenHurt: 0
+  showWithinDistance: 5
 --- !u!65 &6792852716294563635
 BoxCollider:
   m_ObjectHideFlags: 0

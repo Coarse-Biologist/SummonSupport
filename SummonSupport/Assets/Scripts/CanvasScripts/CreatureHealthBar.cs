@@ -14,6 +14,8 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
 
     [Tooltip("Shows the bars only once the being has been hurt (e.g. cottages, which would crowd the village otherwise).")]
     [SerializeField] private bool onlyWhenHurt;
+    [Tooltip("Shows the bars only while the local player is within this many metres of the being (e.g. 5 for villagers, 40 for enemies). 0 shows them at any distance.")]
+    [SerializeField, Min(0)] private float showWithinDistance;
 
     private LivingBeing livingBeing;
     private Collider hitbox;
@@ -34,9 +36,22 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
         }
     }
 
-    /// <summary>A dead creature shows no bars, nor one that shows them only when hurt and is unhurt.</summary>
+    /// <summary>
+    /// A dead creature shows no bars, nor one that shows them only when hurt and is unhurt, nor one farther from the
+    /// local player than it shows them.
+    /// </summary>
     public bool Hidden => livingBeing.Dead
-        || onlyWhenHurt && livingBeing.GetAttribute(AttributeType.CurrentHitpoints) >= livingBeing.GetAttribute(AttributeType.MaxHitpoints);
+        || onlyWhenHurt && livingBeing.GetAttribute(AttributeType.CurrentHitpoints) >= livingBeing.GetAttribute(AttributeType.MaxHitpoints)
+        || !WithinShowingDistance;
+
+    private bool WithinShowingDistance
+    {
+        get
+        {
+            if (showWithinDistance <= 0f || PlayerStats.Instance == null) return true;
+            return (PlayerStats.Instance.transform.position - transform.position).sqrMagnitude <= showWithinDistance * showWithinDistance;
+        }
+    }
 
     void Awake()
     {

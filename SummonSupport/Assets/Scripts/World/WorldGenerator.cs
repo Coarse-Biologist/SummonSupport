@@ -43,7 +43,6 @@ public class WorldGenerator : NetworkBehaviour
     // As Map1's floor: abilities pass over the ground.
     private const string GroundLayer = "AbilityIgnore";
     private const int PoolSides = 20;
-    private const float MountainPropShare = 0.05f; // props per square metre of mountain, as a share of a biome's per metre of path edge
     private const float GatherCheckInterval = 0.25f;
     private const float ArrivalInset = 6f;    // how far inside the village's edge the party arrives
     private const float ArrivalSpacing = 2.5f; // between players arriving together
@@ -86,7 +85,7 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField] private Biome_SO[] biomes = new Biome_SO[0];
 
     [Header("Props")]
-    [Tooltip("Multiplies every biome's prop density.")]
+    [Tooltip("Multiplies every biome's prop densities: along its path's walls (Prop Density) and over its mountain (Mountain Prop Density).")]
     [SerializeField, Min(0)] private float propDensityMultiplier = 1f;
     [Tooltip("Smallest random scale of a prop.")]
     [SerializeField, Min(0.1f)] private float propScaleMin = 1f;
@@ -625,7 +624,7 @@ public class WorldGenerator : NetworkBehaviour
             Transform holder = new GameObject($"{biome.Element} mountain props").transform;
             holder.SetParent(world.Root, false);
             float area = Mathf.PI * biome.MountainRadius * biome.MountainRadius;
-            int count = Mathf.RoundToInt(area * biome.PropDensity * propDensityMultiplier * MountainPropShare);
+            int count = Mathf.RoundToInt(area * 0.01f * biome.MountainPropDensity * propDensityMultiplier);
             for (int i = 0; i < count; i++)
             {
                 // Every roll is drawn before anything is skipped, so a seed always gives the same world.
