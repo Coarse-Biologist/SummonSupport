@@ -359,6 +359,93 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Range(0.05f, 1f)] private float villagerResurrectHitpoints = 0.5f;
     #endregion
 
+    #region Bosses
+    [Header("Bosses: stats")]
+    [Tooltip("A boss's max hitpoints at level 0 (the first village), fought by one player.")]
+    [SerializeField, Min(1)] private float bossHitpoints = 4000f;
+    [Tooltip("Share of its hitpoints a boss gains for each player beyond the first, counted when its fight starts (0.6: a party of 3 faces 2.2 times the hitpoints).")]
+    [SerializeField, Min(0)] private float bossHitpointsPerExtraPlayer = 0.6f;
+    [Tooltip("A boss's max power at level 0. Power pays for its abilities.")]
+    [SerializeField, Min(0)] private float bossPower = 1500f;
+    [Tooltip("Hitpoints a boss regenerates per regeneration tick, at level 0.")]
+    [SerializeField, Min(0)] private float bossHealthRegeneration = 0f;
+    [Tooltip("Power a boss regenerates per regeneration tick, at level 0.")]
+    [SerializeField, Min(0)] private float bossPowerRegeneration = 15f;
+    [Tooltip("A boss's resistance to every physical type (slashing, piercing, bludgeoning): each point takes 1% off hits of that type.")]
+    [SerializeField, Min(0)] private float bossPhysicalResistance = 20f;
+    [Tooltip("A boss's affinity in its own element. Above 100 it thrives on it: hits of its element heal it, and so do pools of it (Pool Heal Per Second).")]
+    [SerializeField, Range(0, LivingBeing.MaxAffinity)] private float bossElementAffinity = 150f;
+    [Tooltip("A boss's movement speed at its first stage, in metres per second; each stage scales it (Boss Stages).")]
+    [SerializeField, Min(0.1f)] private float bossMoveSpeed = 4.5f;
+    [Tooltip("The boss of village k (counting from 0) is of level k x this, rounded down, and is made stronger like spawned creatures of that level are (Hitpoints Scale Per Level and the others).")]
+    [SerializeField, Min(0)] private float bossLevelsPerVillage = 1f;
+    [Tooltip("How far a boss sees hostiles, in metres. It only fights what is inside its arena (Boss Arena Margin).")]
+    [SerializeField, Min(1)] private int bossDetectionRadius = 30;
+
+    [Header("Bosses: the fight")]
+    [Tooltip("A boss fights hostiles inside its arena and up to this far beyond its edge, in metres; it never leaves the arena.")]
+    [SerializeField, Min(0)] private float bossArenaMargin = 3f;
+    [Tooltip("Once no hostile has been in its arena for this many seconds, the fight is over: the boss heals fully and starts again from its first stage.")]
+    [SerializeField, Min(1)] private float bossResetSeconds = 10f;
+    [Tooltip("One row per boss stage, the first stage first. A boss uses as many stages as it has rows (its Boss asset says what it does in each).")]
+    [SerializeField] private List<BossStageBalance> bossStages = new()
+    {
+        new BossStageBalance(1f, 1f, 1.3f, 0),
+        new BossStageBalance(0.66f, 1.15f, 1f, 3),
+        new BossStageBalance(0.33f, 1.35f, 0.75f, 4),
+    };
+
+    [Header("Bosses: strafing (stages whose movement is Strafe)")]
+    [Tooltip("How far round its target a strafing boss steps at a time, in degrees.")]
+    [SerializeField, Range(5f, 120f)] private float strafeStepDegrees = 45f;
+    [Tooltip("How far from its target a strafing boss circles, as a share of its chosen ability's reach.")]
+    [SerializeField, Range(0.2f, 1f)] private float strafeRangeShare = 0.7f;
+    [Tooltip("The least distance a strafing boss circles its target at, in metres.")]
+    [SerializeField, Min(1f)] private float strafeMinDistance = 5f;
+    [Tooltip("Seconds a strafing boss keeps circling one way, at least, before it may turn round.")]
+    [SerializeField, Min(0.5f)] private float strafeSwitchSecondsMin = 2f;
+    [Tooltip("Seconds a strafing boss keeps circling one way, at most.")]
+    [SerializeField, Min(0.5f)] private float strafeSwitchSecondsMax = 5f;
+
+    [Header("Bosses: dodging (stages that dodge)")]
+    [Tooltip("How often a dodging boss looks for projectiles and telegraphed attacks coming at it, in seconds.")]
+    [SerializeField, Range(0.05f, 1f)] private float dodgeCheckInterval = 0.15f;
+    [Tooltip("Chance (0 to 1) that a boss dodges a threat it sees.")]
+    [SerializeField, Range(0f, 1f)] private float dodgeChance = 0.6f;
+    [Tooltip("Seconds between dodges, at least.")]
+    [SerializeField, Min(0)] private float dodgeCooldown = 3f;
+    [Tooltip("How far a boss sidesteps, in metres.")]
+    [SerializeField, Min(0.5f)] private float dodgeDistance = 5f;
+    [Tooltip("How much faster than it walks a boss moves while sidestepping.")]
+    [SerializeField, Min(1f)] private float dodgeSpeedScale = 2.5f;
+    [Tooltip("How long a sidestep lasts, in seconds.")]
+    [SerializeField, Min(0.1f)] private float dodgeSeconds = 0.6f;
+    [Tooltip("A projectile counts as coming at the boss if it would pass within the boss's body, plus this many metres, within Dodge Look Ahead seconds.")]
+    [SerializeField, Min(0)] private float dodgeMargin = 0.75f;
+    [Tooltip("How far ahead a boss sees where projectiles are going, in seconds.")]
+    [SerializeField, Min(0.1f)] private float dodgeLookAhead = 0.8f;
+
+    [Header("Bosses: healing in pools")]
+    [Tooltip("Share of its max hitpoints any being that thrives on a pool's element (affinity over 100) regains per second standing in it. Pools hurt everyone else (Biome Pool Damage Per Second).")]
+    [SerializeField, Range(0f, 0.2f)] private float poolHealPerSecond = 0.03f;
+    [Tooltip("A boss whose stage heals in pools goes to a pool of its element once its hitpoints fall below this share.")]
+    [SerializeField, Range(0f, 1f)] private float bossPoolHealBelow = 0.45f;
+    [Tooltip("It stays in the pool until its hitpoints are back up to this share.")]
+    [SerializeField, Range(0f, 1f)] private float bossPoolHealUntil = 0.7f;
+    [Tooltip("Seconds it keeps fighting after it leaves a pool before it may go to one again.")]
+    [SerializeField, Min(0)] private float bossPoolHealCooldown = 30f;
+    [Tooltip("Seconds it spends getting to a pool and healing in it at most; then it fights again, healed or not.")]
+    [SerializeField, Min(1)] private float bossPoolHealGiveUp = 12f;
+
+    [Header("Bosses: summons and rewards")]
+    [Tooltip("How far around a boss its summoned creatures appear, in metres.")]
+    [SerializeField, Min(0)] private float bossSummonRadius = 6f;
+    [Tooltip("How strong summoned creatures are: multiplies the affinity, resistance and regeneration they get for their level, as Creature Strength Scalar does at spawn points.")]
+    [SerializeField, Min(0)] private float bossSummonStrength = 1f;
+    [Tooltip("Loot drops a defeated boss leaves (an ordinary enemy leaves one).")]
+    [SerializeField, Min(1)] private int bossLootDrops = 8;
+    #endregion
+
     #region Accessors
     public float HealthPerOrganMass => healthPerOrganMass;
     public float KnowledgeToAffinity => knowledgeToAffinity;
@@ -489,6 +576,47 @@ public class BalanceSettings_SO : ScriptableObject
     /// <summary>A random wait before a hiding villager comes out, in seconds.</summary>
     public float VillagerComeOutDelay() => UnityEngine.Random.Range(villagerComeOutDelayMin, Mathf.Max(villagerComeOutDelayMin, villagerComeOutDelayMax));
 
+    public float BossHitpointsPerExtraPlayer => bossHitpointsPerExtraPlayer;
+    public float BossPower => bossPower;
+    public float BossHealthRegeneration => bossHealthRegeneration;
+    public float BossPowerRegeneration => bossPowerRegeneration;
+    public float BossPhysicalResistance => bossPhysicalResistance;
+    public float BossElementAffinity => bossElementAffinity;
+    public float BossMoveSpeed => bossMoveSpeed;
+    public int BossDetectionRadius => bossDetectionRadius;
+    public float BossArenaMargin => bossArenaMargin;
+    public float BossResetSeconds => bossResetSeconds;
+    public IReadOnlyList<BossStageBalance> BossStages => bossStages;
+    public float StrafeStepDegrees => strafeStepDegrees;
+    public float StrafeRangeShare => strafeRangeShare;
+    public float StrafeMinDistance => strafeMinDistance;
+    public float DodgeCheckInterval => dodgeCheckInterval;
+    public float DodgeChance => dodgeChance;
+    public float DodgeCooldown => dodgeCooldown;
+    public float DodgeDistance => dodgeDistance;
+    public float DodgeSpeedScale => dodgeSpeedScale;
+    public float DodgeSeconds => dodgeSeconds;
+    public float DodgeMargin => dodgeMargin;
+    public float DodgeLookAhead => dodgeLookAhead;
+    public float PoolHealPerSecond => poolHealPerSecond;
+    public float BossPoolHealBelow => bossPoolHealBelow;
+    public float BossPoolHealUntil => bossPoolHealUntil;
+    public float BossPoolHealCooldown => bossPoolHealCooldown;
+    public float BossPoolHealGiveUp => bossPoolHealGiveUp;
+    public float BossSummonRadius => bossSummonRadius;
+    public float BossSummonStrength => bossSummonStrength;
+    public int BossLootDrops => bossLootDrops;
+
+    /// <summary>The level of a village's boss (village 0 is the first).</summary>
+    public int BossLevel(int villageIndex) => Mathf.FloorToInt(villageIndex * bossLevelsPerVillage);
+
+    /// <summary>A boss's max hitpoints at a level, for a party of <paramref name="players"/>.</summary>
+    public float BossHitpoints(int level, int players) =>
+        EnemySpawnHandler.ScaledMaxHitpoints(bossHitpoints, level) * (1f + bossHitpointsPerExtraPlayer * Mathf.Max(0, players - 1));
+
+    /// <summary>A random time a strafing boss keeps circling one way, in seconds.</summary>
+    public float StrafeSwitchSeconds() => UnityEngine.Random.Range(strafeSwitchSecondsMin, Mathf.Max(strafeSwitchSecondsMin, strafeSwitchSecondsMax));
+
     /// <summary>How many directions a village's storms march from at once.</summary>
     public int StormDirectionsAtOnce(int players, Difficulty difficulty) =>
         1 + Mathf.FloorToInt(Mathf.Max(0, players - 1) * stormDirectionsPerExtraPlayer + (int)difficulty * stormDirectionsPerDifficulty);
@@ -522,6 +650,37 @@ public class BalanceSettings_SO : ScriptableObject
             int total = chances.ChanceOf(0) + chances.ChanceOf(1) + chances.ChanceOf(2) + chances.ChanceOf(3);
             if (total != 100) Debug.LogWarning($"[Balance] {chances.Difficulty} level chances add up to {total}, not 100.", this);
         }
+        for (int i = 1; i < bossStages.Count; i++)
+            if (bossStages[i].StartsBelowHealth >= bossStages[i - 1].StartsBelowHealth)
+                Debug.LogWarning($"[Balance] Boss stage {i + 1} starts below {bossStages[i].StartsBelowHealth:P0} hitpoints, not below stage {i}'s {bossStages[i - 1].StartsBelowHealth:P0}: each stage must start lower than the one before.", this);
+        bossPoolHealUntil = Mathf.Max(bossPoolHealUntil, bossPoolHealBelow);
+    }
+
+    /// <summary>The numbers of one boss stage (BalanceSettings_SO.BossStages); what the boss does in it is on its Boss asset.</summary>
+    [Serializable]
+    public class BossStageBalance
+    {
+        [Tooltip("The stage starts once the boss's hitpoints fall below this share of its max (the first stage's is ignored: the fight starts in it).")]
+        [SerializeField, Range(0f, 1f)] private float startsBelowHealth;
+        [Tooltip("Multiplies the boss's movement speed (Boss Move Speed) in this stage.")]
+        [SerializeField, Min(0.1f)] private float moveSpeedScale = 1f;
+        [Tooltip("Seconds between the boss's attacks in this stage.")]
+        [SerializeField, Min(0.1f)] private float attackInterval = 1f;
+        [Tooltip("Creatures the boss summons as the stage starts, if its Boss asset says the stage summons (the difficulty can add a few, as at storms).")]
+        [SerializeField, Min(0)] private int summons;
+
+        public BossStageBalance(float startsBelowHealth, float moveSpeedScale, float attackInterval, int summons)
+        {
+            this.startsBelowHealth = startsBelowHealth;
+            this.moveSpeedScale = moveSpeedScale;
+            this.attackInterval = attackInterval;
+            this.summons = summons;
+        }
+
+        public float StartsBelowHealth => startsBelowHealth;
+        public float MoveSpeedScale => moveSpeedScale;
+        public float AttackInterval => attackInterval;
+        public int Summons => summons;
     }
 
     [Serializable]

@@ -3,16 +3,17 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The ground of a village and its paths, worked out from the layout, the biomes and the seed alone, with no Unity
-/// objects: <see cref="WorldGenerator"/> builds the meshes from it.
+/// The ground of a village, its paths and its boss arena, worked out from the layout, the biomes and the seed alone,
+/// with no Unity objects: <see cref="WorldGenerator"/> builds the meshes from it.
 ///
-/// The ground is a grid of cells; each cell is empty (the outside) or belongs to the village, a path or a room. Every
+/// The ground is a grid of cells; each cell is empty (the outside) or belongs to the village, a path, a room or the
+/// arena (with the passage into it and the alcove of its gate out). Every
 /// cell corner has two heights: the ground of the region that touches it, and the outside ground. Walls stand where a
 /// region meets the outside and reach between the two.
 ///
 /// Each path's biome shapes its ground (<see cref="Biome_SO"/>, Terrain and Pools): the path can climb to its room
 /// while the outside rises with it into a ridge and a mountain around the room, its ground can be uneven, and it can
-/// hold pools of liquid.
+/// hold pools of liquid. The arena is level with the village, of its boss's biome, with pools of the boss's element.
 /// </summary>
 public class WorldTerrain
 {
@@ -37,6 +38,9 @@ public class WorldTerrain
     public readonly VillageLayout Village;
     public readonly List<PoolLayout> Pools = new();
 
+    /// <summary>The element of the boss in the arena, which its look and pools are of; None for no boss.</summary>
+    public readonly Element ArenaElement;
+
     private readonly WorldShape shape;
     private readonly Func<Element, Biome_SO> biomeFor;
     private readonly int[,] cells;
@@ -46,9 +50,10 @@ public class WorldTerrain
     private readonly PathCourse[] courses;
     private readonly Vector2[] noiseOffsets = new Vector2[4];
 
-    public WorldTerrain(VillageLayout village, WorldShape shape, Func<Element, Biome_SO> biomeFor, float cellSize, float margin, Vector3 origin, int seed)
+    public WorldTerrain(VillageLayout village, WorldShape shape, Func<Element, Biome_SO> biomeFor, Element arenaElement, float cellSize, float margin, Vector3 origin, int seed)
     {
         Village = village;
+        ArenaElement = arenaElement;
         this.shape = shape;
         this.biomeFor = biomeFor;
         CellSize = cellSize;
@@ -58,9 +63,12 @@ public class WorldTerrain
         courses = new PathCourse[village.Paths.Count];
         for (int p = 0; p < courses.Length; p++) courses[p] = new PathCourse(village.Paths[p].Points);
 
-        // The grid reaches past the outermost path or room by the margin, and by any mountain's slopes.
+        // The grid reaches past the outermost path, room or arena by the margin, and by any mountain's slopes.
         Vector3 min = village.Center - Vector3.one * village.Radius;
         Vector3 max = village.Center + Vector3.one * village.Radius;
+        float arenaReach = village.ArenaRadius + shape.GateAlcoveDepth;
+        min = Vector3.Min(min, village.ArenaCenter - Vector3.one * arenaReach);
+        max = Vector3.Max(max, village.ArenaCenter + Vector3.one * arenaReach);
         float reach = margin;
         foreach (PathLayout path in village.Paths)
         {
@@ -88,12 +96,14 @@ public class WorldTerrain
     }
 
     #region Regions
-    public int RegionCount => VillageCell + 1 + Village.Paths.Count * 2;
+    public int RegionCount => ArenaRegion + 1;
     public int PathRegion(int path) => VillageCell + 1 + path;
     public int RoomRegion(int path) => VillageCell + 1 + Village.Paths.Count + path;
+    /// <summary>The boss arena, with the passage into it and its gate's alcove.</summary>
+    public int ArenaRegion => VillageCell + 1 + Village.Paths.Count * 2;
 
-    /// <summary>The path a region belongs to (its path or its room), or -1 for the village.</summary>
-    public int PathOf(int region) => region <= VillageCell ? -1 : (region - VillageCell - 1) % Village.Paths.Count;
+    /// <summary>The path a region belongs to (its path or its room), or -1 for the village and the arena.</summary>
+    public int PathOf(int region) => region <= VillageCell || region == ArenaRegion ? -1 : (region - VillageCell - 1) % Village.Paths.Count;
 
     public int Cell(int x, int z) => cells[x, z];
 
@@ -128,14 +138,21 @@ public class WorldTerrain
             // The door's passage, reaching a cell into the path and the room so it joins both.
             DrawRect(path.DoorPosition, path.DoorFacing, shape.DoorGap * 0.5f + CellSize, shape.DoorWidth * 0.5f, RoomRegion(p));
         }
+
+        // The passage from the gate's alcove into the arena, reaching a cell into both so it joins them, the arena, and
+        // the alcove of its gate out.
+        Vector3 outward = WorldLayout.DirectionVector(Village.GateDirection);
+        DrawRect(Village.ArenaEntrance + outward * (shape.ArenaPassageLength * 0.5f), outward, shape.ArenaPassageLength * 0.5f + CellSize, shape.ArenaPassageWidth * 0.5f, ArenaRegion);
+        DrawDisc(Village.ArenaCenter, Village.ArenaRadius, ArenaRegion);
+        if (Village.HasArenaExit) DrawAlcove(Village.ArenaExitPosition, Village.GateDirection, ArenaRegion);
     }
 
-    // A gate's alcove, from just inside the village's edge out to its depth.
-    private void DrawAlcove(Vector3 gatePosition, int direction)
+    // A gate's alcove, from just inside its region's edge out to its depth.
+    private void DrawAlcove(Vector3 gatePosition, int direction, int region = VillageCell)
     {
         Vector3 outward = WorldLayout.DirectionVector(direction);
         float alcoveInside = 0.5f;
-        DrawRect(gatePosition + outward * ((shape.GateAlcoveDepth - alcoveInside) * 0.5f), outward, (shape.GateAlcoveDepth + alcoveInside) * 0.5f, shape.DoorWidth * 0.5f, VillageCell);
+        DrawRect(gatePosition + outward * ((shape.GateAlcoveDepth - alcoveInside) * 0.5f), outward, (shape.GateAlcoveDepth + alcoveInside) * 0.5f, shape.DoorWidth * 0.5f, region);
     }
 
     private Vector3 CellCenter(int x, int z) => Origin + new Vector3((x + 0.5f) * CellSize, 0f, (z + 0.5f) * CellSize);
@@ -243,6 +260,7 @@ public class WorldTerrain
 
     private float RegionHeight(int region, Vector3 point)
     {
+        if (region == ArenaRegion) return DigPools(ArenaPath, point, 0f); // level with the village
         int p = PathOf(region);
         if (p < 0) return 0f;
         Biome_SO biome = biomeFor(Village.Paths[p].Element);
@@ -250,10 +268,15 @@ public class WorldTerrain
         if (biome.Elevation <= 0f && biome.GroundRoughness <= 0f && biome.PoolsPer100m <= 0f) return 0f;
 
         courses[p].Locate(point, out float along, out _);
-        float height = PathHeight(p, biome, along, point);
+        return DigPools(p, point, PathHeight(p, biome, along, point));
+    }
+
+    // The ground of a path (or the arena) at a point, lowered into the bowls of its pools.
+    private float DigPools(int path, Vector3 point, float height)
+    {
         foreach (PoolLayout pool in Pools)
         {
-            if (pool.Path != p) continue;
+            if (pool.Path != path) continue;
             float distance = FlatDistance(point, pool.Center) / pool.Radius;
             if (distance < 1f) height = Mathf.Lerp(height, pool.Center.y - Origin.y - pool.Depth, 1f - Smooth(PoolFlatShare, 1f, distance));
         }
@@ -319,7 +342,11 @@ public class WorldTerrain
     #endregion
 
     #region Pools
-    // Pools of the path's liquid, inside the path away from its ends, apart from each other and from other regions.
+    /// <summary>The <see cref="PoolLayout.Path"/> of the arena's pools.</summary>
+    public const int ArenaPath = -1;
+
+    // Pools of the path's liquid, inside the path away from its ends, apart from each other and from other regions;
+    // then the arena's.
     private void PlacePools(System.Random random)
     {
         for (int p = 0; p < Village.Paths.Count; p++)
@@ -337,16 +364,35 @@ public class WorldTerrain
                 float radius = Mathf.Min(Mathf.Lerp(biome.PoolRadiusMin, biome.PoolRadiusMax, (float)random.NextDouble()), path.Width * 0.5f);
                 float sideways = ((float)random.NextDouble() * 2f - 1f) * (path.Width * 0.5f - radius * 0.5f);
                 Vector3 center = courses[p].PointAt(along, out Vector3 forward) + new Vector3(forward.z, 0f, -forward.x) * sideways;
-                if (!PoolFits(p, center, radius)) continue;
+                if (!PoolFits(PathRegion(p), center, radius)) continue;
 
                 center.y = Origin.y + PathHeight(p, biome, along, center);
                 Pools.Add(new PoolLayout { Path = p, Element = path.Element, Center = center, Radius = radius, Depth = biome.PoolDepth, SurfaceShare = PoolSurfaceShare });
                 placed++;
             }
         }
+        PlaceArenaPools(random);
     }
 
-    private bool PoolFits(int path, Vector3 center, float radius)
+    // Pools of the boss's element round the arena, to the sides of the way across it (gate to gate), so the boss has
+    // somewhere to heal and the party a reason to keep it from there.
+    private void PlaceArenaPools(System.Random random)
+    {
+        if (ArenaElement == Element.None || shape.ArenaPools <= 0) return;
+        Vector3 outward = WorldLayout.DirectionVector(Village.GateDirection);
+        float start = Mathf.Atan2(outward.x, outward.z) + Mathf.PI * 0.5f + ((float)random.NextDouble() - 0.5f) * 0.4f;
+        float radius = Mathf.Min(shape.ArenaPoolRadius, Village.ArenaRadius * 0.25f);
+        for (int i = 0; i < shape.ArenaPools; i++)
+        {
+            float angle = start + i * Mathf.PI * 2f / shape.ArenaPools;
+            Vector3 center = Village.ArenaCenter + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * (Village.ArenaRadius * 0.6f);
+            center.y = Origin.y;
+            if (!PoolFits(ArenaRegion, center, radius)) continue;
+            Pools.Add(new PoolLayout { Path = ArenaPath, Element = ArenaElement, Center = center, Radius = radius, Depth = shape.ArenaPoolDepth, SurfaceShare = PoolSurfaceShare });
+        }
+    }
+
+    private bool PoolFits(int region, Vector3 center, float radius)
     {
         foreach (PoolLayout pool in Pools)
             if (FlatDistance(pool.Center, center) < pool.Radius + radius + 1f) return false;
@@ -354,7 +400,7 @@ public class WorldTerrain
         Vector3 extent = new(radius, 0f, radius);
         ForCellsIn(center - extent, center + extent, (x, z, c) =>
         {
-            if (cells[x, z] != EmptyCell && cells[x, z] != PathRegion(path)) fits = false;
+            if (cells[x, z] != EmptyCell && cells[x, z] != region) fits = false;
         });
         return fits;
     }
@@ -422,9 +468,10 @@ public class WorldTerrain
     }
 }
 
-/// <summary>A pool of liquid lying in a path.</summary>
+/// <summary>A pool of liquid lying in a path or the boss arena.</summary>
 public class PoolLayout
 {
+    /// <summary>The path it lies in, or WorldTerrain.ArenaPath for the arena.</summary>
     public int Path;
     public Element Element;
     /// <summary>On the path's ground, before the pool's bowl is dug.</summary>

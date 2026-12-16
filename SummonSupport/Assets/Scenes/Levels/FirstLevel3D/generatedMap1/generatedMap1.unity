@@ -774,6 +774,8 @@ MonoBehaviour:
   guardPrefab: {fileID: 810306928598971056, guid: 8546e797de671114aa7dfdd4fa3fe683, type: 3}
   housePrefab: {fileID: 4123863667187816185, guid: 293148f4f9bd9a546ba5d19b2df7ebf6, type: 3}
   villagerPrefab: {fileID: 4802501643825679926, guid: 6ccfcaaa5af5c594f889099d27959bd9, type: 3}
+  bossPrefabs:
+  - {fileID: 7291239964177696312, guid: 7116f15938307b04094698307cba94c7, type: 3}
   navMeshSurface: {fileID: 1144299117}
   storms: {fileID: 1144299116}
 --- !u!114 &1144299116

@@ -23,6 +23,13 @@ using UnityEngine.UIElements;
 /// the storms end, and that it stays home when the party travels.
 /// Every status line counts the villagers by mood and the cottages by damage; at the end the host or offline game
 /// puts an enemy by a cottage once a storm comes (LureAnEnemyToACottage), and at the end wrecks a cottage (WreckACottage).
+///
+/// -mpBoss (with a generated world): the host or offline game ends the first village's storms and opens its gate, and
+/// every machine sends its player into the boss arena behind it. The host keeps the players alive, shoots at the boss
+/// (for its dodges), and brings its hitpoints down through each stage (holding it low enough for a while to heal in a
+/// pool), then defeats it and checks the arena's gate opens. Every machine logs BOSS lines: the fight's stage, the
+/// boss bar it shows, the telegraphs it sees, and (host) what the boss did: its stages, summons, dodges and pool heals.
+/// With -mpTravel as well, the party then travels on through the arena's gate.
 /// </summary>
 public class MultiplayerSmokeTest : MonoBehaviour
 {
@@ -36,6 +43,10 @@ public class MultiplayerSmokeTest : MonoBehaviour
     private static float travelHold = 30f;
     private static string departureState;
     private static bool loadingScreenShot;
+    private static bool bossFight;
+    private static bool bossScreenShot;
+    private static int telegraphsSeen;
+    private static readonly HashSet<TelegraphIndicator> telegraphsShowing = new();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Init()
@@ -52,6 +63,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
         string holdArg = ArgValue(args, "-mpHold");
         if (!string.IsNullOrEmpty(holdArg)) float.TryParse(holdArg, out hold);
         travel = args.Contains("-mpTravel");
+        bossFight = args.Contains("-mpBoss");
         string travelHoldArg = ArgValue(args, "-mpTravelHold");
         if (!string.IsNullOrEmpty(travelHoldArg)) float.TryParse(travelHoldArg, out travelHold);
 
@@ -80,8 +92,42 @@ public class MultiplayerSmokeTest : MonoBehaviour
         nm.OnClientDisconnectCallback += id => Log($"disconnect client={id} local={nm.LocalClientId} reason={nm.DisconnectReason}");
         StartCoroutine(StatusLoop(nm));
         if (travel) StartCoroutine(FollowTheParty());
+        if (bossFight)
+        {
+            StartCoroutine(EnterTheArena());
+            StartCoroutine(CountTelegraphs());
+            Application.logMessageReceived += MirrorBossLog;
+        }
 
-        if (travel && role != "client")
+        if (bossFight && role != "client")
+        {
+            if (role == "offline") SceneManager.LoadScene(scene);
+            else
+            {
+                nm.StartHost();
+                yield return new WaitForSeconds(3f);
+                nm.SceneManager.LoadScene(scene, LoadSceneMode.Single);
+            }
+            Log($"{role} loaded {scene} to fight the boss");
+            yield return FightTheBoss(nm);
+            if (travel) yield return LeadTheParty(nm);
+            yield return new WaitForSecondsRealtime(hold);
+            Report(nm);
+        }
+        else if (bossFight)
+        {
+            yield return new WaitForSecondsRealtime(clientDelay);
+            nm.StartClient();
+            Log("client started");
+            float waitForHost = 900f;
+            while ((nm.IsConnectedClient || waitForHost > 880f) && waitForHost > 0f)
+            {
+                waitForHost -= 1f;
+                yield return new WaitForSecondsRealtime(1f);
+            }
+            Report(nm);
+        }
+        else if (travel && role != "client")
         {
             if (role == "offline") SceneManager.LoadScene(scene);
             else
@@ -239,6 +285,202 @@ public class MultiplayerSmokeTest : MonoBehaviour
         Log($"HOUSE after collapsing: dead={house.Dead} stillThere={(house != null && house.gameObject.activeInHierarchy)} villagersHiding={VillagerStats.All.Count(v => v.Mood == VillagerMood.Hiding)}");
     }
 
+    #region Boss
+    // Host or offline: opens the way to the arena, then takes the boss through each stage of its fight and defeats it.
+    private static IEnumerator FightTheBoss(NetworkManager nm)
+    {
+        WorldGenerator world = null;
+        while (world == null || world.Layout == null || PlayerStats.Instance == null)
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            world = FindFirstObjectByType<WorldGenerator>();
+        }
+        if (role == "host")
+        {
+            while (nm.ConnectedClientsIds.Count < 2) yield return new WaitForSecondsRealtime(1f);
+            yield return new WaitForSecondsRealtime(12f);
+        }
+        // The host spawns the village's shared objects, the boss among them, once the world is built.
+        for (float wait = 0f; BossStats.All.Count == 0 && wait < 30f; wait += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+        BossStats boss = BossStats.All.FirstOrDefault();
+        if (boss == null)
+        {
+            Log("FAIL BOSS no boss in the world");
+            yield break;
+        }
+        Village home = FindObjectsByType<Village>(FindObjectsSortMode.None).FirstOrDefault(v => v.Boss == boss);
+        Log($"BOSS {boss.Name} ({boss.Definition.Element}) in its arena at {boss.ArenaCenter:F1} radius={boss.ArenaRadius:F1} level hp={boss.MaxHP:F0} arenaGateLocked={(home != null && home.ArenaGate != null ? home.ArenaGate.Locked.ToString() : "none")} pools={TerrainPool.All.Count(p => boss.InArena(p.Center))}");
+
+        // The players can take the boss's hits standing still (a test of the fight, not of its balance).
+        foreach (PlayerStats player in FindObjectsByType<PlayerStats>(FindObjectsSortMode.None))
+        {
+            player.SetAttribute(AttributeType.MaxHitpoints, TestPlayerHitpoints);
+            player.SetAttribute(AttributeType.CurrentHitpoints, TestPlayerHitpoints);
+        }
+        FindFirstObjectByType<VillageStorms>().EndStorms();
+        yield return new WaitForSecondsRealtime(2f);
+        GateDoor(world, onward: true, arena: false).Interact(PlayerStats.Instance.gameObject);
+        Log("BOSS host opened the village's gate onward into the arena");
+
+        float timeout = 30f;
+        while (!boss.InFight && timeout > 0f)
+        {
+            timeout -= 0.5f;
+            yield return KeepThePartyUp(0.5f);
+        }
+        if (!boss.InFight)
+        {
+            Log("FAIL BOSS the fight never started");
+            yield break;
+        }
+        Log($"BOSS fight on: stage={boss.FightStage} hp={boss.MaxHP:F0} target={boss.GetComponent<AIStateHandler>().target?.name}");
+
+        // Stage one: the boss fights as it likes for a while.
+        yield return KeepThePartyUp(12f);
+        // Into each later stage, shooting at it to see it dodge.
+        foreach (float threshold in boss.StageThresholds().ToArray())
+        {
+            SetBossShare(boss, threshold - 0.04f);
+            yield return KeepThePartyUp(1f);
+            Log($"BOSS hp set below {threshold:P0}: stage={boss.FightStage} ({boss.CurrentStage?.StageName}) movement={boss.CurrentStage?.Movement} dodges={boss.CurrentStage?.Dodges} poolHeals={boss.CurrentStage?.HealsInPools}");
+            for (int volley = 0; volley < 8; volley++)
+            {
+                ShootAt(boss);
+                yield return KeepThePartyUp(1.5f);
+            }
+        }
+        // Low enough to want a pool (its cooldown from any heal in the last stage forgotten): it walks to one and heals there.
+        BalanceSettings_SO balance = BalanceSettings_SO.Current;
+        AIPoolHealState heal = boss.GetComponent<AIPoolHealState>();
+        heal.Forget();
+        SetBossShare(boss, Mathf.Min(balance.BossPoolHealBelow, boss.StageThresholds().Last()) - 0.1f);
+        float low = boss.GetPoolShare(AttributeType.CurrentHitpoints), highest = low;
+        bool wentToPool = false;
+        for (float wait = 0f; wait < balance.BossPoolHealGiveUp + 3f; wait += 0.5f)
+        {
+            yield return KeepThePartyUp(0.5f);
+            wentToPool |= heal.Pool != null;
+            highest = Mathf.Max(highest, boss.GetPoolShare(AttributeType.CurrentHitpoints));
+        }
+        Log($"BOSS pool heal: hp {low:P0} -> {highest:P0} at most, wentToPool={wentToPool} inFight={boss.InFight}");
+
+        // Defeat: the arena's gate opens.
+        boss.SetAttribute(AttributeType.CurrentHitpoints, 0f);
+        yield return KeepThePartyUp(3f);
+        Log($"BOSS the player was shoved more than 2 m and put back {shoves} times during the fight");
+        Log($"BOSS RESULT defeated={boss == null || boss.Dead} stage={(boss != null ? boss.FightStage : BossStats.Defeated)} arenaGateLocked={(home != null && home.ArenaGate != null ? home.ArenaGate.Locked.ToString() : "none")} bossBeaten={home != null && home.BossBeaten}");
+    }
+
+    private const float TestPlayerHitpoints = 100000f;
+
+    // Host: brings the boss's hitpoints to a share of its maximum, as the party's hits would.
+    private static void SetBossShare(BossStats boss, float share) =>
+        boss.SetAttribute(AttributeType.CurrentHitpoints, boss.GetAttribute(AttributeType.MaxHitpoints) * share);
+
+    // Host: the players stay alive (a test, not a balance check) while time passes. The local player also stays where
+    // it stepped into the arena: shoved by the boss or its summons, it is put back (the shoves counted), as a player
+    // would walk back in; otherwise it can be pushed out of the arena and the fight resets.
+    private static IEnumerator KeepThePartyUp(float seconds)
+    {
+        for (float waited = 0f; waited < seconds; waited += 0.25f)
+        {
+            foreach (PlayerStats player in FindObjectsByType<PlayerStats>(FindObjectsSortMode.None))
+                if (!player.Dead) player.SetAttribute(AttributeType.CurrentHitpoints, player.GetAttribute(AttributeType.MaxHitpoints));
+            PlayerStats local = PlayerStats.Instance;
+            if (arenaSpot.HasValue && local != null && Vector3.Distance(Flat(local.transform.position), Flat(arenaSpot.Value)) > 2f)
+            {
+                shoves++;
+                local.GetComponent<PlayerMovement>().Teleport(arenaSpot.Value, local.transform.rotation);
+            }
+            yield return new WaitForSecondsRealtime(0.25f);
+        }
+    }
+
+    private static Vector3? arenaSpot; // where the local player stepped into the arena
+    private static int shoves;
+
+    // Host: the local player turns to the boss and fires its first projectile ability at it.
+    private static void ShootAt(BossStats boss)
+    {
+        PlayerStats player = PlayerStats.Instance;
+        ProjectileAbility projectile = player.abilityHandler.Abilities.OfType<ProjectileAbility>().FirstOrDefault(p => p.AbilityTypeTag == AbilityTypeTag.DebuffsTarget)
+            ?? player.abilityHandler.Abilities.OfType<ProjectileAbility>().FirstOrDefault();
+        if (projectile == null) return;
+        Vector3 toBoss = Flat(boss.transform.position - player.transform.position);
+        if (toBoss.sqrMagnitude > 0.01f) player.transform.rotation = Quaternion.LookRotation(toBoss);
+        player.abilityHandler.TriggerAbility(projectile);
+    }
+
+    private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+
+    // Every machine: once the village's gate onward is open, its player steps into the arena, a little in from the way in.
+    private static IEnumerator EnterTheArena()
+    {
+        while (true)
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+            WorldGenerator world = FindFirstObjectByType<WorldGenerator>();
+            PlayerStats player = PlayerStats.Instance;
+            if (world == null || world.Layout == null || player == null || world.Travelling) continue;
+            DoorHandler gate = GateDoor(world, onward: true, arena: false);
+            if (gate == null || !gate.Open) continue;
+            VillageLayout village = world.Layout.Villages[world.CurrentVillage];
+            Vector3 inward = (village.ArenaEntrance - village.ArenaCenter).normalized;
+            Vector3 spot = village.ArenaCenter + inward * (village.ArenaRadius * 0.55f) + Vector3.Cross(Vector3.up, inward) * (NetworkManager.Singleton.LocalClientId * 2f);
+            arenaSpot = spot + Vector3.up * 0.5f;
+            player.GetComponent<PlayerMovement>().Teleport(arenaSpot.Value, Quaternion.LookRotation(-inward));
+            Log($"BOSS stepped into the arena of village {world.CurrentVillage + 1} at {spot:F1}");
+            yield break;
+        }
+    }
+
+    // Every machine: counts the telegraphs it is shown.
+    private static IEnumerator CountTelegraphs()
+    {
+        List<TelegraphIndicator> ended = new();
+        while (true)
+        {
+            yield return null;
+            foreach (TelegraphIndicator telegraph in TelegraphIndicator.Active)
+                if (telegraphsShowing.Add(telegraph))
+                {
+                    telegraphsSeen++;
+                    if (telegraphsSeen <= 3) Log($"BOSS telegraph shown: {telegraph.AbilityName} by {telegraph.Caster?.Name} at {telegraph.transform.position:F1}");
+                }
+            ended.Clear();
+            foreach (TelegraphIndicator telegraph in telegraphsShowing)
+                if (!TelegraphIndicator.Active.Contains(telegraph)) ended.Add(telegraph);
+            foreach (TelegraphIndicator telegraph in ended) telegraphsShowing.Remove(telegraph);
+        }
+    }
+
+    // Host or offline: what the boss decides is logged by its own scripts; the test's log gets those lines too.
+    private static void MirrorBossLog(string message, string stackTrace, LogType type)
+    {
+        if (message.StartsWith("[Boss]") || message.StartsWith("[AI]") && (message.Contains("dodges") || message.Contains("heal"))) Log($"BOSSLOG {message}");
+        else if (type == LogType.Exception || type == LogType.Error) Log($"ERROR {message}");
+    }
+
+    // Every machine: where the boss fight stands as this machine sees it, and what its boss bar shows.
+    private static string BossStatus()
+    {
+        BossStats boss = BossStats.All.FirstOrDefault();
+        if (boss == null) return "BOSS none";
+        PlayerUIHandler ui = PlayerUIHandler.Instance;
+        bool barShown = ui != null && ui.ShownBoss == boss;
+        if (!bossScreenShot && barShown && boss.FightStage == boss.Definition.StageCount - 1 && TelegraphIndicator.Active.Count > 0)
+        {
+            // One picture per machine of the last stage: the bar and telegraphs, next to the log.
+            bossScreenShot = true;
+            ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"boss-{role}.png"));
+        }
+        int summons = FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).Count(e => !(e is BossStats) && !e.Dead && Vector3.Distance(e.transform.position, boss.transform.position) < 40f);
+        return $"BOSS {boss.Name} stage={boss.FightStage} hp={boss.GetPoolShare(AttributeType.CurrentHitpoints):P0} of {boss.MaxHP:F0} dead={boss.Dead} " +
+               $"bar={barShown} barStage='{(barShown ? ui.BossStageText : "")}' telegraphsNow={TelegraphIndicator.Active.Count} telegraphsSeen={telegraphsSeen} creaturesNear={summons} " +
+               $"player hp={(PlayerStats.Instance != null ? PlayerStats.Instance.GetAttribute(AttributeType.CurrentHitpoints) : 0f):F0} dead={(PlayerStats.Instance != null && PlayerStats.Instance.Dead)} timeScale={Time.timeScale}";
+    }
+    #endregion
+
     #region Travel
     // Host or offline: sends the party to the second village and back, as players would through the gates.
     private static IEnumerator LeadTheParty(NetworkManager nm)
@@ -287,6 +529,17 @@ public class MultiplayerSmokeTest : MonoBehaviour
     {
         FindFirstObjectByType<VillageStorms>().EndStorms();
         yield return new WaitForSecondsRealtime(2f);
+        if (onward)
+        {
+            // The way onward is through the arena: its gate opens once its boss is defeated.
+            Village home = FindObjectsByType<Village>(FindObjectsSortMode.None).First(v => v.Index == world.CurrentVillage);
+            if (home.Boss != null && !home.Boss.Dead)
+            {
+                home.Boss.SetAttribute(AttributeType.CurrentHitpoints, 0f);
+                Log($"TRAVEL host defeated the boss of village {world.CurrentVillage + 1}");
+                yield return new WaitForSecondsRealtime(1f);
+            }
+        }
         DoorHandler gate = GateDoor(world, onward);
         gate.Interact(PlayerStats.Instance.gameObject);
         Log($"TRAVEL host opened the {(onward ? "gate onward" : "way back")} of village {world.CurrentVillage + 1}");
@@ -362,10 +615,16 @@ public class MultiplayerSmokeTest : MonoBehaviour
         }
     }
 
-    // The gate onward or the way back of the village the party is in, if it has one.
-    private static DoorHandler GateDoor(WorldGenerator world, bool onward)
+    // The way onward (by default the arena's gate, which travel starts from; with arena false the village's own gate
+    // into the arena) or the way back of the village the party is in, if it has one.
+    private static DoorHandler GateDoor(WorldGenerator world, bool onward, bool arena = true)
     {
         VillageLayout village = world.Layout.Villages[world.CurrentVillage];
+        if (onward && !arena)
+        {
+            DoorHandler gate = Nearest(FindObjectsByType<DoorHandler>(FindObjectsSortMode.None), village.GatePosition);
+            return gate != null && Vector3.Distance(gate.transform.position, village.GatePosition) < 5f ? gate : null;
+        }
         if (onward ? world.CurrentVillage + 1 >= world.Layout.Villages.Count : !village.HasWayBack) return null;
         Vector3 gateway = world.GatewayCenter(onward);
         DoorHandler door = Nearest(FindObjectsByType<DoorHandler>(FindObjectsSortMode.None), gateway);
@@ -407,6 +666,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
             IReadOnlyList<HouseStats> houses = HouseStats.All;
             float lowest = houses.Count == 0 ? 0f : houses.Min(h => h.GetAttribute(AttributeType.CurrentHitpoints) / h.GetAttribute(AttributeType.MaxHitpoints));
             Log($"HOUSES count={houses.Count} spawned={houses.Count(h => h.GetComponent<NetworkObject>().IsSpawned)} doorBroken={houses.Count(h => h.DoorBroken)} ruined={houses.Count(h => h.Dead)} lowestHP={lowest:P0} huntedBy={hunters.Count(h => h.target is HouseStats)}");
+            if (bossFight) Log(BossStatus());
             Log($"WORLDSTATE village={world.CurrentVillage + 1} travelling={world.Travelling} doors={doors.Length} spawned={doors.Count(d => d.IsSpawned)} locked={doors.Count(d => d.Locked)} open={doors.Count(d => d.Open)} " +
                 $"chests={chests.Length} spawned={chests.Count(c => c.IsSpawned)} opened={chests.Count(c => c.Opened)} enemies={creatures} countdown='{StormCountdownText()}'");
         }

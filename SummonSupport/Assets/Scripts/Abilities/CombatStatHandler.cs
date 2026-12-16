@@ -316,7 +316,7 @@ public static class CombatStatHandler
     }
 
     /// <summary>Refills a pool (CurrentHitpoints or CurrentPower) up to its maximum. Returns how much was restored.</summary>
-    private static float Restore(LivingBeing target, AttributeType resource, float amount)
+    public static float Restore(LivingBeing target, AttributeType resource, float amount)
     {
         if (amount <= 0) return 0;
         AttributeType maximum = resource == AttributeType.CurrentPower ? AttributeType.MaxPower : AttributeType.MaxHitpoints;

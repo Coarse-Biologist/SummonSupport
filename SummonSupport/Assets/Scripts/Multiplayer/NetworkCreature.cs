@@ -17,6 +17,9 @@ using UnityEngine.AI;
 /// village is under attack, and that player commands it through the host like a minion.
 ///
 /// Villagers (VillagerStats): the host shares who each is (its character) and its mood, so clients see it hide.
+///
+/// Bosses (BossStats): the host shares where the fight stands (its stage), so every player sees the boss bar and the
+/// stage announcements.
 /// </summary>
 public class NetworkCreature : NetworkCombatant
 {
@@ -87,6 +90,7 @@ public class NetworkCreature : NetworkCombatant
         }
 
         SpawnVillager();
+        SpawnBoss();
 
         if (IsServer) return;
 
@@ -110,6 +114,7 @@ public class NetworkCreature : NetworkCombatant
         crafterClientId.OnValueChanged -= OnCrafterChanged;
         craftRequestId.OnValueChanged -= OnCraftRequestChanged;
         villagerMood.OnValueChanged -= OnVillagerMoodChanged;
+        bossFightStage.OnValueChanged -= OnBossFightStageChanged;
         spawnedMinions.Remove(this);
     }
 
@@ -477,6 +482,33 @@ public class NetworkCreature : NetworkCombatant
     private void OnVillagerMoodChanged(VillagerMood previous, VillagerMood next)
     {
         if (!IsServer && TryGetComponent(out VillagerStats villager)) villager.ApplyMood(next);
+    }
+
+    #endregion
+
+    #region Bosses
+
+    // Set by the host: where a boss's fight stands (BossStats.FightStage: a stage, NotFighting or Defeated).
+    private readonly NetworkVariable<int> bossFightStage = new(BossStats.NotFighting);
+
+    // Clients take the fight as it stands when the boss arrives, and every change after.
+    private void SpawnBoss()
+    {
+        if (!TryGetComponent(out BossStats boss)) return;
+        bossFightStage.OnValueChanged += OnBossFightStageChanged;
+        if (IsServer) bossFightStage.Value = boss.FightStage;
+        else boss.ApplyFightStage(bossFightStage.Value);
+    }
+
+    /// <summary>Host side: shares where a boss's fight stands.</summary>
+    public void ShareBossFightStage(int stage)
+    {
+        if (IsSpawned && IsServer) bossFightStage.Value = stage;
+    }
+
+    private void OnBossFightStageChanged(int previous, int next)
+    {
+        if (!IsServer && TryGetComponent(out BossStats boss)) boss.ApplyFightStage(next);
     }
 
     #endregion

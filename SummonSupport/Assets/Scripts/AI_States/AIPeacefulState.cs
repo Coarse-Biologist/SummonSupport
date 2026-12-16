@@ -35,6 +35,7 @@ public class AIPeacefulState : AIState
     private GuardStats guard; // null unless this creature is a guard
     private VillagerStats villager; // null unless this creature is a villager
     private AIFleeState fleeState; // a villager's
+    private BossStats boss; // null unless this creature is a boss, which waits in its arena
     private Vector3 strollSpot; // where a guard or villager is heading or standing: its post or home, or a spot near it
     private float nextStrollTime;
     private bool atStrollSpot;
@@ -66,6 +67,7 @@ public class AIPeacefulState : AIState
         guard = GetComponent<GuardStats>();
         villager = GetComponent<VillagerStats>();
         fleeState = GetComponent<AIFleeState>();
+        boss = GetComponent<BossStats>();
         if (guard != null) strollSpot = guard.Post;
         else if (villager != null) strollSpot = villager.HomeSpot;
         started = true;
@@ -204,6 +206,8 @@ public class AIPeacefulState : AIState
         if (Relationships.Between(stateHandler.livingBeing, being) != Relation.Hostile) return false;
         // A guard keeping watch fights only what comes into its village.
         if (guard != null && !guard.MayFight(being)) return false;
+        // A boss fights only what comes into its arena.
+        if (boss != null && !boss.MayFight(being)) return false;
         return (being.transform.position - transform.position).sqrMagnitude <= range * range;
     }
 
@@ -254,6 +258,11 @@ public class AIPeacefulState : AIState
             if (villager.Alarmed) return fleeState;
             villager.SetMood(VillagerMood.Calm);
             StayAbout(villager.HomeSpot, BalanceSettings_SO.Current.VillagerWanderRadius, hold: false);
+            return this;
+        }
+        else if (boss != null)
+        {
+            StayAbout(boss.ArenaCenter, 0f, hold: true); // it waits at its arena's centre
             return this;
         }
         else return this;

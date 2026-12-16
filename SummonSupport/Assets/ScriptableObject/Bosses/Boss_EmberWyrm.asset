@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e82ad280f3107e148bce7391de4bf1b1, type: 3}
+  m_Name: Boss_EmberWyrm
+  m_EditorClassIdentifier: Assembly-CSharp::Boss_SO
+  bossName: Ember Wyrm
+  epithet: Keeper of the Burning Gate
+  element: 4
+  challenge: The Ember Wyrm uncoils from the cinders!
+  defeat: The Ember Wyrm's fire goes out. The gate beyond is open.
+  summons: []
+  stages:
+  - stageName: Smoulder
+    announcement: 
+    abilities:
+    - {fileID: 11400000, guid: da5d26e9c0611d145b6c998f7d59ab12, type: 2}
+    - {fileID: 11400000, guid: 4e6d0ac866fda3f48abc81cec77b78b0, type: 2}
+    - {fileID: 11400000, guid: bd7c0340225ba5345980150a4de57433, type: 2}
+    movement: 0
+    dodges: 0
+    healsInPools: 0
+    summons: 0
+  - stageName: Blaze
+    announcement: The Ember Wyrm flares up and calls its brood!
+    abilities:
+    - {fileID: 11400000, guid: da5d26e9c0611d145b6c998f7d59ab12, type: 2}
+    - {fileID: 11400000, guid: d469a445d7fe0c3498c87b008aee70e7, type: 2}
+    - {fileID: 11400000, guid: bd7c0340225ba5345980150a4de57433, type: 2}
+    - {fileID: 11400000, guid: 4e6d0ac866fda3f48abc81cec77b78b0, type: 2}
+    movement: 1
+    dodges: 1
+    healsInPools: 0
+    summons: 1
+  - stageName: Inferno
+    announcement: The Ember Wyrm becomes an inferno!
+    abilities:
+    - {fileID: 11400000, guid: d469a445d7fe0c3498c87b008aee70e7, type: 2}
+    - {fileID: 11400000, guid: 2d4f6148c893bb447b8806f49c7c0f9e, type: 2}
+    - {fileID: 11400000, guid: a7e6326b33266d44ea229b348bbaa756, type: 2}
+    - {fileID: 11400000, guid: 4e6d0ac866fda3f48abc81cec77b78b0, type: 2}
+    movement: 1
+    dodges: 1
+    healsInPools: 1
+    summons: 1

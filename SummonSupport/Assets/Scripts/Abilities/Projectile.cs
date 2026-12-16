@@ -44,6 +44,13 @@ public class Projectile : MonoBehaviour
 
     private static readonly Dictionary<GameObject, ObjectPool<Projectile>> pools = new();
     private static Transform poolRoot;
+    private static readonly List<Projectile> flying = new();
+
+    /// <summary>Every projectile in flight on this machine (creatures that dodge watch them, see AIChaseState).</summary>
+    public static IReadOnlyList<Projectile> Flying => flying;
+    /// <summary>Who shot it.</summary>
+    public LivingBeing Caster => userLivingBeing;
+    public Vector3 Velocity => rb != null ? rb.linearVelocity : Vector3.zero;
 
     private ObjectPool<Projectile> pool;
     private bool inUse;
@@ -59,6 +66,7 @@ public class Projectile : MonoBehaviour
     {
         pools.Clear();
         poolRoot = null;
+        flying.Clear();
     }
 
     private bool initialized;
@@ -67,6 +75,9 @@ public class Projectile : MonoBehaviour
     {
         Initialize();
     }
+
+    // Destroyed while in flight (e.g. its pool cleared with the scene): no longer flying.
+    void OnDestroy() => flying.Remove(this);
 
     // Caches what the prefab looks like. Run by Awake, or by the pool for an instance made while inactive.
     private void Initialize()
@@ -158,6 +169,7 @@ public class Projectile : MonoBehaviour
         ignoredCasterCollider = null;
         AbilityVfx.Unfollow(transform);
 
+        if (active) flying.Remove(this);
         active = false;
         ability = null;
         userLivingBeing = null;
@@ -188,6 +200,7 @@ public class Projectile : MonoBehaviour
         ricochet = mods.MaxRicochet;
 
         ignoreGameObjects.Add(lb.gameObject);
+        if (!active) flying.Add(this);
         active = true;
     }
 

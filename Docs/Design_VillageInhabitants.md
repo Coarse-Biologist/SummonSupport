@@ -191,6 +191,154 @@ about, a host or offline run puts one by a cottage and logs what it goes for and
 wrecks a cottage (`HOUSE` lines): it breaks the door of the one with the most villagers inside,
 checks they came out, then brings it down and checks the ruin stays.
 
-## 3. Bosses
+## 3. Bosses (done)
 
-*To be written by the boss session.*
+Branch: `claude/boss-ai-1a9e71` (from the villagers' commit on `Crew/12-26/StartClaudeWeek2`).
+
+### 3.1 Behaviour
+
+- **The arena.** Behind every village's gate a passage leads into a round **boss arena**, level with the village,
+  with the look of its boss's biome and pools of the boss's element (`WorldShape`, *Boss arenas*). Its own gate on
+  the far side is the way on: it stays locked until the boss is defeated, and the party travels to the next village
+  by gathering in that gate's gateway. The last village's arena has no gate out. Coming back from the next village,
+  the party arrives inside the village by its gate, as before.
+- **Which boss.** `WorldGenerator.bossPrefabs` lists the bosses. Each village gets one, picked by the village's seed
+  among the bosses of the village's elements (or among all of them if none is of its elements), so every machine
+  builds the same arena. With no boss prefabs the arenas are empty and their gates open.
+- **The fight.** The boss waits at its arena's centre. It fights only hostiles inside the arena (and
+  `BossArenaMargin` beyond its edge), and never follows anyone out. The fight starts when it has a foe there: its
+  hit points are set for the party's size (`BossHitpoints`, `BossHitpointsPerExtraPlayer`) and it rises with its
+  challenge (golden letters on every screen). When no hostile has been in the arena for `BossResetSeconds`, or the
+  party leaves the village, the fight is over: it is whole again, its summons go, and it starts again at stage one.
+- **Stages.** As its hit points fall below each stage's threshold (`BossStages`, *Starts Below Health*), the boss
+  enters that stage, announced on every screen. What it does in a stage is on its Boss asset: its abilities, whether
+  it chases or **strafes** round its target, whether it **dodges**, whether it **heals in pools**, and whether the
+  stage **summons**. How fast it is, how often it attacks and how many it summons is in the balance settings
+  (*Move Speed Scale*, *Attack Interval*, *Summons*). A fight never goes back a stage.
+- **Telegraphs.** Its special attacks are *Telegraphed Abilities* (`TelegraphAbility`, on the existing ability
+  system): their area shows on the ground (a circle at the target or several scattered round it, a ring round the
+  boss, a cone or a line from it), fills up over the wind-up, and then everyone the ability may hit inside it is hit.
+  Every machine replays the cast, so every player sees the warning and the hit; only the host applies the harm.
+- **Strafing.** In reach of its target, a strafing boss steps round it (`StrafeStepDegrees`) at a distance it can
+  hit from (`StrafeRangeShare` of its ability's reach, at least `StrafeMinDistance`), facing it, switching sides
+  every few seconds (`StrafeSwitchSecondsMin`/`Max`) or when the way is blocked.
+- **Dodging.** A dodging boss watches for hostile projectiles about to pass through it (`DodgeLookAhead`,
+  `DodgeMargin`) and hostile telegraphs covering it, and (with `DodgeChance`, at most every `DodgeCooldown`) dashes
+  out of the way (`DodgeDistance`, `DodgeSpeedScale` for `DodgeSeconds`), sideways for projectiles and out of the
+  area for telegraphs.
+- **Healing in pools.** A boss whose stage heals in pools, below `BossPoolHealBelow` of its hit points, walks to the
+  nearest pool of its element in its arena and stands in it until it is back at `BossPoolHealUntil`, or gives up
+  after `BossPoolHealGiveUp` seconds; then it waits `BossPoolHealCooldown` before it tries again. Pools heal anything
+  that thrives on their element (affinity over 100: minions and players too) by `PoolHealPerSecond` of its maximum
+  hit points every second; others still take the biome's pool damage.
+- **Summons.** A stage that summons calls up creatures of the boss's biome (or the Boss asset's *Summons*) round it,
+  through the storms' spawner (`EnemySpawnHandler`, `SpawnLocationInfo`): they go for the nearest player.
+- **The bar.** Every player in the game sees the boss bar at the top of the screen while the fight is on: the boss's
+  name and epithet, its hit points (the lost part trails behind), a marker where each later stage starts (dimmed once
+  passed), and the stage it is in. It shows *Defeated* until the boss is gone. A player who joins mid-fight sees it
+  at once.
+- **Defeat.** The boss drops `BossLootDrops` loot rolls (the usual loot table), the arena's gate unlocks, and its
+  defeat is announced on every screen.
+
+### 3.2 Code
+
+| Piece | Where | What it does |
+|---|---|---|
+| `Boss_SO` (*Create > SummonSupport > Boss*) | `Scripts/Bosses` | What a boss is: name, epithet, element, challenge and defeat lines, its own summons, and its stages (`BossStage`: name, announcement, abilities, movement, dodges, heals in pools, summons). No numbers: those are in the balance settings. |
+| `BossStats` | `Scripts/StatHandlers` | The boss's `EnemyStats`: its arena, stats from the balance settings at its village's level, the fight (start, reset, stages by hit points, summons, defeat) and the announcements. `BossStats.FightChanged` tells every machine where a fight stands. |
+| `AIChaseState` | `Scripts/AI_States` | Gained `ChaseMovement` (chase or strafe), dodging, and the attack interval as a setting (`SetStyle`). Any creature could use them; only bosses do now. |
+| `AIPoolHealState` | `Scripts/AI_States` | Walking to a pool of its element and healing there. |
+| `AIPeacefulState` | `Scripts/AI_States` | A boss ignores hostiles outside its arena and, idle, waits at the arena's centre. |
+| `TelegraphAbility` (*Create > Abilities > Telegraphed Ability*) | `Scripts/ScriptableObject/Abilities_Scripts` | The telegraphed attacks: where they land, their sizes, wind-up, count and scatter; the hit. |
+| `TelegraphIndicator` | `Scripts/Abilities` | The warning on the ground: pooled meshes (circle, cone, line) with `Material/Telegraph/Telegraph.shader` (material `Resources/TelegraphIndicator.mat`), filling over the wind-up; `TelegraphArea` (what it covers). |
+| `TerrainPool` | `Scripts/World` | Pools now know their element and heal what thrives on it (and still harm what does not, if the biome says so). `TerrainPool.All` for the bosses to find them. |
+| Arena | `WorldLayout.LayOutArena`, `WorldTerrain` (arena region and pools), `WorldGenerator` (region *Bosses*: `BossFor`, `SpawnBoss`; arena ground and walls; the arena's gate) | Lays out, builds and fills the arena; travel onward starts from the arena's gate. |
+| `Village` | `Scripts/World` | Its boss and arena gate (`SetUpArena`, `BossDefeated`); a sleeping village's boss is back at its arena's centre. |
+| Boss bar | `PlayerUIHandler` (region *Boss bar*), `BossBar` in `GamePlayUI.uxml` | The HUD bar. |
+| Network | `NetworkCreature` (region *Bosses*) | The host runs the boss; every machine gets the fight's stage (`bossFightStage`), hit points through the usual vitals, and its abilities and telegraphs through the usual cast sharing. |
+| Assets | `Prefabs/LivingBeings/Bosses/Boss.prefab`, `ScriptableObject/Bosses/Boss_EmberWyrm.asset`, `ScriptableObject/Abilities_SOs/BossAbilities/*_Heat_Boss.asset` | The placeholder boss, see 3.4. |
+
+### 3.3 Balance settings (`BalanceSettings_SO`, *Bosses*)
+
+- *Stats:* `bossHitpoints`, `bossHitpointsPerExtraPlayer` (share added per player after the first), `bossPower`,
+  `bossHealthRegeneration`, `bossPowerRegeneration`, `bossPhysicalResistance`, `bossElementAffinity`,
+  `bossMoveSpeed`, `bossLevelsPerVillage` (levels scale them as they scale enemies), `bossDetectionRadius`.
+- *The fight:* `bossArenaMargin`, `bossResetSeconds`, and `bossStages`: per stage, *Starts Below Health* (the first
+  stage's is ignored; each must be lower than the one before), *Move Speed Scale*, *Attack Interval* and *Summons*.
+  A Boss asset uses as many stages as both it and this list have.
+- *Strafing:* `strafeStepDegrees`, `strafeRangeShare`, `strafeMinDistance`, `strafeSwitchSecondsMin/Max`.
+- *Dodging:* `dodgeCheckInterval`, `dodgeChance`, `dodgeCooldown`, `dodgeDistance`, `dodgeSpeedScale`,
+  `dodgeSeconds`, `dodgeMargin`, `dodgeLookAhead`.
+- *Healing in pools:* `poolHealPerSecond` (all pools, for anything thriving on their element),
+  `bossPoolHealBelow`, `bossPoolHealUntil`, `bossPoolHealCooldown`, `bossPoolHealGiveUp`.
+- *Summons and rewards:* `bossSummonRadius`, `bossSummonStrength`, `bossLootDrops`.
+
+The arena's size and pools are world-shape settings with the rest of the layout (`WorldGenerator` > *Shape* > *Boss
+arenas*: `ArenaRadius`, `ArenaPassageLength`, `ArenaPassageWidth`, `ArenaPathClearance`, `ArenaPools`,
+`ArenaPoolRadius`, `ArenaPoolDepth`). The telegraphed attacks' damage, cooldown, cost, range, sizes and wind-up are
+on their ability assets, as for every ability.
+
+### 3.4 Making a new boss, and putting in real models
+
+- **The placeholder** is the *Ember Wyrm* (Heat): the Wormzard's model at twice its size, with three stages:
+  *Smoulder* (chases; Burning Slash, Ember Slam, Meteor Rain), *Blaze* (strafes, dodges, summons; adds Flame Breath)
+  and *Inferno* (strafes, dodges, heals in pools, summons; Flame Breath, Flame Lance, Firestorm, Ember Slam). Its
+  names and lines are placeholders for the owner to rewrite on `Boss_EmberWyrm.asset`.
+- **A new boss:** make a Boss asset (*Create > SummonSupport > Boss*), give it its element, lines and stages, and
+  telegraphed abilities (*Create > Abilities > Telegraphed Ability*; any other ability works too). Then run
+  `SummonSupport > Creatures > Set Up Creature From Mesh` with *Kind* **Boss** and the Boss asset: it builds a
+  variant of `Boss.prefab` in `Prefabs/LivingBeings/Bosses` from the model and its animations, with the Boss asset
+  set, registered in the network prefab list. Add it to `WorldGenerator.bossPrefabs` in `generatedMap1`.
+- **Animations:** bosses use the creature controller's states (Idle, Run, Melee, Projectile, SpecialAbility);
+  telegraphed abilities play *SpecialAbility*.
+- `Boss.prefab` has no `CreatureHealthBar` (the HUD bar replaces it), so a boss's status effects show no symbols
+  over it.
+
+### 3.5 Changes to existing systems
+
+- `TerrainPool` no longer switches itself off when its biome's pools are harmless: every pool now heals beings that
+  thrive on its element (`PoolHealPerSecond`), players and minions included. `Configure` takes the pool's element.
+- `AIChaseState`: its fixed one-second attack interval (`const AttackInterval`) is now a setting (default 1), and it
+  first asks `AIPoolHealState` whether to go and heal.
+- `AIPeacefulState`: a boss's targets are only those in its arena; idle, it holds the arena's centre.
+- `LivingBeing.ThrivesOn` (affinity over `ThrivingAffinity`, 100): one place for what `Ability.HasElementalSynergy`
+  checked by itself; pools and bosses use it too.
+- `CombatStatHandler.Restore` is public (pools heal with it).
+- `Projectile`: a list of the projectiles in flight (`Projectile.Flying`), with their caster and velocity, for
+  dodging.
+- `LootSpawnHandler`: a boss rolls `BossLootDrops` times.
+- Travel: the way onward is now through the arena. The party gathers behind the **arena's** gate, which opens when
+  its boss is defeated (the village's own gate still opens when the storms are cleared, into the arena).
+  `WorldGenerator.GatewayCenter(onward)` is the arena's gateway. `WorldShape.Validate` spaces the villages for the
+  arena too.
+- `CreatureFromMeshSetup`: the *Boss* kind.
+- `MultiplayerSmokeTest`: `-mpBoss` (3.6); with `-mpTravel` the host defeats the boss before travelling.
+
+### 3.6 Testing
+
+`MultiplayerSmokeTest -mpBoss` (with `-mpScene generatedMap1`), offline and host + client: the host ends the first
+village's storms, opens its gate, and every machine sends its player into the arena. The host gives the players
+100000 hit points and keeps them where they stepped in (summoned creatures shove them about, and a player shoved
+out of the arena resets the fight), lets the boss fight for 12 seconds, then brings its hit points below each
+stage's threshold and shoots at it, forgets its pool-heal cooldown and takes it low enough to want a pool, and at
+the end defeats it. Every machine logs a `BOSS` line with each status (stage, hit points, whether the boss bar is
+shown and what it says, telegraphs on screen and seen so far, creatures near the boss) and takes one picture of the
+last stage (`boss-<role>.png` next to the log); the host or offline game also gets the boss's own `[Boss]` and
+`[AI]` lines (`BOSSLOG`: the fight starting, summons, dodges, pool heals, defeat) and the final `BOSS RESULT`.
+With `-mpTravel` as well, the party then travels on through the arena's gate and back.
+
+What the runs showed (15 December 2026, placeholder Ember Wyrm, level 1):
+- Offline: the fight started against a party of 1 at 4000 hit points; Meteor Rain's circles landed on and around
+  the player; the bar showed *Stage 1 of 3: Smoulder*, then *Blaze* and *Inferno* as the stages came, with 3 and 4
+  Heat creatures summoned; the boss dodged the player's projectiles in the dodging stages; below 45 % it walked to a
+  Heat pool and healed (23 % to 59 % before giving up after 12 s); defeated, its arena's gate unlocked. 32
+  telegraphs in the fight.
+- Host + client: 6400 hit points for a party of 2; the client saw the same telegraphs in the same places, the bar
+  with the same stages and hit points, *Defeated*, and the boss gone. No exceptions on either machine.
+- Earlier runs found that a player standing still dies to one Meteor Rain at normal hit points (three circles on
+  the same spot), which pauses the game for the death menu; hence the test's sturdy players. The damage numbers on
+  the placeholder abilities are first guesses for the owner to tune.
+
+Not tested: fighting the boss by hand (real players moving, dodging telegraphs, using their abilities on it),
+balance, how the arena looks, a player joining in the middle of a fight, leaving the village mid-fight, and bosses
+in villages 2 to 4.

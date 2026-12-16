@@ -69,6 +69,8 @@ public class PlayerUIHandler : MonoBehaviour
         playerStats.ResourceChanged += OnPlayerResourceChanged;
         progression.XpChanged += ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged += OnMinionResourceChanged;
+        BossStats.FightChanged += OnBossFightChanged;
+        if (shownBoss != null) shownBoss.ResourceChanged += OnBossResourceChanged;
     }
 
     void OnDisable()
@@ -83,6 +85,8 @@ public class PlayerUIHandler : MonoBehaviour
         playerStats.ResourceChanged -= OnPlayerResourceChanged;
         progression.XpChanged -= ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged -= OnMinionResourceChanged;
+        BossStats.FightChanged -= OnBossFightChanged;
+        if (shownBoss != null) shownBoss.ResourceChanged -= OnBossResourceChanged;
     }
 
     void Start()
@@ -128,7 +132,130 @@ public class PlayerUIHandler : MonoBehaviour
 
         // Quests can arrive before this label exists (online, a joining player is sent them as their player spawns).
         if (QuestHandler.ActiveQuests.Count > 0) ShowQuestInfo(QuestHandler.ActiveQuests[0]);
+
+        SetUpBossBar();
     }
+
+    #region Boss bar
+    private const float BossTrailSpeed = 0.35f; // share of the bar per second the lost hitpoints' trail catches up
+    private static readonly Color BossMarkerColor = new(1f, 0.93f, 0.75f, 0.9f);
+    private static readonly Color PassedMarkerColor = new(1f, 0.93f, 0.75f, 0.25f);
+    private VisualElement bossBar, bossBarFill, bossBarTrail, bossBarMarkers;
+    private Label bossNameLabel, bossEpithetLabel, bossStageLabel, bossValueLabel;
+    private BossStats shownBoss;
+    private float bossShare = 1f, bossTrailShare = 1f;
+    private readonly List<(VisualElement marker, float share)> bossMarkers = new();
+
+    // A boss whose fight is already on (a player joining mid-fight) shows at once.
+    private void SetUpBossBar()
+    {
+        bossBar = playerUI.Q<VisualElement>("BossBar");
+        if (bossBar == null) return;
+        bossBarFill = bossBar.Q<VisualElement>("BossBarFill");
+        bossBarTrail = bossBar.Q<VisualElement>("BossBarTrail");
+        bossBarMarkers = bossBar.Q<VisualElement>("BossBarMarkers");
+        bossNameLabel = bossBar.Q<Label>("BossName");
+        bossEpithetLabel = bossBar.Q<Label>("BossEpithet");
+        bossStageLabel = bossBar.Q<Label>("BossStage");
+        bossValueLabel = bossBar.Q<Label>("BossBarValue");
+        foreach (BossStats boss in BossStats.All)
+            if (boss.InFight) OnBossFightChanged(boss);
+    }
+
+    /// <summary>The boss being fought, whose bar is on screen; null when none is.</summary>
+    public BossStats ShownBoss => shownBoss;
+
+    /// <summary>The text under the boss bar: its stage, or that it is defeated.</summary>
+    public string BossStageText => shownBoss != null ? bossStageLabel.text : null;
+
+    // Every player sees the bar of the boss being fought, from the moment its fight starts until it ends or the boss is gone.
+    private void OnBossFightChanged(BossStats boss)
+    {
+        if (bossBar == null || boss == null) return;
+        bool gone = !boss.isActiveAndEnabled;
+        if (!gone && boss.InFight)
+        {
+            if (shownBoss != boss) ShowBossBar(boss);
+            ShowBossStage();
+        }
+        else if (boss == shownBoss)
+        {
+            if (!gone && boss.FightStage == BossStats.Defeated) bossStageLabel.text = "Defeated"; // until it is gone
+            else HideBossBar();
+        }
+    }
+
+    private void ShowBossBar(BossStats boss)
+    {
+        if (shownBoss != null) shownBoss.ResourceChanged -= OnBossResourceChanged;
+        shownBoss = boss;
+        boss.ResourceChanged += OnBossResourceChanged;
+        bossNameLabel.text = boss.Name;
+        bossEpithetLabel.text = boss.Definition.Epithet;
+        bossEpithetLabel.style.display = string.IsNullOrEmpty(boss.Definition.Epithet) ? DisplayStyle.None : DisplayStyle.Flex;
+        Color fill = AbilityVfx.PaletteOf(boss.Definition.Element).Mid * 0.85f;
+        fill.a = 1f;
+        bossBarFill.style.backgroundColor = fill;
+
+        // A marker where each later stage starts.
+        bossBarMarkers.Clear();
+        bossMarkers.Clear();
+        foreach (float share in boss.StageThresholds())
+        {
+            VisualElement marker = new() { pickingMode = PickingMode.Ignore };
+            marker.style.position = Position.Absolute;
+            marker.style.left = Length.Percent(share * 100f);
+            marker.style.top = 0;
+            marker.style.bottom = 0;
+            marker.style.width = 3;
+            marker.style.marginLeft = -1;
+            bossBarMarkers.Add(marker);
+            bossMarkers.Add((marker, share));
+        }
+        bossShare = bossTrailShare = boss.GetPoolShare(AttributeType.CurrentHitpoints);
+        ShowBossHitpoints();
+        bossBar.style.display = DisplayStyle.Flex;
+    }
+
+    private void HideBossBar()
+    {
+        if (shownBoss != null) shownBoss.ResourceChanged -= OnBossResourceChanged;
+        shownBoss = null;
+        bossBar.style.display = DisplayStyle.None;
+    }
+
+    private void ShowBossStage()
+    {
+        int stage = shownBoss.FightStage, stages = shownBoss.Definition.StageCount;
+        string name = shownBoss.CurrentStage?.StageName;
+        bossStageLabel.text = string.IsNullOrEmpty(name) ? $"Stage {stage + 1} of {stages}" : $"Stage {stage + 1} of {stages}: {name}";
+    }
+
+    private void OnBossResourceChanged(LivingBeing being, AttributeType attribute)
+    {
+        if (attribute == AttributeType.CurrentHitpoints || attribute == AttributeType.MaxHitpoints) ShowBossHitpoints();
+    }
+
+    private void ShowBossHitpoints()
+    {
+        if (shownBoss == null) return;
+        bossShare = shownBoss.GetPoolShare(AttributeType.CurrentHitpoints);
+        if (bossShare > bossTrailShare) bossTrailShare = bossShare; // healing shows at once; losses trail behind
+        bossBarFill.style.width = Length.Percent(bossShare * 100f);
+        bossBarTrail.style.width = Length.Percent(bossTrailShare * 100f);
+        bossValueLabel.text = $"{Mathf.CeilToInt(shownBoss.GetAttribute(AttributeType.CurrentHitpoints))} / {Mathf.CeilToInt(shownBoss.GetAttribute(AttributeType.MaxHitpoints))}";
+        foreach ((VisualElement marker, float share) in bossMarkers)
+            marker.style.backgroundColor = bossShare < share ? PassedMarkerColor : BossMarkerColor;
+    }
+
+    // The lost hitpoints' trail catches up with the bar.
+    void Update()
+    {
+        if (shownBoss == null || bossTrailShare <= bossShare) return;
+        bossTrailShare = Mathf.Max(bossShare, bossTrailShare - BossTrailSpeed * Time.deltaTime);
+        bossBarTrail.style.width = Length.Percent(bossTrailShare * 100f);
+    }
+    #endregion
 
     public void AddMinionHP(LivingBeing livingBeing)
     {

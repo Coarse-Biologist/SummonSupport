@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8cc022cdc14c5ba408e6e1f0942442ed, type: 3}
+  m_Name: FlameLance_Heat_Boss
+  m_EditorClassIdentifier: Assembly-CSharp::TelegraphAbility
+  <Id>k__BackingField: 295
+  <Name>k__BackingField: Flame Lance
+  <Description>k__BackingField: A line of fire straight through its foe.
+  <Icon>k__BackingField: {fileID: 8095344145157262792, guid: c3bce2abce0ec0e47ba9c908fd690f04,
+    type: 3}
+  <Cooldown>k__BackingField: 8
+  <CostType>k__BackingField: 4
+  <Cost>k__BackingField: 90
+  <Range>k__BackingField: 18
+  <Duration>k__BackingField: 0
+  <AbilityTypeTag>k__BackingField: 1
+  <ListUsableOn>k__BackingField: 01000000
+  <TargetEffects>k__BackingField:
+    <EffectDescription>k__BackingField: 
+    <Heal>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <HealOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <Damage>k__BackingField:
+      <Value>k__BackingField: 110
+    <DamageOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+    <AttributeUp>k__BackingField: []
+    <AttributeDown>k__BackingField: []
+    <StatusEffects>k__BackingField: []
+    <SpecialAbilityAttribute>k__BackingField: 0
+  <SelfEffects>k__BackingField:
+    <EffectDescription>k__BackingField: 
+    <Heal>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <HealOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <Damage>k__BackingField:
+      <Value>k__BackingField: 0
+    <DamageOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+    <AttributeUp>k__BackingField: []
+    <AttributeDown>k__BackingField: []
+    <StatusEffects>k__BackingField: []
+    <SpecialAbilityAttribute>k__BackingField: 0
+  <ElementTypes>k__BackingField: 04000000
+  <PhysicalType>k__BackingField: 0
+  <OnHitEffect>k__BackingField: {fileID: 1847413739128325886, guid: 704913a3a10ed9a45bdca983af7ed99f,
+    type: 3}
+  <Sounds>k__BackingField: {fileID: 0}
+  <CastAnimation>k__BackingField: 2
+  <Placement>k__BackingField: 3
+  <WindUp>k__BackingField: 1
+  <Radius>k__BackingField: 3
+  <Length>k__BackingField: 20
+  <Angle>k__BackingField: 60
+  <Width>k__BackingField: 3
+  <Count>k__BackingField: 1
+  <Scatter>k__BackingField: 6
+  <Stagger>k__BackingField: 0.25

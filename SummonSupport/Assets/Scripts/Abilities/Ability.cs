@@ -109,11 +109,7 @@ public abstract class Ability : ScriptableObject
     public static bool HasElementalSynergy(Ability ability, LivingBeing potentialTarget)
     {
         foreach (Element element in ability.ElementTypes)
-        {
-            if (element == Element.None) continue;
-            if (potentialTarget.GetAffinityValue(element) > 100)
-                return true;
-        }
+            if (potentialTarget.ThrivesOn(element)) return true;
         return false;
     }
 

@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// One village as it lives in the game, on the host (offline, on the one machine): its gates, its guards, its cottages
-/// and villagers, and whether it is under attack. WorldGenerator makes it on the party's first visit and keeps it for the rest of the game, also
+/// and villagers, the boss in the arena behind its gate, and whether it is under attack. WorldGenerator makes it on the party's first visit and keeps it for the rest of the game, also
 /// while the village's ground is hidden or destroyed, so the village is found as it was left. It stands at the
 /// village's centre, which is also the point its storms march on.
 ///
@@ -12,8 +12,11 @@ using UnityEngine;
 /// guards and villagers hear when that starts and when it ends (GuardStats.OnVillageAlarm, VillagerStats.OnVillageAlarm):
 /// the guards defend it, the villagers hide in its cottages.
 ///
-/// While the party is in another village this one sleeps: its guards go back to their posts, its villagers home, and
-/// they stop (SetAwake), as the village's NavMesh is gone meanwhile.
+/// While the party is in another village this one sleeps: its guards go back to their posts, its villagers home, its
+/// boss to its arena's centre, whole again, and they stop (SetAwake), as the village's NavMesh is gone meanwhile.
+///
+/// The gate onward leads into the boss arena; the arena's own gate, on its far side, opens once the boss is defeated,
+/// and the party travels on from behind it.
 /// </summary>
 public class Village : MonoBehaviour
 {
@@ -22,8 +25,14 @@ public class Village : MonoBehaviour
     public int Index { get; private set; }
     public float Radius { get; private set; }
     public Vector3 Center => transform.position;
-    /// <summary>The gate on to the next village (it leads nowhere yet from the last).</summary>
+    /// <summary>The gate into the boss arena, on the way to the next village. Opens when the storms are cleared.</summary>
     public DoorHandler GateOnward { get; private set; }
+    /// <summary>The gate out of the boss arena, on to the next village; none in the last village. Opens when the boss is defeated.</summary>
+    public DoorHandler ArenaGate { get; private set; }
+    /// <summary>The boss in its arena; null once it is defeated and gone, or if the village has none.</summary>
+    public BossStats Boss { get; private set; }
+    /// <summary>Whether its boss has been defeated (or it has none), so the way on is open.</summary>
+    public bool BossBeaten { get; private set; }
     /// <summary>The gate back to the previous village; none in the first.</summary>
     public DoorHandler GateBack { get; private set; }
     public IReadOnlyList<GuardStats> Guards => guards;
@@ -59,6 +68,22 @@ public class Village : MonoBehaviour
         Radius = layout.Radius;
         GateOnward = gateOnward;
         GateBack = gateBack;
+    }
+
+    /// <summary>The arena behind its gate: its boss and the gate out of it (null in the last village, where the way ends).</summary>
+    public void SetUpArena(BossStats boss, DoorHandler arenaGate)
+    {
+        Boss = boss;
+        ArenaGate = arenaGate;
+        BossBeaten = boss == null;
+        if (arenaGate != null) arenaGate.SetLocked(!BossBeaten);
+    }
+
+    /// <summary>Its boss was defeated: the arena's gate opens.</summary>
+    public void BossDefeated()
+    {
+        BossBeaten = true;
+        if (ArenaGate != null) ArenaGate.SetLocked(false);
     }
 
     public void AddGuard(GuardStats guard)
@@ -130,6 +155,11 @@ public class Village : MonoBehaviour
             if (villager == null || villager.Dead) continue;
             if (!awake) villager.ReturnHome();
             villager.GetComponent<AIStateHandler>().SetAsleep(!awake);
+        }
+        if (Boss != null && !Boss.Dead)
+        {
+            if (!awake) Boss.ReturnToArena();
+            Boss.GetComponent<AIStateHandler>().SetAsleep(!awake);
         }
 
         if (awake)

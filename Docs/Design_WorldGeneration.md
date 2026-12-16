@@ -286,7 +286,9 @@ Next, in an order the owner picks:
 
 6. Villagers: *done*, with their cottages, see `Design_VillageInhabitants.md` section 2.
 7. Guards: *done*, see `Design_VillageInhabitants.md`.
-8. The boss arena behind the village gate, the village bosses, and the road to the next village.
+8. The boss arena behind the village gate, the village bosses, and the road to the next village. *Done: every
+   village's gate leads into its boss arena, whose own gate opens onto the road on once its boss is defeated, see
+   `Design_VillageInhabitants.md` section 3.*
 9. Villages 2 to 4, with their element groups. *Done: the party travels between them (section 9), with guards,
    cottages and villagers in every village.*
 10. The final alchemist's fight and his lootable workshop.
@@ -356,13 +358,16 @@ removes it when disabled).
 - **Layout.** `WorldLayout` lays out all villages at once (it is only arithmetic). Village *k + 1* sits
   `VillageSpacing` metres beyond village *k* in the direction of *k*'s gate, and is entered from the opposite
   direction, which none of its paths uses. Each later village has a second gate there, **the way back**. The spacing
-  is checked against the farthest a village's paths, rooms and props can reach, so villages never overlap. The boss
-  arena between villages (section 7, item 8) is not built yet: the gate leads straight to the next village.
+  is checked against the farthest a village's paths, rooms and props can reach, and towards the next village
+  against its boss arena, so villages never overlap. Behind the gate lies the village's boss arena (section 7,
+  item 8): the party travels from the arena's own gate, which opens once its boss is defeated.
 - **Gateways.** Behind each gate, in its alcove, is a gateway. When the gate is open and **every living player
   stands in the gateway**, the host sends the party through. A player standing there is told that the party must
-  gather. The last village's gate leads nowhere yet (the final alchemist, item 10).
-- **Gates during storms.** A village's gate onward and its way back are both locked while its storms run, and unlock
-  together when the last storm is cleared. So the party never leaves a storm half fought.
+  gather. Onward, the gateway is behind the boss arena's gate; the village's own gate only leads into the arena.
+  The last village's arena has no gate out (the final alchemist, item 10).
+- **Gates during storms.** A village's gate into the arena and its way back are both locked while its storms run,
+  and unlock together when the last storm is cleared. So the party never leaves a storm half fought. The arena's
+  gate unlocks when its boss is defeated.
 - **Travel, on every machine.** `WorldGenerator` holds the party's village as a `NetworkVariable<int>` (offline, a
   field). When it changes:
   1. The loading screen shows (in `GamePlayUI.uxml`) with the destination and a progress bar, and the player's

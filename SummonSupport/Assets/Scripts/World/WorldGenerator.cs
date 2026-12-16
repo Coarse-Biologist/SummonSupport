@@ -16,9 +16,15 @@ using UnityEngine.Rendering;
 /// Every machine builds the ground, walls, props and lore tablets itself from the seed (online, the host shares
 /// it), so none of that crosses the network and a player who joins later builds the same world. The host alone
 /// then builds the NavMesh, spawns what is shared (the rooms' doors and chests, the village's gates, guards, cottages
-/// and villagers), keeps the village's live state (<see cref="Village"/>) and starts the village's storms.
+/// and villagers, and the boss in the arena behind its gate), keeps the village's live state (<see cref="Village"/>)
+/// and starts the village's storms.
 ///
-/// Only the village the party is in is built at first. When the whole party gathers behind an open gate, the host
+/// Behind each village's gate lies its boss arena, with one of <see cref="bossPrefabs"/> in it, picked by the seed
+/// (a boss of one of the village's elements if there is one). The arena is of the boss's biome, with pools of its
+/// element, and its own gate on its far side opens when the boss is defeated.
+///
+/// Only the village the party is in is built at first. When the whole party gathers behind the arena's open gate (or
+/// the way back), the host
 /// sends it to the next village (or back to the previous one): every machine shows the loading screen, builds the
 /// village if it has not yet, hides the one left and moves its own player there. Villages left stay built, hidden,
 /// up to <see cref="villagesKeptBuilt"/>; their doors, gates, chests, guards, cottages and villagers stay spawned, so
@@ -108,6 +114,8 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField] private GameObject housePrefab;
     [Tooltip("Network prefab with a VillagerStats: the villagers, living in the cottages. Who each is comes from the biomes' Villagers; how many there are and their stats are in the balance settings (Village: villagers).")]
     [SerializeField] private GameObject villagerPrefab;
+    [Tooltip("Network prefabs with a BossStats: the bosses, one in the arena behind each village's gate. Each village's is picked by the seed, among those of the village's elements if there are any. Their stats are in the balance settings (Bosses).")]
+    [SerializeField] private GameObject[] bossPrefabs = new GameObject[0];
 
     [Header("Travel")]
     [Tooltip("How many villages the party has left stay built, hidden, besides the one it is in. Going back to one of them is near-instant; a village beyond this is destroyed when left and rebuilt from its seed on return, behind the loading screen. Lower it to save memory on weaker machines. Doors, gates and chests keep their state either way.")]
@@ -236,7 +244,7 @@ public class WorldGenerator : NetworkBehaviour
 
         int steps = 4 + village.Layout.Paths.Count, step = 0;
         float margin = shape.PathWidthMax + shape.RoomSize + propClearance + propSpread + outsideMargin;
-        village.Terrain = new WorldTerrain(village.Layout, shape, BiomeFor, cellSize, margin, transform.position, seed);
+        village.Terrain = new WorldTerrain(village.Layout, shape, BiomeFor, BossElement(index), cellSize, margin, transform.position, seed);
         progress?.Invoke(++step / (float)steps);
         yield return null;
         BuildGround(village);
@@ -377,7 +385,13 @@ public class WorldGenerator : NetworkBehaviour
             }
             if (hills[p] != null) AddRegionObject(world, $"{biome.Element} mountain", hills[p], groundMaterial, Tint(biome.MountainColor, groundTintStrength), groundLayer);
         }
+        // The arena takes its boss's biome; without a boss, the village's look.
+        Biome_SO arenaBiome = ArenaBiome(terrain);
+        AddRegionObject(world, "Arena ground", grounds[terrain.ArenaRegion], groundMaterial, Tint(arenaBiome != null ? arenaBiome.GroundColor : villageGroundColor, groundTintStrength), groundLayer);
+        AddRegionObject(world, "Arena walls", walls[terrain.ArenaRegion], wallMaterial, Tint(arenaBiome != null ? arenaBiome.WallColor : villageWallColor, wallTintStrength), 0);
     }
+
+    private Biome_SO ArenaBiome(WorldTerrain terrain) => terrain.ArenaElement != Element.None ? BiomeFor(terrain.ArenaElement) : null;
 
     // Whether a cell's four corners stand at one height (of its region's ground, or of the outside), and which.
     private static bool IsLevel(WorldTerrain terrain, int x, int z, bool outside, out float height)
@@ -401,7 +415,9 @@ public class WorldGenerator : NetworkBehaviour
     {
         Vector3 a = terrain.Corner(ax, az, false), b = terrain.Corner(bx, bz, false);
         float aOutside = terrain.OutsideHeight(ax, az) + terrain.Origin.y, bOutside = terrain.OutsideHeight(bx, bz) + terrain.Origin.y;
-        float multiplier = region == WorldTerrain.VillageCell ? 1f : BiomeFor(terrain.Village.Paths[terrain.PathOf(region)].Element).WallHeightMultiplier;
+        float multiplier = region == WorldTerrain.VillageCell ? 1f
+            : region == terrain.ArenaRegion ? ArenaBiome(terrain)?.WallHeightMultiplier ?? 1f
+            : BiomeFor(terrain.Village.Paths[terrain.PathOf(region)].Element).WallHeightMultiplier;
         walls.AddWall(
             new Vector3(a.x, Mathf.Min(a.y, aOutside), a.z), new Vector3(a.x, Mathf.Max(a.y + WallHeightAt(terrain, a, multiplier), aOutside), a.z),
             new Vector3(b.x, Mathf.Max(b.y + WallHeightAt(terrain, b, multiplier), bOutside), b.z), new Vector3(b.x, Mathf.Min(b.y, bOutside), b.z));
@@ -475,7 +491,7 @@ public class WorldGenerator : NetworkBehaviour
             trigger.radius = radius;
             trigger.height = Mathf.Max(2f * radius, 2f);
             liquid.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
-            liquid.AddComponent<TerrainPool>().Configure(pool.Element, biome.PoolDamagePerSecond);
+            liquid.AddComponent<TerrainPool>().Configure(pool.Element, biome.PoolDamagePerSecond, radius);
         }
     }
 
@@ -681,11 +697,14 @@ public class WorldGenerator : NetworkBehaviour
             villageStorms.Add(new VillageStorms.Storm { Point = stormPoint, Direction = path.Direction });
         }
 
-        // Both gates stay locked until the storms are cleared, so the party never leaves a storm half fought.
+        // Both gates stay locked until the storms are cleared, so the party never leaves a storm half fought. The
+        // arena's gate out stays locked until its boss is defeated.
         DoorHandler onward = SpawnGate(world, village.GatePosition, village.GateDirection);
         DoorHandler back = village.HasWayBack ? SpawnGate(world, village.EntryPosition, village.EntryDirection) : null;
         home.SetUp(village, onward, back);
         villages[village.Index] = home;
+        DoorHandler arenaGate = village.HasArenaExit ? SpawnGate(world, village.ArenaExitPosition, village.GateDirection) : null;
+        home.SetUpArena(SpawnBoss(world, home), arenaGate);
 
         SpawnGuards(world, home);
         SpawnHouses(world, home);
@@ -895,7 +914,53 @@ public class WorldGenerator : NetworkBehaviour
     }
     #endregion
 
-    // A gate on the village's edge, opening outward; locked until the storms are cleared.
+    #region Bosses
+    // Every machine: the boss of a village's arena, picked by the village's seed among the bosses of the village's
+    // elements, or among all of them if none is of its elements; null if the generator has no bosses.
+    private GameObject BossFor(int index)
+    {
+        List<GameObject> candidates = new();
+        VillageLayout village = Layout.Villages[index];
+        foreach (GameObject boss in bossPrefabs)
+            if (boss != null && village.Paths.Exists(path => path.Element == BossDefinition(boss).Element)) candidates.Add(boss);
+        if (candidates.Count == 0)
+            foreach (GameObject boss in bossPrefabs)
+                if (boss != null) candidates.Add(boss);
+        if (candidates.Count == 0) return null;
+        return candidates[new System.Random(VillageSeed(index)).Next(candidates.Count)];
+    }
+
+    private static Boss_SO BossDefinition(GameObject bossPrefab) => bossPrefab.GetComponent<BossStats>().Definition;
+
+    /// <summary>Every machine: the element of a village's boss, which its arena's look and pools are of; None if it has none.</summary>
+    private Element BossElement(int index)
+    {
+        GameObject boss = BossFor(index);
+        return boss != null ? BossDefinition(boss).Element : Element.None;
+    }
+
+    // Host: the boss at its arena's centre, facing the way in. It summons creatures of its biome unless its Boss asset names its own.
+    private BossStats SpawnBoss(VillageWorld world, Village home)
+    {
+        GameObject prefab = BossFor(home.Index);
+        if (prefab == null)
+        {
+            Debug.LogWarning("[World] The WorldGenerator has no boss prefabs, so the villages' arenas are empty and their gates open.", this);
+            return null;
+        }
+        VillageLayout village = world.Layout;
+        Element element = BossDefinition(prefab).Element;
+        GameObject[] summons = BiomeFor(element).Creatures;
+        Quaternion facing = Quaternion.LookRotation(-WorldLayout.DirectionVector(village.GateDirection));
+        GameObject boss = SpawnShared(prefab, OnGround(world, village.ArenaCenter), facing,
+            spawned => spawned.GetComponent<BossStats>().Configure(home, village.ArenaCenter, village.ArenaRadius, summons));
+        Debug.Log($"[World] village {village.Index + 1}'s arena: {BossDefinition(prefab).BossName} ({element}), an arena of radius {village.ArenaRadius:F0} m.");
+        return boss.GetComponent<BossStats>();
+    }
+    #endregion
+
+    // A gate on the edge of the village (or its arena), opening outward; locked until the storms are cleared (the
+    // arena's until its boss is defeated).
     private DoorHandler SpawnGate(VillageWorld world, Vector3 edge, int direction)
     {
         Vector3 outward = WorldLayout.DirectionVector(direction);
@@ -925,10 +990,11 @@ public class WorldGenerator : NetworkBehaviour
         if (!NetworkSession.IsAuthority || Time.time < nextGatherCheck) return;
         nextGatherCheck = Time.time + GatherCheckInterval;
 
-        // Host: the party travels when every living player stands in the gateway behind an unlocked gate.
+        // Host: the party travels when every living player stands in the gateway behind an unlocked gate: onward
+        // behind the arena's (open once its boss is defeated), or back.
         if (!villages.TryGetValue(CurrentVillage, out Village home)) return;
         VillageLayout village = Layout.Villages[CurrentVillage];
-        if (HasVillage(CurrentVillage + 1) && !home.GateOnward.Locked && PartyGathered(village.GatePosition, village.GateDirection)) SendParty(CurrentVillage + 1);
+        if (HasVillage(CurrentVillage + 1) && home.ArenaGate != null && !home.ArenaGate.Locked && PartyGathered(village.ArenaExitPosition, village.GateDirection)) SendParty(CurrentVillage + 1);
         else if (village.HasWayBack && !home.GateBack.Locked && PartyGathered(village.EntryPosition, village.EntryDirection)) SendParty(CurrentVillage - 1);
     }
 
@@ -1128,11 +1194,11 @@ public class WorldGenerator : NetworkBehaviour
         return along > cellSize + 0.5f && along < shape.GateAlcoveDepth + 1f && across < shape.DoorWidth * 0.5f + 0.5f;
     }
 
-    /// <summary>A point in the current village's gateway, onward or back: where a test sends a player to travel.</summary>
+    /// <summary>A point in the current village's gateway, onward (the arena's) or back: where a test sends a player to travel.</summary>
     public Vector3 GatewayCenter(bool onward)
     {
         VillageLayout village = Layout.Villages[CurrentVillage];
-        Vector3 edge = onward ? village.GatePosition : village.EntryPosition;
+        Vector3 edge = onward ? village.ArenaExitPosition : village.EntryPosition;
         Vector3 outward = WorldLayout.DirectionVector(onward ? village.GateDirection : village.EntryDirection);
         float along = (cellSize + 0.5f + shape.GateAlcoveDepth + 1f) * 0.5f;
         return OnGround(builtVillages[CurrentVillage], edge + outward * Mathf.Min(along, shape.GateAlcoveDepth - 0.5f)) + Vector3.up * 0.5f;
@@ -1144,7 +1210,7 @@ public class WorldGenerator : NetworkBehaviour
         PlayerStats player = PlayerStats.Instance;
         if (player == null || !IsSpawned) return;
         VillageLayout village = Layout.Villages[CurrentVillage];
-        bool inGateway = HasVillage(CurrentVillage + 1) && InGateway(player.transform.position, village.GatePosition, village.GateDirection)
+        bool inGateway = HasVillage(CurrentVillage + 1) && InGateway(player.transform.position, village.ArenaExitPosition, village.GateDirection)
             || village.HasWayBack && InGateway(player.transform.position, village.EntryPosition, village.EntryDirection);
         int shown = inGateway ? CurrentVillage : -1;
         if (shown == shownGatherNotice) return;

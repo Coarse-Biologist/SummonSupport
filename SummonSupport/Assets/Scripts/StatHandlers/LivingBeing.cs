@@ -179,6 +179,12 @@ public abstract class LivingBeing : MonoBehaviour
         return Mathf.Min(BaseValue(affinities, (int)element) + Modifiers.Sum(StatKey.Affinity(element)), MaxAffinity);
     }
 
+    /// <summary>Above this affinity a being thrives on the element: hits of it heal the being, and so do pools of it.</summary>
+    public const int ThrivingAffinity = 100;
+
+    /// <summary>Whether the being thrives on an element right now (affinity over <see cref="ThrivingAffinity"/>).</summary>
+    public bool ThrivesOn(Element element) => element != Element.None && GetAffinityValue(element) > ThrivingAffinity;
+
     /// <summary>The affinity without temporary changes: what the being is, and what is saved and shared.</summary>
     public int GetBaseAffinity(Element element)
     {

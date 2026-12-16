@@ -11,7 +11,8 @@ using UnityEngine;
 /// Turns an imported creature model (an FBX that already holds its animations) into a playable creature of a kind:
 /// an enemy (a variant of the base Enemy prefab), a village guard (a variant of the base Guard prefab, see GuardStats) or
 /// a villager (a variant of the base Villager prefab, see VillagerStats; its animator only needs Idle and Run, plus a
-/// Death state added by hand as GuardAnimator has):
+/// Death state added by hand as GuardAnimator has) or a boss (a variant of the base Boss prefab, see BossStats, given
+/// the Boss asset that says what it does in each stage of its fight):
 ///  - a prefab variant of the kind's base prefab whose model is replaced by the new one,
 ///  - an Animator on the model with the model's Avatar (the FBX importer is set to Generic / create avatar if needed),
 ///  - an Animator Controller laid out like the other creature controllers (Idle, Run, Melee, Projectile,
@@ -34,12 +35,14 @@ public class CreatureFromMeshSetup : EditorWindow
         Enemy,
         Guard,
         Villager,
+        Boss,
     }
 
     private static string BasePrefabPath(CreatureKind kind) => kind switch
     {
         CreatureKind.Guard => "Assets/Prefabs/LivingBeings/Guards/Guard.prefab",
         CreatureKind.Villager => "Assets/Prefabs/LivingBeings/Villagers/Villager.prefab",
+        CreatureKind.Boss => "Assets/Prefabs/LivingBeings/Bosses/Boss.prefab",
         _ => "Assets/Prefabs/LivingBeings/Enemies/Enemy.prefab",
     };
 
@@ -47,6 +50,7 @@ public class CreatureFromMeshSetup : EditorWindow
     {
         CreatureKind.Guard => "Assets/Prefabs/LivingBeings/Guards",
         CreatureKind.Villager => "Assets/Prefabs/LivingBeings/Villagers",
+        CreatureKind.Boss => "Assets/Prefabs/LivingBeings/Bosses",
         _ => "Assets/Prefabs/LivingBeings/Enemies",
     };
 
@@ -65,6 +69,7 @@ public class CreatureFromMeshSetup : EditorWindow
     };
 
     [SerializeField] private CreatureKind kind = CreatureKind.Enemy;
+    [SerializeField] private Boss_SO bossDefinition; // a boss's: what it does in each stage
     [SerializeField] private GameObject model;
     [SerializeField] private string creatureName = "";
     [SerializeField] private float scale = 1f;
@@ -113,7 +118,9 @@ public class CreatureFromMeshSetup : EditorWindow
 
         EditorGUILayout.LabelField("Model", EditorStyles.boldLabel);
         EditorGUI.BeginChangeCheck();
-        kind = (CreatureKind)EditorGUILayout.EnumPopup(new GUIContent("Kind", "Enemy: a variant of the base Enemy prefab. Guard: a variant of the base Guard prefab. Villager: a variant of the base Villager prefab."), kind);
+        kind = (CreatureKind)EditorGUILayout.EnumPopup(new GUIContent("Kind", "Enemy: a variant of the base Enemy prefab. Guard: a variant of the base Guard prefab. Villager: a variant of the base Villager prefab. Boss: a variant of the base Boss prefab; add it to the WorldGenerator's Boss Prefabs to put it in the villages' arenas."), kind);
+        if (kind == CreatureKind.Boss)
+            bossDefinition = (Boss_SO)EditorGUILayout.ObjectField(new GUIContent("Boss Asset", "What the boss is and does in each stage of its fight (Create > SummonSupport > Boss). Its numbers are in the balance settings (Bosses)."), bossDefinition, typeof(Boss_SO), false);
         GameObject picked = (GameObject)EditorGUILayout.ObjectField("FBX", model, typeof(GameObject), false);
         if (EditorGUI.EndChangeCheck())
         {
@@ -158,7 +165,7 @@ public class CreatureFromMeshSetup : EditorWindow
                 $"Prefab: {VariantPath}{(exists ? " (exists, will be updated)" : "")}\nController: {ControllerPath}{(File.Exists(ControllerPath) ? " (exists, will be rebuilt)" : "")}",
                 MessageType.None);
 
-            using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(creatureName) || scale <= 0f))
+            using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(creatureName) || scale <= 0f || kind == CreatureKind.Boss && bossDefinition == null))
             {
                 if (GUILayout.Button(exists ? $"Update {kind}" : $"Create {kind}", GUILayout.Height(28)))
                     lastReport = SetUpCreature();
@@ -169,6 +176,21 @@ public class CreatureFromMeshSetup : EditorWindow
             EditorGUILayout.HelpBox(lastReport, MessageType.Info);
 
         EditorGUILayout.EndScrollView();
+    }
+
+    // A boss's Boss asset: what it is and does in each stage of its fight.
+    private void SetBossDefinition(GameObject root, StringBuilder report)
+    {
+        BossStats boss = root.GetComponent<BossStats>();
+        if (boss == null)
+        {
+            report.AppendLine("The base Boss prefab has no BossStats: no Boss asset set.");
+            return;
+        }
+        SerializedObject serialized = new(boss);
+        serialized.FindProperty("definition").objectReferenceValue = bossDefinition;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        report.AppendLine($"Boss asset: {bossDefinition.name}");
     }
 
     private static string DefaultCreatureName(CreatureKind kind, string modelName)
@@ -240,6 +262,7 @@ public class CreatureFromMeshSetup : EditorWindow
             }
 
             SetUpRagdoll(root, animator, hitbox, modelInstance, report);
+            if (kind == CreatureKind.Boss) SetBossDefinition(root, report);
 
             PrefabUtility.SaveAsPrefabAsset(root, VariantPath);
         }
