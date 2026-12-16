@@ -691,9 +691,9 @@ MonoBehaviour:
   Ownership: 1
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
-  m_InScenePlaced: 0
+  m_InScenePlaced: 1
   ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 1
+  SceneMigrationSynchronization: 0
   SpawnWithObservers: 1
   DontDestroyWithOwner: 0
   AutoObjectParentSync: 1
@@ -727,26 +727,42 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldGenerator
   ShowTopMostFoldoutHeaderGroup: 1
+  useFixedSeed: 1
+  fixedSeed: 0
   shape:
     VillageRadius: 30
+    ElementsPerVillage: 04000000040000000400000003000000
+    ShuffleVillageOrder: 1
+    GatePlacement: 0
+    GateAlcoveDepth: 4.5
+    PathStartInset: 0.8
     PathLengthMin: 260
     PathLengthMax: 380
     PathWidthMin: 10
     PathWidthMax: 14
     PathWander: 35
+    PathWanderGrowth: 1
     PathControlPoints: 7
+    PathCurveTension: 0.5
     PathSampleSpacing: 3
     DoorWidth: 3
     DoorGap: 2
     RoomSize: 12
     StormSpawnAlongPath: 0.85
+    StormSpawnSpread: 0.3
   cellSize: 1
   wallHeight: 4
+  wallHeightVariation: 1.5
+  wallVariationScale: 0.08
+  outsideMargin: 5
+  outsideTileSize: 100
   groundMaterial: {fileID: 2100000, guid: 3b25afaede859754a956b4b4e4823870, type: 2}
   wallMaterial: {fileID: 2100000, guid: c56563cd0a393c947b060eaee419694e, type: 2}
   villageGroundColor: {r: 0.45, g: 0.5, b: 0.35, a: 1}
   villageWallColor: {r: 0.4, g: 0.38, b: 0.35, a: 1}
   outsideGroundColor: {r: 0.15, g: 0.16, b: 0.14, a: 1}
+  groundTintStrength: 1
+  wallTintStrength: 1
   biomes:
   - {fileID: 11400000, guid: f91e2c2e13698cd4cbf469442c0ad244, type: 2}
   - {fileID: 11400000, guid: 8b8a26214f42b434cbb03a000c1517c6, type: 2}
@@ -763,6 +779,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d52118bb98e857448bbdc38dd7fc5fdc, type: 2}
   - {fileID: 11400000, guid: 042d3cd7a30eb934985b4ccd86ee04a6, type: 2}
   - {fileID: 11400000, guid: 9faa306c42d2d6544af8e897b4631d97, type: 2}
+  propDensityMultiplier: 0
+  propScaleMin: 0.1
+  propScaleMax: 0.1
+  propClearance: 0
+  propSpread: 4
   doorPrefab: {fileID: 7644186270522326741, guid: 4edab2a001f8e554992d48a22b6dc7ff,
     type: 3}
   chestPrefab: {fileID: 637562173331233524, guid: 00241b1d3d5aea14e91a9e5ff2e14c43,
@@ -2120,7 +2141,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 0, y: 0}
+  m_LightCookieOffset: {x: 3065.4724, y: 1072.9153}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0

@@ -41,3 +41,11 @@
 - Preserve serialization compatibility.
 - Avoid deprecated Unity APIs.
 - Consider performance and garbage allocation.
+
+-#Overview of goal desired gameplay
+
+- The starting area will have a village with lots of inhabitants and little cottages (including the players and some guards.) the guards defend the villages and can help the player but do not listen to commands or follow the player unless the village is safe (they proceed when the village is safe). From the village there will be four paths, from 8 possible directions (N, W, E, S, NW, NE, SW, SE). Each path will have a different terrain type and will spawn creatures of an element matching that terrain + some that are purely physical. the paths will all lead To a barred/locked door. Inside the room which can only be opened with sufficient affinity of the matching element, there will be some loot and quest progress info - additionally there will be an unopenable door (which for plot would lead to the end-boss work station). After the fourth path has been cleared and opened, the room will lead to a boss fight and more quest info and a new village. In village two where there will similarly be guards and villagers, from another set of directions will come another (different) four elements of paths and creatures. This will repeat until all 15 elements will have had a path and loot/ quest info room.
+
+-Villagers (which enemies can target and kill) will have more quest info which will mostly be for story telling.
+
+-When all elemental paths have been cleared, there will be a boss-encounter. He will be an alchemist/crafter like the player but will be evil and producing the monsters which have been attacking everyone. Defeating him, he will retreat and his crafting station will be full of lootable benefits.
