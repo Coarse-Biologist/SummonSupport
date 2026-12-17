@@ -141,8 +141,8 @@ public class CreatureFromMeshSetup : EditorWindow
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Model Transform (tune by hand)", EditorStyles.boldLabel);
-        scale = EditorGUILayout.FloatField("Scale", scale);
-        modelRotation = EditorGUILayout.Vector3Field("Rotation (facing)", modelRotation);
+        scale = EditorGUILayout.FloatField(new GUIContent("Scale", "Multiplies the scale the FBX already has (its unit conversion). 1 keeps the size the model was exported at."), scale);
+        modelRotation = EditorGUILayout.Vector3Field(new GUIContent("Rotation (facing)", "Added on top of the rotation the FBX already has (its axis conversion). Leave at 0 when the model faces +Z on import."), modelRotation);
         groundModel = EditorGUILayout.Toggle(new GUIContent("Stand On Ground", "Lift or lower the model so its lowest point is at the creature's origin (where the NavMeshAgent stands)."), groundModel);
 
         EditorGUILayout.Space();
@@ -501,8 +501,9 @@ public class CreatureFromMeshSetup : EditorWindow
 
         var modelInstance = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
         modelInstance.transform.localPosition = Vector3.zero;
-        modelInstance.transform.localRotation = Quaternion.Euler(modelRotation);
-        modelInstance.transform.localScale = Vector3.one * scale;
+        // On top of the model's own root transform, which holds the exporter's axis and unit conversion.
+        modelInstance.transform.localRotation = Quaternion.Euler(modelRotation) * model.transform.localRotation;
+        modelInstance.transform.localScale = model.transform.localScale * scale;
         return modelInstance;
     }
 
