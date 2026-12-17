@@ -43,6 +43,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     public AlchemyHandler AlchemyHandler { get; private set; }
     /// <summary>Whether a player is using the bench.</summary>
     public bool InUse => inUse;
+    /// <summary>Whether the bench offers nothing but crafting a minion (e.g. in the tutorial, TutorialDirector).</summary>
+    public bool CraftOnly { get; set; }
     /// <summary>The ability handler of the player using the bench.</summary>
     public PlayerAbilityHandler PlayerAbilityHandler { get; private set; }
 
@@ -163,11 +165,15 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     #region Menus
 
-    private BenchMenu MainMenu() => new BenchMenu(this, "Manage minions or abilities here at your alchemy station")
-        .Opens("Player", () => new PlayerUpgradeScreen(this))
-        .Opens("Abilities", AbilityMenu)
-        .Opens("Minions", MinionMenu)
-        .Does("Quit", QuitAlchemyUI);
+    private BenchMenu MainMenu() => CraftOnly
+        ? new BenchMenu(this, "Craft a minion from the parts you have gathered.")
+            .Opens("Craft Minion", () => new MinionCraftScreen(this))
+            .Does("Quit", QuitAlchemyUI)
+        : new BenchMenu(this, "Manage minions or abilities here at your alchemy station")
+            .Opens("Player", () => new PlayerUpgradeScreen(this))
+            .Opens("Abilities", AbilityMenu)
+            .Opens("Minions", MinionMenu)
+            .Does("Quit", QuitAlchemyUI);
 
     private BenchMenu MinionMenu() => new BenchMenu(this, "Craft, upgrade or recycle minions for parts.")
         .Opens("Craft", () => new MinionCraftScreen(this))

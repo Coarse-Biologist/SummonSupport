@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// A place the tutorial points the player to (Tutorial_SO.Step.marker): while its step is open it glows softly, a
 /// slow warm pulse of light, so the place stands out without a sign or an arrow. A Reach step ends when the player
-/// comes within <see cref="Reach"/> of it.
+/// comes within <see cref="Reach"/> of it, a See step when the player first has it in view.
 /// </summary>
 public class TutorialMarker : MonoBehaviour
 {
@@ -16,6 +16,8 @@ public class TutorialMarker : MonoBehaviour
     [SerializeField] private string id = "";
     [Tooltip("How close the player must come, in metres, for a Reach step to end.")]
     [SerializeField, Min(0.5f)] private float reach = 4f;
+    [Tooltip("How near the player must be, in metres, for a See step to count it as seen.")]
+    [SerializeField, Min(1f)] private float seenWithin = 25f;
 
     [Header("Glow")]
     [SerializeField] private Color color = new(1f, 0.78f, 0.45f);
@@ -26,6 +28,11 @@ public class TutorialMarker : MonoBehaviour
     [SerializeField, Min(0)] private float maxIntensity = 2.2f;
     [Tooltip("Seconds per pulse.")]
     [SerializeField, Min(0.1f)] private float pulseSeconds = 2.2f;
+
+    // How far in from the edges of the screen it must be to count as seen, as a share of the screen.
+    private const float ViewMargin = 0.1f;
+    private const float SightHeight = 0.5f;
+    private static readonly RaycastHit[] sightHits = new RaycastHit[16];
 
     private Light glow;
     private float shownSince;
@@ -52,6 +59,29 @@ public class TutorialMarker : MonoBehaviour
         Vector3 offset = position - transform.position;
         offset.y = 0f;
         return offset.sqrMagnitude <= reach * reach;
+    }
+
+    /// <summary>
+    /// Whether the viewer has it in view through the camera: near enough, well on screen, and nothing solid in
+    /// between but the marker's own object and the viewer.
+    /// </summary>
+    public bool IsSeenBy(Transform viewer, Camera camera)
+    {
+        Vector3 target = transform.position + Vector3.up * SightHeight;
+        if ((target - viewer.position).sqrMagnitude > seenWithin * seenWithin) return false;
+        Vector3 onScreen = camera.WorldToViewportPoint(target);
+        if (onScreen.z <= 0f || onScreen.x < ViewMargin || onScreen.x > 1f - ViewMargin || onScreen.y < ViewMargin || onScreen.y > 1f - ViewMargin)
+            return false;
+
+        Vector3 eye = camera.transform.position;
+        Vector3 toTarget = target - eye;
+        int hits = Physics.RaycastNonAlloc(eye, toTarget, sightHits, toTarget.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hits; i++)
+        {
+            Transform hit = sightHits[i].transform;
+            if (!hit.IsChildOf(transform) && !hit.IsChildOf(viewer)) return false;
+        }
+        return true;
     }
 
     /// <summary>Starts or stops glowing; it fades in from dark each time it starts.</summary>

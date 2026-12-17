@@ -19,12 +19,14 @@ public enum TutorialGoal
     CraftMinion,
     /// <summary>Leaving the bench.</summary>
     LeaveBench,
-    /// <summary>Sending a minion somewhere (C or the middle mouse button).</summary>
+    /// <summary>Sending a minion somewhere (C or the mouse wheel button).</summary>
     CommandMinion,
     /// <summary>Calling the minions back (X).</summary>
     CallMinion,
     /// <summary>Walking out along the path, to the village (SceneExit).</summary>
     LeaveArea,
+    /// <summary>Seeing the step's marker: on screen, near enough and not behind anything (TutorialMarker.SeenWithin).</summary>
+    See,
 }
 
 /// <summary>
@@ -83,17 +85,21 @@ public class Tutorial_SO : ScriptableObject
 
     public List<Step> steps = new()
     {
-        new("Look around", TutorialGoal.Reach, "Look around   (WASD)", TutorialMarker.Remains),
+        new("Look around", TutorialGoal.See, "Look around   (WASD)", TutorialMarker.Remains),
+        new("Go closer", TutorialGoal.Reach, "", TutorialMarker.Remains,
+            new Line("What in the devil is that?...")),
         new("Find the creature", TutorialGoal.GatherRemains, "Z to gather its remains", TutorialMarker.Remains,
-            new Line("What in the devil is this?...")),
+            new Line("A spider?.. it's the size of a dog!")),
         new("Pick up the parts", TutorialGoal.PickUpParts, "Pick up the parts", TutorialMarker.Remains),
         new("Back to the bench", TutorialGoal.Reach, "Bring them to your workbench", TutorialMarker.Bench),
         new("Use the bench", TutorialGoal.UseBench, "Z to use the bench", TutorialMarker.Bench,
-            new Line("Let's get a closer look at this little wretch.")),
-        new("Craft a minion", TutorialGoal.CraftMinion, "Minions  >  Craft  >  add Organ Mass and Core Power  >  Confirm", ""),
+            new Line("Let's take a look at this little wretch...")),
+        new("Craft a minion", TutorialGoal.CraftMinion, "", "",
+            new Line("The creature has some strange organs I have never seen before... and what is this?... a biological battery?"),
+            new Line("I can make something with this... or someone.")),
         new("Leave the bench", TutorialGoal.LeaveBench, "Leave the bench   (Quit)", "",
             new Line("It lives...")),
-        new("Command it", TutorialGoal.CommandMinion, "C   send your minion where you aim", "",
+        new("Command it", TutorialGoal.CommandMinion, "C or Mouse wheel   send your minion where you aim", "",
             new Line("Your minion follows you, and fights for you.", byPlayer: false)),
         new("Call it back", TutorialGoal.CallMinion, "X   call it back", ""),
         new("Upgrading", TutorialGoal.None, "", "",

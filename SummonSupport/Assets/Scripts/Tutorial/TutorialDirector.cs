@@ -9,6 +9,8 @@ using UnityEngine.UIElements;
 /// dialogue box, each with Continue, then its hint on screen and its marker glowing (TutorialMarker) until its goal is
 /// done. The last step opens the path to the first village (SceneExit). Single player.
 ///
+/// Until the minion is crafted the bench offers nothing but crafting (AlchemyBenchUI.CraftOnly).
+///
 /// The dialogue box and the hint are GamePlayUI's TutorialDialogue and TutorialHint. While a line is shown the player
 /// stands still and has the cursor; over the bench, the bench keeps both.
 /// </summary>
@@ -107,7 +109,9 @@ public class TutorialDirector : MonoBehaviour
 
         ShowMarker(markers.TryGetValue(step.marker ?? "", out TutorialMarker marker) ? marker : null);
         if (step.goal == TutorialGoal.LeaveArea && exit != null) exit.SetOpen(true);
-        if (step.goal == TutorialGoal.Reach && shownMarker == null)
+        // Until the first minion is crafted the bench only crafts, so the way there is plain.
+        if (bench != null) bench.CraftOnly = index <= tutorial.steps.FindIndex(s => s.goal == TutorialGoal.CraftMinion);
+        if ((step.goal == TutorialGoal.Reach || step.goal == TutorialGoal.See) && shownMarker == null)
             Debug.LogWarning($"Tutorial step '{step.name}' goes to the marker '{step.marker}', which is not in the level.", this);
 
         lineIndex = 0;
@@ -122,6 +126,7 @@ public class TutorialDirector : MonoBehaviour
         {
             case TutorialGoal.None: return true;
             case TutorialGoal.Reach: return player != null && (shownMarker == null || shownMarker.IsReachedBy(player.transform.position));
+            case TutorialGoal.See: return player != null && (shownMarker == null || Camera.main == null || shownMarker.IsSeenBy(player.transform, Camera.main));
             case TutorialGoal.GatherRemains: return remains == null || remains.Gathered;
             case TutorialGoal.PickUpParts: return remains == null || (remains.Gathered && remains.PartsLeft == 0);
             case TutorialGoal.UseBench: return bench == null || bench.InUse;

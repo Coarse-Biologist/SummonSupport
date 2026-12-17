@@ -17,68 +17,79 @@ MonoBehaviour:
   steps:
   - name: Look around
     lines: []
-    hint: Look around   (WASD)
+    hint: 'Look around   (WASD)'
+    goal: 10
+    marker: Remains
+  - name: Go closer
+    lines:
+    - byPlayer: 1
+      text: 'What in the devil is that?...'
+    hint: ''
     goal: 1
     marker: Remains
   - name: Find the creature
     lines:
     - byPlayer: 1
-      text: What in the devil is this?...
-    hint: Z to gather its remains
+      text: 'A spider?.. it''s the size of a dog!'
+    hint: 'Z to gather its remains'
     goal: 2
     marker: Remains
   - name: Pick up the parts
     lines: []
-    hint: Pick up the parts
+    hint: 'Pick up the parts'
     goal: 3
     marker: Remains
   - name: Back to the bench
     lines: []
-    hint: Bring them to your workbench
+    hint: 'Bring them to your workbench'
     goal: 1
     marker: Bench
   - name: Use the bench
     lines:
     - byPlayer: 1
-      text: Let's get a closer look at this little wretch.
-    hint: Z to use the bench
+      text: 'Let''s take a look at this little wretch...'
+    hint: 'Z to use the bench'
     goal: 4
     marker: Bench
   - name: Craft a minion
-    lines: []
-    hint: Minions  >  Craft  >  add Organ Mass and Core Power  >  Confirm
+    lines:
+    - byPlayer: 1
+      text: 'The creature has some strange organs I have never seen before... and what is this?... a biological battery?'
+    - byPlayer: 1
+      text: 'I can make something with this... or someone.'
+    hint: ''
     goal: 5
     marker: 
   - name: Leave the bench
     lines:
     - byPlayer: 1
-      text: It lives...
-    hint: Leave the bench   (Quit)
+      text: 'It lives...'
+    hint: 'Leave the bench   (Quit)'
     goal: 6
     marker: 
   - name: Command it
     lines:
     - byPlayer: 0
-      text: Your minion follows you, and fights for you.
-    hint: C   send your minion where you aim
+      text: 'Your minion follows you, and fights for you.'
+    hint: 'C or Mouse wheel   send your minion where you aim'
     goal: 7
     marker: 
   - name: Call it back
     lines: []
-    hint: X   call it back
+    hint: 'X   call it back'
     goal: 8
     marker: 
   - name: Upgrading
     lines:
     - byPlayer: 0
       text: 'Better parts make better minions. At the bench: Minions  >  Upgrade.'
-    hint: 
+    hint: ''
     goal: 0
     marker: 
   - name: To the village
     lines:
     - byPlayer: 1
-      text: The village... I should check on them.
-    hint: Follow the path to the village
+      text: 'The village... I should check on them.'
+    hint: 'Follow the path to the village'
     goal: 9
     marker: Exit
