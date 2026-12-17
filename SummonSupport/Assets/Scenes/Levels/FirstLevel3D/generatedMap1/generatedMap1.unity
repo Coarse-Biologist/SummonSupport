@@ -812,11 +812,11 @@ MonoBehaviour:
     type: 3}
   sealedDoorPrefab: {fileID: 5108437753562864975, guid: f021f868109086443983dc81c0ac0500,
     type: 3}
-  guardPrefab: {fileID: 8648326463618758574, guid: d4e608e5807383845a55c243ec2f92ad,
+  guardPrefab: {fileID: 8028574126845634661, guid: 999e780fe6c622b40baf5b716a9072cc,
     type: 3}
   housePrefab: {fileID: 4123863667187816185, guid: 293148f4f9bd9a546ba5d19b2df7ebf6,
     type: 3}
-  villagerPrefab: {fileID: 4553598073640478141, guid: f0256e43356d4de4c97a53876a09e0da,
+  villagerPrefab: {fileID: 7561809147988863133, guid: 057cd8e5f8bca744d9eca190e2df03e8,
     type: 3}
   bossPrefabs:
   - {fileID: 7291239964177696312, guid: 7116f15938307b04094698307cba94c7, type: 3}
@@ -2165,7 +2165,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 49.413208, y: 17.294622}
+  m_LightCookieOffset: {x: 346.58267, y: 121.30393}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0
