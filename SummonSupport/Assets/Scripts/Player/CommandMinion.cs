@@ -9,6 +9,9 @@ using UnityEngine;
 public static class CommandMinion
 {
     private static readonly List<LivingBeing> recipients = new();
+
+    /// <summary>The local player gave their minions an order (e.g. for the tutorial, which teaches it).</summary>
+    public static event System.Action<MinionOrderKind> OrderGiven;
     private static readonly List<LivingBeing> selectedRecipients = new();
     private static readonly List<LivingBeing> selectedMinions = new();
 
@@ -129,6 +132,7 @@ public static class CommandMinion
     private static void IssueOrder(LivingBeing minion, MinionOrder order)
     {
         if (minion == null) return;
+        OrderGiven?.Invoke(order.Kind);
 
         if (NetworkSession.IsClientOnly)
         {

@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>What finishes a tutorial step.</summary>
+public enum TutorialGoal
+{
+    /// <summary>Nothing more than reading its lines: the step ends when the last one is continued.</summary>
+    None,
+    /// <summary>Walking up to the step's marker (TutorialMarker.Reach).</summary>
+    Reach,
+    /// <summary>Gathering the remains of the dead creature (TutorialRemains): Z beside it.</summary>
+    GatherRemains,
+    /// <summary>Picking up every part the remains left.</summary>
+    PickUpParts,
+    /// <summary>Opening the alchemy bench.</summary>
+    UseBench,
+    /// <summary>Crafting a minion at the bench.</summary>
+    CraftMinion,
+    /// <summary>Leaving the bench.</summary>
+    LeaveBench,
+    /// <summary>Sending a minion somewhere (C or the middle mouse button).</summary>
+    CommandMinion,
+    /// <summary>Calling the minions back (X).</summary>
+    CallMinion,
+    /// <summary>Walking out along the path, to the village (SceneExit).</summary>
+    LeaveArea,
+}
+
+/// <summary>
+/// The tutorial, step by step: every line the player reads and every hint shown, in one asset to edit
+/// (ScriptableObject/Tutorial/Tutorial.asset). TutorialDirector plays it in the tutorial level.
+///
+/// A step first shows its lines, one at a time in the dark dialogue box, each with Continue; then its hint stays on
+/// screen and its marker glows until its goal is done, and the next step starts.
+/// </summary>
+[CreateAssetMenu(menuName = "Summon Support/Tutorial")]
+public class Tutorial_SO : ScriptableObject
+{
+    [Serializable]
+    public class Line
+    {
+        [Tooltip("On: the player says it (shown with their name). Off: a plain note, with no name.")]
+        public bool byPlayer = true;
+        [TextArea(1, 4)] public string text = "";
+
+        public Line() { }
+        public Line(string text, bool byPlayer = true)
+        {
+            this.text = text;
+            this.byPlayer = byPlayer;
+        }
+    }
+
+    [Serializable]
+    public class Step
+    {
+        [Tooltip("Only for you, to find the step.")]
+        public string name = "";
+        [Tooltip("Shown one after another in the dialogue box when the step starts, each with Continue.")]
+        public List<Line> lines = new();
+        [Tooltip("The short instruction shown on screen until the goal is done. Empty: none.")]
+        public string hint = "";
+        public TutorialGoal goal = TutorialGoal.None;
+        [Tooltip("The id of the TutorialMarker that glows while the step is open, and that Reach walks up to. Empty: none.")]
+        public string marker = "";
+
+        public Step() { }
+        public Step(string name, TutorialGoal goal, string hint, string marker, params Line[] lines)
+        {
+            this.name = name;
+            this.goal = goal;
+            this.hint = hint;
+            this.marker = marker;
+            this.lines = new List<Line>(lines);
+        }
+    }
+
+    [Tooltip("Seconds after a line is written out before Continue can be pressed, so a held key does not skip it.")]
+    [Min(0)] public float continueDelay = 0.35f;
+    [Tooltip("Seconds per letter while a line is written out.")]
+    [Min(0)] public float letterSeconds = 0.025f;
+
+    public List<Step> steps = new()
+    {
+        new("Look around", TutorialGoal.Reach, "Look around   (WASD)", TutorialMarker.Remains),
+        new("Find the creature", TutorialGoal.GatherRemains, "Z to gather its remains", TutorialMarker.Remains,
+            new Line("What in the devil is this?...")),
+        new("Pick up the parts", TutorialGoal.PickUpParts, "Pick up the parts", TutorialMarker.Remains),
+        new("Back to the bench", TutorialGoal.Reach, "Bring them to your workbench", TutorialMarker.Bench),
+        new("Use the bench", TutorialGoal.UseBench, "Z to use the bench", TutorialMarker.Bench,
+            new Line("Let's get a closer look at this little wretch.")),
+        new("Craft a minion", TutorialGoal.CraftMinion, "Minions  >  Craft  >  add Organ Mass and Core Power  >  Confirm", ""),
+        new("Leave the bench", TutorialGoal.LeaveBench, "Leave the bench   (Quit)", "",
+            new Line("It lives...")),
+        new("Command it", TutorialGoal.CommandMinion, "C   send your minion where you aim", "",
+            new Line("Your minion follows you, and fights for you.", byPlayer: false)),
+        new("Call it back", TutorialGoal.CallMinion, "X   call it back", ""),
+        new("Upgrading", TutorialGoal.None, "", "",
+            new Line("Better parts make better minions. At the bench: Minions  >  Upgrade.", byPlayer: false)),
+        new("To the village", TutorialGoal.LeaveArea, "Follow the path to the village", TutorialMarker.Exit,
+            new Line("The village... I should check on them.")),
+    };
+}

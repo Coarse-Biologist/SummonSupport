@@ -167,14 +167,33 @@ public class LootSpawnHandler : MonoBehaviour
         };
     }
 
+    /// <summary>
+    /// Offline: drops exactly these parts, scattered around <paramref name="position"/> (e.g. the tutorial's remains,
+    /// TutorialRemains), and adds the spawned loot to <paramref name="spawned"/>.
+    /// </summary>
+    public void DropParts(Vector3 position, Element element, IEnumerable<AlchemyLoot> parts, List<GameObject> spawned)
+    {
+        foreach (AlchemyLoot part in parts)
+        {
+            Vector2 scatter = Random.insideUnitCircle * 1.2f;
+            Vector3 at = position + new Vector3(scatter.x, 0f, scatter.y);
+            int ether = System.Array.IndexOf(EtherMaterials, part);
+            LootDropData drop = ether >= 0 ? NewDrop(ether, at, element, part, setMaterial: false)
+                : part.ToString().Contains("Organ") ? NewDrop(FirstOrganIndex + Random.Range(0, OrganPrefabs.Length), at, element, part, setMaterial: true)
+                : NewDrop(lootPrefabs.Length - 1, at, element, part, setMaterial: true);
+            GameObject loot = SpawnDrop(drop);
+            if (loot != null) spawned.Add(loot);
+        }
+    }
+
     private void SpawnDrops(LootDropData[] drops)
     {
         foreach (LootDropData drop in drops) SpawnDrop(drop);
     }
 
-    private void SpawnDrop(LootDropData drop)
+    private GameObject SpawnDrop(LootDropData drop)
     {
-        if (drop.prefabIndex < 0 || drop.prefabIndex >= lootPrefabs.Length || lootPrefabs[drop.prefabIndex] == null) return;
+        if (drop.prefabIndex < 0 || drop.prefabIndex >= lootPrefabs.Length || lootPrefabs[drop.prefabIndex] == null) return null;
 
         GameObject instance = Instantiate(lootPrefabs[drop.prefabIndex], drop.position, Quaternion.identity);
         lootById[drop.lootId] = instance;
@@ -191,7 +210,7 @@ public class LootSpawnHandler : MonoBehaviour
         {
             if (!drop.setMaterial && drop.element != Element.None && instance.TryGetComponent(out ParticleSystem ps))
                 ColorChanger.ChangeParticleSystemColor(drop.element, ps);
-            return;
+            return instance;
         }
 
         Renderer renderer = instance.GetComponentInChildren<Renderer>();
@@ -200,6 +219,7 @@ public class LootSpawnHandler : MonoBehaviour
             Material glowMaterial = ColorChanger.GetGlowStrengthByElement(drop.element);
             ColorChanger.ChangeMatByAffinity(renderer, glowMaterial);
         }
+        return instance;
     }
 
     /// <summary>The network id of a dropped loot object, if it was dropped by an enemy.</summary>

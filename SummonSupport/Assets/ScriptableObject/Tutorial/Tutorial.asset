@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec4949012db853046ae07309813c401f, type: 3}
+  m_Name: Tutorial
+  m_EditorClassIdentifier: Assembly-CSharp::Tutorial_SO
+  continueDelay: 0.35
+  letterSeconds: 0.025
+  steps:
+  - name: Look around
+    lines: []
+    hint: Look around   (WASD)
+    goal: 1
+    marker: Remains
+  - name: Find the creature
+    lines:
+    - byPlayer: 1
+      text: What in the devil is this?...
+    hint: Z to gather its remains
+    goal: 2
+    marker: Remains
+  - name: Pick up the parts
+    lines: []
+    hint: Pick up the parts
+    goal: 3
+    marker: Remains
+  - name: Back to the bench
+    lines: []
+    hint: Bring them to your workbench
+    goal: 1
+    marker: Bench
+  - name: Use the bench
+    lines:
+    - byPlayer: 1
+      text: Let's get a closer look at this little wretch.
+    hint: Z to use the bench
+    goal: 4
+    marker: Bench
+  - name: Craft a minion
+    lines: []
+    hint: Minions  >  Craft  >  add Organ Mass and Core Power  >  Confirm
+    goal: 5
+    marker: 
+  - name: Leave the bench
+    lines:
+    - byPlayer: 1
+      text: It lives...
+    hint: Leave the bench   (Quit)
+    goal: 6
+    marker: 
+  - name: Command it
+    lines:
+    - byPlayer: 0
+      text: Your minion follows you, and fights for you.
+    hint: C   send your minion where you aim
+    goal: 7
+    marker: 
+  - name: Call it back
+    lines: []
+    hint: X   call it back
+    goal: 8
+    marker: 
+  - name: Upgrading
+    lines:
+    - byPlayer: 0
+      text: 'Better parts make better minions. At the bench: Minions  >  Upgrade.'
+    hint: 
+    goal: 0
+    marker: 
+  - name: To the village
+    lines:
+    - byPlayer: 1
+      text: The village... I should check on them.
+    hint: Follow the path to the village
+    goal: 9
+    marker: Exit

@@ -17,6 +17,7 @@ using SS_Structs;
 public static class SaveHandler
 {
     public const int SlotCount = 5;
+    private const float MinionArrivalDistance = 2f; // how far from the player minions arrive in a level they were not saved in
     private const string LocalPlayerIdKey = "SummonSupport.LocalPlayerId";
 
     private static string Folder => Path.Combine(Application.persistentDataPath, "Saves");
@@ -211,13 +212,23 @@ public static class SaveHandler
         PlayerStats stats = PlayerStats.Instance;
         if (stats == null || character == null) return;
 
-        // A generated world is new each game (its seed is not saved yet), so a saved position belongs to another world.
+        // A generated world is new each game (its seed is not saved yet), so a saved position belongs to another world;
+        // so does one carried from another level (none: GameSession.CarryToNextLevel). The minions then come along beside the player.
         Vector3 location = character.player.statData.location;
-        if (location != Vector3.zero && UnityEngine.Object.FindFirstObjectByType<WorldGenerator>() == null)
-            stats.GetComponent<PlayerMovement>().Teleport(location, character.player.statData.rotation);
+        bool keepsPlaces = location != Vector3.zero && UnityEngine.Object.FindFirstObjectByType<WorldGenerator>() == null;
+        if (keepsPlaces) stats.GetComponent<PlayerMovement>().Teleport(location, character.player.statData.rotation);
         SetPlayerData(stats, character.player);
         SetAlchemyData(character.alchemy);
-        foreach (MinionData minion in character.minions) AlchemyHandler.Instance.RestoreSavedMinion(minion);
+        for (int i = 0; i < character.minions.Count; i++)
+        {
+            MinionData minion = character.minions[i];
+            if (!keepsPlaces)
+            {
+                minion.location = AlchemyHandler.SpotBeside(stats.transform, MinionArrivalDistance, i);
+                minion.rotation = stats.transform.rotation;
+            }
+            AlchemyHandler.Instance.RestoreSavedMinion(minion);
+        }
     }
 
     private static void SetPlayerData(PlayerStats stats, PlayerData data)

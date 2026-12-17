@@ -401,6 +401,17 @@ public class AlchemyHandler : NetworkBehaviour
     }
 
     /// <summary>
+    /// Where a minion arriving with the player stands: <paramref name="distance"/> beside them, fanning out for each
+    /// further one (<paramref name="index"/>), on the NavMesh if there is one nearby.
+    /// </summary>
+    public static Vector3 SpotBeside(Transform player, float distance, int index)
+    {
+        Vector3 offset = Quaternion.AngleAxis(90f + index * 45f, Vector3.up) * player.forward * distance;
+        Vector3 position = player.position + offset;
+        return UnityEngine.AI.NavMesh.SamplePosition(position, out UnityEngine.AI.NavMeshHit hit, distance * 2f, UnityEngine.AI.NavMesh.AllAreas) ? hit.position : position;
+    }
+
+    /// <summary>
     /// Brings back a minion from a save for the local player. Online the host spawns it, like a crafted minion,
     /// and this machine builds it from the saved profile when it arrives (see CompleteNetworkCraft).
     /// </summary>

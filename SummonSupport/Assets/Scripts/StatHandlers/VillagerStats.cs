@@ -50,11 +50,14 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     /// <summary>The biome whose villagers its character is one of, and which one (Biome_SO.Villagers): shared with clients.</summary>
     public Element LoreElement { get; private set; }
     public int LoreIndex { get; private set; } = -1;
+    /// <summary>The seed of its looks (VillagerAppearance): shared with clients.</summary>
+    public int LookSeed { get; private set; }
 
     private AIStateHandler stateHandler;
     private NetworkCreature networkCreature;
     private NPC_Handler npcHandler;
     private NPC_UI_Handler conversation;
+    private VillagerAppearance appearance;
     private CreatureHealthBar healthBar;
     private Renderer[] renderers;
     private Collider[] colliders;
@@ -86,6 +89,7 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
         networkCreature = GetComponent<NetworkCreature>();
         npcHandler = GetComponent<NPC_Handler>();
         conversation = GetComponent<NPC_UI_Handler>();
+        appearance = GetComponent<VillagerAppearance>();
         healthBar = GetComponent<CreatureHealthBar>();
         renderers = GetComponentsInChildren<Renderer>(true);
         colliders = GetComponentsInChildren<Collider>(true);
@@ -115,13 +119,15 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     #region Village life (host or offline)
     /// <summary>
     /// Before it is spawned: houses the villager in its village and cottage, as one of the characters of a biome
-    /// (Biome_SO.Villagers[loreIndex]), with the balance settings' stats at the level of its village's villagers.
+    /// (Biome_SO.Villagers[loreIndex]), with the balance settings' stats at the level of its village's villagers, and
+    /// looks of its own.
     /// </summary>
     public void Configure(Village home, HouseStats house, Element loreElement, int loreIndex)
     {
         Home = home;
         House = house;
         SetCharacter(loreElement, loreIndex);
+        SetLook(Random.Range(int.MinValue, int.MaxValue));
 
         int level = Balance.VillagerLevel(home.Index);
         SetAttribute(AttributeType.MaxHitpoints, EnemySpawnHandler.ScaledMaxHitpoints(Balance.VillagerHitpoints, level));
@@ -145,6 +151,13 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
         Quest.NPC_SO character = WorldGenerator.Instance != null ? WorldGenerator.Instance.VillagerCharacter(loreElement, loreIndex) : null;
         if (npcHandler != null) npcHandler.SetCharacter(character);
         SetName(character != null && !string.IsNullOrEmpty(character.Name) ? character.Name : "Villager");
+    }
+
+    /// <summary>Every machine: how the villager looks, from a seed (online the host shares it, see NetworkCreature).</summary>
+    public void SetLook(int seed)
+    {
+        LookSeed = seed;
+        if (appearance != null) appearance.Apply(seed);
     }
 
     /// <summary>Its village came under attack (true) or is safe again (false). Each villager hears it at its own moment.</summary>

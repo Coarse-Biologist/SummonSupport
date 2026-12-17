@@ -53,6 +53,23 @@ public static class GameSession
         ActiveSlot = slot;
     }
 
+    /// <summary>
+    /// Offline: the local player's character and the quests go on with the player to the next level (e.g. along the
+    /// tutorial's path to the first village), whose SetupManager and QuestHandler take them as they would a save's.
+    /// Places are left behind: the player arrives at the next level's spawn point, the minions beside them. A game
+    /// with a save slot is saved there too, so it continues from the next level.
+    /// </summary>
+    public static void CarryToNextLevel()
+    {
+        SaveData character = SaveHandler.BuildCharacter();
+        if (character == null) return;
+        if (ActiveSlot != NoSlot) SaveHandler.WriteSession(ActiveSlot);
+        character.player.statData.location = Vector3.zero;
+        foreach (MinionData minion in character.minions) minion.location = Vector3.zero;
+        pendingHostCharacter = character;
+        pendingQuestProgress = QuestHandler.BuildProgress();
+    }
+
     /// <summary>The host's saved character, if any; handed out once.</summary>
     public static SaveData TakeHostCharacter()
     {

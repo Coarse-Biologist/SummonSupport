@@ -1152,13 +1152,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
-  sceneStartingQuest: {fileID: 11400000, guid: dc21ef7a537ac6a4f85a2b854c97365e, type: 2}
+  sceneStartingQuest: {fileID: 11400000, guid: f2a287a4eb3c46d19cf59f2e39a834dd, type: 2}
   Questline_Chain:
   - CompletedQuest: {fileID: 11400000, guid: 3c1194575657cb1438cd3916b67df92e, type: 2}
     NextQuest: {fileID: 11400000, guid: 02adaacb623f6b74a96553b9f08cea18, type: 2}
   QuestGoalLocDict:
   - quest: {fileID: 11400000, guid: dc21ef7a537ac6a4f85a2b854c97365e, type: 2}
     GoalLocation: {fileID: 0}
+  - quest: {fileID: 11400000, guid: f2a287a4eb3c46d19cf59f2e39a834dd, type: 2}
+    GoalLocation: {fileID: 457269799}
   - quest: {fileID: 11400000, guid: 57baa31c864c3864d88fdc5d3ecfd02f, type: 2}
     GoalLocation: {fileID: 629159069}
 --- !u!114 &1724141751
@@ -2726,6 +2728,76 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 6342808360274722458}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1570648183
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 457269799}
+  - component: {fileID: 547836859}
+  - component: {fileID: 376939908}
+  m_Layer: 0
+  m_Name: CheckOnTheVillage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &457269799
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570648183}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &547836859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570648183}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63a939b15179c794998af953d186d9c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  <Description>k__BackingField: The first village's clearing; completes Check on the village.
+  completesQuest: {fileID: 11400000, guid: f2a287a4eb3c46d19cf59f2e39a834dd, type: 2}
+  grantsQuest: {fileID: 0}
+  AudioAndDialogue: {fileID: 0}
+--- !u!65 &376939908
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570648183}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 20, y: 4, z: 20}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2737,3 +2809,4 @@ SceneRoots:
   - {fileID: 1750417485}
   - {fileID: 1594891254}
   - {fileID: 1144299114}
+  - {fileID: 457269799}

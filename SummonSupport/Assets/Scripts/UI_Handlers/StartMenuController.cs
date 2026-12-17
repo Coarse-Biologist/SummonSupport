@@ -10,7 +10,9 @@ public class StartMenuController : MonoBehaviour
 {
     public static StartMenuController Instance { private set; get; }
 
-    [SerializeField] private string gameplaySceneName = "Map1";
+    [SerializeField] private string gameplaySceneName = "generatedMap1";
+    [Tooltip("The tutorial level a new single player game can start in; its path leads on to the gameplay scene.")]
+    [SerializeField] private string tutorialSceneName = "Tutorial";
     // The setup panel is built from copies of these buttons; found by name if not set.
     [SerializeField] private Button startButton;
     [SerializeField] private Button quitButton;
@@ -49,8 +51,28 @@ public class StartMenuController : MonoBehaviour
         OpenGameSetup("Single Player (offline)", (slot, difficulty, save) =>
         {
             GameSession.Begin(slot, difficulty, save);
-            SceneManager.LoadSceneAsync(gameplaySceneName);
+            if (save != null) SceneManager.LoadSceneAsync(gameplaySceneName);
+            else AskForTutorial();
         }, null);
+    }
+
+    // A new game starts in the tutorial, or, skipping it, at the player's cabin in the first village with a minion.
+    private void AskForTutorial()
+    {
+        SetMenuButtonsVisible(false);
+        const float Width = 300f, Spacing = 8f;
+        GameObject column = StartMenuRows.CreateColumn("TutorialChoice", startButton, Spacing);
+        StartMenuRows.AddLabel(column.transform, startButton, "Play the tutorial?", Width);
+        Button yes = StartMenuRows.AddButton(column.transform, startButton, "Tutorial", Width, () => Begin(column, tutorialSceneName));
+        StartMenuRows.AddButton(column.transform, startButton, "Skip", Width, () => Begin(column, gameplaySceneName));
+        StartMenuRows.FitColumn(column.transform, startButton, Width, Spacing);
+        MenuNavigation.Select(yes);
+    }
+
+    private static void Begin(GameObject choice, string sceneName)
+    {
+        choice.SetActive(false); // chosen once
+        SceneManager.LoadSceneAsync(sceneName);
     }
 
     /// <summary>

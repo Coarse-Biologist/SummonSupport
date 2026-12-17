@@ -41,6 +41,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     public ScrollView ListPanel { get; private set; }
 
     public AlchemyHandler AlchemyHandler { get; private set; }
+    /// <summary>Whether a player is using the bench.</summary>
+    public bool InUse => inUse;
     /// <summary>The ability handler of the player using the bench.</summary>
     public PlayerAbilityHandler PlayerAbilityHandler { get; private set; }
 
