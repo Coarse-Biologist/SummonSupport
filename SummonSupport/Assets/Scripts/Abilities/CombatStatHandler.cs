@@ -104,6 +104,11 @@ public static class CombatStatHandler
         context.Heal += mods.Heal;
         context.HealOverTime += mods.HealOverTime;
         context.Duration += mods.Duration;
+        if (caster != null)
+        {
+            context.Damage *= caster.DamageScale;
+            context.DamageOverTime *= caster.DamageScale;
+        }
         return context;
     }
 
@@ -126,7 +131,7 @@ public static class CombatStatHandler
     {
         if (context.StatusEffects.Count == 0 || context.Target.SE_Handler == null) return;
         foreach (StatusEffects status in context.StatusEffects)
-            context.Target.SE_Handler.AlterStatusEffectList(status, true, context.Caster != null ? context.Caster.transform.position : (Vector3?)null);
+            context.Target.SE_Handler.AlterStatusEffectList(status, true, context.Caster);
     }
 
     #region Damage, heal, temporary attributes and damage over time

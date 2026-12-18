@@ -41,10 +41,6 @@ public class EnemyStats : LivingBeing
             Invoke("DelayedTestDeath", 2f);
         }
     }
-    public void AddStatusEffectSymbol(StatusEffects status, int stacks)
-    {
-        resourceBarInterface?.AddStatusEffectSymbol(status, stacks);
-    }
 
     private void DelayedTestDeath()
     {

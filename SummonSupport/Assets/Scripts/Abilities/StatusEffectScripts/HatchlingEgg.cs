@@ -32,19 +32,11 @@ public class HatchlingEgg : MonoBehaviour
     public void Begin(Element element, float secondsToHatch)
     {
         hatchSeconds = Mathf.Max(0.01f, secondsToHatch);
-        ElementalVisualProfile profile = null;
-        if (library != null) library.TryGetProfile(element, out profile);
         Color colour = ColorChanger.GetColorFromElementDict(element);
         MaterialPropertyBlock block = null;
         foreach (Renderer part in tinted != null && tinted.Length > 0 ? tinted : GetComponentsInChildren<Renderer>())
         {
-            Material material = part.sharedMaterial;
-            if (profile != null && material != null && material.HasProperty(ElementalMaterialCache.RampMapId))
-            {
-                part.sharedMaterial = ElementalMaterialCache.Get(material, profile, ElementalModel.TintMode.Blend, 1f,
-                    library.StrengthSteps, ElementalMaterialCache.PrimaryColorIndex, library.ColorSamples);
-                continue;
-            }
+            if (library != null && library.TintFully(part, element)) continue;
             block ??= new MaterialPropertyBlock();
             part.GetPropertyBlock(block);
             block.SetColor(BaseColorId, colour);

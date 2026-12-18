@@ -411,7 +411,7 @@ MonoBehaviour:
   - Element: 11
     Abilities:
     - {fileID: 11400000, guid: e8153185efdb4514f9e67923bdc56759, type: 2}
-  - Element: 4
+  - Element: 12
     Abilities:
     - {fileID: 11400000, guid: 623300a7d7cec1f4ea1f69746a25da5a, type: 2}
   - Element: 13

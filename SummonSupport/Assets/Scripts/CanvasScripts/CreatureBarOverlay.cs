@@ -89,7 +89,6 @@ public class CreatureBarOverlay : MonoBehaviour
     {
         private const string EnemyClass = "creature-bar--enemy";
         private const string HighlightClass = "creature-bar--highlight";
-        private const float StatusIconSeconds = 5f;
 
         public VisualElement Root { get; }
         private readonly VisualElement hpFill;
@@ -97,7 +96,7 @@ public class CreatureBarOverlay : MonoBehaviour
         private readonly VisualElement powerTrack;
         private readonly VisualElement powerFill;
         private readonly VisualElement statusRow;
-        private readonly Dictionary<Sprite, (VisualElement icon, IVisualElementScheduledItem hide)> statusIcons = new();
+        private readonly Dictionary<Sprite, VisualElement> statusIcons = new();
         private IVisualElementScheduledItem unhighlight;
         private bool onScreen = true;
 
@@ -161,20 +160,17 @@ public class CreatureBarOverlay : MonoBehaviour
             else Restart(unhighlight, delay);
         }
 
-        /// <summary>Shows the icon for a few seconds; showing it again while it is up restarts its time.</summary>
-        public void ShowStatusIcon(Sprite icon)
+        /// <summary>Shows or hides a status effect's icon next to the bars.</summary>
+        public void SetStatusIcon(Sprite icon, bool shown)
         {
-            long delay = (long)(StatusIconSeconds * 1000f);
-            if (statusIcons.TryGetValue(icon, out var shown))
+            if (!statusIcons.TryGetValue(icon, out VisualElement iconElement))
             {
-                shown.icon.style.display = DisplayStyle.Flex;
-                Restart(shown.hide, delay);
-                return;
+                if (!shown) return;
+                iconElement = AddChild(statusRow, "creature-bar__status-icon");
+                iconElement.style.backgroundImage = new StyleBackground(icon);
+                statusIcons.Add(icon, iconElement);
             }
-            VisualElement iconElement = AddChild(statusRow, "creature-bar__status-icon");
-            iconElement.style.backgroundImage = new StyleBackground(icon);
-            IVisualElementScheduledItem hide = iconElement.schedule.Execute(() => iconElement.style.display = DisplayStyle.None).StartingIn(delay);
-            statusIcons.Add(icon, (iconElement, hide));
+            iconElement.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // A one-off item stops once it has run, and Reset pauses them, so it is resumed before it is put off again.
@@ -189,11 +185,7 @@ public class CreatureBarOverlay : MonoBehaviour
         {
             Root.RemoveFromClassList(HighlightClass);
             unhighlight?.Pause();
-            foreach (var (icon, hide) in statusIcons.Values)
-            {
-                hide.Pause();
-                icon.style.display = DisplayStyle.None;
-            }
+            foreach (VisualElement icon in statusIcons.Values) icon.style.display = DisplayStyle.None;
             SetHitpointsColor(null);
             SetOnScreen(true);
         }

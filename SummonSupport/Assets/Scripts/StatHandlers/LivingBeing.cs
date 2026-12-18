@@ -474,6 +474,9 @@ public abstract class LivingBeing : MonoBehaviour
     /// <summary>Whether heals and heals over time restore its hitpoints. Hatchlings can't be healed.</summary>
     public virtual bool Healable => true;
 
+    /// <summary>Scales the damage and damage over time of its abilities' hits. Hatchlings hit softer.</summary>
+    public virtual float DamageScale => 1f;
+
     /// <summary>Whether the being has abilities, and so an AbilityHandler. Villagers and buildings have none.</summary>
     protected virtual bool UsesAbilities => true;
 

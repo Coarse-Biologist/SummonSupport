@@ -502,14 +502,16 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float broodHatchSeconds = 2f;
     [Tooltip("Eggs are laid at most this far from the creature.")]
     [SerializeField, Min(0)] private float broodEggRadius = 2.5f;
-    [Tooltip("A creature never has more hatchlings than this at once; no eggs are laid while it has as many.")]
-    [SerializeField, Min(0)] private int maxHatchlingsPerCreature = 10;
+    [Tooltip("A being never has more hatchlings fighting for it at once (eggs not hatched yet included); no eggs are laid for it while it has as many.")]
+    [SerializeField, Min(0)] private int maxHatchlingsPerLeader = 10;
     [Tooltip("Max hitpoints of a hatchling. Hatchlings cannot be healed and do not regenerate.")]
     [SerializeField, Min(1)] private float hatchlingHitpoints = 50f;
     [Tooltip("Seconds a hatchling lives, unless it is killed first.")]
     [SerializeField, Min(1)] private float hatchlingLifetime = 30f;
     [Tooltip("A hatchling's affinity in its element: how hard its element's melee hits (see Affinity For Full Elemental Damage), how well it resists the element, and its elemental look.")]
     [SerializeField, Min(0)] private float hatchlingAffinity = 100f;
+    [Tooltip("Hatchlings deal this share of the damage (and damage over time) of their element's melee ability.")]
+    [SerializeField, Min(0)] private float hatchlingDamageScale = 0.5f;
 
     private static float[] DefaultStatusEffectDurations()
     {
@@ -769,10 +771,11 @@ public class BalanceSettings_SO : ScriptableObject
     public float BroodEggInterval => broodEggInterval;
     public float BroodHatchSeconds => broodHatchSeconds;
     public float BroodEggRadius => broodEggRadius;
-    public int MaxHatchlingsPerCreature => maxHatchlingsPerCreature;
+    public int MaxHatchlingsPerLeader => maxHatchlingsPerLeader;
     public float HatchlingHitpoints => hatchlingHitpoints;
     public float HatchlingLifetime => hatchlingLifetime;
     public float HatchlingAffinity => hatchlingAffinity;
+    public float HatchlingDamageScale => hatchlingDamageScale;
     #endregion
 
     private void OnValidate()

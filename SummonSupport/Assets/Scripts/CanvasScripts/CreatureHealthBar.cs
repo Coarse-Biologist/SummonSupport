@@ -1,8 +1,9 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// A creature's bars over its head: HP with its overshield, power for beings that pay it for their abilities, and the
-/// icons of status effects it gets. The bars themselves are drawn by the CreatureBarOverlay, which lends this a Bar
+/// icons of the status effects (debuffs and buffs) it has, for as long as it has them. The bars themselves are drawn by the CreatureBarOverlay, which lends this a Bar
 /// while it is enabled; this keeps it up to date with the creature.
 /// </summary>
 public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
@@ -18,6 +19,7 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
     [SerializeField, Min(0)] private float showWithinDistance;
 
     private LivingBeing livingBeing;
+    private StatusEffectHandler statusEffects;
     private Collider hitbox;
     private bool showsPower;
     private Color? hitpointsColor;
@@ -57,6 +59,7 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
     void Awake()
     {
         livingBeing = GetComponent<LivingBeing>();
+        statusEffects = GetComponent<StatusEffectHandler>();
         hitbox = GetComponent<Collider>();
         // Only beings that pay power for their abilities show it (turrets' shots are free); enemies show HP only.
         AbilityHandler abilityHandler = GetComponent<AbilityHandler>();
@@ -66,12 +69,14 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
     void OnEnable()
     {
         livingBeing.ResourceChanged += OnResourceChanged;
+        if (statusEffects != null) statusEffects.StatusEffectChanged += OnStatusEffectChanged;
         CreatureBarOverlay.Add(this);
     }
 
     void OnDisable()
     {
         livingBeing.ResourceChanged -= OnResourceChanged;
+        if (statusEffects != null) statusEffects.StatusEffectChanged -= OnStatusEffectChanged;
         CreatureBarOverlay.Remove(this);
     }
 
@@ -84,6 +89,9 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
         OnResourceChanged(livingBeing, AttributeType.CurrentHitpoints);
         OnResourceChanged(livingBeing, AttributeType.Overshield);
         OnResourceChanged(livingBeing, AttributeType.CurrentPower);
+        if (statusEffects == null) return;
+        foreach (KeyValuePair<StatusEffectType, int> effect in statusEffects.SufferedStatusEffects)
+            if (effect.Value > 0) OnStatusEffectChanged(GameCatalog.StatusEffectOfType(effect.Key), true);
     }
 
     private void OnResourceChanged(LivingBeing being, AttributeType attributeType)
@@ -108,9 +116,10 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
         }
     }
 
-    public void AddStatusEffectSymbol(StatusEffects status, int stacks)
+    // The icon shows while the creature has at least one stack of the effect.
+    private void OnStatusEffectChanged(StatusEffects status, bool _)
     {
-        if (Bar != null && status != null && status.Icon != null) Bar.ShowStatusIcon(status.Icon);
+        if (Bar != null && status != null && status.Icon != null) Bar.SetStatusIcon(status.Icon, statusEffects.HasStatusEffect(status.EffectType));
     }
 
     public void HighlightHealthbar(float duration) => Bar?.Highlight(duration);

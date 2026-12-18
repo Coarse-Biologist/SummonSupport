@@ -2,13 +2,14 @@ using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
-/// A small minion hatched from an egg of a brood buff (e.g. PlantBrood; see StatusEffectHandler). It fights like a
-/// minion, with its element's melee ability, and follows the being whose brood hatched it (its leader), but it takes
-/// no commands, cannot be healed, does not regenerate and has no bar on the player's HUD. It lives HatchlingLifetime
-/// seconds (balance settings, Status effects) unless it is killed first, and is gone when it dies.
+/// A small minion hatched from an egg of a brood (e.g. PlantBrood; see StatusEffectHandler). It fights like a
+/// minion, with its element's melee ability at HatchlingDamageScale of its damage, and follows the being it hatched for (its leader: the ally a brood buff is
+/// on, or whoever put a brood debuff on an enemy), but it takes no commands, cannot be healed, does not regenerate and
+/// has no bar on the player's HUD. It lives HatchlingLifetime seconds (balance settings, Status effects) unless it is
+/// killed first, and is gone when it dies. It shows its element's whole gradient (ElementalVisualLibrary.TintFully).
 ///
-/// The host (or single player) hatches it and runs it; clients get its hitpoints and elemental look through
-/// NetworkCreature and see its attacks as replayed casts.
+/// The host (or single player) hatches it and runs it; clients get its hitpoints and element through NetworkCreature
+/// (and colour it from that) and see its attacks as replayed casts.
 /// </summary>
 [RequireComponent(typeof(AIStateHandler))]
 public class HatchlingStats : LivingBeing
@@ -16,11 +17,16 @@ public class HatchlingStats : LivingBeing
     /// <summary>Host or offline: the being it hatched for, which it follows and protects.</summary>
     public LivingBeing Leader { get; private set; }
 
+    [SerializeField, Tooltip("Where the element gradients come from (the minion library).")]
+    private ElementalVisualLibrary library;
+
     private float expiresAt = float.MaxValue;
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
     public override bool Healable => false;
+
+    public override float DamageScale => Balance.HatchlingDamageScale;
 
     /// <summary>
     /// Host or offline: hatches <paramref name="prefab"/> at <paramref name="position"/> for <paramref name="leader"/>,
@@ -72,6 +78,15 @@ public class HatchlingStats : LivingBeing
             creatureAbilities.ReplaceAbilities(new() { melee }, new() { (0, melee) });
 
         expiresAt = Time.time + Balance.HatchlingLifetime;
+    }
+
+    // Every machine: by now the host has set its element (Setup) and a client has it from NetworkCreature.
+    protected override void Start()
+    {
+        base.Start();
+        if (library == null) return;
+        Element element = GetHighestAffinity(out float _);
+        foreach (Renderer part in GetComponentsInChildren<Renderer>(true)) library.TintFully(part, element);
     }
 
     protected override void Update()

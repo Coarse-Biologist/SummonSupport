@@ -145,7 +145,7 @@ public class GameCatalog : ScriptableObject
         { Element.Water, StatusEffectType.Slipping },
     };
 
-    // What support abilities give their targets.
+    // What support abilities give their targets. Broods also go on attack abilities (see StatusEffectTypesFor).
     private static readonly Dictionary<Element, StatusEffectType> ElementToBuff = new()
     {
         { Element.Acid, StatusEffectType.AcidBrood },
@@ -167,7 +167,8 @@ public class GameCatalog : ScriptableObject
 
     /// <summary>
     /// The status effects the alchemy bench can add to the ability for <paramref name="crafter"/>:
-    ///  - an attack ability: its first element's debuff;
+    ///  - an attack ability: its first element's debuff, and that element's brood if it has one (its hatchlings attack
+    ///    the enemy it is on);
     ///  - a support ability (BuffsTarget): its first element's buff, or, without an element, the buff of every element
     ///    in which the crafter has at least AffinityToSlotElement (balance settings).
     /// Empty if there is none.
@@ -180,7 +181,9 @@ public class GameCatalog : ScriptableObject
         Dictionary<Element, StatusEffectType> byElement = support ? ElementToBuff : ElementToEffect;
         if (ability.ElementTypes.Count != 0)
         {
-            if (byElement.TryGetValue(ability.ElementTypes[0], out StatusEffectType type)) types.Add(type);
+            Element element = ability.ElementTypes[0];
+            if (byElement.TryGetValue(element, out StatusEffectType type)) types.Add(type);
+            if (!support && ElementToBuff.TryGetValue(element, out StatusEffectType buff) && IsBrood(buff, out _)) types.Add(buff);
             return types;
         }
         if (!support || crafter == null) return types;

@@ -55,6 +55,21 @@ public class ElementalVisualLibrary : ScriptableObject
         return Mathf.Max(1, Mathf.CeilToInt(t * StrengthSteps)) / (float)StrengthSteps;
     }
 
+    /// <summary>
+    /// Gives <paramref name="part"/> the element's whole gradient at full strength, if its material uses the
+    /// ElementalNoiseTint shader (it has a _RampMap), through the shared materials of ElementalMaterialCache. For beings
+    /// that always show their element fully: hatchlings and their eggs. False if it left the renderer as it was.
+    /// </summary>
+    public bool TintFully(Renderer part, Element element)
+    {
+        Material material = part.sharedMaterial;
+        if (material == null || !material.HasProperty(ElementalMaterialCache.RampMapId)
+            || !TryGetProfile(element, out ElementalVisualProfile profile)) return false;
+        part.sharedMaterial = ElementalMaterialCache.Get(material, profile, ElementalModel.TintMode.Blend, 1f,
+            StrengthSteps, ElementalMaterialCache.PrimaryColorIndex, ColorSamples);
+        return true;
+    }
+
     private void BuildLookup()
     {
         lookup = new Dictionary<Element, ElementalVisualProfile>();
