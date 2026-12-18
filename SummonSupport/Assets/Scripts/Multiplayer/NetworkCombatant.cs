@@ -228,6 +228,21 @@ public abstract class NetworkCombatant : NetworkBehaviour
             statusEffectHandler.ApplyReplicatedStatusEffect(effect, add, hasSource ? source : (Vector3?)null);
     }
 
+    /// <summary>Host side: shows every client an egg a brood on this being laid (see StatusEffectHandler). The host hatches it.</summary>
+    public void ShareEgg(StatusEffects brood, Vector3 position)
+    {
+        if (!IsSpawned || !IsServer) return;
+        int effectIndex = GameCatalog.IdOf(brood);
+        if (effectIndex >= 0) EggLaidRpc(effectIndex, position);
+    }
+
+    [Rpc(SendTo.NotServer)]
+    private void EggLaidRpc(int effectIndex, Vector3 position)
+    {
+        StatusEffects brood = GameCatalog.StatusEffectById(effectIndex);
+        if (brood != null && TryGetComponent(out StatusEffectHandler statusEffectHandler)) statusEffectHandler.ShowEgg(brood, position);
+    }
+
     [Rpc(SendTo.Server)]
     private void RequestActiveBeamsRpc(RpcParams rpcParams = default)
     {

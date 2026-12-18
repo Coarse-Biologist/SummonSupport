@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aea4a5536635d742ae35c809c15f9f8, type: 3}
+  m_Name: AirBrood_Air
+  m_EditorClassIdentifier: 
+  <Id>k__BackingField: 21
+  <Name>k__BackingField: Air Brood
+  <Icon>k__BackingField: {fileID: 0}
+  <EffectType>k__BackingField: 26
+  <Egg>k__BackingField: {fileID: 460977713257234085, guid: ba8dba96b75476543c76d6e0cbd054c8, type: 3}
+  <Hatchling>k__BackingField: {fileID: 6476165748990577069, guid: 86a2597e5f5fbedbb7ad2cc0678a615c, type: 3}
+  <Visual>k__BackingField: {fileID: 0}
+  <VisualMinStacks>k__BackingField: 1
+  <VisualLifetime>k__BackingField: 5
+  <VisualLastsWhileOn>k__BackingField: 0
+  <VisualFollowsCreature>k__BackingField: 1
+  <VisualOffset>k__BackingField: {x: 0, y: 0, z: 0}
+  <DeathEffect>k__BackingField: {fileID: 0}
+  <DeathEffectMinStacks>k__BackingField: 1

@@ -107,7 +107,9 @@ public class PlayerMovement : MovementScript
             canDash = false;
             dashing = true;
             playerCollider.size = new Vector3(colliderSize.x * DashColliderWidthScale, colliderSize.y, colliderSize.z * DashColliderWidthScale);
-            Invoke("ReturnToNormalSpeed", DashDuration);
+            // Slippery (water buff) makes dashes last longer.
+            float dashDuration = playerStats.SE_Handler != null ? DashDuration * playerStats.SE_Handler.DashDurationFactor : DashDuration;
+            Invoke("ReturnToNormalSpeed", dashDuration);
             Invoke("ReadyDash", DashCoolDown);
             if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.PunchFieldOfView(DashFieldOfViewKick, DashFieldOfViewSettle);
             if (PlayerAbilityHandler.DashAbility != null) playerStats.abilityHandler.TriggerAbility(PlayerAbilityHandler.DashAbility);

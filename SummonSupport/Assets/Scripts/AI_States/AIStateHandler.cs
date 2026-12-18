@@ -36,6 +36,7 @@ public class AIStateHandler : MonoBehaviour
     {
         MinionStats => NetworkCreature.LeaderOf(livingBeing),
         GuardStats guard => guard.FollowedPlayer,
+        HatchlingStats hatchling => hatchling.Leader,
         _ => PlayerStats.Instance,
     };
     public LivingBeing target { protected set; get; }
@@ -44,8 +45,8 @@ public class AIStateHandler : MonoBehaviour
     public Vector3 lastSeenLoc;
     public AnimationControllerScript anim;
     // Seconds between state machine ticks; poison slows the brain down (see SetStateMachineSpeed).
-    private static readonly float[] stateMachineIntervals = { .5f, 1.3f, 1.6f, 1.9f, 2.2f };
-    public float currentMachineSpeed { private set; get; } = stateMachineIntervals[0];
+    private const float ThinkSeconds = .5f;
+    public float currentMachineSpeed { private set; get; } = ThinkSeconds;
     private System.Func<float> stateMachineTick;
 
 
@@ -240,12 +241,10 @@ public class AIStateHandler : MonoBehaviour
         RefreshMoveSpeed();
     }
 
-    /// <summary>Slows the brain down with poison stacks: 1 to 5 stacks pick a slower interval, anything else the normal one.</summary>
-    public void SetStateMachineSpeed(int speed)
+    /// <summary>Sets how often the brain thinks from the creature's poison stacks (balance settings: Poisoned think seconds).</summary>
+    public void SetStateMachineSpeed(int poisonStacks)
     {
-        currentMachineSpeed = speed >= 1 && speed <= stateMachineIntervals.Length
-            ? stateMachineIntervals[speed - 1]
-            : stateMachineIntervals[0];
+        currentMachineSpeed = poisonStacks > 0 ? BalanceSettings_SO.Current.PoisonedThinkSeconds(poisonStacks) : ThinkSeconds;
     }
 
     // One state machine step, run by the TickManager every currentMachineSpeed seconds. The dead think nothing.

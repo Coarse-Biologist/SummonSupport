@@ -471,6 +471,9 @@ public abstract class LivingBeing : MonoBehaviour
 
     public abstract void Die();
 
+    /// <summary>Whether heals and heals over time restore its hitpoints. Hatchlings can't be healed.</summary>
+    public virtual bool Healable => true;
+
     /// <summary>Whether the being has abilities, and so an AbilityHandler. Villagers and buildings have none.</summary>
     protected virtual bool UsesAbilities => true;
 

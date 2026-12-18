@@ -202,6 +202,8 @@ public class AIPeacefulState : AIState
     private bool IsValidHostile(LivingBeing being, float range)
     {
         if (!IsAlive(being) || being == stateHandler.livingBeing) return false;
+        // Invisible beings (light buff) can't be picked.
+        if (being.SE_Handler != null && being.SE_Handler.Invisible) return false;
         // Who is hostile comes from Relationships, so charm and madness starting or ending is picked up straight away.
         if (Relationships.Between(stateHandler.livingBeing, being) != Relation.Hostile) return false;
         // A guard keeping watch fights only what comes into its village.
@@ -236,7 +238,7 @@ public class AIPeacefulState : AIState
             TickManager.Cancel(supportTick);
             return villager != null ? fleeState : chaseState; // villagers never fight: they run
         }
-        // Minions, and guards going with a player, follow their player and support them.
+        // Minions, hatchlings, and guards going with a player, follow their player (a hatchling its leader) and support them.
         else if (stateHandler.charType == CharacterTag.Minion || guard != null && guard.FollowedPlayer != null)
         {
             stateHandler.SetTarget(stateHandler.playerStats);

@@ -331,6 +331,12 @@ public class Projectile : MonoBehaviour
             // Beings the ability can't affect (allies, the dead) are flown through, and each being is hit once.
             else if (!Targeting.TryResolveHit(other, userLivingBeing, ability, out LivingBeing otherLivingBeing) || !hitBeings.Add(otherLivingBeing))
                 return;
+            // Searing (heat buff) melts hostile projectiles: this one ends here, without effect.
+            else if (otherLivingBeing.SE_Handler != null && otherLivingBeing.SE_Handler.MeltsProjectile(userLivingBeing))
+            {
+                AbilityVfx.Impact(ability, transform.position, userLivingBeing);
+                Release();
+            }
             else
             {
                 SpawnEffect(otherLivingBeing.transform);

@@ -49,8 +49,11 @@ public class TurretAI : MonoBehaviour
 
         foreach (LivingBeing being in found)
         {
-            if (heals ? being.GetPoolShare(pool) < 1f : Relationships.Between(turret, being) == Relation.Hostile) return being;
+            if (heals ? being.GetPoolShare(pool) < 1f : Relationships.Between(turret, being) == Relation.Hostile && !IsInvisible(being)) return being;
         }
         return null;
     }
+
+    // Invisible beings (light buff) aren't shot at.
+    private static bool IsInvisible(LivingBeing being) => being.SE_Handler != null && being.SE_Handler.Invisible;
 }

@@ -12,7 +12,9 @@ using UnityEngine;
 /// an enemy (a variant of the base Enemy prefab), a village guard (a variant of the base Guard prefab, see GuardStats) or
 /// a villager (a variant of the base Villager prefab, see VillagerStats; its animator needs Idle and Run, and Walk for strolling, plus a
 /// Death state added by hand as GuardAnimator has) or a boss (a variant of the base Boss prefab, see BossStats, given
-/// the Boss asset that says what it does in each stage of its fight):
+/// the Boss asset that says what it does in each stage of its fight) or a hatchling (a variant of the base Hatchling
+/// prefab, see HatchlingStats, which keeps the new model instead of taking its element's look; assign it as the
+/// Hatchling of a brood status effect, e.g. PlantBrood):
 ///  - a prefab variant of the kind's base prefab whose model is replaced by the new one,
 ///  - an Animator on the model with the model's Avatar (the FBX importer is set to Generic / create avatar if needed),
 ///  - an Animator Controller laid out like the other creature controllers (Idle, Run, Melee, Projectile,
@@ -36,6 +38,7 @@ public class CreatureFromMeshSetup : EditorWindow
         Guard,
         Villager,
         Boss,
+        Hatchling,
     }
 
     private static string BasePrefabPath(CreatureKind kind) => kind switch
@@ -43,6 +46,7 @@ public class CreatureFromMeshSetup : EditorWindow
         CreatureKind.Guard => "Assets/Prefabs/LivingBeings/Guards/Guard.prefab",
         CreatureKind.Villager => "Assets/Prefabs/LivingBeings/Villagers/Villager.prefab",
         CreatureKind.Boss => "Assets/Prefabs/LivingBeings/Bosses/Boss.prefab",
+        CreatureKind.Hatchling => "Assets/Prefabs/LivingBeings/Hatchlings/Hatchling.prefab",
         _ => "Assets/Prefabs/LivingBeings/Enemies/Enemy.prefab",
     };
 
@@ -51,6 +55,7 @@ public class CreatureFromMeshSetup : EditorWindow
         CreatureKind.Guard => "Assets/Prefabs/LivingBeings/Guards",
         CreatureKind.Villager => "Assets/Prefabs/LivingBeings/Villagers",
         CreatureKind.Boss => "Assets/Prefabs/LivingBeings/Bosses",
+        CreatureKind.Hatchling => "Assets/Prefabs/LivingBeings/Hatchlings",
         _ => "Assets/Prefabs/LivingBeings/Enemies",
     };
 
@@ -251,6 +256,7 @@ public class CreatureFromMeshSetup : EditorWindow
             AnimatorCullingMode cullingMode = oldAnimator != null ? oldAnimator.cullingMode : AnimatorCullingMode.CullUpdateTransforms;
 
             GameObject modelInstance = ReplaceModel(root, report);
+            if (kind == CreatureKind.Hatchling) KeepOwnLook(root, report);
             Animator animator = SetUpAnimator(modelInstance, controller, avatar, cullingMode, report);
 
             if (!TryGetModelBounds(root.transform, modelInstance, out Bounds bounds))
@@ -487,6 +493,15 @@ public class CreatureFromMeshSetup : EditorWindow
     /// Removes the current model (the child holding the Animator: the base prefab's model, or the one an earlier
     /// run of this tool added) and adds the new model as a nested model prefab.
     /// </summary>
+    // The base hatchling takes its element's look (ElementalAppearance), which would swap a hatchling's own model for
+    // the element's models; a hatchling made from its own model keeps that model.
+    private static void KeepOwnLook(GameObject root, StringBuilder report)
+    {
+        if (!root.TryGetComponent(out ElementalAppearance appearance)) return;
+        DestroyImmediate(appearance);
+        report.AppendLine("Removed the elemental look (ElementalAppearance): the hatchling keeps its own model.");
+    }
+
     private GameObject ReplaceModel(GameObject root, StringBuilder report)
     {
         var oldModels = new List<GameObject>();

@@ -215,7 +215,7 @@ public class AbilityHandler : MonoBehaviour
         int ionizationValue = statsHandler.SE_Handler.GetStatusEffectValue(StatusEffectType.Ionized);
         if (ionizationValue > 0)
         {
-            statsHandler.ChangeAttributeByPercent(AttributeType.CurrentHitpoints, (float)-.01 * ionizationValue);
+            statsHandler.ChangeAttributeByPercent(AttributeType.CurrentHitpoints, -BalanceSettings_SO.Current.IonizedHitpointsPerStack * ionizationValue);
             statsHandler.SE_Handler.ShowVisual(GameCatalog.StatusEffectOfType(StatusEffectType.Ionized));
         }
     }
@@ -308,7 +308,10 @@ public class AbilityHandler : MonoBehaviour
         // A combo costs both parts' costs (after their mods) times the combined cast scalar.
         if (ability is CombinedAbility combo)
             return (GetModifiedCost(combo.First) + GetModifiedCost(combo.Second)) * BalanceSettings_SO.Current.CombinedCastScalar;
-        return Mathf.Max(0f, ability.Cost + ResolvedAbility.For(ability, statsHandler).Cost);
+        float cost = Mathf.Max(0f, ability.Cost + ResolvedAbility.For(ability, statsHandler).Cost);
+        // Super-cooled (cold buff) makes abilities cheaper.
+        StatusEffectHandler statusEffects = statsHandler != null ? statsHandler.SE_Handler : null;
+        return statusEffects != null ? cost * statusEffects.AbilityCostFactor : cost;
     }
 
     public void HandleNoMana()
@@ -401,7 +404,9 @@ public class AbilityHandler : MonoBehaviour
     /// <summary>The ability's cooldown, plus its mods and the caster's lethargy.</summary>
     public float GetCooldownDuration(Ability ability)
     {
-        float lethargy = statsHandler != null && statsHandler.SE_Handler != null ? statsHandler.SE_Handler.GetStatusEffectValue(StatusEffectType.Lethargic) : 0f;
+        float lethargy = statsHandler != null && statsHandler.SE_Handler != null
+            ? statsHandler.SE_Handler.GetStatusEffectValue(StatusEffectType.Lethargic) * BalanceSettings_SO.Current.LethargySecondsPerStack
+            : 0f;
         return GetBaseCooldown(ability) + lethargy;
     }
 

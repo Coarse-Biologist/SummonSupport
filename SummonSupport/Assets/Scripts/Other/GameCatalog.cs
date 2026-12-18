@@ -145,12 +145,62 @@ public class GameCatalog : ScriptableObject
         { Element.Water, StatusEffectType.Slipping },
     };
 
-    /// <summary>The status effect type of the ability's first element, or None.</summary>
-    public static StatusEffectType StatusEffectTypeFor(Ability ability)
+    // What support abilities give their targets.
+    private static readonly Dictionary<Element, StatusEffectType> ElementToBuff = new()
     {
-        if (ability != null && ability.ElementTypes.Count != 0 && ElementToEffect.TryGetValue(ability.ElementTypes[0], out StatusEffectType type))
-            return type;
-        return StatusEffectType.None;
+        { Element.Acid, StatusEffectType.AcidBrood },
+        { Element.Air, StatusEffectType.AirBrood },
+        { Element.Bacteria, StatusEffectType.BacteriaBrood },
+        { Element.Cold, StatusEffectType.SuperCooled },
+        { Element.Earth, StatusEffectType.RockArmor },
+        { Element.Electricity, StatusEffectType.ElectricityBrood },
+        { Element.Fungi, StatusEffectType.FungiBrood },
+        { Element.Heat, StatusEffectType.Searing },
+        { Element.Light, StatusEffectType.Invisible },
+        { Element.Plant, StatusEffectType.PlantBrood },
+        { Element.Poison, StatusEffectType.PoisonBrood },
+        { Element.Psychic, StatusEffectType.PsychicBrood },
+        { Element.Radiation, StatusEffectType.RadiationBrood },
+        { Element.Virus, StatusEffectType.VirusBrood },
+        { Element.Water, StatusEffectType.Slippery },
+    };
+
+    /// <summary>
+    /// The status effects the alchemy bench can add to the ability for <paramref name="crafter"/>:
+    ///  - an attack ability: its first element's debuff;
+    ///  - a support ability (BuffsTarget): its first element's buff, or, without an element, the buff of every element
+    ///    in which the crafter has at least AffinityToSlotElement (balance settings).
+    /// Empty if there is none.
+    /// </summary>
+    public static List<StatusEffectType> StatusEffectTypesFor(Ability ability, LivingBeing crafter)
+    {
+        List<StatusEffectType> types = new();
+        if (ability == null) return types;
+        bool support = ability.AbilityTypeTag == AbilityTypeTag.BuffsTarget;
+        Dictionary<Element, StatusEffectType> byElement = support ? ElementToBuff : ElementToEffect;
+        if (ability.ElementTypes.Count != 0)
+        {
+            if (byElement.TryGetValue(ability.ElementTypes[0], out StatusEffectType type)) types.Add(type);
+            return types;
+        }
+        if (!support || crafter == null) return types;
+        int needed = BalanceSettings_SO.Current.AffinityToSlotElement;
+        foreach (KeyValuePair<Element, StatusEffectType> entry in ElementToBuff)
+            if (crafter.GetAffinityValue(entry.Key) >= needed) types.Add(entry.Value);
+        return types;
+    }
+
+    /// <summary>Whether the effect is a brood (eggs that hatch into minions), and of which element.</summary>
+    public static bool IsBrood(StatusEffectType type, out Element element)
+    {
+        foreach (KeyValuePair<Element, StatusEffectType> entry in ElementToBuff)
+        {
+            if (entry.Value != type || type < StatusEffectType.PlantBrood) continue;
+            element = entry.Key;
+            return true;
+        }
+        element = Element.None;
+        return false;
     }
 
     /// <summary>The status effect asset of this type, or null if the project has none.</summary>

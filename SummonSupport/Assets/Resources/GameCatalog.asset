@@ -325,8 +325,23 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0a0c73ed3c16a7f47b170d23c15e15d9, type: 2}
   - {fileID: 11400000, guid: 1bcb9c8b93ea5f3499ff46760bc429ef, type: 2}
   - {fileID: 11400000, guid: 4560cd89ed98de442be1d1ff46a97670, type: 2}
+  - {fileID: 11400000, guid: 5d2cee187b3ba755bb04bd644242795f, type: 2}
+  - {fileID: 11400000, guid: 0d2509218d677dae37a12fd27f777d25, type: 2}
+  - {fileID: 11400000, guid: aa8237a64702fa7d79e6cd772f35ab32, type: 2}
+  - {fileID: 11400000, guid: da3df35318d79d3011de20dfa144f48e, type: 2}
+  - {fileID: 11400000, guid: 8d46257eda7300adc58bf2b7e2a9179a, type: 2}
+  - {fileID: 11400000, guid: 1088af0b3262de597191cf4ec1067db7, type: 2}
+  - {fileID: 11400000, guid: 96d5f83103aae91107c4b6379fba81bb, type: 2}
+  - {fileID: 11400000, guid: 0bb11673e78558b906bb16242de9f1b9, type: 2}
+  - {fileID: 11400000, guid: 9da7c164f1eacaef971a6771d84753bf, type: 2}
+  - {fileID: 11400000, guid: d3a5cf0466db0d438e3f5825b5e4c6eb, type: 2}
+  - {fileID: 11400000, guid: 654f8ef5a7bbf4cd4786ec7d61d98d7a, type: 2}
+  - {fileID: 11400000, guid: 2c751df5e1da10de8820daad2e157960, type: 2}
+  - {fileID: 11400000, guid: b879eb3145b8d6bb51d2b2db9275f77a, type: 2}
+  - {fileID: 11400000, guid: 6e67f46a7d4d72741fcbdfb54d61cdb3, type: 2}
+  - {fileID: 11400000, guid: 66489063e2f3113ccf173bd37a0d9f26, type: 2}
   nextAbilityId: 297
-  nextStatusEffectId: 14
+  nextStatusEffectId: 29
   defaultAttack: {fileID: 11400000, guid: 946e5f54d23bbc24e9bf9696f3cf93c2, type: 2}
   HealingAbilities:
   - {fileID: 11400000, guid: dd196a46f145b2941a1fe08be186cfe8, type: 2}

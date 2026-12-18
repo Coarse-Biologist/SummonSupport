@@ -63,8 +63,7 @@ public class AbilityModHandler : NetworkBehaviour
         { AbilityModTypes.MaxPierce, 150 },
         { AbilityModTypes.MaxSplit, 150 },
         { AbilityModTypes.MaxRicochet, 150 },
-        { AbilityModTypes.Number, 400 } ,
-        {AbilityModTypes.StatusEffect, 200}};
+        { AbilityModTypes.Number, 400 } };
 
     public static readonly Dictionary<Type, List<AbilityModTypes>> ModOptions = new()
         {
@@ -87,6 +86,7 @@ public class AbilityModHandler : NetworkBehaviour
     }
     public static int GetModCost(AbilityModTypes modType)
     {
+        if (modType == AbilityModTypes.StatusEffect) return BalanceSettings_SO.Current.StatusEffectModCost;
         if (ModCosts.TryGetValue(modType, out int cost))
         {
             return cost;

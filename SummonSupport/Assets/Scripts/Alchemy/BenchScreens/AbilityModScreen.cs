@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Buying a mod for one of the player's or their minions' abilities (AbilityModHandler.BuyMod).</summary>
@@ -69,13 +70,16 @@ public class AbilityModScreen : BenchScreen
     private void ShowStatusEffectOption()
     {
         Bench.ListPanel.Clear();
-        StatusEffectType statusEffect = GameCatalog.StatusEffectTypeFor(selectedAbility);
-        if (statusEffect == StatusEffectType.None)
+        List<StatusEffectType> statusEffects = GameCatalog.StatusEffectTypesFor(selectedAbility, Bench.PlayerAbilityHandler.GetComponent<LivingBeing>());
+        if (statusEffects.Count == 0)
         {
-            Bench.SetInstructionsText($"{selectedAbility.Name} has no element, so it has no status effect to add.");
+            Bench.SetInstructionsText(selectedAbility.AbilityTypeTag == AbilityTypeTag.BuffsTarget && selectedAbility.ElementTypes.Count == 0
+                ? $"Support abilities get the buff of an element you have at least {BalanceSettings_SO.Current.AffinityToSlotElement} affinity in. You have none yet."
+                : $"{selectedAbility.Name} has no element, so it has no status effect to add.");
             return;
         }
-        Bench.CreateButton(GeneralFunctions.GetCleanEnumString(statusEffect), Bench.ListPanel, () => SelectModType(AbilityModTypes.StatusEffect, statusEffect));
+        foreach (StatusEffectType statusEffect in statusEffects)
+            Bench.CreateButton(GeneralFunctions.GetCleanEnumString(statusEffect), Bench.ListPanel, () => SelectModType(AbilityModTypes.StatusEffect, statusEffect));
     }
 
     private void SelectModType(AbilityModTypes modType, StatusEffectType status = StatusEffectType.None)

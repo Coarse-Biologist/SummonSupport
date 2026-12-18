@@ -57,11 +57,15 @@ public static class CombatStatHandler
 
         PlayImpactSound(ability, target);
 
+        BurnMeleeAttacker(context);
+        // Rock armor (earth buff) takes the whole hit: no damage, damage over time, debuffs or lowered stats.
+        if (IsHarmful(context) && target.SE_Handler != null && target.SE_Handler.TryBlockHit()) return;
+
         ApplyHeal(context);
 
         ApplyDamageOverTime(context);
 
-        ApplyOverTime(context, context.HealOverTimeResource, context.HealOverTime);
+        if (Heals(context.Target, context.HealOverTimeResource)) ApplyOverTime(context, context.HealOverTimeResource, context.HealOverTime);
 
         ApplyDamage(context, effectPackage.Damage, effectPackage.SpecialAbilityAttribute);
 
@@ -101,6 +105,21 @@ public static class CombatStatHandler
         context.HealOverTime += mods.HealOverTime;
         context.Duration += mods.Duration;
         return context;
+    }
+
+    private static bool IsHarmful(EffectContext context) => context.Damage > 0 || context.DamageOverTime > 0;
+
+    // Whether healing the pool works on the target: hatchlings' hitpoints can't be healed.
+    private static bool Heals(LivingBeing target, AttributeType pool) => pool != AttributeType.CurrentHitpoints || target.Healable;
+
+    // Searing (heat buff): a hostile melee attacker that hits the being burns.
+    private static void BurnMeleeAttacker(EffectContext context)
+    {
+        LivingBeing caster = context.Caster;
+        LivingBeing target = context.Target;
+        if (context.Ability is not MeleeAbility || caster == null || caster.Dead || target.SE_Handler == null || !target.SE_Handler.Searing) return;
+        if (Relationships.Between(target, caster) != Relation.Hostile) return;
+        TakeEnvironmentalDamage(caster, Element.Heat, BalanceSettings_SO.Current.SearingBurnDamage);
     }
 
     private static void ApplyStatusEffects(EffectContext context)
@@ -146,7 +165,7 @@ public static class CombatStatHandler
 
     private static float ApplyHeal(EffectContext context)
     {
-        if (context.Heal <= 0) return 0;
+        if (context.Heal <= 0 || !Heals(context.Target, context.HealResource)) return 0;
         return Restore(context.Target, context.HealResource, context.Heal);
     }
 
@@ -274,7 +293,7 @@ public static class CombatStatHandler
     {
         float relevantResistance = target.GetPhysicalResistance(physical);
         if (target.SE_Handler != null)
-            relevantResistance -= target.SE_Handler.GetStatusEffectValue(StatusEffectType.Dissolving) * 25; // magic number for effect of acid status effect where does it belog?
+            relevantResistance -= target.SE_Handler.GetStatusEffectValue(StatusEffectType.Dissolving) * BalanceSettings_SO.Current.DissolvingArmorPerStack;
         if (value <= 0) return value; // armor only stops harm; it doesn't change healing from an element
         return value * Mathf.Max(0f, ResistanceDamageScale(relevantResistance)); // at most full protection, never healing
     }

@@ -444,6 +444,104 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(1)] private int bossLootDrops = 8;
     #endregion
 
+    #region Status effects
+    [Header("Status effects: all")]
+    [Tooltip("Seconds each stack of a status effect lasts. Every application adds a stack that ends on its own.")]
+    [SerializeField, NamedByEnum(typeof(StatusEffectType))] private float[] statusEffectDurations = DefaultStatusEffectDurations();
+    [Tooltip("Core Power the alchemy bench charges to add a status effect to an ability: its element's debuff to an attack, its buff to a support ability.")]
+    [SerializeField, Min(0)] private int statusEffectModCost = 200;
+
+    [Header("Status effects: debuffs")]
+    [Tooltip("Chilled: each stack slows movement and animation by this share.")]
+    [SerializeField, Range(0, 1)] private float chillSlowPerStack = 0.2f;
+    [Tooltip("Chilled: above this many stacks the creature is frozen solid (cannot move).")]
+    [SerializeField, Min(0)] private int chillFreezeAboveStacks = 4;
+    [Tooltip("Knocked back: impulse per stack, away from the caster.")]
+    [SerializeField, Min(0)] private float knockBackForcePerStack = 20f;
+    [Tooltip("Dissolving: armor (physical resistance) lost per stack.")]
+    [SerializeField, Min(0)] private float dissolvingArmorPerStack = 25f;
+    [Tooltip("Slipping: above this many stacks a chasing creature slides on forward instead of steering to its target.")]
+    [SerializeField, Min(0)] private int slippingAboveStacks = 3;
+    [Tooltip("Blinded: how far off a blinded creature's steps land, at most, from where it means to go.")]
+    [SerializeField, Min(0)] private float blindedStrayDistance = 10f;
+    [Tooltip("Poisoned: seconds between a poisoned creature's thoughts, by its stacks (the first entry for 1 stack). More stacks than entries use the last.")]
+    [SerializeField] private float[] poisonedThinkSeconds = { .5f, 1.3f, 1.6f, 1.9f, 2.2f };
+    [Tooltip("Lethargic: seconds each stack adds to the cooldown of every ability.")]
+    [SerializeField, Min(0)] private float lethargySecondsPerStack = 1f;
+    [Tooltip("Ionized: share of its hitpoints a caster loses per stack each time it casts.")]
+    [SerializeField, Range(0, 1)] private float ionizedHitpointsPerStack = 0.01f;
+    [Tooltip("Pulled (plant vines): radius the vines grab creatures in, the pull per tenth of a second, and seconds the vines stay.")]
+    [SerializeField, Min(0)] private float vineRadius = 5f;
+    [SerializeField, Min(0)] private float vinePullStrength = 6f;
+    [SerializeField, Min(0)] private float vineSeconds = 4f;
+    [Tooltip("Infected: radius the virus spreads in, how many others one infection spreads to, hitpoints it drains per regeneration tick, and seconds a spread infection lasts.")]
+    [SerializeField, Min(0)] private float virusSpreadRadius = 5f;
+    [SerializeField, Min(0)] private int virusSpreadVictims = 3;
+    [SerializeField, Min(0)] private float virusDrainPerTick = 1f;
+    [SerializeField, Min(0)] private float virusSpreadSeconds = 5f;
+    [Tooltip("Overheated: damage the explosion of a creature dying overheated deals to its allies around it (each one's heat affinity lowers it), and its radius.")]
+    [SerializeField, Min(0)] private float overheatExplosionDamage = 999f;
+    [SerializeField, Min(0)] private float overheatExplosionRadius = 10f;
+
+    [Header("Status effects: buffs")]
+    [Tooltip("Rock armor (earth): hits blocked per stack. A blocked hit does nothing to the creature: no damage, damage over time or debuffs.")]
+    [SerializeField, Min(0)] private int rockArmorBlocksPerStack = 3;
+    [Tooltip("Super-cooled (cold): share taken off the power cost of every ability.")]
+    [SerializeField, Range(0, 1)] private float superCooledCostReduction = 0.5f;
+    [Tooltip("Searing (heat): chance that a hostile projectile hitting the creature melts without effect.")]
+    [SerializeField, Range(0, 1)] private float searingMeltChance = 0.75f;
+    [Tooltip("Searing (heat): heat damage a melee attacker takes each time it hits the creature (lowered by the attacker's heat affinity).")]
+    [SerializeField, Min(0)] private float searingBurnDamage = 10f;
+    [Tooltip("Slippery (water): dashes last this many times as long (so they also go that much farther).")]
+    [SerializeField, Min(1)] private float slipperyDashDurationScale = 2f;
+
+    [Header("Status effects: broods (elemental eggs)")]
+    [Tooltip("Seconds between the eggs each brood stack lays around the creature.")]
+    [SerializeField, Min(0.1f)] private float broodEggInterval = 1f;
+    [Tooltip("Seconds an egg takes to hatch into a hatchling.")]
+    [SerializeField, Min(0)] private float broodHatchSeconds = 2f;
+    [Tooltip("Eggs are laid at most this far from the creature.")]
+    [SerializeField, Min(0)] private float broodEggRadius = 2.5f;
+    [Tooltip("A creature never has more hatchlings than this at once; no eggs are laid while it has as many.")]
+    [SerializeField, Min(0)] private int maxHatchlingsPerCreature = 10;
+    [Tooltip("Max hitpoints of a hatchling. Hatchlings cannot be healed and do not regenerate.")]
+    [SerializeField, Min(1)] private float hatchlingHitpoints = 50f;
+    [Tooltip("Seconds a hatchling lives, unless it is killed first.")]
+    [SerializeField, Min(1)] private float hatchlingLifetime = 30f;
+    [Tooltip("A hatchling's affinity in its element: how hard its element's melee hits (see Affinity For Full Elemental Damage), how well it resists the element, and its elemental look.")]
+    [SerializeField, Min(0)] private float hatchlingAffinity = 100f;
+
+    private static float[] DefaultStatusEffectDurations()
+    {
+        float[] durations = new float[Enum.GetValues(typeof(StatusEffectType)).Length];
+        for (int i = 0; i < durations.Length; i++) durations[i] = DefaultStatusEffectDuration((StatusEffectType)i);
+        return durations;
+    }
+
+    private static float DefaultStatusEffectDuration(StatusEffectType type) => type switch
+    {
+        StatusEffectType.None or StatusEffectType.AttackAnimation => 0f,
+        StatusEffectType.KnockBack => 1f,
+        StatusEffectType.Charmed or StatusEffectType.Madness => 10f,
+        StatusEffectType.Overheated => 6f,
+        StatusEffectType.Invisible => 8f,
+        StatusEffectType.RockArmor or StatusEffectType.SuperCooled or StatusEffectType.Searing or StatusEffectType.Slippery => 10f,
+        >= StatusEffectType.PlantBrood => 10f,
+        _ => 5f,
+    };
+
+    // An asset saved before a status effect was added gets that effect's default duration.
+    private void OnEnable()
+    {
+        int count = Enum.GetValues(typeof(StatusEffectType)).Length;
+        if (statusEffectDurations == null) statusEffectDurations = DefaultStatusEffectDurations();
+        if (statusEffectDurations.Length == count) return;
+        int saved = statusEffectDurations.Length;
+        Array.Resize(ref statusEffectDurations, count);
+        for (int i = saved; i < count; i++) statusEffectDurations[i] = DefaultStatusEffectDuration((StatusEffectType)i);
+    }
+    #endregion
+
     #region Accessors
     public float HealthPerOrganMass => healthPerOrganMass;
     public float KnowledgeToAffinity => knowledgeToAffinity;
@@ -638,6 +736,43 @@ public class BalanceSettings_SO : ScriptableObject
     }
 
     private LootValue FindLoot(AlchemyLoot loot) => lootValues.Find(v => v.Loot == loot);
+
+    /// <summary>Seconds one stack of the status effect lasts.</summary>
+    public float StatusEffectDuration(StatusEffectType type) =>
+        (int)type < statusEffectDurations.Length ? statusEffectDurations[(int)type] : DefaultStatusEffectDuration(type);
+    public int StatusEffectModCost => statusEffectModCost;
+    public float ChillSlowPerStack => chillSlowPerStack;
+    public int ChillFreezeAboveStacks => chillFreezeAboveStacks;
+    public float KnockBackForcePerStack => knockBackForcePerStack;
+    public float DissolvingArmorPerStack => dissolvingArmorPerStack;
+    public int SlippingAboveStacks => slippingAboveStacks;
+    public float BlindedStrayDistance => blindedStrayDistance;
+    /// <summary>Seconds between the thoughts of a creature with this many poison stacks (at least 1).</summary>
+    public float PoisonedThinkSeconds(int stacks) =>
+        poisonedThinkSeconds.Length == 0 ? .5f : poisonedThinkSeconds[Mathf.Clamp(stacks - 1, 0, poisonedThinkSeconds.Length - 1)];
+    public float LethargySecondsPerStack => lethargySecondsPerStack;
+    public float IonizedHitpointsPerStack => ionizedHitpointsPerStack;
+    public float VineRadius => vineRadius;
+    public float VinePullStrength => vinePullStrength;
+    public float VineSeconds => vineSeconds;
+    public float VirusSpreadRadius => virusSpreadRadius;
+    public int VirusSpreadVictims => virusSpreadVictims;
+    public float VirusDrainPerTick => virusDrainPerTick;
+    public float VirusSpreadSeconds => virusSpreadSeconds;
+    public float OverheatExplosionDamage => overheatExplosionDamage;
+    public float OverheatExplosionRadius => overheatExplosionRadius;
+    public int RockArmorBlocksPerStack => rockArmorBlocksPerStack;
+    public float SuperCooledCostReduction => superCooledCostReduction;
+    public float SearingMeltChance => searingMeltChance;
+    public float SearingBurnDamage => searingBurnDamage;
+    public float SlipperyDashDurationScale => slipperyDashDurationScale;
+    public float BroodEggInterval => broodEggInterval;
+    public float BroodHatchSeconds => broodHatchSeconds;
+    public float BroodEggRadius => broodEggRadius;
+    public int MaxHatchlingsPerCreature => maxHatchlingsPerCreature;
+    public float HatchlingHitpoints => hatchlingHitpoints;
+    public float HatchlingLifetime => hatchlingLifetime;
+    public float HatchlingAffinity => hatchlingAffinity;
     #endregion
 
     private void OnValidate()

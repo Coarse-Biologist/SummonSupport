@@ -38,9 +38,10 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
 
     /// <summary>
     /// A dead creature shows no bars, nor one that shows them only when hurt and is unhurt, nor one farther from the
-    /// local player than it shows them.
+    /// local player than it shows them, nor an invisible one the local player can't see (see StatusEffectHandler.HiddenFromLocalPlayer).
     /// </summary>
     public bool Hidden => livingBeing.Dead
+        || livingBeing.SE_Handler != null && livingBeing.SE_Handler.HiddenFromLocalPlayer
         || onlyWhenHurt && livingBeing.GetAttribute(AttributeType.CurrentHitpoints) >= livingBeing.GetAttribute(AttributeType.MaxHitpoints)
         || !WithinShowingDistance;
 

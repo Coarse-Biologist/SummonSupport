@@ -2,20 +2,19 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Plant vines (Pulled): grab the enemies around and pull them in. Radius, pull and time: balance settings (Status effects: debuffs).</summary>
 public class PullScript : MonoBehaviour
 {
-    [field: SerializeField] public float Duration = 4f;
-    [field: SerializeField] public float PullStrength = 6f;
     [SerializeField, Tooltip("Shown for a few seconds on each creature the vines grab.")] private GameObject grabbedEffect;
 
     private List<Rigidbody> targets = new();
     private WaitForSeconds waitTime = new WaitForSeconds(.1f);
-    float pullTime = 5f;
+    private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
     void Start()
     {
         transform.rotation = Quaternion.Euler(0, Random.Range(0, 360), 0);
 
-        Collider[] rangeChecks = Physics.OverlapSphere(transform.position, 5f, LayerMask.GetMask("Enemy"));
+        Collider[] rangeChecks = Physics.OverlapSphere(transform.position, Balance.VineRadius, LayerMask.GetMask("Enemy"));
         foreach (Collider col in rangeChecks)
         {
             if (col.gameObject.TryGetComponent(out Rigidbody rb))
@@ -28,21 +27,20 @@ public class PullScript : MonoBehaviour
             }
         }
         StartCoroutine(PullTargets());
-        Destroy(gameObject, 4f);
+        Destroy(gameObject, Balance.VineSeconds);
 
     }
 
     private IEnumerator PullTargets()
     {
-        while (pullTime > 0)
+        // Pulls until the vines are gone (see Start).
+        while (true)
         {
-            pullTime -= .1f;
-
             foreach (Rigidbody rb in targets)
             {
                 if (rb == null) continue;
                 Vector3 direction = (transform.position - rb.position).normalized;
-                rb.AddForce(direction * PullStrength, ForceMode.Impulse);
+                rb.AddForce(direction * Balance.VinePullStrength, ForceMode.Impulse);
             }
 
             yield return waitTime;

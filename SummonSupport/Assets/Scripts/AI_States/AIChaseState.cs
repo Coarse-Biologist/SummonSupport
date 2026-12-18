@@ -109,7 +109,9 @@ public class AIChaseState : AIState
 
         // The dead are no longer worth chasing. A commanded target is already in stateHandler.target
         // (see AIStateHandler.SetOrder and AIPeacefulState.CheckTargetInRange).
-        if (stateHandler.target != null && stateHandler.target.Dead) stateHandler.SetTarget(null);
+        // Nor is a target it picked itself that turned invisible (light buff).
+        if (stateHandler.target != null && (stateHandler.target.Dead || IsInvisible(stateHandler.target) && !IsCommandedTarget(stateHandler.target)))
+            stateHandler.SetTarget(null);
 
         if (stateHandler.target != null) // still has a target?
         {
@@ -192,7 +194,7 @@ public class AIChaseState : AIState
             }
             else // still too far
             {
-                if (stateHandler.livingBeing.SE_Handler.GetStatusEffectValue(StatusEffectType.Slipping) > 3)
+                if (stateHandler.livingBeing.SE_Handler.GetStatusEffectValue(StatusEffectType.Slipping) > Balance.SlippingAboveStacks)
                 {
                     SetDestinationandAnimation(transform.position + transform.forward * 2); // if slipping, just keep trying to move forward to simulate slipping
                 }
@@ -205,7 +207,8 @@ public class AIChaseState : AIState
     {
         if (livingBeing.SE_Handler.HasStatusEffect(StatusEffectType.Blinded))
         {
-            targetLoc = new Vector3(targetLoc.x + Random.Range(-10, 10), targetLoc.y, targetLoc.z + Random.Range(-10, 10));
+            float stray = Balance.BlindedStrayDistance;
+            targetLoc = new Vector3(targetLoc.x + Random.Range(-stray, stray), targetLoc.y, targetLoc.z + Random.Range(-stray, stray));
         }
         stateHandler.navAgent.SetDestination(targetLoc);
 
@@ -358,6 +361,8 @@ public class AIChaseState : AIState
         threat = null;
         return false;
     }
+
+    private static bool IsInvisible(LivingBeing being) => being.SE_Handler != null && being.SE_Handler.Invisible;
 
     private bool IsHostile(LivingBeing other) => other != null && !other.Dead && Relationships.Between(livingBeing, other) == Relation.Hostile;
 
