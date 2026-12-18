@@ -1,3 +1,4 @@
+// What each effect does. Which abilities the bench offers it for is its asset's Element and Category (StatusEffects).
 // Saved as numbers (StatusEffects assets, BalanceSettings' per-effect arrays): add new effects at the end.
 public enum StatusEffectType
 {
@@ -21,14 +22,15 @@ public enum StatusEffectType
     Ionized, //radiation casting an ability causes caster damage /// sorted but not sufficiently tested
     Electrified, //electricity casting an ability stuns caster
 
-    // Buffs, which support abilities give (see GameCatalog.StatusEffectTypesFor).
+    // Buffs (StatusEffectCategory.Buff), which support abilities give.
     Invisible, //light: hostile creatures can't pick it as a target
     RockArmor, //earth: each stack blocks a number of hits
     SuperCooled, //cold: abilities cost less power
     Searing, //heat: may melt hostile projectiles, burns melee attackers
     Slippery, //water: dashes last longer
 
-    // Broods: elemental eggs appear around the creature and hatch into small minions of the element (see HatchlingStats).
+    // Brood spawns (StatusEffectCategory.BroodSpawn), one per element: stacks that hatch elemental eggs around the
+    // creature into small minions of the element, which fight for the players' side (see StatusEffectHandler.AddBroodStack, HatchlingStats).
     PlantBrood,
     FungiBrood,
     AirBrood,
@@ -39,6 +41,11 @@ public enum StatusEffectType
     VirusBrood,
     RadiationBrood,
     PsychicBrood,
+    ColdBrood,
+    EarthBrood,
+    HeatBrood,
+    LightBrood,
+    WaterBrood,
 }
 //slashing
 //piercing

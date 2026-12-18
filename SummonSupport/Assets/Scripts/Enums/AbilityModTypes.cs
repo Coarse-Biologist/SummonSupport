@@ -16,6 +16,4 @@ public enum AbilityModTypes
     MaxRicochet, // rather implimented
     MaxSplit, // implimented
     Number,
-    StatusEffect,
-
 }

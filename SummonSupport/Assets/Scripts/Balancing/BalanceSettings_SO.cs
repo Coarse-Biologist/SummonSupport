@@ -448,8 +448,8 @@ public class BalanceSettings_SO : ScriptableObject
     [Header("Status effects: all")]
     [Tooltip("Seconds each stack of a status effect lasts. Every application adds a stack that ends on its own.")]
     [SerializeField, NamedByEnum(typeof(StatusEffectType))] private float[] statusEffectDurations = DefaultStatusEffectDurations();
-    [Tooltip("Core Power the alchemy bench charges to add a status effect to an ability: its element's debuff to an attack, its buff to a support ability.")]
-    [SerializeField, Min(0)] private int statusEffectModCost = 200;
+    [Tooltip("Core Power the alchemy bench charges to add a status effect of each category to an ability: a debuff to an attack ability, a buff to a support ability, a brood spawn to either. Each is bought on its own.")]
+    [SerializeField, Min(0), NamedByEnum(typeof(StatusEffectCategory))] private int[] statusEffectModCosts = DefaultStatusEffectModCosts();
 
     [Header("Status effects: debuffs")]
     [Tooltip("Chilled: each stack slows movement and animation by this share.")]
@@ -495,9 +495,11 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Slippery (water): dashes last this many times as long (so they also go that much farther).")]
     [SerializeField, Min(1)] private float slipperyDashDurationScale = 2f;
 
-    [Header("Status effects: broods (elemental eggs)")]
-    [Tooltip("Seconds between the eggs each brood stack lays around the creature.")]
-    [SerializeField, Min(0.1f)] private float broodEggInterval = 1f;
+    [Header("Status effects: brood spawns (elemental eggs)")]
+    [Tooltip("Brood spawn stacks on a being that hatch together: when it has this many, one egg is laid around it and they all end.")]
+    [SerializeField, Min(1)] private int broodStacksToHatch = 5;
+    [Tooltip("Chance (0 to 1) that a brood spawn stack hatches on its own as it is added: one egg is laid around the being and that stack ends.")]
+    [SerializeField, Range(0f, 1f)] private float broodHatchChancePerStack = 0.1f;
     [Tooltip("Seconds an egg takes to hatch into a hatchling.")]
     [SerializeField, Min(0)] private float broodHatchSeconds = 2f;
     [Tooltip("Eggs are laid at most this far from the creature.")]
@@ -513,12 +515,7 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Hatchlings deal this share of the damage (and damage over time) of their element's melee ability.")]
     [SerializeField, Min(0)] private float hatchlingDamageScale = 0.5f;
 
-    private static float[] DefaultStatusEffectDurations()
-    {
-        float[] durations = new float[Enum.GetValues(typeof(StatusEffectType)).Length];
-        for (int i = 0; i < durations.Length; i++) durations[i] = DefaultStatusEffectDuration((StatusEffectType)i);
-        return durations;
-    }
+    private static float[] DefaultStatusEffectDurations() => FitToEnum<float>(null, typeof(StatusEffectType), type => DefaultStatusEffectDuration((StatusEffectType)type));
 
     private static float DefaultStatusEffectDuration(StatusEffectType type) => type switch
     {
@@ -533,14 +530,26 @@ public class BalanceSettings_SO : ScriptableObject
     };
 
     // An asset saved before a status effect was added gets that effect's default duration.
+    private static int[] DefaultStatusEffectModCosts() => FitToEnum<int>(null, typeof(StatusEffectCategory), DefaultStatusEffectModCost);
+
+    private static int DefaultStatusEffectModCost(int category) => category == (int)StatusEffectCategory.None ? 0 : 200;
+
+    // Arrays indexed by an enum get an entry, at its default, for each value added to the enum since they were saved.
     private void OnEnable()
     {
-        int count = Enum.GetValues(typeof(StatusEffectType)).Length;
-        if (statusEffectDurations == null) statusEffectDurations = DefaultStatusEffectDurations();
-        if (statusEffectDurations.Length == count) return;
-        int saved = statusEffectDurations.Length;
-        Array.Resize(ref statusEffectDurations, count);
-        for (int i = saved; i < count; i++) statusEffectDurations[i] = DefaultStatusEffectDuration((StatusEffectType)i);
+        statusEffectDurations = FitToEnum(statusEffectDurations, typeof(StatusEffectType), type => DefaultStatusEffectDuration((StatusEffectType)type));
+        statusEffectModCosts = FitToEnum(statusEffectModCosts, typeof(StatusEffectCategory), DefaultStatusEffectModCost);
+    }
+
+    // The array with one entry per value of the enum: missing entries are added at their default (defaultAt(index)).
+    private static T[] FitToEnum<T>(T[] values, Type enumType, Func<int, T> defaultAt)
+    {
+        int count = Enum.GetValues(enumType).Length;
+        int saved = values?.Length ?? 0;
+        if (saved == count) return values;
+        Array.Resize(ref values, count);
+        for (int i = saved; i < count; i++) values[i] = defaultAt(i);
+        return values;
     }
     #endregion
 
@@ -742,7 +751,8 @@ public class BalanceSettings_SO : ScriptableObject
     /// <summary>Seconds one stack of the status effect lasts.</summary>
     public float StatusEffectDuration(StatusEffectType type) =>
         (int)type < statusEffectDurations.Length ? statusEffectDurations[(int)type] : DefaultStatusEffectDuration(type);
-    public int StatusEffectModCost => statusEffectModCost;
+    /// <summary>Core power the bench charges to add a status effect of the category to an ability.</summary>
+    public int StatusEffectModCost(StatusEffectCategory category) => (int)category < statusEffectModCosts.Length ? statusEffectModCosts[(int)category] : 0;
     public float ChillSlowPerStack => chillSlowPerStack;
     public int ChillFreezeAboveStacks => chillFreezeAboveStacks;
     public float KnockBackForcePerStack => knockBackForcePerStack;
@@ -768,7 +778,8 @@ public class BalanceSettings_SO : ScriptableObject
     public float SearingMeltChance => searingMeltChance;
     public float SearingBurnDamage => searingBurnDamage;
     public float SlipperyDashDurationScale => slipperyDashDurationScale;
-    public float BroodEggInterval => broodEggInterval;
+    public int BroodStacksToHatch => broodStacksToHatch;
+    public float BroodHatchChancePerStack => broodHatchChancePerStack;
     public float BroodHatchSeconds => broodHatchSeconds;
     public float BroodEggRadius => broodEggRadius;
     public int MaxHatchlingsPerLeader => maxHatchlingsPerLeader;

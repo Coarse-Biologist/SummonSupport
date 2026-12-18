@@ -16,6 +16,8 @@ MonoBehaviour:
   <Name>k__BackingField: Sporing
   <Icon>k__BackingField: {fileID: 21300000, guid: 2a43bcfa3a704090af21747ebbb547a2, type: 3}
   <EffectType>k__BackingField: 25
+  <Element>k__BackingField: 10
+  <Category>k__BackingField: 3
   <Egg>k__BackingField: {fileID: 5274768057394359653, guid: 33b47c84782ad9440912f474977d7359, type: 3}
   <Hatchling>k__BackingField: {fileID: 3892262091250965042, guid: 515db04e345ae1e4c9edbe879a8eb9f7, type: 3}
   <Visual>k__BackingField: {fileID: 0}

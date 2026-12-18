@@ -10,11 +10,15 @@ public class StatusEffects : ScriptableObject
     [field: SerializeField] public Sprite Icon { get; private set; }
     [field: SerializeField, Tooltip("What it does. How long it lasts and its numbers are in the balance settings (Status effects).")]
     public StatusEffectType EffectType { get; private set; }
+    [field: SerializeField, Tooltip("The element whose abilities the alchemy bench offers it for (see GameCatalog.StatusEffectsFor).")]
+    public Element Element { get; private set; }
+    [field: SerializeField, Tooltip("What the bench sells it as: a debuff for attack abilities, a buff for support abilities, a brood spawn for both. None: not sold.")]
+    public StatusEffectCategory Category { get; private set; }
 
     /// <summary>Seconds one stack lasts (balance settings).</summary>
     public float Duration => BalanceSettings_SO.Current.StatusEffectDuration(EffectType);
 
-    [field: Header("Brood (only for brood effects, e.g. PlantBrood)")]
+    [field: Header("Brood spawn (only for the BroodSpawn category, e.g. PlantBrood)")]
     [field: SerializeField, Tooltip("Shown where an egg is laid until it hatches, on every machine. Needs no NetworkObject. A HatchlingEgg on it is tinted with the element's colour.")]
     public GameObject Egg { get; private set; }
     [field: SerializeField, Tooltip("What hatches from an egg: a creature with HatchlingStats (and a NetworkObject, registered in the network prefab lists, to work online).")]

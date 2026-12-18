@@ -84,9 +84,9 @@ public class AbilityModHandler : NetworkBehaviour
         }
         else Instance = this;
     }
+    /// <summary>Core power an attribute mod costs. A status effect's is in the balance settings (StatusEffectModCost).</summary>
     public static int GetModCost(AbilityModTypes modType)
     {
-        if (modType == AbilityModTypes.StatusEffect) return BalanceSettings_SO.Current.StatusEffectModCost;
         if (ModCosts.TryGetValue(modType, out int cost))
         {
             return cost;
@@ -113,7 +113,7 @@ public class AbilityModHandler : NetworkBehaviour
         SubmitAttributeModRpc(abilityId, modType, changeValue);
     }
 
-    /// <summary>Makes the ability cause the status effect, on every machine.</summary>
+    /// <summary>Makes the ability cause the status effect, on every machine. Only one its category suits (GameCatalog.Takes).</summary>
     public void RequestAddStatusEffect(Ability ability, StatusEffects effect)
     {
         if (!NetworkSession.IsOnline)
@@ -146,7 +146,9 @@ public class AbilityModHandler : NetworkBehaviour
     [Rpc(SendTo.Server)]
     private void SubmitStatusModRpc(int abilityId, int effectId)
     {
-        if (GameCatalog.AbilityById(abilityId) != null && GameCatalog.StatusEffectById(effectId) != null) StatusModRpc(abilityId, effectId);
+        if (GameCatalog.AbilityById(abilityId) is Ability ability && GameCatalog.StatusEffectById(effectId) is StatusEffects effect
+            && GameCatalog.Takes(ability, effect.Category))
+            StatusModRpc(abilityId, effectId);
     }
 
     [Rpc(SendTo.ClientsAndHost)]
@@ -235,7 +237,6 @@ public class AbilityModHandler : NetworkBehaviour
 
     private void ModAttributeByType(Ability ability, AbilityModTypes modType, float changeValue)
     {
-        if (modType == AbilityModTypes.StatusEffect) return;
         Mod_Base mod = TryAddNewAbilityMod(ability);
         mod.Mod_Attribute(modType, changeValue);
         Ability modTarget = GetModTarget(ability);
@@ -277,27 +278,37 @@ public class AbilityModHandler : NetworkBehaviour
     }
 
 
-    /// <summary>
-    /// Local player: buys a mod for core power (see ModCosts) and has it made on every machine. A status effect mod
-    /// takes <paramref name="statusEffect"/>; nothing is paid for a mod that cannot be made. Returns what happened.
-    /// </summary>
-    public string BuyMod(Ability ability, AbilityModTypes modType, StatusEffects statusEffect)
+    /// <summary>Local player: buys an attribute mod for core power (see ModCosts) and has it made on every machine. Returns what happened.</summary>
+    public string BuyMod(Ability ability, AbilityModTypes modType)
     {
-        bool addsStatusEffect = modType == AbilityModTypes.StatusEffect || modType == AbilityModTypes.None;
-        if (addsStatusEffect && statusEffect == null) return $"Select a status effect for {ability.Name}.";
-        if (addsStatusEffect && HasStatusEffect(ability, statusEffect)) return $"{ability.Name} already causes {statusEffect.name}.";
-
-        int price = GetModCost(addsStatusEffect ? AbilityModTypes.StatusEffect : modType);
-        int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
-        if (!AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price)) return $"That costs {price} core power. You have {corePower}.";
-
-        if (addsStatusEffect)
-        {
-            RequestAddStatusEffect(ability, statusEffect);
-            return $"{ability.Name} now causes {statusEffect.name}, at the cost of {price} core power.";
-        }
+        int price = GetModCost(modType);
+        if (!TryPay(price, out string refusal)) return refusal;
         RequestModAttribute(ability, modType, GetModIncrementValue(modType));
         return $"You have modified the {GeneralFunctions.GetCleanEnumString(modType)} of {ability.Name} by {GetModIncrementValue(modType)} at the cost of {price} core power.";
+    }
+
+    /// <summary>
+    /// Local player: buys the status effect for the ability, at its category's price (balance settings), and has it
+    /// added on every machine. Nothing is paid for one the ability already causes or whose category it does not take.
+    /// Returns what happened.
+    /// </summary>
+    public string BuyStatusEffect(Ability ability, StatusEffects effect)
+    {
+        if (effect == null) return $"Select a status effect for {ability.Name}.";
+        if (!GameCatalog.Takes(ability, effect.Category)) return $"{ability.Name} cannot take a {GeneralFunctions.GetCleanEnumString(effect.Category).ToLower()}.";
+        if (HasStatusEffect(ability, effect)) return $"{ability.Name} already causes {effect.Name}.";
+        int price = BalanceSettings_SO.Current.StatusEffectModCost(effect.Category);
+        if (!TryPay(price, out string refusal)) return refusal;
+        RequestAddStatusEffect(ability, effect);
+        return $"{ability.Name} now causes {effect.Name}, at the cost of {price} core power.";
+    }
+
+    private static bool TryPay(int price, out string refusal)
+    {
+        refusal = null;
+        if (AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price)) return true;
+        refusal = $"That costs {price} core power. You have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}.";
+        return false;
     }
 
     public static int GetModIncrementValue(AbilityModTypes modType)

@@ -340,8 +340,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b879eb3145b8d6bb51d2b2db9275f77a, type: 2}
   - {fileID: 11400000, guid: 6e67f46a7d4d72741fcbdfb54d61cdb3, type: 2}
   - {fileID: 11400000, guid: 66489063e2f3113ccf173bd37a0d9f26, type: 2}
+  - {fileID: 11400000, guid: 79b13731bbfd46a69806d9877a0fae66, type: 2}
+  - {fileID: 11400000, guid: 40f911a0adcb46e398bc0538c97eb683, type: 2}
+  - {fileID: 11400000, guid: dba6680983f043619ac0eb5bb73eea0e, type: 2}
+  - {fileID: 11400000, guid: bf424c8dffaa4276b3b2d9f155da25fa, type: 2}
+  - {fileID: 11400000, guid: e31e0a937d74492091f7a06ee651c4fc, type: 2}
   nextAbilityId: 297
-  nextStatusEffectId: 29
+  nextStatusEffectId: 34
   defaultAttack: {fileID: 11400000, guid: 946e5f54d23bbc24e9bf9696f3cf93c2, type: 2}
   HealingAbilities:
   - {fileID: 11400000, guid: dd196a46f145b2941a1fe08be186cfe8, type: 2}

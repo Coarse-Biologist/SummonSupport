@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Buying a mod for one of the player's or their minions' abilities (AbilityModHandler.BuyMod).</summary>
+/// <summary>
+/// Buying a mod for one of the player's or their minions' abilities: an attribute (AbilityModHandler.BuyMod), or a
+/// status effect of a category the ability takes (AbilityModHandler.BuyStatusEffect), each category bought on its own.
+/// </summary>
 public class AbilityModScreen : BenchScreen
 {
     private Ability selectedAbility;
@@ -18,8 +21,8 @@ public class AbilityModScreen : BenchScreen
         Bench.SetInstructionsText("Select the ability you would like to modify.");
         Bench.CreateButton("Confirm", Bench.ActionsPanel, () =>
         {
-            Modify();
             ShowModOptions();
+            Modify(); // after, so the bench says what was bought
         });
         Bench.CreateButton("Clear Selection", Bench.ActionsPanel, () =>
         {
@@ -47,7 +50,7 @@ public class AbilityModScreen : BenchScreen
         });
     }
 
-    /// <summary>The selected ability's attributes that can be improved, in place of the list of abilities.</summary>
+    /// <summary>The selected ability's attributes that can be improved, and the categories of status effect it can take, in place of the list of abilities.</summary>
     private void ShowModOptions()
     {
         if (selectedAbility == null || ModHandler == null) return;
@@ -61,42 +64,56 @@ public class AbilityModScreen : BenchScreen
             Bench.CreateButton(GeneralFunctions.GetCleanEnumString(modType), Bench.ListPanel, () =>
             {
                 SelectModType(modType);
-                Bench.SetInstructionsText($"Would you like to improve the {selectedModType} to {selectedAbility.Name}?");
+                Bench.SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {CorePower}.");
             });
         }
-        Bench.CreateButton(GeneralFunctions.GetCleanEnumString(AbilityModTypes.StatusEffect), Bench.ListPanel, ShowStatusEffectOption);
+        // Each category of status effect the ability takes is bought on its own.
+        foreach (StatusEffectCategory category in System.Enum.GetValues(typeof(StatusEffectCategory)))
+            if (GameCatalog.Takes(selectedAbility, category))
+                Bench.CreateButton($"Add {GeneralFunctions.GetCleanEnumString(category)}", Bench.ListPanel, () => ShowStatusEffectOptions(category));
     }
 
-    private void ShowStatusEffectOption()
+    private static int CorePower => AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
+
+    private void ShowStatusEffectOptions(StatusEffectCategory category)
     {
         Bench.ListPanel.Clear();
-        List<StatusEffectType> statusEffects = GameCatalog.StatusEffectTypesFor(selectedAbility, Bench.PlayerAbilityHandler.GetComponent<LivingBeing>());
+        string categoryName = GeneralFunctions.GetCleanEnumString(category).ToLower();
+        List<StatusEffects> statusEffects = GameCatalog.StatusEffectsFor(selectedAbility, Bench.PlayerAbilityHandler.GetComponent<LivingBeing>(), category);
         if (statusEffects.Count == 0)
         {
-            Bench.SetInstructionsText(selectedAbility.AbilityTypeTag == AbilityTypeTag.BuffsTarget && selectedAbility.ElementTypes.Count == 0
-                ? $"Support abilities get the buff of an element you have at least {BalanceSettings_SO.Current.AffinityToSlotElement} affinity in. You have none yet."
-                : $"{selectedAbility.Name} has no element, so it has no status effect to add.");
+            Bench.SetInstructionsText(selectedAbility.ElementTypes.Count == 0
+                ? selectedAbility.AbilityTypeTag == AbilityTypeTag.BuffsTarget
+                    ? $"A support ability without an element takes the {categoryName}s of elements you have at least {BalanceSettings_SO.Current.AffinityToSlotElement} affinity in. You have none yet."
+                    : $"{selectedAbility.Name} has no element, so it has no {categoryName} to add."
+                : $"There is no {categoryName} of {selectedAbility.ElementTypes[0]} yet.");
             return;
         }
-        foreach (StatusEffectType statusEffect in statusEffects)
-            Bench.CreateButton(GeneralFunctions.GetCleanEnumString(statusEffect), Bench.ListPanel, () => SelectModType(AbilityModTypes.StatusEffect, statusEffect));
+        Bench.SetInstructionsText($"Select the {categoryName} to add to {selectedAbility.Name}, for {BalanceSettings_SO.Current.StatusEffectModCost(category)} core power. You currently have {CorePower}.");
+        foreach (StatusEffects statusEffect in statusEffects)
+        {
+            bool owned = ModHandler.HasStatusEffect(selectedAbility, statusEffect);
+            Bench.CreateButton(owned ? $"{statusEffect.Name} (added)" : statusEffect.Name, Bench.ListPanel, () => SelectStatusEffect(statusEffect));
+        }
     }
 
-    private void SelectModType(AbilityModTypes modType, StatusEffectType status = StatusEffectType.None)
+    private void SelectModType(AbilityModTypes modType)
     {
         selectedStatusEffect = null;
         selectedModType = modType;
-        if (status == StatusEffectType.None) return;
+    }
 
-        selectedStatusEffect = GameCatalog.StatusEffectOfType(status);
-        if (selectedStatusEffect == null) return;
-        Bench.SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}");
+    private void SelectStatusEffect(StatusEffects statusEffect)
+    {
+        selectedModType = AbilityModTypes.None;
+        selectedStatusEffect = statusEffect;
+        Bench.SetInstructionsText($"Confirm to add {statusEffect.Name} to {selectedAbility.Name} for {BalanceSettings_SO.Current.StatusEffectModCost(statusEffect.Category)} core power. You currently have {CorePower}.");
     }
 
     private void Modify()
     {
         if (selectedAbility == null || ModHandler == null) return;
-        if (selectedModType == AbilityModTypes.None && selectedStatusEffect == null) return;
-        Bench.SetInstructionsText(ModHandler.BuyMod(selectedAbility, selectedModType, selectedStatusEffect));
+        if (selectedStatusEffect != null) Bench.SetInstructionsText(ModHandler.BuyStatusEffect(selectedAbility, selectedStatusEffect));
+        else if (selectedModType != AbilityModTypes.None) Bench.SetInstructionsText(ModHandler.BuyMod(selectedAbility, selectedModType));
     }
 }

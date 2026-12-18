@@ -5,10 +5,10 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// The status effects on a being: debuffs (from attack abilities) and buffs (from support abilities). Each application
-/// is a stack that ends by itself after the effect's duration (balance settings, Status effects). Broods are both: as a
-/// buff they lay eggs around an ally, as a debuff around an enemy, and either way the hatchlings fight for the players'
-/// side (see StartBrood).
+/// The status effects on a being: debuffs (from attack abilities), buffs (from support abilities) and brood spawns
+/// (from either; see StatusEffectCategory). Each application is a stack that ends by itself after the effect's
+/// duration (balance settings, Status effects). Brood spawn stacks hatch elemental hatchlings around the being, which
+/// fight for the players' side either way (see AddBroodStack).
 ///
 /// Online, the host decides which effects start and end on networked beings and tells every client
 /// (NetworkCombatant.ShareStatusEffect), so every machine knows the stacks. What the stacks do is worked out from
@@ -41,17 +41,14 @@ public class StatusEffectHandler : MonoBehaviour
         networkCombatant = GetComponent<NetworkCombatant>();
         livingBeing = GetComponent<LivingBeing>();
         expiryTick = ExpiryTick;
-        broodTick = BroodTick;
     }
     void OnEnable()
     {
         if (expiries.Count > 0) TickManager.Schedule(expiryTick, 0f);
-        if (broods.Count > 0) TickManager.Schedule(broodTick, 0f);
     }
     void OnDisable()
     {
         TickManager.Cancel(expiryTick);
-        TickManager.Cancel(broodTick);
     }
     void Start()
     {
@@ -203,12 +200,12 @@ public class StatusEffectHandler : MonoBehaviour
 
         effectSource = source;
         ChangeStatusEffect(status, Add);
-        DecideStatusEffect(status, Add, caster);
         if (Add)
         {
             expiries.Add((status, Time.time + status.Duration));
             TickManager.Schedule(expiryTick, status.Duration);
         }
+        DecideStatusEffect(status, Add, caster); // after the stack's expiry is known, so it may end the stack (broods)
     }
 
     /// <summary>Applies a status effect change the host sent. The host also says when it ends.</summary>
@@ -244,17 +241,23 @@ public class StatusEffectHandler : MonoBehaviour
             if (add) rockArmorBlocks += Balance.RockArmorBlocksPerStack;
             else if (!HasStatusEffect(StatusEffectType.RockArmor)) rockArmorBlocks = 0;
         }
-        if (add && GameCatalog.IsBrood(status.EffectType, out Element element)) StartBrood(status, element, caster);
+        if (add && status.Category == StatusEffectCategory.BroodSpawn) AddBroodStack(status, caster);
     }
 
     // Host or offline: ends every stack of the effect now, instead of when each is due.
-    private void EndStatusEffect(StatusEffectType type)
+    private void EndStatusEffect(StatusEffectType type) => EndStacks(type, int.MaxValue);
+
+    // Host or offline: ends up to count stacks of the effect now, those due soonest first.
+    private void EndStacks(StatusEffectType type, int count)
     {
-        for (int i = expiries.Count - 1; i >= 0; i--)
+        while (count-- > 0)
         {
-            if (expiries[i].status.EffectType != type) continue;
-            StatusEffects status = expiries[i].status;
-            expiries.RemoveAt(i);
+            int soonest = -1;
+            for (int i = 0; i < expiries.Count; i++)
+                if (expiries[i].status.EffectType == type && (soonest < 0 || expiries[i].endTime < expiries[soonest].endTime)) soonest = i;
+            if (soonest < 0) return;
+            StatusEffects status = expiries[soonest].status;
+            expiries.RemoveAt(soonest);
             AlterStatusEffectList(status, false);
         }
     }
@@ -278,73 +281,42 @@ public class StatusEffectHandler : MonoBehaviour
         return Mathf.Max(0f, soonest - now);
     }
 
-    #region Broods: eggs that hatch into minions
-    // One brood stack: it lays an egg around this being every BroodEggInterval seconds until it ends, for its leader.
-    private struct Brood
-    {
-        public StatusEffects Effect;
-        public Element Element;
-        public LivingBeing Leader;
-        public float EndTime;
-        public float NextEggTime;
-    }
-
-    // Host or offline: the broods laying eggs around this being; and, as a leader, the eggs incubating for it and its
-    // living hatchlings, which count against MaxHatchlingsPerLeader.
-    private readonly List<Brood> broods = new();
-    private Func<float> broodTick;
+    #region Brood spawns: stacks that hatch into minions
+    // Host or offline, as a leader: the eggs incubating for it and its living hatchlings, which count against
+    // MaxHatchlingsPerLeader.
     private int unhatchedEggs;
     private readonly List<HatchlingStats> hatchlings = new();
 
-    // Hatchlings are on the players' side. Their leader is the being the brood is on when it is on that side (a buff),
-    // else whoever put the brood there when they are (a debuff on an enemy, whose hatchlings attack it and its friends).
-    private void StartBrood(StatusEffects status, Element element, LivingBeing caster)
+    // A brood spawn stack was added (and counted). Each stack may hatch on its own (BroodHatchChancePerStack); once
+    // BroodStacksToHatch are on the being, they hatch together. Either way one egg is laid around the being and the
+    // stacks that hatched end. Hatchlings are on the players' side: their leader is the being when it is on that side
+    // (a support ability's brood), else whoever added the stack when they are (an attack's, whose hatchlings attack
+    // the being and its friends).
+    private void AddBroodStack(StatusEffects brood, LivingBeing caster)
     {
         if (livingBeing == null) return;
+        int stacks = GetStatusEffectValue(brood.EffectType);
+        bool allHatch = stacks >= Balance.BroodStacksToHatch;
+        if (!allHatch && UnityEngine.Random.value >= Balance.BroodHatchChancePerStack) return;
+
         LivingBeing leader = Relationships.IsPlayerSide(livingBeing.CharacterTag) ? livingBeing
             : caster != null && Relationships.IsPlayerSide(caster.CharacterTag) ? caster : null;
-        if (leader == null || leader.SE_Handler == null) return;
-        if (status.Hatchling == null)
+        if (leader == null || leader.Dead || leader.SE_Handler == null || !leader.SE_Handler.HasRoomForHatchling()) return;
+        if (brood.Hatchling == null)
         {
-            Debug.LogWarning($"{status.name} has no hatchling prefab, so its eggs would hatch nothing.", status);
+            Debug.LogWarning($"{brood.name} has no hatchling prefab, so its eggs would hatch nothing.", brood);
             return;
         }
-        float now = Time.time;
-        broods.Add(new Brood { Effect = status, Element = element, Leader = leader, EndTime = now + status.Duration, NextEggTime = now });
-        TickManager.Cancel(broodTick);
-        TickManager.Schedule(broodTick, 0f);
+        LayEgg(brood, leader);
+        EndStacks(brood.EffectType, allHatch ? stacks : 1);
     }
 
-    // Lays the eggs that are due, then waits for the next one (or stops when no brood is left).
-    private float BroodTick()
-    {
-        float now = Time.time;
-        float soonest = float.MaxValue;
-        for (int i = broods.Count - 1; i >= 0; i--)
-        {
-            Brood brood = broods[i];
-            if (livingBeing == null || livingBeing.Dead || brood.Leader == null || brood.Leader.Dead || now >= brood.EndTime)
-            {
-                broods.RemoveAt(i);
-                continue;
-            }
-            if (now >= brood.NextEggTime)
-            {
-                if (brood.Leader.SE_Handler.HasRoomForHatchling()) LayEgg(brood);
-                brood.NextEggTime = now + Balance.BroodEggInterval;
-                broods[i] = brood;
-            }
-            soonest = Mathf.Min(soonest, brood.NextEggTime);
-        }
-        return broods.Count == 0 ? -1f : Mathf.Max(0f, soonest - now);
-    }
-
-    private void LayEgg(Brood brood)
+    private void LayEgg(StatusEffects brood, LivingBeing leader)
     {
         Vector3 spot = EggSpot();
-        ShowEgg(brood.Effect, spot);
-        if (networkCombatant != null) networkCombatant.ShareEgg(brood.Effect, spot);
-        brood.Leader.SE_Handler.Incubate(brood.Effect, brood.Element, spot);
+        ShowEgg(brood, spot);
+        if (networkCombatant != null) networkCombatant.ShareEgg(brood, spot);
+        leader.SE_Handler.Incubate(brood, spot);
     }
 
     // Somewhere on the ground around the being, within BroodEggRadius.
@@ -361,8 +333,7 @@ public class StatusEffectHandler : MonoBehaviour
     {
         if (brood.Egg == null) return;
         GameObject egg = Instantiate(brood.Egg, position, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
-        GameCatalog.IsBrood(brood.EffectType, out Element element);
-        if (egg.TryGetComponent(out HatchlingEgg eggLook)) eggLook.Begin(element, Balance.BroodHatchSeconds);
+        if (egg.TryGetComponent(out HatchlingEgg eggLook)) eggLook.Begin(brood.Element, Balance.BroodHatchSeconds);
         Destroy(egg, Balance.BroodHatchSeconds);
     }
 
@@ -375,19 +346,19 @@ public class StatusEffectHandler : MonoBehaviour
 
     // Host or offline, as a leader: the egg incubates here rather than on the being it was laid around, so it still
     // hatches when that being (an enemy with a brood debuff) dies and is gone.
-    private void Incubate(StatusEffects brood, Element element, Vector3 spot)
+    private void Incubate(StatusEffects brood, Vector3 spot)
     {
         unhatchedEggs++;
-        StartCoroutine(Hatch(brood, element, spot));
+        StartCoroutine(Hatch(brood, spot));
     }
 
     // The egg hatches if its leader is still alive by then.
-    private IEnumerator Hatch(StatusEffects brood, Element element, Vector3 spot)
+    private IEnumerator Hatch(StatusEffects brood, Vector3 spot)
     {
         yield return new WaitForSeconds(Balance.BroodHatchSeconds);
         unhatchedEggs--;
         if (livingBeing == null || livingBeing.Dead) yield break;
-        HatchlingStats hatchling = HatchlingStats.Hatch(brood.Hatchling, spot, livingBeing, element);
+        HatchlingStats hatchling = HatchlingStats.Hatch(brood.Hatchling, spot, livingBeing, brood.Element);
         if (hatchling != null) hatchlings.Add(hatchling);
     }
     #endregion

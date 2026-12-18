@@ -16,6 +16,8 @@ MonoBehaviour:
   <Name>k__BackingField: Sprouting
   <Icon>k__BackingField: {fileID: 21300000, guid: 79c7ab548d214af882f1a53e00b55f5c, type: 3}
   <EffectType>k__BackingField: 24
+  <Element>k__BackingField: 11
+  <Category>k__BackingField: 3
   <Egg>k__BackingField: {fileID: 7531251015588287808, guid: d5c0560dbd3ab32aa8bcfa67b52991d1, type: 3}
   <Hatchling>k__BackingField: {fileID: 3892262091250965042, guid: 515db04e345ae1e4c9edbe879a8eb9f7, type: 3}
   <Visual>k__BackingField: {fileID: 0}

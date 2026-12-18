@@ -17,6 +17,8 @@ MonoBehaviour:
   <Icon>k__BackingField: {fileID: -6759531213810404388, guid: 87fd5a41827ad5e4eae32e065f01d8c4,
     type: 3}
   <EffectType>k__BackingField: 6
+  <Element>k__BackingField: 11
+  <Category>k__BackingField: 1
   <Duration>k__BackingField: 5
   <Visual>k__BackingField: {fileID: 5484546440298584752, guid: c4fb597138e059a4b8e7050d8c2812ab, type: 3}
   <VisualMinStacks>k__BackingField: 1
