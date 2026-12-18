@@ -17,7 +17,7 @@ MonoBehaviour:
   <Icon>k__BackingField: {fileID: 21300000, guid: 2768294d25cf4a12a4faf96f10f594cd, type: 3}
   <EffectType>k__BackingField: 31
   <Egg>k__BackingField: {fileID: 460977713257234085, guid: ba8dba96b75476543c76d6e0cbd054c8, type: 3}
-  <Hatchling>k__BackingField: {fileID: 6476165748990577069, guid: 86a2597e5f5fbedbb7ad2cc0678a615c, type: 3}
+  <Hatchling>k__BackingField: {fileID: 3892262091250965042, guid: 515db04e345ae1e4c9edbe879a8eb9f7, type: 3}
   <Visual>k__BackingField: {fileID: 0}
   <VisualMinStacks>k__BackingField: 1
   <VisualLifetime>k__BackingField: 5
