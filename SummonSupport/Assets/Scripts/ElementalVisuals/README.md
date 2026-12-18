@@ -117,6 +117,9 @@ varies across the surface. As `_ElementBlend` rises the tint spreads from the br
 
 To bake the noise for another model: in Blender, give it one non-overlapping UV map, plug an object-space Noise
 Texture into an Emission shader and bake (Emit) into a Non-Color image.
+`Tools/Blender/creature_noise_tint_export.py` does all of this for a rigged creature in a background Blender: it names
+the `ElementalBlend_N_<Part>` slots, unwraps every part into one UV map, bakes the noise and exports the FBX with clean
+clip names (ConeQuadraPed2 was made with it).
 
 ## Smooth "spreading" tint (custom Blend shaders)
 

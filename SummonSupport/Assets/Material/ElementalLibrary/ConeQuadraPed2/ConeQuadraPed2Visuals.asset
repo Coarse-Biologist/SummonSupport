@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f48c9ec0cd9a55c4d808e7c16b4d2c43, type: 3}
+  m_Name: ConeQuadraPed2Visuals
+  m_EditorClassIdentifier: Assembly-CSharp::ElementalVisualLibrary
+  <TintStartAffinity>k__BackingField: 25
+  <TintFullAffinity>k__BackingField: 200
+  <StrengthCurve>k__BackingField:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 1
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  <StrengthSteps>k__BackingField: 8
+  <ColorSamples>k__BackingField: 4
+  <GreaterModel>k__BackingField: {fileID: 0}
+  profiles:
+  - {fileID: 11400000, guid: 7abc8305fdcba3040be09eaf09653c4d, type: 2}
+  - {fileID: 11400000, guid: aa973a68515712d4d9258c57b3d26b8d, type: 2}
+  - {fileID: 11400000, guid: e33eeb551df2cfe44adeaabd340dd052, type: 2}
+  - {fileID: 11400000, guid: 10b9f8a4da9deff43b62c3884c3aa898, type: 2}
+  - {fileID: 11400000, guid: 1638a82cf54f77847889963d64aacf1f, type: 2}
+  - {fileID: 11400000, guid: 569c1081e1b7e6f47847a9027c00a060, type: 2}
+  - {fileID: 11400000, guid: d013d0e4e7ab914439d9ff4d8185a316, type: 2}
+  - {fileID: 11400000, guid: 948e2995c1b986747963aec0f1458189, type: 2}
+  - {fileID: 11400000, guid: e004786cb6e2e4546b8008c548cd0100, type: 2}
+  - {fileID: 11400000, guid: beeeb085443cc5b4d97a69a2b84065bd, type: 2}
+  - {fileID: 11400000, guid: 785b788204e8709449527b955cfd7862, type: 2}
+  - {fileID: 11400000, guid: 83dafee3d6e90a84bb2427b39ddfd682, type: 2}
+  - {fileID: 11400000, guid: d15facaa68e3d2f46bc4931e73c04272, type: 2}
+  - {fileID: 11400000, guid: 2ddcb5ec824f20a418019d746085bea3, type: 2}
+  - {fileID: 11400000, guid: deed9d43d9f63e543b75c55331fd1f54, type: 2}
