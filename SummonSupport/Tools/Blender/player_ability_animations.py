@@ -256,14 +256,14 @@ CHARGE_END = [(0, CHARGE_A), (4, CHARGE_SKID), (9, CHARGE_REBOUND), (16, NEUTRAL
 # A sprinter's start: duck with the knees bent, then burst forward off the back foot. PlayerMovement holds the burst
 # for the dash and plays DashEnd as it ends: the lead foot catches the body on bent knees, then it stands up.
 DASH_DUCK = pose(
-    body(root=[("P", 22)], loc=(0, -16, -2), s1=[("P", 8)], s2=[("P", 6)], ch=[("P", 4)], nk=[("P", -18)], hd=[("P", -16)]),
-    limb("L", hip=[("P", -40), ("R", 3)], kn=[("P", 85)], an=[("P", -15)]),
-    limb("R", hip=[("P", 10), ("R", 3)], kn=[("P", 70)], an=[("P", 15)]),
+    body(root=[("P", 26)], loc=(0, -34, -4), s1=[("P", 8)], s2=[("P", 6)], ch=[("P", 4)], nk=[("P", -20)], hd=[("P", -18)]),
+    limb("L", hip=[("P", -50), ("R", 3)], kn=[("P", 105)], an=[("P", -20)]),
+    limb("R", hip=[("P", 5), ("R", 3)], kn=[("P", 95)], an=[("P", 25)]),
     limb("L", curl=70, sh=[("R", -65), ("Y", 30)], el=[("Y", -60)]),
     limb("R", curl=70, sh=[("R", -65), ("Y", -35)], el=[("Y", -70)]),
 )
 DASH_BURST = pose(
-    body(root=[("P", 30)], loc=(0, -7, 8), s1=[("P", 4)], s2=[("P", 4)], ch=[("P", 6)], nk=[("P", -24)], hd=[("P", -22)]),
+    body(root=[("P", 30)], loc=(0, -18, 8), s1=[("P", 4)], s2=[("P", 4)], ch=[("P", 6)], nk=[("P", -24)], hd=[("P", -22)]),
     limb("L", hip=[("P", -55), ("R", 3)], kn=[("P", 90)], an=[("P", -10)]),
     limb("R", hip=[("P", 28), ("R", 3)], kn=[("P", 20)], an=[("P", 35)]),
     limb("L", curl=80, sh=[("R", -60), ("Y", 45)], el=[("Y", -40)]),
