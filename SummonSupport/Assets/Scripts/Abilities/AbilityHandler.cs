@@ -323,7 +323,8 @@ public class AbilityHandler : MonoBehaviour
         if (networkCombatant != null) networkCombatant.ShareToggledAbilitiesCleared();
     }
 
-    // Charges and beams play their own animations (ChargeAbilityMono, ToggleBeam), so their CastAnimation is None.
+    // Charges, beams and dashes play their own animations (ChargeAbilityMono, ToggleBeam, PlayerMovement), so their
+    // CastAnimation is None.
     private void PlayCastAnimation(CastAnimation castAnimation)
     {
         if (anim == null) return;
@@ -341,9 +342,6 @@ public class AbilityHandler : MonoBehaviour
                 break;
             case CastAnimation.BuffHold:
                 anim.ChangeLayerAnimation("Buff", 1, 2f, true);
-                break;
-            case CastAnimation.Sprint:
-                anim.ChangeLayerAnimation("Sprint", 1, .1f);
                 break;
         }
     }

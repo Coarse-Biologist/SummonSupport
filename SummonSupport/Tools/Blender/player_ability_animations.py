@@ -1,7 +1,9 @@
 """
 Player ability animations, authored procedurally on the HumanMale_Character rig.
 
-Run inside Blender (Scripting tab: open this file and press Run Script), or from Python with
+Run inside Blender (Scripting tab: open this file and press Run Script), from the command line with
+    blender -b --python <project>/Tools/Blender/player_ability_animations.py
+or from Python with
     path = r"<project>/Tools/Blender/player_ability_animations.py"
     exec(open(path).read(), {"__file__": path, "__name__": "__main__"})
 
@@ -250,98 +252,31 @@ CHARGE_REBOUND = pose(
 )
 CHARGE_END = [(0, CHARGE_A), (4, CHARGE_SKID), (9, CHARGE_REBOUND), (16, NEUTRAL)]
 
-# ---------------------------------------------------------------- dash (full body; Dash<Dir> holds its last pose)
-# The burst lands by 0.1 s (the base dash length) and the stretch by 0.2 s, when PlayerMovement starts DashEnd<Dir>.
-DASH_DIP = pose(
-    body(root=[("P", 6)], loc=(0, -6, 0), s1=[("P", 8)], s2=[("P", 4)]),
-    legs(hip=[("P", -12), ("R", 3)], kn=[("P", 30)], an=[("P", -12)]),
-    arms(curl=40, sh=[("R", -70), ("Y", 10)], el=[("Y", -30)]),
+# ---------------------------------------------------------------- dash (full body; DashStart holds its last pose)
+# A sprinter's start: duck with the knees bent, then burst forward off the back foot. PlayerMovement holds the burst
+# for the dash and plays DashEnd as it ends: the lead foot catches the body on bent knees, then it stands up.
+DASH_DUCK = pose(
+    body(root=[("P", 22)], loc=(0, -16, -2), s1=[("P", 8)], s2=[("P", 6)], ch=[("P", 4)], nk=[("P", -18)], hd=[("P", -16)]),
+    limb("L", hip=[("P", -40), ("R", 3)], kn=[("P", 85)], an=[("P", -15)]),
+    limb("R", hip=[("P", 10), ("R", 3)], kn=[("P", 70)], an=[("P", 15)]),
+    limb("L", curl=70, sh=[("R", -65), ("Y", 30)], el=[("Y", -60)]),
+    limb("R", curl=70, sh=[("R", -65), ("Y", -35)], el=[("Y", -70)]),
 )
-
-
-def dash_forward(stretch):
-    s = stretch
-    return pose(
-        body(root=[("P", 34 + 4 * s)], loc=(0, -9 - s, 12 + 2 * s), s1=[("P", 6)], s2=[("P", 6)], ch=[("P", 8)],
-             nk=[("P", -24)], hd=[("P", -22)]),
-        arms(curl=50, sh=[("R", -58 + 3 * s), ("Y", 50 + 8 * s)], el=[("Y", -12)], wr=[("R", -15)]),
-        limb("L", hip=[("P", 40 + 8 * s)], kn=[("P", 45 - 15 * s)], an=[("P", 35 + 5 * s)]),
-        limb("R", hip=[("P", -45 - 5 * s), ("R", 3)], kn=[("P", 95 + 5 * s)], an=[("P", 10)]),
-    )
-
-
-DASH_FWD_PLANT = pose(
-    body(root=[("P", -8)], loc=(0, -14, -5), s1=[("P", -2)], s2=[("P", -4)], ch=[("P", -6)], nk=[("P", 6)], hd=[("P", 6)]),
-    limb("R", hip=[("P", -55), ("R", 4)], kn=[("P", 10)], an=[("P", -20)]),
-    limb("L", hip=[("P", 12), ("R", 4)], kn=[("P", 80)], an=[("P", 25)]),
-    arms(curl=30, sh=[("R", -30), ("Y", -55)], el=[("Y", -35)]),
+DASH_BURST = pose(
+    body(root=[("P", 30)], loc=(0, -7, 8), s1=[("P", 4)], s2=[("P", 4)], ch=[("P", 6)], nk=[("P", -24)], hd=[("P", -22)]),
+    limb("L", hip=[("P", -55), ("R", 3)], kn=[("P", 90)], an=[("P", -10)]),
+    limb("R", hip=[("P", 28), ("R", 3)], kn=[("P", 20)], an=[("P", 35)]),
+    limb("L", curl=80, sh=[("R", -60), ("Y", 45)], el=[("Y", -40)]),
+    limb("R", curl=80, sh=[("R", -55), ("Y", -60)], el=[("Y", -85)]),
 )
-DASH_FWD_REBOUND = pose(
-    body(root=[("P", 12)], loc=(0, -8, 3), s1=[("P", 8)], s2=[("P", 8)], ch=[("P", 6)], nk=[("P", -8)], hd=[("P", -6)]),
-    limb("R", hip=[("P", -25), ("R", 3)], kn=[("P", 30)], an=[("P", -8)]),
-    limb("L", hip=[("P", -5), ("R", 3)], kn=[("P", 40)], an=[("P", 5)]),
-    arms(curl=35, sh=[("R", -62), ("Y", -25)], el=[("Y", -45)]),
+DASH_CATCH = pose(
+    body(root=[("P", 10)], loc=(0, -13, -3), s1=[("P", 6)], s2=[("P", 4)], ch=[("P", 2)], nk=[("P", -8)], hd=[("P", -6)]),
+    limb("L", hip=[("P", -35), ("R", 3)], kn=[("P", 55)], an=[("P", -15)]),
+    limb("R", hip=[("P", 0), ("R", 3)], kn=[("P", 60)], an=[("P", 10)]),
+    arms(curl=40, sh=[("R", -62), ("Y", -10)], el=[("Y", -45)]),
 )
-
-
-def dash_back(stretch):
-    s = stretch
-    return pose(
-        body(root=[("P", 22 + 3 * s)], loc=(0, -8, -14 - 3 * s), s1=[("P", 10)], s2=[("P", 8)], ch=[("P", 8)],
-             nk=[("P", -18)], hd=[("P", -18)]),
-        limb("L", curl=30, sh=[("R", -22 + 4 * s), ("Y", -70 - 6 * s), ("P", -40)], el=[("Y", -20)], wr=[("R", 20)]),
-        limb("R", curl=40, sh=[("R", -45 + 4 * s), ("Y", -45 - 6 * s), ("P", -30)], el=[("Y", -40)]),
-        limb("L", hip=[("P", -58 - 6 * s), ("R", 6)], kn=[("P", 40 - 10 * s)], an=[("P", -20)]),
-        limb("R", hip=[("P", -30), ("R", 6)], kn=[("P", 85)], an=[("P", 25)]),
-    )
-
-
-DASH_BACK_LAND = pose(
-    body(root=[("P", 22)], loc=(0, -16, -4), s1=[("P", 10)], s2=[("P", 8)], ch=[("P", 6)], nk=[("P", -14)], hd=[("P", -12)]),
-    limb("L", hip=[("P", -55), ("R", 6)], kn=[("P", 95)], an=[("P", -25)]),
-    limb("R", hip=[("P", -40), ("R", 6)], kn=[("P", 80)], an=[("P", -15)]),
-    limb("L", curl=40, sh=[("R", -30), ("Y", -60)], el=[("Y", -40)]),
-    limb("R", curl=40, sh=[("R", -55), ("Y", -20)], el=[("Y", -40)]),
-)
-DASH_BACK_REBOUND = pose(
-    body(root=[("P", 4)], loc=(0, -7, 0), s1=[("P", 6)], s2=[("P", 4)], ch=[("P", 2)], nk=[("P", -6)], hd=[("P", -4)]),
-    legs(hip=[("P", -20), ("R", 4)], kn=[("P", 40)], an=[("P", -10)]),
-    arms(curl=30, sh=[("R", -60), ("Y", -25)], el=[("Y", -35)]),
-)
-DASH_SIDE_DIP = pose(DASH_DIP, {"Root_M": [("R", 6)], "_loc": (-3, -6, 0)})
-
-
-def dash_left(stretch):
-    s = stretch
-    return pose(
-        body(root=[("R", -24 - 4 * s), ("Y", 6)], loc=(14 + 2 * s, -8, 0), s1=[("R", -4)], s2=[("R", -4)], ch=[("R", -2)],
-             nk=[("R", 12)], hd=[("R", 14)]),
-        limb("L", hip=[("P", -35), ("R", 18)], kn=[("P", 70)], an=[("P", -10)]),
-        limb("R", hip=[("P", 5), ("R", 38 + 4 * s)], kn=[("P", 12)], an=[("P", 25)]),
-        limb("R", curl=20, sh=[("R", 10), ("Y", 10)], el=[("Y", -10)]),
-        limb("L", curl=70, sh=[("R", -65), ("Y", -55)], el=[("Y", -95)]),
-    )
-
-
-DASH_LEFT_PLANT = pose(
-    body(root=[("R", 10)], loc=(8, -14, 0), s1=[("R", 4)], s2=[("R", 4)], ch=[("R", 4)], nk=[("R", -6)], hd=[("R", -8)]),
-    limb("L", hip=[("P", -5), ("R", 30)], kn=[("P", 25)], an=[("P", -10)]),
-    limb("R", hip=[("P", -15), ("R", -5)], kn=[("P", 60)], an=[("P", 5)]),
-    limb("L", curl=30, sh=[("R", -10), ("Y", -20)], el=[("Y", -20)]),
-    limb("R", curl=40, sh=[("R", -60), ("Y", -50)], el=[("Y", -70)]),
-)
-DASH_LEFT_REBOUND = pose(
-    body(root=[("R", -6)], loc=(3, -7, 0), s1=[("R", -2), ("P", 4)], s2=[("R", -2)], nk=[("R", 3)], hd=[("R", 3)]),
-    legs(hip=[("P", -10), ("R", 8)], kn=[("P", 30)], an=[("P", -8)]),
-    arms(curl=30, sh=[("R", -55), ("Y", -20)], el=[("Y", -40)]),
-)
-
-DASH_FORWARD = [(0, NEUTRAL), (1, DASH_DIP), (3, dash_forward(0)), (6, dash_forward(1))]
-DASH_END_FORWARD = [(0, dash_forward(1)), (3, DASH_FWD_PLANT), (7, DASH_FWD_REBOUND), (13, NEUTRAL)]
-DASH_BACK = [(0, NEUTRAL), (1, DASH_DIP), (3, dash_back(0)), (6, dash_back(1))]
-DASH_END_BACK = [(0, dash_back(1)), (3, DASH_BACK_LAND), (7, DASH_BACK_REBOUND), (13, NEUTRAL)]
-DASH_LEFT = [(0, NEUTRAL), (1, DASH_SIDE_DIP), (3, dash_left(0)), (6, dash_left(1))]
-DASH_END_LEFT = [(0, dash_left(1)), (3, DASH_LEFT_PLANT), (7, DASH_LEFT_REBOUND), (13, NEUTRAL)]
+DASH_START = [(0, NEUTRAL), (3, DASH_DUCK), (7, DASH_BURST)]
+DASH_END = [(0, DASH_BURST), (4, DASH_CATCH), (11, NEUTRAL)]
 
 
 def mirrored(keys):
@@ -359,14 +294,8 @@ CLIPS = {
     "ChargeStart": CHARGE_START,
     "ChargeLoop": CHARGE_LOOP,
     "ChargeEnd": CHARGE_END,
-    "DashForward": DASH_FORWARD,
-    "DashEndForward": DASH_END_FORWARD,
-    "DashBack": DASH_BACK,
-    "DashEndBack": DASH_END_BACK,
-    "DashLeft": DASH_LEFT,
-    "DashEndLeft": DASH_END_LEFT,
-    "DashRight": mirrored(DASH_LEFT),
-    "DashEndRight": mirrored(DASH_END_LEFT),
+    "DashStart": DASH_START,
+    "DashEnd": DASH_END,
 }
 
 
@@ -379,6 +308,9 @@ def rot(spec):
 
 
 def context_override(**extra):
+    # Run from the command line (blender -b) there is no window, and the operators need none.
+    if not bpy.context.window_manager.windows:
+        return bpy.context.temp_override(**extra)
     win = bpy.context.window_manager.windows[0]
     area = next((a for a in win.screen.areas if a.type == "VIEW_3D"), win.screen.areas[0])
     return bpy.context.temp_override(window=win, area=area, scene=win.scene, view_layer=win.view_layer, **extra)

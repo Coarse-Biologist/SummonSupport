@@ -9,5 +9,4 @@ public enum CastAnimation
     BuffStart,
     /// <summary>The buff pose, held on the upper-body layer for two seconds.</summary>
     BuffHold,
-    Sprint,
 }
