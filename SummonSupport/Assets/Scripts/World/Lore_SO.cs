@@ -27,6 +27,12 @@ public class Lore_SO : ScriptableObject
     [field: Tooltip("The villagers' names, picked by each villager's looks.")]
     [field: SerializeField] public string[] VillagerNames { get; private set; } = new string[0];
 
+    [field: Header("Speech")]
+    [field: Tooltip("Seconds per letter while what a villager or guard says is written out in the dialogue box.")]
+    [field: SerializeField, Min(0)] public float LetterSeconds { get; private set; } = 0.035f;
+    [field: Tooltip("Seconds what a villager or guard said stays in the dialogue box once it is written out.")]
+    [field: SerializeField, Min(0)] public float StaySeconds { get; private set; } = 3f;
+
     [field: Tooltip("What a villager running for shelter says when spoken to.")]
     [field: SerializeField] public string BusyLine { get; private set; } = "Not now! Run!";
 }

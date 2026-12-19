@@ -249,11 +249,13 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
         Say(Answer(asker));
     }
 
-    /// <summary>Shows the guard's answer over it to the player who asked.</summary>
+    /// <summary>Shows the guard's answer in the dialogue box to the player who asked, and its prompt as it is now.</summary>
     public void Say(string words)
     {
-        if (string.IsNullOrEmpty(words) || FloatingInfoHandler.Instance == null) return;
-        FloatingInfoHandler.Instance.ShowDialogue(transform, words);
+        DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
+        Lore_SO lore = WorldGenerator.Instance != null ? WorldGenerator.Instance.Lore : null;
+        if (string.IsNullOrEmpty(words) || box == null || lore == null) return;
+        box.Say(this, Name, words, lore.LetterSeconds, lore.StaySeconds);
         ShowInteractionOption();
     }
     #endregion

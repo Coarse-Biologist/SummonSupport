@@ -1150,6 +1150,9 @@ public class WorldGenerator : NetworkBehaviour
     public string VillagerName(int lookSeed) =>
         lore != null && lore.VillagerNames.Length > 0 ? lore.VillagerNames[(int)((uint)lookSeed % (uint)lore.VillagerNames.Length)] : null;
 
+    /// <summary>The villages' story: what villagers say, their names, and how fast what they say is written out.</summary>
+    public Lore_SO Lore => lore;
+
     /// <summary>Every machine: what a villager running for shelter says when spoken to.</summary>
     public string VillagerBusyLine => lore != null && !string.IsNullOrEmpty(lore.BusyLine) ? lore.BusyLine : "Not now! Run!";
     #endregion

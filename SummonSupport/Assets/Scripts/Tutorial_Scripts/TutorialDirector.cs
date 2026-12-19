@@ -1,17 +1,16 @@
 using System.Collections.Generic;
 using SummonSupportEvents;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Plays the tutorial (a Tutorial_SO) in the tutorial level, one step after another: a step's lines in the dark
-/// dialogue box, each with Continue, then its hint on screen and its marker glowing (TutorialMarker) until its goal is
-/// done. The last step opens the path to the first village (SceneExit). Single player.
+/// Plays the tutorial (a Tutorial_SO) in the tutorial level, one step after another: a step's lines in the dialogue
+/// box (DialogueBox.Ask), each with Continue, then its hint on screen and its marker glowing (TutorialMarker) until its
+/// goal is done. The last step opens the path to the first village (SceneExit). Single player.
 ///
 /// Until the minion is crafted the bench offers nothing but crafting (AlchemyBenchUI.CraftOnly).
 ///
-/// The dialogue box and the hint are GamePlayUI's TutorialDialogue and TutorialHint. While a line is shown the player
+/// The hint is GamePlayUI's TutorialHint. While a line is shown the player
 /// stands still and has the cursor (over the bench, the bench keeps both), and the rest of the game UI fades back.
 /// The hint gives way while an interaction prompt is up in the world, which already says the same (e.g. "Z to ...").
 /// </summary>
@@ -36,10 +35,7 @@ public class TutorialDirector : MonoBehaviour
     private AlchemyBenchUI bench;
     private TutorialRemains remains;
 
-    private VisualElement dialogue;
-    private Label speakerLabel;
-    private Label lineLabel;
-    private Button continueButton;
+    private DialogueBox dialogue;
     private Label hintLabel;
     private readonly List<VisualElement> fadedUI = new();
 
@@ -47,8 +43,7 @@ public class TutorialDirector : MonoBehaviour
     private int lineIndex;
     private bool showingLines;
     private bool tookUI; // whether the dialogue holds the player still (not while the bench does)
-    private float lineStartedAt;
-    private float lineWrittenAt;
+    private bool faded;  // whether the rest of the game UI is faded back behind the dialogue box
     private TutorialMarker shownMarker;
     private bool commanded;
     private bool called;
@@ -96,7 +91,7 @@ public class TutorialDirector : MonoBehaviour
         }
         if (Step == null) return;
 
-        if (showingLines) UpdateLine();
+        if (showingLines) HoldUI(true); // the bench may have opened or closed meanwhile
         else if (GoalDone(Step.goal)) BeginStep(stepIndex + 1);
         else ShowHint(HintNow());
     }
@@ -183,14 +178,11 @@ public class TutorialDirector : MonoBehaviour
         if (dialogue != null) return true;
         if (UI_DocHandler.Instance == null || UI_DocHandler.Instance.ui == null) return false;
         VisualElement root = UI_DocHandler.Instance.ui.rootVisualElement;
-        dialogue = root.Q<VisualElement>("TutorialDialogue");
-        speakerLabel = root.Q<Label>("TutorialSpeaker");
-        lineLabel = root.Q<Label>("TutorialLine");
-        continueButton = root.Q<Button>("TutorialContinue");
+        dialogue = UI_DocHandler.Instance.Dialogue;
         hintLabel = root.Q<Label>("TutorialHint");
-        if (dialogue == null || speakerLabel == null || lineLabel == null || continueButton == null || hintLabel == null)
+        if (dialogue == null || hintLabel == null)
         {
-            Debug.LogError("The game UI has no TutorialDialogue, TutorialSpeaker, TutorialLine, TutorialContinue or TutorialHint (GamePlayUI.uxml).", this);
+            Debug.LogError("The game UI has no dialogue box or no TutorialHint (GamePlayUI.uxml).", this);
             enabled = false;
             return false;
         }
@@ -202,9 +194,6 @@ public class TutorialDirector : MonoBehaviour
             element.style.transitionDuration = new List<TimeValue> { new(FadeMilliseconds, TimeUnit.Millisecond) };
             fadedUI.Add(element);
         }
-        continueButton.clicked += Continue;
-        // A click on the box writes the rest of the line at once.
-        dialogue.RegisterCallback<PointerDownEvent>(_ => FinishWriting());
         return true;
     }
 
@@ -214,57 +203,13 @@ public class TutorialDirector : MonoBehaviour
         Tutorial_SO.Line line = Line;
         HoldUI(true);
         string speaker = line.byPlayer && PlayerStats.Instance != null ? PlayerStats.Instance.Name : "";
-        speakerLabel.text = speaker;
-        speakerLabel.style.display = string.IsNullOrEmpty(speaker) ? DisplayStyle.None : DisplayStyle.Flex;
-        lineLabel.text = "";
-        continueButton.style.visibility = Visibility.Hidden;
-        SetDialogueShown(true);
-        lineStartedAt = Time.unscaledTime;
-        lineWrittenAt = -1f;
+        dialogue.Ask(this, speaker, line.text, tutorial.letterSeconds, tutorial.continueDelay, Continue);
+        FadeRest(true);
     }
 
-    // Writes the line out letter by letter, then offers Continue after a short moment.
-    private void UpdateLine()
-    {
-        HoldUI(true); // the bench may have opened or closed meanwhile
-        string text = Line.text ?? "";
-        if (lineWrittenAt < 0f)
-        {
-            int shown = tutorial.letterSeconds > 0f ? Mathf.FloorToInt((Time.unscaledTime - lineStartedAt) / tutorial.letterSeconds) : text.Length;
-            if (shown < text.Length)
-            {
-                lineLabel.text = text.Substring(0, shown);
-                return;
-            }
-            FinishWriting();
-        }
-        if (Time.unscaledTime - lineWrittenAt < tutorial.continueDelay) return;
-        if (continueButton.style.visibility != Visibility.Visible)
-        {
-            continueButton.style.visibility = Visibility.Visible;
-            if (MenuNavigation.UsingController) continueButton.Focus();
-        }
-        if (ContinuePressed()) Continue();
-    }
-
-    private void FinishWriting()
-    {
-        if (!showingLines || lineWrittenAt >= 0f) return;
-        lineLabel.text = Line.text ?? "";
-        lineWrittenAt = Time.unscaledTime;
-    }
-
-    private static bool ContinuePressed()
-    {
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)) return true;
-        Gamepad gamepad = Gamepad.current;
-        return gamepad != null && gamepad.buttonSouth.wasPressedThisFrame;
-    }
-
+    // Continue was pressed after a line: the next line of the step, or back to the game.
     private void Continue()
     {
-        if (!showingLines || lineWrittenAt < 0f || Time.unscaledTime - lineWrittenAt < tutorial.continueDelay) return;
         lineIndex++;
         if (Line != null)
         {
@@ -272,7 +217,8 @@ public class TutorialDirector : MonoBehaviour
             return;
         }
         showingLines = false;
-        SetDialogueShown(false);
+        dialogue.Hide();
+        FadeRest(false);
         HoldUI(false);
     }
 
@@ -298,13 +244,12 @@ public class TutorialDirector : MonoBehaviour
         UnityEngine.Cursor.visible = false;
     }
 
-    // Shows or hides the dialogue box, fading the rest of the game UI back behind it or up again.
-    private void SetDialogueShown(bool shown)
+    // Fades the rest of the game UI back behind the dialogue box, or up again.
+    private void FadeRest(bool fade)
     {
-        DisplayStyle display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-        if (dialogue.style.display == display) return;
-        dialogue.style.display = display;
-        float opacity = shown ? fadedUIOpacity : 1f;
+        if (faded == fade) return;
+        faded = fade;
+        float opacity = fade ? fadedUIOpacity : 1f;
         foreach (VisualElement element in fadedUI) element.style.opacity = opacity;
     }
 

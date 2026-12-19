@@ -11,6 +11,10 @@ public class UI_DocHandler : MonoBehaviour
     public static UI_DocHandler Instance { private set; get; }
     public UIDocument ui;
 
+    private DialogueBox dialogue;
+    /// <summary>The game UI's dialogue box; null until the UI is built.</summary>
+    public DialogueBox Dialogue => dialogue ??= ui != null && ui.rootVisualElement != null ? DialogueBox.Find(ui.rootVisualElement) : null;
+
     void Awake()
     {
         ui = GetComponent<UIDocument>();

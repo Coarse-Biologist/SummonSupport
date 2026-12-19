@@ -222,6 +222,48 @@
     margin-top: 4px;
 }
 
+/* The look of the game's panels: the dialogue box (tutorial lines, what villagers and guards say), the bench's
+   instructions and the pause menu's Info. */
+.panel {
+    background-color: rgba(8, 6, 6, 0.88);
+    border-width: 2px;
+    border-color: rgba(156, 116, 62, 0.6);
+    border-radius: 8px;
+    padding: 16px 24px 14px 24px;
+    color: rgb(255, 255, 255);
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10-Regular");
+}
+
+/* Who speaks, over what they say. */
+.panel__title {
+    font-size: 22px;
+    color: rgb(214, 172, 108);
+    margin-bottom: 4px;
+}
+
+.panel__text {
+    font-size: 30px;
+    color: rgb(255, 255, 255);
+    white-space: normal;
+    min-height: 40px;
+}
+
+/* The dialogue box stands low in the middle of the screen; the tutorial dims the screen behind it. */
+.dialogue-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 16%;
+}
+
+.dialogue-overlay--dimmed {
+    background-color: rgba(0, 0, 0, 0.35);
+}
+
 /* Info areas (the bench's instructions, the pause menu's Info), FittedLabels: their text is sized in code to fill the area. */
 .info-text {
     white-space: pre-wrap;

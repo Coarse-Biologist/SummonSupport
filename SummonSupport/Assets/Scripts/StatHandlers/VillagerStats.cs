@@ -344,15 +344,13 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     public void Interact(GameObject interactor)
     {
         // Holding the interact key says it once: not again while it is still being said.
-        if (Dead || Mood == VillagerMood.Hiding || FloatingInfoHandler.Instance == null || FloatingInfoHandler.Instance.IsSpeaking(transform)) return;
-        if (interactor == null || !interactor.TryGetComponent(out PlayerStats talker) || talker != PlayerStats.Instance) return;
+        DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
         WorldGenerator world = WorldGenerator.Instance;
-        string words = Mood == VillagerMood.Fleeing
-            ? world != null ? world.VillagerBusyLine : "Not now! Run!"
-            : world != null ? world.VillagerLineText(Line) : null;
+        if (Dead || Mood == VillagerMood.Hiding || box == null || box.Speaker == (object)this || world == null || world.Lore == null) return;
+        if (interactor == null || !interactor.TryGetComponent(out PlayerStats talker) || talker != PlayerStats.Instance) return;
+        string words = Mood == VillagerMood.Fleeing ? world.VillagerBusyLine : world.VillagerLineText(Line);
         if (string.IsNullOrEmpty(words)) words = "...";
-        HideInteractionOption();
-        FloatingInfoHandler.Instance.ShowDialogue(transform, words);
+        if (box.Say(this, Name, words, world.Lore.LetterSeconds, world.Lore.StaySeconds)) HideInteractionOption();
     }
     #endregion
 }
