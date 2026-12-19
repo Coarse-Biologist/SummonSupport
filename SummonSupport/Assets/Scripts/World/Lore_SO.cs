@@ -6,10 +6,31 @@ using UnityEngine;
 /// about the village and its boss arena, and the villagers' names. What villagers say of the elements, and the notes in
 /// the elements' rooms, are the biomes' (Biome_SO.VillagerLore, Biome_SO.Notes).
 /// A village's villagers each say one line, dealt from its village's lines and the lore of the elements of its paths.
+/// It also sets how fast whatever is said in the dialogue box is written out (DialogueBox.Say).
 /// </summary>
-[CreateAssetMenu(menuName = "World/Lore")]
+[CreateAssetMenu(fileName = ResourceName, menuName = "World/Lore")]
 public class Lore_SO : ScriptableObject
 {
+    public const string ResourceName = "Lore";
+
+    private static Lore_SO current;
+
+    /// <summary>The project's lore (Resources/Lore), or an empty one if there is no such asset.</summary>
+    public static Lore_SO Current
+    {
+        get
+        {
+            if (current != null) return current;
+            current = Resources.Load<Lore_SO>(ResourceName);
+            if (current == null)
+            {
+                Debug.LogWarning($"[Lore] No Resources/{ResourceName} asset; villagers say nothing and the dialogue box uses the default speech timing.");
+                current = CreateInstance<Lore_SO>();
+            }
+            return current;
+        }
+    }
+
     [Serializable]
     public class VillageLore
     {
@@ -28,9 +49,9 @@ public class Lore_SO : ScriptableObject
     [field: SerializeField] public string[] VillagerNames { get; private set; } = new string[0];
 
     [field: Header("Speech")]
-    [field: Tooltip("Seconds per letter while what a villager or guard says is written out in the dialogue box.")]
+    [field: Tooltip("Seconds per letter while what is said (villagers, guards, notes, the player, finished quests) is written out in the dialogue box.")]
     [field: SerializeField, Min(0)] public float LetterSeconds { get; private set; } = 0.035f;
-    [field: Tooltip("Seconds what a villager or guard said stays in the dialogue box once it is written out.")]
+    [field: Tooltip("Seconds what was said stays in the dialogue box once it is written out.")]
     [field: SerializeField, Min(0)] public float StaySeconds { get; private set; } = 3f;
 
     [field: Tooltip("What a villager running for shelter says when spoken to.")]

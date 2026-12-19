@@ -253,9 +253,8 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
     public void Say(string words)
     {
         DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
-        Lore_SO lore = WorldGenerator.Instance != null ? WorldGenerator.Instance.Lore : null;
-        if (string.IsNullOrEmpty(words) || box == null || lore == null) return;
-        box.Say(this, Name, words, lore.LetterSeconds, lore.StaySeconds);
+        if (string.IsNullOrEmpty(words) || box == null) return;
+        box.Say(this, Name, words);
         ShowInteractionOption();
     }
     #endregion

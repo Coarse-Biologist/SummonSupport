@@ -1,20 +1,18 @@
 using UnityEngine;
 using TMPro;
 using System.Collections;
-using System.Collections.Generic;
 
 using SummonSupportEvents;
-using UnityEngine.Rendering;
 
+/// <summary>
+/// What floats in the world: the interaction prompt ("Z to ..."), the resurrection progress, and the golden letters
+/// (xp, loot, announcements). What is said goes in the dialogue box (DialogueBox).
+/// </summary>
 public class FloatingInfoHandler : MonoBehaviour
 {
     public static FloatingInfoHandler Instance { get; private set; }
-    private const float SpeechSecondsPerLetter = .1f, SpeechStaySeconds = 4f;
     private GameObject canvasInstance; // the interaction prompt (or the resurrection progress)
-    // What each speaker is saying: its own bubble over it, apart from the prompt, so a prompt coming or going never cuts a line short.
-    private readonly Dictionary<Transform, (GameObject bubble, Coroutine typing)> speeches = new();
     [SerializeField] GameObject interactCanvas;
-    [SerializeField] GameObject playerDialogueCanvas;
 
 
     [field: SerializeField] GameObject xpTextGUI;
@@ -28,13 +26,10 @@ public class FloatingInfoHandler : MonoBehaviour
     private void OnEnable()
     {
         EventDeclarer.EnemyDefeated?.AddListener(DisplayXPGain);
-        EventDeclarer.PlayerDialogue?.AddListener(ShowPlayerDialogue);
     }
     private void OnDisable()
     {
         EventDeclarer.EnemyDefeated?.RemoveListener(DisplayXPGain);
-        EventDeclarer.PlayerDialogue?.RemoveListener(ShowPlayerDialogue);
-
     }
 
     /// <summary>Whether an interaction prompt is up in the world.</summary>
@@ -107,48 +102,4 @@ public class FloatingInfoHandler : MonoBehaviour
         }
         Destroy(xpCanvas, duration);
     }
-
-    public void ShowPlayerDialogue(DialogueAndAudio_SO dialogue)
-    {
-        if (PlayerStats.Instance != null) ShowDialogue(PlayerStats.Instance.transform, dialogue.playerDialogue);
-    }
-
-    /// <summary>Whether a speaker's bubble is up: it is still saying its line, or the line has not yet gone.</summary>
-    public bool IsSpeaking(Transform speaker) => speaker != null && speeches.ContainsKey(speaker);
-
-    /// <summary>
-    /// Shows what a speaker says in a bubble over it: typed out, then gone a few seconds later. A new line replaces the
-    /// one it was saying.
-    /// </summary>
-    public void ShowDialogue(Transform speaker, string dialogue)
-    {
-        if (speaker == null || string.IsNullOrEmpty(dialogue)) return;
-        GameObject bubble = null;
-        if (speeches.TryGetValue(speaker, out var speech))
-        {
-            if (speech.typing != null) StopCoroutine(speech.typing);
-            bubble = speech.bubble;
-        }
-        if (bubble == null) bubble = Instantiate(playerDialogueCanvas, speaker.position + new Vector3(0, .2f, 0), Quaternion.identity, speaker);
-        speeches[speaker] = (bubble, StartCoroutine(Say(speaker, bubble, dialogue)));
-    }
-
-    private IEnumerator Say(Transform speaker, GameObject bubble, string words)
-    {
-        TextMeshProUGUI text = bubble.GetComponentInChildren<TextMeshProUGUI>();
-        WaitForSeconds letter = new(SpeechSecondsPerLetter);
-        for (int shown = 1; shown <= words.Length; shown++)
-        {
-            if (bubble == null) break; // the speaker is gone, and its bubble with it
-            text.text = words.Substring(0, shown);
-            yield return letter;
-        }
-        if (bubble != null) yield return new WaitForSeconds(SpeechStaySeconds);
-        if (bubble != null) Destroy(bubble);
-        speeches.Remove(speaker);
-    }
-
-
-
-
 }

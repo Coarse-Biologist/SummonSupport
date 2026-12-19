@@ -96,8 +96,6 @@ public class WorldGenerator : NetworkBehaviour
     [Tooltip("How strongly the walls take their region's colour: 0 shows the material's own colour, 1 the full tint.")]
     [SerializeField, Range(0f, 1f)] private float wallTintStrength = 1f;
     [SerializeField] private Biome_SO[] biomes = new Biome_SO[0];
-    [Tooltip("What the villages' villagers say of the story so far, village by village, and their names. What they say of the elements is the biomes' Villager Lore.")]
-    [SerializeField] private Lore_SO lore;
 
     [Header("Props")]
     [Tooltip("Multiplies every biome's prop densities: along its path's walls (Prop Density) and over its mountain (Mountain Prop Density).")]
@@ -1129,7 +1127,9 @@ public class WorldGenerator : NetworkBehaviour
         return lines;
     }
 
-    private Lore_SO.VillageLore VillageLore(int village) => lore != null && village >= 0 && village < lore.Villages.Length ? lore.Villages[village] : null;
+    // What the villages say of the story so far is the Lore asset's (Lore_SO.Current); what they say of the elements is the biomes'.
+    private static Lore_SO.VillageLore VillageLore(int village) =>
+        village >= 0 && village < Lore_SO.Current.Villages.Length ? Lore_SO.Current.Villages[village] : null;
 
     /// <summary>
     /// Every machine: what a villager says, or null where its line is not written. Read from the lore assets
@@ -1147,14 +1147,14 @@ public class WorldGenerator : NetworkBehaviour
     }
 
     /// <summary>Every machine: a villager's name, picked by its looks' seed; null where the lore names none.</summary>
-    public string VillagerName(int lookSeed) =>
-        lore != null && lore.VillagerNames.Length > 0 ? lore.VillagerNames[(int)((uint)lookSeed % (uint)lore.VillagerNames.Length)] : null;
-
-    /// <summary>The villages' story: what villagers say, their names, and how fast what they say is written out.</summary>
-    public Lore_SO Lore => lore;
+    public string VillagerName(int lookSeed)
+    {
+        string[] names = Lore_SO.Current.VillagerNames;
+        return names.Length > 0 ? names[(int)((uint)lookSeed % (uint)names.Length)] : null;
+    }
 
     /// <summary>Every machine: what a villager running for shelter says when spoken to.</summary>
-    public string VillagerBusyLine => lore != null && !string.IsNullOrEmpty(lore.BusyLine) ? lore.BusyLine : "Not now! Run!";
+    public string VillagerBusyLine => !string.IsNullOrEmpty(Lore_SO.Current.BusyLine) ? Lore_SO.Current.BusyLine : "Not now! Run!";
     #endregion
 
     #region Bosses

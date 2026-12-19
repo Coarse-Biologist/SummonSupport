@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using SummonSupportEvents;
 using UnityEngine.UIElements;
 
 /// <summary>The level's gameplay UI document (GamePlayUI.uxml), which the HUD, the bench and the pause menu use.</summary>
@@ -19,6 +20,16 @@ public class UI_DocHandler : MonoBehaviour
     {
         ui = GetComponent<UIDocument>();
         Instance = this;
+    }
+
+    private void OnEnable() => EventDeclarer.PlayerDialogue?.AddListener(SayPlayerDialogue);
+
+    private void OnDisable() => EventDeclarer.PlayerDialogue?.RemoveListener(SayPlayerDialogue);
+
+    // What the player says aloud (e.g. on reaching a quest's place), in the dialogue box.
+    private void SayPlayerDialogue(DialogueAndAudio_SO dialogue)
+    {
+        if (PlayerStats.Instance != null) Dialogue?.Say(dialogue, PlayerStats.Instance.Name, dialogue.playerDialogue);
     }
 
     /// <summary>A menu button, for the menus that add their buttons as they are used.</summary>

@@ -16426,8 +16426,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   interactCanvas: {fileID: 5192377130266164837, guid: 5b03cbc390e141749ad4f4e55cd9daf3,
     type: 3}
-  playerDialogueCanvas: {fileID: 6711035829678115623, guid: 5c568b1837998cd44a268ea88d1a49c0,
-    type: 3}
   slowDisplaySpeed: 1
   xpTextGUI: {fileID: 3261531576685171997, guid: 08f180a2d45dcb54dbaa31ac532653f6,
     type: 3}

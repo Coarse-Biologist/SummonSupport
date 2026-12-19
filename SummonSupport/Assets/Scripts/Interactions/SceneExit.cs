@@ -19,7 +19,6 @@ public class SceneExit : MonoBehaviour
 
     private bool open;
     private bool leaving;
-    private float nextNotYetTime;
 
     public bool IsOpen => open;
 
@@ -32,9 +31,8 @@ public class SceneExit : MonoBehaviour
         if (leaving || !other.TryGetComponent(out PlayerStats player) || player != PlayerStats.Instance) return;
         if (!open)
         {
-            if (Time.time < nextNotYetTime || FloatingInfoHandler.Instance == null) return;
-            nextNotYetTime = Time.time + 4f;
-            FloatingInfoHandler.Instance.ShowDialogue(player.transform, notYetLine);
+            DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
+            if (box != null) box.Say(this, player.Name, notYetLine);
             return;
         }
         if (NetworkSession.IsOnline)

@@ -997,7 +997,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d52118bb98e857448bbdc38dd7fc5fdc, type: 2}
   - {fileID: 11400000, guid: 042d3cd7a30eb934985b4ccd86ee04a6, type: 2}
   - {fileID: 11400000, guid: 9faa306c42d2d6544af8e897b4631d97, type: 2}
-  lore: {fileID: 11400000, guid: 5d9f3096ed2c474ea25d0442b617bcdf, type: 2}
   propDensityMultiplier: 0
   propScaleMin: 0.1
   propScaleMax: 0.1
@@ -1344,8 +1343,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   interactCanvas: {fileID: 5192377130266164837, guid: 5b03cbc390e141749ad4f4e55cd9daf3,
-    type: 3}
-  playerDialogueCanvas: {fileID: 6711035829678115623, guid: 5c568b1837998cd44a268ea88d1a49c0,
     type: 3}
   xpTextGUI: {fileID: 3261531576685171997, guid: 08f180a2d45dcb54dbaa31ac532653f6,
     type: 3}

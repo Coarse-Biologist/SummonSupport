@@ -166,9 +166,18 @@ public class QuestHandler : NetworkBehaviour
             if (SendsToClients) QuestCompletedRpc(quest.name);
             if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowCompletedQuestInfo(quest);
             GrantCompletionRewards(quest);
-            if (PlayerStats.Instance != null) FloatingInfoHandler.Instance.ShowDialogue(PlayerStats.Instance.transform, "Quest Completed!");
+            ShowCompleted(quest);
         }
     }
+    // The finished quest in the dialogue box: its name, and what its completion says.
+    private static void ShowCompleted(Quest_SO quest)
+    {
+        DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
+        if (box == null) return;
+        string text = string.IsNullOrWhiteSpace(quest.CompletionString) ? quest.QuestName : $"{quest.QuestName}\n{quest.CompletionString}";
+        box.Say(quest, "Quest completed", text);
+    }
+
     // Runs on every machine for its own player, so everyone in the game gets the rewards.
     public void GrantCompletionRewards(Quest_SO quest)
     {

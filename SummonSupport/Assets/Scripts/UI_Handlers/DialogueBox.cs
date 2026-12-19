@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -6,8 +7,9 @@ using UnityEngine.UIElements;
 /// <summary>
 /// The dialogue box low in the middle of the screen (GamePlayUI's DialogueOverlay): who speaks and what they say,
 /// written out letter by letter; a click on the box writes the rest at once.
-/// The tutorial waits for Continue after each of its lines, with the screen dimmed behind them (Ask). Villagers and
-/// guards say theirs over the game, and the box goes by itself a moment after (Say).
+/// The tutorial waits for Continue after each of its lines, with the screen dimmed behind them (Ask). Everything else
+/// said (villagers, guards, notes, the player, finished quests) is said over the game, one after another, each line
+/// going by itself a moment after it is written (Say), timed by the Lore asset (Lore_SO.Current).
 /// It is the game UI's (UI_DocHandler.Dialogue) and runs on the UI's clock, so it writes on while the game is paused.
 /// </summary>
 public class DialogueBox
@@ -20,6 +22,7 @@ public class DialogueBox
     private readonly Label lineLabel;
     private readonly Button continueButton;
     private readonly IVisualElementScheduledItem writing;
+    private readonly Queue<(object speaker, string name, string text)> waiting = new(); // Say's lines, in turn
 
     private string words = "";
     private float letterSeconds;
@@ -72,23 +75,44 @@ public class DialogueBox
     }
 
     /// <summary>
-    /// Shows what a speaker says over the game; the box goes by itself staySeconds after it is written. Not while the
-    /// box waits for an Ask's Continue: then it returns false.
+    /// Shows what a speaker says over the game, written out and then gone by itself (Lore_SO's timing). While the box
+    /// is busy it waits its turn; a speaker already saying something, or waiting to, is not heard twice.
     /// </summary>
-    public bool Say(object speaker, string speakerName, string text, float letterSeconds, float staySeconds)
+    public void Say(object speaker, string speakerName, string text)
     {
-        if (Asking) return false;
-        this.staySeconds = staySeconds;
-        Begin(speaker, speakerName, text, letterSeconds, false);
-        return true;
+        if (string.IsNullOrEmpty(text) || IsSaying(speaker)) return;
+        if (Speaker != null) waiting.Enqueue((speaker, speakerName, text));
+        else SayNow(speaker, speakerName, text);
     }
 
+    /// <summary>Whether the speaker is saying something in the box or waiting to.</summary>
+    public bool IsSaying(object speaker)
+    {
+        if (speaker == null) return false;
+        if (Speaker == speaker) return true;
+        foreach (var line in waiting)
+            if (line.speaker == speaker) return true;
+        return false;
+    }
+
+    /// <summary>Hides the box; whatever waits to be said comes next.</summary>
     public void Hide()
     {
         writing.Pause();
         overlay.style.display = DisplayStyle.None;
         Speaker = null;
         onContinue = null;
+        if (waiting.Count > 0)
+        {
+            var (speaker, name, text) = waiting.Dequeue();
+            SayNow(speaker, name, text);
+        }
+    }
+
+    private void SayNow(object speaker, string speakerName, string text)
+    {
+        staySeconds = Lore_SO.Current.StaySeconds;
+        Begin(speaker, speakerName, text, Lore_SO.Current.LetterSeconds, false);
     }
 
     private void Begin(object speaker, string speakerName, string text, float letterSeconds, bool dimmed)

@@ -346,11 +346,12 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
         // Holding the interact key says it once: not again while it is still being said.
         DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
         WorldGenerator world = WorldGenerator.Instance;
-        if (Dead || Mood == VillagerMood.Hiding || box == null || box.Speaker == (object)this || world == null || world.Lore == null) return;
+        if (Dead || Mood == VillagerMood.Hiding || box == null || box.IsSaying(this) || world == null) return;
         if (interactor == null || !interactor.TryGetComponent(out PlayerStats talker) || talker != PlayerStats.Instance) return;
         string words = Mood == VillagerMood.Fleeing ? world.VillagerBusyLine : world.VillagerLineText(Line);
         if (string.IsNullOrEmpty(words)) words = "...";
-        if (box.Say(this, Name, words, world.Lore.LetterSeconds, world.Lore.StaySeconds)) HideInteractionOption();
+        HideInteractionOption();
+        box.Say(this, Name, words);
     }
     #endregion
 }
