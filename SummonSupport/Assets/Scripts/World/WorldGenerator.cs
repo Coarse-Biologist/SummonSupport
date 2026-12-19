@@ -338,13 +338,15 @@ public class WorldGenerator : NetworkBehaviour
         Layout = null;
         builtVillages.Clear();
         DestroyGroundRamps();
-        // Found by their flag, so a preview survives losing its reference when scripts recompile.
+        // Found by their flag, so a preview survives losing its reference when scripts recompile. Only the generated
+        // meshes go: props and furniture show assets (some built in, like the lore tablet's cube, which have the flag too).
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
             GameObject child = transform.GetChild(i).gameObject;
             if ((child.hideFlags & HideFlags.DontSave) == 0) continue;
             foreach (MeshFilter filter in child.GetComponentsInChildren<MeshFilter>(true))
-                if (filter.sharedMesh != null && (filter.sharedMesh.hideFlags & HideFlags.DontSave) != 0) DestroyImmediate(filter.sharedMesh);
+                if (filter.sharedMesh != null && (filter.sharedMesh.hideFlags & HideFlags.DontSave) != 0 && !UnityEditor.EditorUtility.IsPersistent(filter.sharedMesh))
+                    DestroyImmediate(filter.sharedMesh);
             DestroyImmediate(child);
         }
     }
