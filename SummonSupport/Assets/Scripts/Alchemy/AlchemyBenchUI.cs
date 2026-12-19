@@ -24,7 +24,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     [SerializeField] private int minKnowledgeForElementToggle = 10;
     [Tooltip("Where the minions crafted here appear (empty: by the player).")]
     [SerializeField] private Transform minionSpawnPoint;
-    [Tooltip("Height of the \"Z: Use\" prompt above the bench's feet (its pivot), in metres: low enough to be seen when standing at the bench.")]
+    [Tooltip("Height of the \"Z: Alchemy\" prompt above the bench's feet (its pivot), in metres: low enough to be seen when standing at the bench.")]
     [SerializeField, Min(0)] private float promptHeight = 1.3f;
 
     // The bench's looks (CraftingMenu.uss).
@@ -88,8 +88,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     #region Interaction
 
-    // The prompt is drawn like a guard's or villager's, over the bench (CreatureBarOverlay.ShowPrompt).
-    public void ShowInteractionOption() => CreatureBarOverlay.ShowPrompt(transform, Vector3.up * promptHeight, "Z: Use alchemy bench");
+    public void ShowInteractionOption() => CreatureBarOverlay.ShowPrompt(transform, Vector3.up * promptHeight, "Z: Alchemy");
 
     public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
 
@@ -158,15 +157,28 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     #region Menus
 
-    private BenchMenu MainMenu() => CraftOnly
-        ? new BenchMenu(this, "Craft a minion from the parts you have gathered.")
-            .Opens("Craft Minion", () => new MinionCraftScreen(this))
-            .Does("Quit", QuitAlchemyUI)
-        : new BenchMenu(this, "Manage minions or abilities here at your alchemy station")
+    // While a storm is coming, "All ready" says the local player is ready for it (and leaves the bench): once every
+    // player is, it comes in a few seconds (VillageStorms.ReadyUp).
+    private BenchMenu MainMenu()
+    {
+        if (CraftOnly)
+            return new BenchMenu(this, "Craft a minion from the parts you have gathered.")
+                .Opens("Craft Minion", () => new MinionCraftScreen(this))
+                .Does("Quit", QuitAlchemyUI);
+
+        BenchMenu menu = new BenchMenu(this, "Manage minions or abilities here at your alchemy station")
             .Opens("Player", () => new PlayerUpgradeScreen(this))
             .Opens("Abilities", AbilityMenu)
-            .Opens("Minions", MinionMenu)
-            .Does("Quit", QuitAlchemyUI);
+            .Opens("Minions", MinionMenu);
+        if (VillageStorms.Instance != null && VillageStorms.Instance.CountingDown) menu.Does("All ready", ReadyForStorm);
+        return menu.Does("Quit", QuitAlchemyUI);
+    }
+
+    private void ReadyForStorm()
+    {
+        VillageStorms.Instance.ReadyUp();
+        QuitAlchemyUI();
+    }
 
     private BenchMenu MinionMenu() => new BenchMenu(this, "Craft, upgrade or recycle minions for parts.")
         .Opens("Craft", () => new MinionCraftScreen(this))

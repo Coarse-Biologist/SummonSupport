@@ -326,14 +326,13 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
 
     #region Talking (the local player's machine)
 
-    // The prompt sits over its health bar (CreatureHealthBar.ShowPrompt).
     public void ShowInteractionOption()
     {
         if (Dead || Mood == VillagerMood.Hiding) return;
-        healthBar.ShowPrompt("Z: Talk");
+        CreatureBarOverlay.ShowPrompt(transform, Vector3.zero, "Z: Talk");
     }
 
-    public void HideInteractionOption() => healthBar.HidePrompt();
+    public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
 
     /// <summary>
     /// The local player talks to the villager: a calm villager says its line of its village's lore; a fleeing one has

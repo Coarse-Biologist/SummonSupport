@@ -8,7 +8,9 @@ using UnityEngine;
 /// a quiet countdown shows until the next one; with more players or a higher difficulty several paths can march at
 /// once (BalanceSettings_SO.StormDirectionsAtOnce). While a storm marches the village is under attack (its guards
 /// defend it). When the last storm is cleared the village's gates unlock: the way on, and in later villages the way back.
-/// The host runs the storms; the countdown is shared, so every player sees it.
+/// The host runs the storms; the countdown is shared, so every player sees it, with a faint glow on the HUD where
+/// the next storm's paths meet the village. Once every player has said they are ready (at an alchemy bench) the
+/// countdown drops to a few seconds (BalanceSettings_SO.StormAllReadyCountdown).
 /// </summary>
 public class VillageStorms : NetworkBehaviour
 {
@@ -16,14 +18,25 @@ public class VillageStorms : NetworkBehaviour
 
     [SerializeField] private EnemySpawnHandler spawner;
 
+    /// <summary>The level's storms; null where there are none (the tutorial).</summary>
+    public static VillageStorms Instance { get; private set; }
+
     // When the next storm marches (server time; negative: no storm is coming), and from which directions (a bit each).
     private readonly NetworkVariable<double> sharedCountdownEnd = new(-1);
     private readonly NetworkVariable<int> sharedNextDirections = new();
+    // How many players have said they are ready for it, of how many there are.
+    private readonly NetworkVariable<Vector2Int> sharedReady = new();
     // The same, offline.
     private double countdownEnd = -1;
     private int nextDirections;
+    private Vector2Int ready;
+    // Host or offline: the players ready for the coming storm (offline, the one player is 0).
+    private readonly HashSet<ulong> readyClients = new();
 
     private int shownSeconds = -1; // the countdown on screen, so its text is only rebuilt once a second
+    private Vector2Int shownReady;
+    private int shownDirections; // the directions glowing on the HUD
+    private readonly List<(Vector3 position, Color color)> entrances = new();
     private Coroutine running; // host or offline: the storms of the village the party is in
     private List<Storm> current;
     private Village currentVillage;
@@ -33,6 +46,18 @@ public class VillageStorms : NetworkBehaviour
     private double Now => IsSpawned ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
     private double CountdownEnd => IsSpawned ? sharedCountdownEnd.Value : countdownEnd;
     private int NextDirections => IsSpawned ? sharedNextDirections.Value : nextDirections;
+    private Vector2Int Ready => IsSpawned ? sharedReady.Value : ready;
+
+    /// <summary>Whether a storm is coming, so players can say they are ready for it.</summary>
+    public bool CountingDown => CountdownEnd >= 0;
+
+    void Awake() => Instance = this;
+
+    public override void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        base.OnDestroy();
+    }
 
     /// <summary>A path's storm: where it gathers and the direction it comes from.</summary>
     public struct Storm
@@ -85,7 +110,7 @@ public class VillageStorms : NetworkBehaviour
             int directions = 0;
             foreach (Storm storm in marching) directions |= 1 << storm.Direction;
             SetCountdown(Now + delay, directions);
-            yield return new WaitForSeconds(delay);
+            yield return new WaitUntil(() => Now >= CountdownEnd); // All ready brings it forward
 
             SetCountdown(-1, 0);
             village.SetStormMarching(true);
@@ -109,13 +134,52 @@ public class VillageStorms : NetworkBehaviour
 
     private static int PlayerCount => NetworkSession.IsOnline ? NetworkManager.Singleton.ConnectedClientsIds.Count : 1;
 
+    // A new countdown (or none) starts with nobody ready.
     private void SetCountdown(double end, int directions)
     {
+        readyClients.Clear();
+        SetReady(0);
         countdownEnd = end;
         nextDirections = directions;
         if (!IsSpawned) return;
         sharedCountdownEnd.Value = end;
         sharedNextDirections.Value = directions;
+    }
+
+    /// <summary>The local player says they are ready for the coming storm ("All ready", at an alchemy bench).</summary>
+    public void ReadyUp()
+    {
+        if (IsSpawned) ReadyRpc();
+        else MarkReady(0);
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void ReadyRpc(RpcParams rpcParams = default) => MarkReady(rpcParams.Receive.SenderClientId);
+
+    // Host or offline: once every player is ready, the storm comes in a few seconds.
+    private void MarkReady(ulong clientId)
+    {
+        if (!CountingDown) return;
+        readyClients.Add(clientId);
+        int readyPlayers = 0;
+        if (NetworkSession.IsOnline)
+        {
+            foreach (ulong connected in NetworkManager.Singleton.ConnectedClientsIds)
+                if (readyClients.Contains(connected)) readyPlayers++;
+        }
+        else readyPlayers = readyClients.Count;
+        SetReady(readyPlayers);
+        if (readyPlayers < PlayerCount) return;
+        double soon = Now + Balance.StormAllReadyCountdown;
+        if (soon >= CountdownEnd) return;
+        countdownEnd = soon;
+        if (IsSpawned) sharedCountdownEnd.Value = soon;
+    }
+
+    private void SetReady(int readyPlayers)
+    {
+        ready = new Vector2Int(readyPlayers, PlayerCount);
+        if (IsSpawned && IsServer) sharedReady.Value = ready;
     }
 
     [Rpc(SendTo.Everyone)]
@@ -126,10 +190,33 @@ public class VillageStorms : NetworkBehaviour
     void Update()
     {
         if (PlayerUIHandler.Instance == null) return;
+        ShowEntrances(CountingDown ? NextDirections : 0);
         int seconds = CountdownEnd < 0 ? -1 : Mathf.Max(0, Mathf.CeilToInt((float)(CountdownEnd - Now)));
-        if (seconds == shownSeconds) return;
+        if (seconds == shownSeconds && Ready == shownReady) return;
         shownSeconds = seconds;
-        PlayerUIHandler.Instance.ShowStormCountdown(seconds < 0 ? null : $"Storm from the {DirectionText(NextDirections)} in {seconds}");
+        shownReady = Ready;
+        string readyText = shownReady.x > 0 && shownReady.x < shownReady.y ? $" ({shownReady.x}/{shownReady.y} ready)" : "";
+        PlayerUIHandler.Instance.ShowStormCountdown(seconds < 0 ? null : $"Storm from the {DirectionText(NextDirections)} in {seconds}{readyText}");
+    }
+
+    // Every machine: the HUD glows where the coming storm's paths meet the village (the layout is the same everywhere).
+    private void ShowEntrances(int directions)
+    {
+        if (directions == shownDirections) return;
+        shownDirections = directions;
+        entrances.Clear();
+        WorldGenerator world = WorldGenerator.Instance;
+        if (directions != 0 && world != null && world.Layout != null)
+        {
+            VillageLayout village = world.Layout.Villages[world.CurrentVillage];
+            foreach (PathLayout path in village.Paths)
+            {
+                if ((directions & (1 << path.Direction)) == 0) continue;
+                Vector3 entrance = village.Center + WorldLayout.DirectionVector(path.Direction) * village.Radius + Vector3.up;
+                entrances.Add((entrance, ColorChanger.GetColorFromElementDict(path.Element)));
+            }
+        }
+        PlayerUIHandler.Instance.ShowStormEntrances(entrances);
     }
 
     private static string DirectionText(int directions)

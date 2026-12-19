@@ -135,7 +135,7 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
 
     /// <summary>
     /// Shows the being's interaction prompt over its head, above its bars (even while they are hidden), until
-    /// HidePrompt. The local player's machine only: the InteractHandler asks for it while the player is in reach.
+    /// HidePrompt. Interactables ask through CreatureBarOverlay.ShowPrompt.
     /// </summary>
     public void ShowPrompt(string text)
     {
@@ -144,6 +144,8 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
     }
 
     public void HidePrompt() => ShowPrompt(null);
+
+    public bool HasPrompt => prompt != null;
 
     public void HighlightHealthbar(float duration) => Bar?.Highlight(duration);
 

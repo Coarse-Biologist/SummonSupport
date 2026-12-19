@@ -1,6 +1,5 @@
 using Quest;
 using SummonSupportEvents;
-using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -35,7 +34,6 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     [field: SerializeField] public Transform DestinationDoor { get; protected set; }
     [field: SerializeField] public Transform canvasSpawnLoc { get; private set; }
     private Quaternion startRotation;
-    private TextMeshProUGUI infoCanvasText;
 
     private static int AffinityToOpen => BalanceSettings_SO.Current.ElementalDoorAffinity;
 
@@ -88,7 +86,7 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     void OnDisable()
     {
         EventDeclarer.QuestCompleted?.RemoveListener(CheckQuestRelatedDoor);
-
+        CreatureBarOverlay.HidePrompt(canvasSpawnLoc);
     }
 
     public void Interact(GameObject interactor)
@@ -97,7 +95,7 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
         if (Locked && !CanUnlock(livingBeing))
         {
             nextToggleTime = Time.time + readyCooldownTime;
-            FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, "Failed to open");
+            SetPromptText(elementalRequisite != Element.None ? $"Needs {AffinityToOpen} {elementalRequisite}" : "Locked");
             return;
         }
 
@@ -138,14 +136,13 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     public void ShowInteractionOption()
     {
         localPlayerInRange = true;
-        infoCanvasText = FloatingInfoHandler.Instance.ShowInteractionOption(canvasSpawnLoc.position, PromptText());
+        SetPromptText(PromptText());
     }
 
     public void HideInteractionOption()
     {
         localPlayerInRange = false;
-        FloatingInfoHandler.Instance.HideInteractionOption();
-
+        CreatureBarOverlay.HidePrompt(canvasSpawnLoc);
     }
 
     /// <summary>Locks or unlocks the door. Online, only the host's call counts; it reaches every machine.</summary>
@@ -168,9 +165,9 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
 
     private string PromptText()
     {
-        if (Open) return "Z to Close";
-        if (!Locked) return "Z to Open";
-        return elementalRequisite != Element.None ? $"Z to Open (needs {AffinityToOpen} {elementalRequisite} affinity)" : "Locked";
+        if (Open) return "Z: Close";
+        if (!Locked) return "Z: Open";
+        return elementalRequisite != Element.None ? $"Z: Open ({AffinityToOpen} {elementalRequisite})" : "Locked";
     }
 
     void HandleOpen(bool teleportLocalPlayer)
@@ -194,7 +191,7 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     // Another player can move the door while the local player isn't near it, when there's no prompt of ours to update.
     private void SetPromptText(string text)
     {
-        if (localPlayerInRange && infoCanvasText != null) infoCanvasText.text = text;
+        if (localPlayerInRange) CreatureBarOverlay.ShowPrompt(canvasSpawnLoc, Vector3.zero, text);
     }
 
 }

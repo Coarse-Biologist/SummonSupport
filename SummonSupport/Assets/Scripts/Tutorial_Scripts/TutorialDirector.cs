@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 ///
 /// The hint is GamePlayUI's TutorialHint. While a line is shown the player
 /// stands still and has the cursor (over the bench, the bench keeps both), and the rest of the game UI fades back.
-/// The hint gives way while an interaction prompt is up in the world, which already says the same (e.g. "Z to ...").
+/// The hint gives way while an interaction prompt is up in the world, which already says the same (e.g. "Z: Gather").
 /// </summary>
 public class TutorialDirector : MonoBehaviour
 {
@@ -143,7 +143,7 @@ public class TutorialDirector : MonoBehaviour
 
     private string HintNow()
     {
-        if (FloatingInfoHandler.Instance != null && FloatingInfoHandler.Instance.InteractionOptionShown) return null;
+        if (CreatureBarOverlay.PromptShown) return null;
         if (Step.goal == TutorialGoal.CraftMinion && bench != null && !bench.InUse) return openBenchHint;
         return Step.hint;
     }

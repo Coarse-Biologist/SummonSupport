@@ -24,7 +24,6 @@ public class LootChest : NetworkBehaviour, I_Interactable
     private SpawnLocationInfo returnTrip; // host or offline: the creatures that come onto the room's path once it is opened
     private bool opened;
     public bool Opened => opened;
-    private bool localPlayerInRange; // whether the local player is being shown this chest's prompt
 
     // The bench upgrades a chest can give (those PlayerProgression.GainLevelRewards applies).
     private static readonly LevelRewards[] Upgrades =
@@ -110,7 +109,7 @@ public class LootChest : NetworkBehaviour, I_Interactable
     {
         opened = true;
         if (lid != null) lid.localRotation *= Quaternion.Euler(lidOpenRotation);
-        if (localPlayerInRange) FloatingInfoHandler.Instance.HideInteractionOption();
+        HideInteractionOption();
     }
 
     private void GrantRewards()
@@ -172,13 +171,10 @@ public class LootChest : NetworkBehaviour, I_Interactable
 
     public void ShowInteractionOption()
     {
-        localPlayerInRange = true;
-        if (!opened) FloatingInfoHandler.Instance.ShowInteractionOption(transform.position + Vector3.up, "Z to Open");
+        if (!opened) CreatureBarOverlay.ShowPrompt(transform, Vector3.up, "Z: Open");
     }
 
-    public void HideInteractionOption()
-    {
-        localPlayerInRange = false;
-        FloatingInfoHandler.Instance.HideInteractionOption();
-    }
+    public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
+
+    private void OnDisable() => HideInteractionOption();
 }

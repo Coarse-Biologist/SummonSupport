@@ -17,7 +17,7 @@ using UnityEngine;
 /// Its AI is the creature AI (AIStateHandler and its states), run by the host (or single player). Clients learn who a
 /// guard goes with and whether it is on duty through NetworkCreature, for the interaction prompt and the commands.
 /// </summary>
-[RequireComponent(typeof(AIStateHandler), typeof(CreatureHealthBar))]
+[RequireComponent(typeof(AIStateHandler))]
 public class GuardStats : LivingBeing, I_Downable, I_Interactable
 {
     private const float AnswerCooldown = 0.75f; // holding the interact key asks once
@@ -38,8 +38,8 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
 
     private AIStateHandler stateHandler;
     private NetworkCreature networkCreature;
-    private CreatureHealthBar healthBar;
     private float nextAnswerTime;
+    private bool promptShown; // the local player is in reach, so its prompt follows what it would answer
     private float recoverAt = -1f;
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
@@ -67,7 +67,6 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
         base.Awake();
         stateHandler = GetComponent<AIStateHandler>();
         networkCreature = GetComponent<NetworkCreature>();
-        healthBar = GetComponent<CreatureHealthBar>();
         Post = transform.position; // a guard placed by hand keeps watch where it stands
     }
 
@@ -139,8 +138,9 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
             SetLeader(null);
             return "Back to my post, then.";
         }
+        if (OnDuty) return "No time!"; // it can't be asked along while its village is under attack
         SetLeader(asker);
-        return OnDuty ? "Not while the village is under attack! I'll come once it is safe." : "Lead the way.";
+        return "Lead the way.";
     }
 
     /// <summary>
@@ -156,6 +156,7 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
         }
         else if (Dead) ScheduleRecovery();
         ShareState();
+        RefreshPrompt();
     }
 
     /// <summary>The party left its village: it stops going with anyone and is back at its post at once.</summary>
@@ -170,6 +171,7 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
         Leader = leader;
         stateHandler.ClearOrder(); // the old leader's orders end
         ShareState();
+        RefreshPrompt();
     }
 
     private void ScheduleRecovery()
@@ -224,14 +226,25 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
     #endregion
 
     #region Interaction (the local player's machine)
-    // The prompt sits over its health bar (CreatureHealthBar.ShowPrompt).
+    // While its village is under attack it can't be asked along: it has no time.
     public void ShowInteractionOption()
     {
+        promptShown = true;
         if (Dead) return;
-        healthBar.ShowPrompt(AskedByLocalPlayer ? "Z: withdraw" : "Z: summon");
+        CreatureBarOverlay.ShowPrompt(transform, Vector3.zero, OnDuty && !AskedByLocalPlayer ? "No time!" : AskedByLocalPlayer ? "Z: withdraw" : "Z: summon");
     }
 
-    public void HideInteractionOption() => healthBar.HidePrompt();
+    public void HideInteractionOption()
+    {
+        promptShown = false;
+        CreatureBarOverlay.HidePrompt(transform);
+    }
+
+    /// <summary>Every machine: who it goes with or whether it is on duty changed, so its prompt (if shown) may say otherwise.</summary>
+    public void RefreshPrompt()
+    {
+        if (promptShown) ShowInteractionOption();
+    }
 
     public void Interact(GameObject interactor)
     {

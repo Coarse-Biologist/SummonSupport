@@ -13,7 +13,7 @@ public class TutorialRemains : MonoBehaviour, I_Interactable
     [SerializeField] private List<AlchemyLoot> parts = new() { AlchemyLoot.HulkingOrgans, AlchemyLoot.WretchedOrgans, AlchemyLoot.HulkingCore, AlchemyLoot.PowerfulCore };
     [Tooltip("The element the parts carry (None: no element).")]
     [SerializeField] private Element element = Element.None;
-    [SerializeField] private string interactionText = "Z: Gather remains";
+    [SerializeField] private string interactionText = "Z: Gather";
     [Tooltip("Where the parts fall, around this (empty: the remains' own position).")]
     [SerializeField] private Transform dropPoint;
 
@@ -34,7 +34,6 @@ public class TutorialRemains : MonoBehaviour, I_Interactable
         }
     }
 
-    // The prompt is drawn like a guard's or villager's, over the remains (CreatureBarOverlay.ShowPrompt).
     public void ShowInteractionOption()
     {
         if (!Gathered) CreatureBarOverlay.ShowPrompt(transform, Vector3.up * 1.5f, interactionText);

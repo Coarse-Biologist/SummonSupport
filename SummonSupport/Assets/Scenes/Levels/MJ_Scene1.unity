@@ -1422,8 +1422,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a9a69d9a7f214540a454e3b4c7a35f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  interactCanvas: {fileID: 6566505710706975212, guid: b63aca48910e05045b02d555dea0ef42,
-    type: 3}
 --- !u!114 &1724141749
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2332,12 +2330,6 @@ PrefabInstance:
       propertyPath: UIPrefabAssets
       value: 
       objectReference: {fileID: 9197481963319205126, guid: c15b1de4ff1c07b46b4eb75eb86be33b,
-        type: 3}
-    - target: {fileID: 5117135072212509967, guid: 8718351146758e64e82ee8d98f6a7408,
-        type: 3}
-      propertyPath: interactCanvas
-      value: 
-      objectReference: {fileID: 6566505710706975212, guid: b63aca48910e05045b02d555dea0ef42,
         type: 3}
     - target: {fileID: 5117135072212509967, guid: 8718351146758e64e82ee8d98f6a7408,
         type: 3}

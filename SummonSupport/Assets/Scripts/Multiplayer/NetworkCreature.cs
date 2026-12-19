@@ -90,6 +90,7 @@ public class NetworkCreature : NetworkCombatant
         }
 
         SpawnVillager();
+        SpawnGuard();
         SpawnBoss();
 
         if (IsServer) return;
@@ -114,6 +115,8 @@ public class NetworkCreature : NetworkCombatant
         crafterClientId.OnValueChanged -= OnCrafterChanged;
         craftRequestId.OnValueChanged -= OnCraftRequestChanged;
         villagerMood.OnValueChanged -= OnVillagerMoodChanged;
+        guardLeaderClientId.OnValueChanged -= OnGuardLeaderChanged;
+        guardOnDuty.OnValueChanged -= OnGuardOnDutyChanged;
         bossFightStage.OnValueChanged -= OnBossFightStageChanged;
         spawnedMinions.Remove(this);
     }
@@ -416,6 +419,17 @@ public class NetworkCreature : NetworkCombatant
 
     public ulong GuardLeaderClientId => guardLeaderClientId.Value;
     public bool GuardOnDuty => guardOnDuty.Value;
+
+    // Clients: a guard's prompt follows who it goes with and whether it is on duty.
+    private void SpawnGuard()
+    {
+        if (IsServer || !TryGetComponent(out GuardStats _)) return;
+        guardLeaderClientId.OnValueChanged += OnGuardLeaderChanged;
+        guardOnDuty.OnValueChanged += OnGuardOnDutyChanged;
+    }
+
+    private void OnGuardLeaderChanged(ulong previous, ulong next) => GetComponent<GuardStats>().RefreshPrompt();
+    private void OnGuardOnDutyChanged(bool previous, bool next) => GetComponent<GuardStats>().RefreshPrompt();
 
     /// <summary>Host side: shares who a guard goes with and whether it is on duty.</summary>
     public void ShareGuardState(ulong leaderClientId, bool onDuty)

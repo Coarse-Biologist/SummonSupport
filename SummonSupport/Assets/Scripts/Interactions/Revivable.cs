@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -9,9 +10,13 @@ using UnityEngine;
 public class Revivable : MonoBehaviour, I_Interactable
 {
     private const float ReachRadius = 2.5f;
+    private const string ProgressText = "Reviving...";
+    // The prompt's place over a being without bars of its own (a player); one with bars has it over them.
+    private static readonly Vector3 PromptOffset = Vector3.up * 2f;
 
     public bool resurrecting { private set; get; } = false;
     private SphereCollider reachTrigger;
+    private Coroutine progress;
 
     /// <summary>Marks a being as down (it can be resurrected) or back up. Doing the same one twice does nothing.</summary>
     public static void SetDown(LivingBeing being, bool down)
@@ -33,13 +38,11 @@ public class Revivable : MonoBehaviour, I_Interactable
     private void OnDestroy()
     {
         if (reachTrigger != null) Destroy(reachTrigger);
+        HideInteractionOption();
         if (TryGetComponent(out AIStateHandler stateHandler)) stateHandler.SetDead(false);
     }
 
-    public void HideInteractionOption()
-    {
-        FloatingInfoHandler.Instance.HideInteractionOption();
-    }
+    public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
 
     public void Interact(GameObject interactor)
     {
@@ -47,7 +50,7 @@ public class Revivable : MonoBehaviour, I_Interactable
         if (interactor.TryGetComponent(out I_Resurrector resurrector))
         {
             SetResurrecting(true);
-            FloatingInfoHandler.Instance.DisplayIncrementalText(transform, "Resurrecting...", resurrector.ResurrectTime);
+            progress = StartCoroutine(ShowProgress(resurrector.ResurrectTime));
             resurrector.Resurrect(gameObject, this);
         }
     }
@@ -67,12 +70,30 @@ public class Revivable : MonoBehaviour, I_Interactable
     {
         if (resurrecting) return;
         bool accepted = PlayerStats.Instance == null || Accepts(PlayerStats.Instance);
-        FloatingInfoHandler.Instance.ShowInteractionOption(transform.position, accepted ? "Z to resurrect" : "Beyond your skill to bring back");
+        CreatureBarOverlay.ShowPrompt(transform, PromptOffset, accepted ? "Z: Revive" : "Can't revive");
     }
 
+    /// <summary>Whether it is being resurrected; an interrupted resurrection takes its progress away.</summary>
     public void SetResurrecting(bool isResurrecting)
     {
         resurrecting = isResurrecting;
+        if (isResurrecting || progress == null) return;
+        StopCoroutine(progress);
+        progress = null;
+        HideInteractionOption();
+    }
+
+    // The prompt spells out "Reviving..." over the resurrection's time, so it shows how far along it is.
+    private IEnumerator ShowProgress(float seconds)
+    {
+        WaitForSeconds step = new(seconds / ProgressText.Length);
+        for (int shown = 1; shown <= ProgressText.Length; shown++)
+        {
+            CreatureBarOverlay.ShowPrompt(transform, PromptOffset, ProgressText.Substring(0, shown));
+            yield return step;
+        }
+        progress = null;
+        HideInteractionOption();
     }
 
 }

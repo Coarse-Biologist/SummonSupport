@@ -210,6 +210,13 @@ public class LootSpawnHandler : MonoBehaviour
         {
             if (!drop.setMaterial && drop.element != Element.None && instance.TryGetComponent(out ParticleSystem ps))
                 ColorChanger.ChangeParticleSystemColor(drop.element, ps);
+            // An organ glows (its lights) in the colour of the creature's element; one without an element keeps its own.
+            bool isOrgan = drop.prefabIndex >= FirstOrganIndex && drop.prefabIndex < FirstOrganIndex + OrganPrefabs.Length;
+            if (isOrgan && drop.element != Element.None)
+            {
+                Color glow = ColorChanger.GetColorFromElementDict(drop.element);
+                foreach (Light light in instance.GetComponentsInChildren<Light>()) light.color = glow;
+            }
             return instance;
         }
 

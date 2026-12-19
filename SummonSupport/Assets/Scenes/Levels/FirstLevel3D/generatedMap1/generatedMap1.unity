@@ -1342,8 +1342,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a9a69d9a7f214540a454e3b4c7a35f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  interactCanvas: {fileID: 5192377130266164837, guid: 5b03cbc390e141749ad4f4e55cd9daf3,
-    type: 3}
   xpTextGUI: {fileID: 3261531576685171997, guid: 08f180a2d45dcb54dbaa31ac532653f6,
     type: 3}
 --- !u!114 &1724141749

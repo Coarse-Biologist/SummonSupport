@@ -7,9 +7,9 @@ using UnityEngine.UIElements;
 /// "CreatureBars" element of GamePlayUI.uxml, instead of a world-space canvas per creature. Bars are pooled: a creature
 /// takes one while it is enabled and gives it back when disabled. Each frame every bar is moved to the screen position
 /// of its creature's head; a bar only moves by its transform, so following its creature costs no layout. A bar also
-/// carries its creature's interaction prompt (e.g. "Z: Talk"), above the bars, so a being's prompt needs no canvas of
-/// its own; things without bars (the alchemy bench) show theirs the same way, on a bar of their own with only the
-/// prompt (ShowPrompt). Looks: CreatureBars.uss.
+/// carries its creature's interaction prompt (e.g. "Z: Talk"), above the bars. Every interactable shows its prompt here
+/// (ShowPrompt): a being with bars over them, anything else (doors, chests, the bench, notes) on a bar of its own that
+/// shows only the prompt. Looks: CreatureBars.uss.
 /// </summary>
 [RequireComponent(typeof(UIDocument))]
 public class CreatureBarOverlay : MonoBehaviour
@@ -46,12 +46,33 @@ public class CreatureBarOverlay : MonoBehaviour
     public static void Add(CreatureHealthBar creature) => creatures.Add(creature);
 
     /// <summary>
-    /// Shows an interaction prompt over something without bars of its own (the alchemy bench), at
-    /// <paramref name="offset"/> from <paramref name="anchor"/>, until HidePrompt. The local player's machine only.
+    /// Shows an interactable's prompt until HidePrompt; showing it again changes its text. Over a being with bars
+    /// (CreatureHealthBar) it sits above them; anything else's sits at <paramref name="offset"/> from
+    /// <paramref name="anchor"/>. The local player's machine only: the InteractHandler asks for it while in reach.
     /// </summary>
-    public static void ShowPrompt(Transform anchor, Vector3 offset, string text) => prompts[anchor] = (offset, text);
+    public static void ShowPrompt(Transform anchor, Vector3 offset, string text)
+    {
+        if (anchor.TryGetComponent(out CreatureHealthBar creature) && creature.isActiveAndEnabled) creature.ShowPrompt(text);
+        else prompts[anchor] = (offset, text);
+    }
 
-    public static void HidePrompt(Transform anchor) => prompts.Remove(anchor);
+    /// <summary>Whether any interactable's prompt is up (the tutorial holds its hints meanwhile).</summary>
+    public static bool PromptShown
+    {
+        get
+        {
+            if (prompts.Count > 0) return true;
+            foreach (CreatureHealthBar creature in creatures)
+                if (creature.HasPrompt) return true;
+            return false;
+        }
+    }
+
+    public static void HidePrompt(Transform anchor)
+    {
+        if (anchor.TryGetComponent(out CreatureHealthBar creature)) creature.HidePrompt();
+        prompts.Remove(anchor);
+    }
 
     public static void Remove(CreatureHealthBar creature)
     {

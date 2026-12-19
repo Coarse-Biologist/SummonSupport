@@ -241,9 +241,11 @@ public class BalanceSettings_SO : ScriptableObject
 
     [Header("World: storms")]
     [Tooltip("Seconds before a village's first storm marches.")]
-    [SerializeField, Min(0)] private float firstStormDelay = 60f;
+    [SerializeField, Min(0)] private float firstStormDelay = 300f;
     [Tooltip("Seconds between clearing a storm and the next one marching.")]
-    [SerializeField, Min(0)] private float stormCountdown = 30f;
+    [SerializeField, Min(0)] private float stormCountdown = 300f;
+    [Tooltip("Seconds left before the next storm once every player has said they are ready at an alchemy bench (\"All ready\").")]
+    [SerializeField, Min(0)] private float stormAllReadyCountdown = 5f;
     [SerializeField, Min(1)] private int stormWaves = 3;
     [Tooltip("Creatures per wave of a storm, before the difficulty adds some.")]
     [SerializeField, Min(1)] private int stormCreaturesPerWave = 4;
@@ -626,6 +628,7 @@ public class BalanceSettings_SO : ScriptableObject
     public int RoomTools => roomTools;
     public float FirstStormDelay => firstStormDelay;
     public float StormCountdown => stormCountdown;
+    public float StormAllReadyCountdown => stormAllReadyCountdown;
     public int StormWaves => stormWaves;
     public int StormCreaturesPerWave => stormCreaturesPerWave;
     public int StormSecondsPerWave => stormSecondsPerWave;
