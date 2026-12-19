@@ -1012,7 +1012,7 @@ MonoBehaviour:
     type: 3}
   benchPrefab: {fileID: 7643038678776894386, guid: 7328986a125173a4c8c04b292083f431,
     type: 3}
-  northSignPrefab: {fileID: 0}
+  northSignPrefab: {fileID: 919132149155446097, guid: 15482a9027d743e4d869cc0629f0e285, type: 3}
   northSignArrowYaw: 0
   northSignOffset: {x: 0, y: 3}
   guardPrefab: {fileID: 8028574126845634661, guid: 999e780fe6c622b40baf5b716a9072cc,

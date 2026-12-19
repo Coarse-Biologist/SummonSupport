@@ -761,7 +761,8 @@ public class WorldGenerator : NetworkBehaviour
         if (benchPrefab != null) Instantiate(benchPrefab, OnGround(world, center), benchPrefab.transform.rotation, world.Root);
         if (northSignPrefab == null) return;
         Vector3 at = center + new Vector3(northSignOffset.x, 0f, northSignOffset.y);
-        Quaternion arrowNorth = Quaternion.LookRotation(WorldLayout.DirectionVector(0)) * Quaternion.Euler(0f, -northSignArrowYaw, 0f);
+        // Turned about the vertical on top of the prefab's own rotation (an imported model's stands it upright).
+        Quaternion arrowNorth = Quaternion.LookRotation(WorldLayout.DirectionVector(0)) * Quaternion.Euler(0f, -northSignArrowYaw, 0f) * northSignPrefab.transform.rotation;
         Instantiate(northSignPrefab, OnGround(world, at), arrowNorth, world.Root);
     }
 
