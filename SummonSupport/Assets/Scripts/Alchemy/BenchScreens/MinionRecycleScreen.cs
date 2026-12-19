@@ -10,7 +10,7 @@ public class MinionRecycleScreen : BenchScreen
         Bench.SetInstructionsText("Which Minion would you like to recycle for components?");
         Bench.CreateButton("Confirm", Bench.ActionsPanel, Recycle);
         Bench.CreateButton("Clear Selection", Bench.ActionsPanel, () => minionToRecycle = null);
-        foreach (MinionStats minion in Bench.AlchemyHandler.activeMinions)
+        foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
             Bench.CreateButton($"Recycle {minion.Name}", Bench.ListPanel, () => minionToRecycle = minion);
     }
 

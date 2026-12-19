@@ -119,6 +119,16 @@ public class WorldGenerator : NetworkBehaviour
     [Tooltip("Local prefab: the door at the back of each room that cannot be opened.")]
     [SerializeField] private GameObject sealedDoorPrefab;
 
+    [Header("Village centre")]
+    [Tooltip("Local prefab with an AlchemyBenchUI: the bench at the centre of every village, standing as the prefab is turned.")]
+    [SerializeField] private GameObject benchPrefab;
+    [Tooltip("Local prefab: the sign by the bench that shows which way north is, the way storms are announced from (\"Storm from the north\"). It is turned so that its arrow points north (+z).")]
+    [SerializeField] private GameObject northSignPrefab;
+    [Tooltip("Which way the sign's arrow points in the prefab, in degrees clockwise from its forward (blue axis) seen from above: 0 when the arrow points along forward, 90 along its right (red axis).")]
+    [SerializeField, Range(-180f, 180f)] private float northSignArrowYaw;
+    [Tooltip("Where the sign stands from the village centre, in metres (x east, z north).")]
+    [SerializeField] private Vector2 northSignOffset = new(0f, 3f);
+
     [Header("Village inhabitants")]
     [Tooltip("Network prefab with a GuardStats: the villages' guards. How many there are and their stats are in the balance settings (Village: guards).")]
     [SerializeField] private GameObject guardPrefab;
@@ -246,7 +256,8 @@ public class WorldGenerator : NetworkBehaviour
     }
 
     /// <summary>
-    /// What every machine builds itself from the seed: ground, walls, props and room furniture. One step per frame
+    /// What every machine builds itself from the seed: ground, walls, props, room furniture and the village centre's
+    /// bench and north sign. One step per frame
     /// when run as a coroutine, so the loading screen keeps drawing; <paramref name="progress"/> hears how far it is.
     /// </summary>
     private IEnumerator BuildVillage(int index, Action<float> progress)
@@ -261,6 +272,7 @@ public class WorldGenerator : NetworkBehaviour
         if (flatPlaneOnly)
         {
             BuildFlatPlane(village);
+            PlaceVillageFurniture(village);
             progress?.Invoke(1f);
             Debug.Log($"[World] built the flat test plane ({flatPlaneSize:F0} m) for village {index + 1}.");
             yield break;
@@ -286,6 +298,7 @@ public class WorldGenerator : NetworkBehaviour
         }
         PlaceMountainProps(village, propRandom);
         PlaceRoomFurniture(village);
+        PlaceVillageFurniture(village);
         progress?.Invoke(1f);
 
         int vertices = 0;
@@ -742,6 +755,17 @@ public class WorldGenerator : NetworkBehaviour
 
             Instantiate(sealedDoorPrefab, OnGround(world, path.RoomCenter + path.DoorFacing * (shape.RoomSize * 0.5f - 0.3f)), Quaternion.LookRotation(-path.DoorFacing), world.Root);
         }
+    }
+
+    // What each machine places at the village centre itself: the alchemy bench, and the sign whose arrow points north.
+    private void PlaceVillageFurniture(VillageWorld world)
+    {
+        Vector3 center = world.Layout.Center;
+        if (benchPrefab != null) Instantiate(benchPrefab, OnGround(world, center), benchPrefab.transform.rotation, world.Root);
+        if (northSignPrefab == null) return;
+        Vector3 at = center + new Vector3(northSignOffset.x, 0f, northSignOffset.y);
+        Quaternion arrowNorth = Quaternion.LookRotation(WorldLayout.DirectionVector(0)) * Quaternion.Euler(0f, -northSignArrowYaw, 0f);
+        Instantiate(northSignPrefab, OnGround(world, at), arrowNorth, world.Root);
     }
 
     // The point on the ground of the village, path or room under it (see WorldTerrain.GroundHeightAt: inside them only).

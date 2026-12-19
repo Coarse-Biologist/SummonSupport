@@ -31,7 +31,7 @@ public class AbilitySlotScreen : BenchScreen
         Bench.SetInstructionsText("Select whose abilities you would like to slot.");
         VisualElement beingRow = Bench.CreateButtonRow(Bench.ListPanel);
         Bench.CreateButton("Player Abilities", beingRow, () => Bench.Open(new AbilitySlotScreen(Bench, PlayerStats.Instance)));
-        foreach (MinionStats minion in Bench.AlchemyHandler.activeMinions)
+        foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
         {
             string label = minion.abilityHandler is CreatureAbilityHandler creatureHandler
                 ? $"{minion.Name} ({creatureHandler.MaxAbilitySlots} slots)"

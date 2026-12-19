@@ -9,7 +9,7 @@ public class MinionUpgradeScreen : CraftingPotentialScreen
 
     public override void Show()
     {
-        foreach (MinionStats minion in Bench.AlchemyHandler.activeMinions)
+        foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
             Bench.CreateButton($"Upgrade {minion.Name}", Bench.ListPanel, () => SelectMinion(minion));
         ShowUpgradeInfo();
         Bench.CreateButton("Confirm", Bench.ActionsPanel, Upgrade);
@@ -31,7 +31,7 @@ public class MinionUpgradeScreen : CraftingPotentialScreen
     private void Upgrade()
     {
         if (minionToUpgrade == null) return;
-        string results = Bench.AlchemyHandler.HandleUpgradeResults(minionToUpgrade, selectedPotential, selectedElement);
+        string results = AlchemyHandler.Instance.HandleUpgradeResults(minionToUpgrade, selectedPotential, selectedElement);
         ClearSelection();
         Bench.Redraw();
         Bench.SetInstructionsText(results);

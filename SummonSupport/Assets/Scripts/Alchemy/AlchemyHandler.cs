@@ -38,7 +38,6 @@ public class AlchemyHandler : NetworkBehaviour
     public static AlchemyHandler Instance { get; private set; }
 
 
-    [field: SerializeField] public Transform SpawnLocation { get; private set; }
 
     // Online crafting: what the local player paid for each minion it asked the host to spawn.
     private uint nextCraftRequestId;
@@ -76,9 +75,10 @@ public class AlchemyHandler : NetworkBehaviour
     /// </summary>
     /// <param name="combinedPotential">The selected ingredient types.</param>
     /// <param name="elementList">The list of elements which the ether will affect.</param>
+    /// <param name="spawnPos">Where the minion appears: by the bench it was crafted at.</param>
     /// <returns> A description string of the resuls of crafting.</returns>
     /// 
-    public string HandleCraftingResults(Dictionary<CraftingPotential, int> combinedPotential, Element element)
+    public string HandleCraftingResults(Dictionary<CraftingPotential, int> combinedPotential, Element element, Vector3 spawnPos)
     {
         string craftingResults = "";
 
@@ -93,9 +93,6 @@ public class AlchemyHandler : NetworkBehaviour
         {
             if (minionPrefab != null)
             {
-                Vector3 spawnPos = PlayerStats.Instance.transform.position;
-                if (SpawnLocation != null) spawnPos = SpawnLocation.position;
-
                 if (NetworkSession.IsOnline) return RequestNetworkCraft(combinedPotential, element, spawnPos);
 
                 craftedMinion = Instantiate(minionPrefab, spawnPos, Quaternion.identity);

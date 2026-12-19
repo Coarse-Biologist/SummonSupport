@@ -1,49 +1,38 @@
 using UnityEngine;
 
-public class AlchemyObjectInteraction : MonoBehaviour, I_Interactable
+/// <summary>
+/// The potions a player holds while working at the alchemy bench (AlchemyBenchUI): one in each hand, from when
+/// they start using it until they leave it. The hands are the player's own bones (NetworkPlayer.LeftHand / RightHand).
+/// </summary>
+public class AlchemyObjectInteraction : MonoBehaviour
 {
-    [field: SerializeField] Transform playerHand_L;
-    [field: SerializeField] Transform playerHand_R;
-    [field: SerializeField] GameObject potion1;
-
-    [field: SerializeField] GameObject potion2;
-    private static Quaternion upsideDownRotation = new Quaternion(0, 180, 0, 0);
+    [SerializeField] private GameObject potion1;
+    [SerializeField] private GameObject potion2;
+    private static readonly Quaternion upsideDownRotation = new(0, 180, 0, 0);
 
     private GameObject leftPotion;
     private GameObject rightPotion;
 
-    public void SetPlayerHands(Transform left, Transform right)
+    /// <summary>Puts a potion in each of the player's hands.</summary>
+    public void HoldPotions(GameObject player)
     {
-        playerHand_L = left;
-        playerHand_R = right;
+        if (leftPotion != null || rightPotion != null || !player.TryGetComponent(out NetworkPlayer networkPlayer)) return;
+        leftPotion = Hold(potion1, networkPlayer.LeftHand);
+        rightPotion = Hold(potion2, networkPlayer.RightHand);
     }
 
-    public void HideInteractionOption()
+    public void PutPotionsAway()
     {
-        if (leftPotion != null && rightPotion != null)
-        {
-            Destroy(leftPotion);
-            Destroy(rightPotion);
-            leftPotion = null;
-            rightPotion = null;
-        }
-        else Debug.Log("No potions to delete");
+        if (leftPotion != null) Destroy(leftPotion);
+        if (rightPotion != null) Destroy(rightPotion);
+        leftPotion = rightPotion = null;
     }
 
-    public void Interact(GameObject interactor)
+    private static GameObject Hold(GameObject potion, Transform hand)
     {
-        if (leftPotion == null && rightPotion == null)
-        {
-            leftPotion = Instantiate(potion1, playerHand_L.transform.position, upsideDownRotation);
-            leftPotion.transform.SetParent(playerHand_L);
-            rightPotion = Instantiate(potion2, playerHand_R.transform.position, upsideDownRotation);
-            rightPotion.transform.SetParent(playerHand_R);
-
-        }
-    }
-
-    public void ShowInteractionOption()
-    {
-        throw new System.NotImplementedException();
+        if (potion == null || hand == null) return null;
+        GameObject held = Instantiate(potion, hand.position, upsideDownRotation);
+        held.transform.SetParent(hand);
+        return held;
     }
 }

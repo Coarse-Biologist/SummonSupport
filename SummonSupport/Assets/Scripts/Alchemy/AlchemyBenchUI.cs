@@ -11,6 +11,9 @@ using UnityEngine.UIElements;
 /// own choices. Menus (BenchMenu) list their entries in the center panel and stay there while the screen they opened
 /// uses the others. Screens open over each other; B / Circle or Back returns to the one below, and from the main
 /// menu leaves the bench.
+///
+/// A bench is only the place: crafting itself is the AlchemyHandler's (AlchemyHandler.Instance), which is the same
+/// whichever bench the player uses. The world generator places one at the centre of every village (WorldGenerator).
 /// </summary>
 public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 {
@@ -19,6 +22,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     [SerializeField] Sprite alchemyBackground;
     [Tooltip("Elemental knowledge needed before an element can be selected for crafting minions.")]
     [SerializeField] private int minKnowledgeForElementToggle = 10;
+    [Tooltip("Where the minions crafted here appear (empty: by the player).")]
+    [SerializeField] private Transform minionSpawnPoint;
 
     // The bench's looks (CraftingMenu.uss).
     private const string BenchButtonClass = "bench-button";
@@ -40,7 +45,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     /// <summary>The scrolling list a screen puts its choices in.</summary>
     public ScrollView ListPanel { get; private set; }
 
-    public AlchemyHandler AlchemyHandler { get; private set; }
+    /// <summary>Where the minions crafted here appear.</summary>
+    public Vector3 MinionSpawnPosition => minionSpawnPoint != null ? minionSpawnPoint.position : PlayerStats.Instance.transform.position;
     /// <summary>Whether a player is using the bench.</summary>
     public bool InUse => inUse;
     /// <summary>Whether the bench offers nothing but crafting a minion (e.g. in the tutorial, TutorialDirector).</summary>
@@ -57,11 +63,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     #endregion
 
     #region Setup
-
-    void Awake()
-    {
-        AlchemyHandler = GetComponent<AlchemyHandler>();
-    }
 
     void Start()
     {
@@ -97,7 +98,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     public void Interact(GameObject player)
     {
-        UseAlchemyObjectInteraction(true);
+        if (TryGetComponent(out AlchemyObjectInteraction potions)) potions.HoldPotions(player);
 
         UnityEngine.Cursor.lockState = CursorLockMode.None;
         UnityEngine.Cursor.visible = true;
@@ -122,7 +123,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         craftingUI.style.display = DisplayStyle.None;
         UnityEngine.Cursor.lockState = CursorLockMode.Locked;
         UnityEngine.Cursor.visible = false;
-        UseAlchemyObjectInteraction(false);
+        if (TryGetComponent(out AlchemyObjectInteraction potions)) potions.PutPotionsAway();
 
         TogglePlayerUsingUI(false);
     }
@@ -152,13 +153,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                 anim.gameObject.transform.rotation = Quaternion.Euler(0, Camera.main.transform.rotation.eulerAngles.y, 0);
             }
         }
-    }
-
-    private void UseAlchemyObjectInteraction(bool on)
-    {
-        if (!TryGetComponent(out AlchemyObjectInteraction itemInteraction)) return;
-        if (on) itemInteraction.Interact(gameObject);
-        else itemInteraction.HideInteractionOption();
     }
 
     #endregion

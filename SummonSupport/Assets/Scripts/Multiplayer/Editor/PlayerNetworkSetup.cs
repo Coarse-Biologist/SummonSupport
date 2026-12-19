@@ -16,8 +16,8 @@ public static class PlayerNetworkSetup
     [MenuItem("Tools/Multiplayer/Build Player Network Setup")]
     public static void Build()
     {
-        if (!PrepareMap1(out string leftHandPath, out string rightHandPath)) return;
-        GameObject prefab = ConfigurePrefab(leftHandPath, rightHandPath);
+        if (!PrepareMap1()) return;
+        GameObject prefab = ConfigurePrefab();
         RegisterWithStartScreen(prefab);
         Debug.Log("Player network setup complete.");
     }
@@ -28,7 +28,7 @@ public static class PlayerNetworkSetup
         EditorApplication.Exit(0);
     }
 
-    private static GameObject ConfigurePrefab(string leftHandPath, string rightHandPath)
+    private static GameObject ConfigurePrefab()
     {
         GameObject root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
         if (root.GetComponent<NetworkObject>() == null) root.AddComponent<NetworkObject>();
@@ -38,23 +38,15 @@ public static class PlayerNetworkSetup
         if (networkTransform == null) networkTransform = root.AddComponent<NetworkTransform>();
         networkTransform.AuthorityMode = NetworkTransform.AuthorityModes.Owner;
 
-        NetworkPlayer networkPlayer = root.GetComponent<NetworkPlayer>();
-        if (networkPlayer == null) networkPlayer = root.AddComponent<NetworkPlayer>();
-
-        SerializedObject serialized = new SerializedObject(networkPlayer);
-        if (!string.IsNullOrEmpty(leftHandPath)) serialized.FindProperty("leftHandPath").stringValue = leftHandPath;
-        if (!string.IsNullOrEmpty(rightHandPath)) serialized.FindProperty("rightHandPath").stringValue = rightHandPath;
-        serialized.ApplyModifiedPropertiesWithoutUndo();
+        if (root.GetComponent<NetworkPlayer>() == null) root.AddComponent<NetworkPlayer>();
 
         PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
         PrefabUtility.UnloadPrefabContents(root);
         return AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
     }
 
-    private static bool PrepareMap1(out string leftHandPath, out string rightHandPath)
+    private static bool PrepareMap1()
     {
-        leftHandPath = null;
-        rightHandPath = null;
         Scene scene = EditorSceneManager.OpenScene(Map1Path, OpenSceneMode.Single);
 
         PlayerStats scenePlayer = Object.FindFirstObjectByType<PlayerStats>();
@@ -69,7 +61,7 @@ public static class PlayerNetworkSetup
         if (root == null) root = scenePlayer.gameObject;
 
         MonoBehaviour[] behaviours = Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        if (!AllReferencesAreClearable(behaviours, root, out leftHandPath, out rightHandPath))
+        if (!AllReferencesAreClearable(behaviours, root))
         {
             Debug.LogError("Map1 has scene references to the placed player that cannot be cleared automatically. Nothing was changed.");
             return false;
@@ -88,10 +80,8 @@ public static class PlayerNetworkSetup
         return true;
     }
 
-    private static bool AllReferencesAreClearable(MonoBehaviour[] behaviours, GameObject root, out string leftHandPath, out string rightHandPath)
+    private static bool AllReferencesAreClearable(MonoBehaviour[] behaviours, GameObject root)
     {
-        leftHandPath = null;
-        rightHandPath = null;
         bool clearable = true;
 
         foreach (MonoBehaviour behaviour in behaviours)
@@ -105,11 +95,7 @@ public static class PlayerNetworkSetup
                 if (property.propertyType != SerializedPropertyType.ObjectReference) continue;
                 if (!ReferencesPlayer(property.objectReferenceValue, root)) continue;
 
-                if (behaviour is AlchemyObjectInteraction && property.name == "playerHand_L")
-                    leftHandPath = PathFromPrefabSource(property.objectReferenceValue, root);
-                else if (behaviour is AlchemyObjectInteraction && property.name == "playerHand_R")
-                    rightHandPath = PathFromPrefabSource(property.objectReferenceValue, root);
-                else if (!IsClearableReference(behaviour, property.propertyPath))
+                if (!IsClearableReference(behaviour, property.propertyPath))
                 {
                     Debug.LogWarning($"{behaviour.name} ({behaviour.GetType().Name}).{property.propertyPath} references the placed player.");
                     clearable = false;
@@ -144,7 +130,6 @@ public static class PlayerNetworkSetup
     {
         if (behaviour is CinemachineCamera) return propertyPath == "Target.TrackingTarget";
         if (behaviour is UniversalAdditionalCameraData) return propertyPath == "m_VolumeTrigger";
-        if (behaviour is AlchemyObjectInteraction) return propertyPath == "playerHand_L" || propertyPath == "playerHand_R";
         return false;
     }
 
@@ -154,29 +139,6 @@ public static class PlayerNetworkSetup
         GameObject targetGO = target as GameObject;
         if (targetGO == null && target is Component component) targetGO = component.gameObject;
         return targetGO != null && IsUnder(targetGO, root);
-    }
-
-    private static string PathFromPrefabSource(Object target, GameObject root)
-    {
-        Transform hand = target as Transform;
-        if (hand == null) return null;
-
-        Transform sourceHand = PrefabUtility.GetCorrespondingObjectFromSource(hand);
-        Transform sourceRoot = PrefabUtility.GetCorrespondingObjectFromSource(root.transform);
-        if (sourceHand == null || sourceRoot == null || !sourceHand.IsChildOf(sourceRoot))
-        {
-            Debug.LogWarning($"Hand transform {hand.name} is not inside the player prefab; its path cannot be recorded.");
-            return null;
-        }
-
-        string path = sourceHand.name;
-        Transform parent = sourceHand.parent;
-        while (parent != null && parent != sourceRoot)
-        {
-            path = parent.name + "/" + path;
-            parent = parent.parent;
-        }
-        return path;
     }
 
     private static void CreateSpawnPoint(Vector3 position, Quaternion rotation)

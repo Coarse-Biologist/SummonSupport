@@ -416,10 +416,5 @@ public partial class NetworkPlayer : NetworkCombatant
 
         UniversalAdditionalCameraData cameraData = Camera.main != null ? Camera.main.GetComponent<UniversalAdditionalCameraData>() : null;
         if (cameraData != null) cameraData.volumeTrigger = transform;
-
-        Transform left = LeftHand;
-        Transform right = RightHand;
-        foreach (AlchemyObjectInteraction bench in FindObjectsByType<AlchemyObjectInteraction>(FindObjectsSortMode.None))
-            bench.SetPlayerHands(left, right);
     }
 }

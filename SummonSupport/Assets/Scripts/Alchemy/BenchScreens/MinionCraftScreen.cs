@@ -24,7 +24,7 @@ public class MinionCraftScreen : CraftingPotentialScreen
 
     private void Craft()
     {
-        string results = Bench.AlchemyHandler.HandleCraftingResults(selectedPotential, selectedElement);
+        string results = AlchemyHandler.Instance.HandleCraftingResults(selectedPotential, selectedElement, Bench.MinionSpawnPosition);
         ClearSelection();
         Bench.Redraw();
         Bench.SetInstructionsText(results);

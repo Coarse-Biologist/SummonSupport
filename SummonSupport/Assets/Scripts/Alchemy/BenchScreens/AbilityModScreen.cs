@@ -35,7 +35,7 @@ public class AbilityModScreen : BenchScreen
         // A combined ability is modded through its parts.
         foreach (Ability ability in Bench.PlayerAbilityHandler.Abilities)
             if (ability is not CombinedAbility) AddAbilityButton(ability);
-        foreach (LivingBeing minion in Bench.AlchemyHandler.activeMinions)
+        foreach (LivingBeing minion in AlchemyHandler.Instance.activeMinions)
             if (minion.TryGetComponent(out CreatureAbilityHandler creatureAbilityHandler))
                 foreach (Ability ability in creatureAbilityHandler.Abilities)
                     if (ability is not CombinedAbility) AddAbilityButton(ability);
