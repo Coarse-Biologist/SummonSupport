@@ -48,13 +48,7 @@ MonoBehaviour:
   - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
   - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
   <PropDensity>k__BackingField: 0.15
-  <Creatures>k__BackingField:
-  - {fileID: 1552267116790215920, guid: 81a484d2eebdace418968ca39ba21a86, type: 3}
-  - {fileID: 6841724274231677486, guid: b1033a736a56a804caf84f2c93158c5b, type: 3}
-  <PhysicalShare>k__BackingField: 25
-  <PhysicalType>k__BackingField: 2
-  <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Radiation room.)'
+  <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 0
   <MountainHeight>k__BackingField: 30
   <MountainRadius>k__BackingField: 70
@@ -69,5 +63,13 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.4, g: 1, b: 0.3, a: 1}
   <PoolGlow>k__BackingField: 1.4
   <PoolDamagePerSecond>k__BackingField: 5
+  <Creatures>k__BackingField:
+  - {fileID: 1552267116790215920, guid: 81a484d2eebdace418968ca39ba21a86, type: 3}
+  - {fileID: 6841724274231677486, guid: b1033a736a56a804caf84f2c93158c5b, type: 3}
+  - {fileID: 5717508159897787838, guid: df6a05fda4102d747b6020ec8aad69b1, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 2
+  <Notes>k__BackingField:
+  - '(Placeholder: a handwritten note lying in the Radiation room.)'
   <VillagerLore>k__BackingField:
   - '(Placeholder: a line a villager says of the Radiation lands.)'

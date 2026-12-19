@@ -48,13 +48,7 @@ MonoBehaviour:
   - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
   - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
   <PropDensity>k__BackingField: 0.15
-  <Creatures>k__BackingField:
-  - {fileID: 8852634478417728053, guid: 2c4381ebdae7d9946ad423f08dabc809, type: 3}
-  - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
-  <PhysicalShare>k__BackingField: 25
-  <PhysicalType>k__BackingField: 2
-  <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Cold room.)'
+  <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 30
   <MountainHeight>k__BackingField: 35
   <MountainRadius>k__BackingField: 80
@@ -69,5 +63,13 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.6, g: 0.8, b: 0.95, a: 1}
   <PoolGlow>k__BackingField: 0
   <PoolDamagePerSecond>k__BackingField: 0
+  <Creatures>k__BackingField:
+  - {fileID: 8852634478417728053, guid: 2c4381ebdae7d9946ad423f08dabc809, type: 3}
+  - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
+  - {fileID: 5717508159897787838, guid: df6a05fda4102d747b6020ec8aad69b1, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 2
+  <Notes>k__BackingField:
+  - '(Placeholder: a handwritten note lying in the Cold room.)'
   <VillagerLore>k__BackingField:
   - '(Placeholder: a line a villager says of the Cold lands.)'

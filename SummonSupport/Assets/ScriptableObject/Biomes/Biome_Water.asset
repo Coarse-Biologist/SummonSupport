@@ -52,14 +52,7 @@ MonoBehaviour:
   - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
   - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
   <PropDensity>k__BackingField: 0.15
-  <Creatures>k__BackingField:
-  - {fileID: 856754605309222973, guid: 3388c2193e6a56841b1082aa7f3f5844, type: 3}
-  - {fileID: 7826342566136339172, guid: c7f20613f6056c84cad3b32c01b12428, type: 3}
-  - {fileID: 8822729966061498737, guid: 1f0fa20b718a5db4695b13939e3e7c5f, type: 3}
-  <PhysicalShare>k__BackingField: 25
-  <PhysicalType>k__BackingField: 2
-  <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Water room.)'
+  <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 0
   <MountainHeight>k__BackingField: 30
   <MountainRadius>k__BackingField: 70
@@ -74,5 +67,14 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.12, g: 0.32, b: 0.55, a: 1}
   <PoolGlow>k__BackingField: 0
   <PoolDamagePerSecond>k__BackingField: 0
+  <Creatures>k__BackingField:
+  - {fileID: 856754605309222973, guid: 3388c2193e6a56841b1082aa7f3f5844, type: 3}
+  - {fileID: 7826342566136339172, guid: c7f20613f6056c84cad3b32c01b12428, type: 3}
+  - {fileID: 8822729966061498737, guid: 1f0fa20b718a5db4695b13939e3e7c5f, type: 3}
+  - {fileID: 5717508159897787838, guid: df6a05fda4102d747b6020ec8aad69b1, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 2
+  <Notes>k__BackingField:
+  - '(Placeholder: a handwritten note lying in the Water room.)'
   <VillagerLore>k__BackingField:
   - '(Placeholder: a line a villager says of the Water lands.)'

@@ -53,13 +53,7 @@ MonoBehaviour:
   - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
   - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
   <PropDensity>k__BackingField: 0.15
-  <Creatures>k__BackingField:
-  - {fileID: 1552267116790215920, guid: 81a484d2eebdace418968ca39ba21a86, type: 3}
-  - {fileID: 2472053300577050913, guid: ca71af75b4393944bbb40a13b04d4eb4, type: 3}
-  <PhysicalShare>k__BackingField: 25
-  <PhysicalType>k__BackingField: 3
-  <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Psychic room.)'
+  <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 8
   <MountainHeight>k__BackingField: 18
   <MountainRadius>k__BackingField: 45
@@ -74,5 +68,13 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.15, g: 0.35, b: 0.6, a: 1}
   <PoolGlow>k__BackingField: 0
   <PoolDamagePerSecond>k__BackingField: 0
+  <Creatures>k__BackingField:
+  - {fileID: 1552267116790215920, guid: 81a484d2eebdace418968ca39ba21a86, type: 3}
+  - {fileID: 5717508159897787838, guid: df6a05fda4102d747b6020ec8aad69b1, type: 3}
+  - {fileID: 2472053300577050913, guid: ca71af75b4393944bbb40a13b04d4eb4, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 3
+  <Notes>k__BackingField:
+  - '(Placeholder: a handwritten note lying in the Psychic room.)'
   <VillagerLore>k__BackingField:
   - '(Placeholder: a line a villager says of the Psychic lands.)'

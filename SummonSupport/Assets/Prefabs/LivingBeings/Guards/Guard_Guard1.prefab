@@ -16,12 +16,12 @@ PrefabInstance:
     - target: {fileID: 1939827535205034015, guid: 8546e797de671114aa7dfdd4fa3fe683,
         type: 3}
       propertyPath: m_InScenePlaced
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1939827535205034015, guid: 8546e797de671114aa7dfdd4fa3fe683,
         type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 3526499159
+      value: 4186325072
       objectReference: {fileID: 0}
     - target: {fileID: 1939827535205034015, guid: 8546e797de671114aa7dfdd4fa3fe683,
         type: 3}
@@ -97,6 +97,16 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6420015540202892481, guid: 8546e797de671114aa7dfdd4fa3fe683,
+        type: 3}
+      propertyPath: <Abilities>k__BackingField.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6420015540202892481, guid: 8546e797de671114aa7dfdd4fa3fe683,
+        type: 3}
+      propertyPath: <SlottedAbilities>k__BackingField.Array.size
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 6881935197926149321, guid: 8546e797de671114aa7dfdd4fa3fe683,
         type: 3}
