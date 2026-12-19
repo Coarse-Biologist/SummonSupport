@@ -78,5 +78,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 3
   <Lore>k__BackingField: 
-  <Villagers>k__BackingField:
-  - {fileID: 11400000, guid: 7890bb6714bd1b4499f813f2253ca414, type: 2}
+  <VillagerLore>k__BackingField:
+  - '(Placeholder: a line a villager says of the Plant lands.)'

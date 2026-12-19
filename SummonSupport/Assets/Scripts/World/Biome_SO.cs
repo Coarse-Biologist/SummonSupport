@@ -62,8 +62,8 @@ public class Biome_SO : ScriptableObject
     [field: SerializeField, TextArea(3, 10)] public string Lore { get; private set; } = "";
 
     [field: Header("Villagers")]
-    [field: Tooltip("Characters living in the villages this element's path leaves from: each villager there is one of the characters of its village's paths' biomes, taken in turn, and tells that character's lore when players talk to it (its NPC asset's greeting and Dialogue). Add more characters for more different villagers.")]
-    [field: SerializeField] public Quest.NPC_SO[] Villagers { get; private set; } = new Quest.NPC_SO[0];
+    [field: Tooltip("What villagers say of this element in the villages its path leaves from. Each villager there says one line, dealt from these, the lore of the village's other paths and its village's own lines (Lore asset, Villager Lines).")]
+    [field: SerializeField, TextArea(2, 6)] public string[] VillagerLore { get; private set; } = new string[0];
 
     private Texture2D groundRamp;
 

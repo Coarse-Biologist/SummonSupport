@@ -452,26 +452,24 @@ public class NetworkCreature : NetworkCombatant
 
     #region Villagers
 
-    // Set by the host: which character a villager is (Biome_SO.Villagers of an element), how it looks, and its mood (hiding hides it).
-    private readonly NetworkVariable<Element> villagerLoreElement = new();
-    private readonly NetworkVariable<int> villagerLoreIndex = new(-1);
+    // Set by the host: which line of its village's lore a villager says, how it looks, and its mood (hiding hides it).
+    private readonly NetworkVariable<VillagerLine> villagerLine = new(VillagerLine.None);
     private readonly NetworkVariable<int> villagerLookSeed = new();
     private readonly NetworkVariable<VillagerMood> villagerMood = new();
 
-    // The host shares the character its villager was configured with; clients take it, and the mood it is in.
+    // The host shares the line and looks its villager was configured with; clients take them, and the mood it is in.
     private void SpawnVillager()
     {
         if (!TryGetComponent(out VillagerStats villager)) return;
         villagerMood.OnValueChanged += OnVillagerMoodChanged;
         if (IsServer)
         {
-            villagerLoreElement.Value = villager.LoreElement;
-            villagerLoreIndex.Value = villager.LoreIndex;
+            villagerLine.Value = villager.Line;
             villagerLookSeed.Value = villager.LookSeed;
             villagerMood.Value = villager.Mood;
             return;
         }
-        villager.SetCharacter(villagerLoreElement.Value, villagerLoreIndex.Value);
+        villager.SetLine(villagerLine.Value);
         villager.SetLook(villagerLookSeed.Value);
         villager.ApplyMood(villagerMood.Value);
     }

@@ -78,5 +78,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 1
   <Lore>k__BackingField: 
-  <Villagers>k__BackingField:
-  - {fileID: 11400000, guid: 581404eaaecf2dd458ea99ed0fd935fd, type: 2}
+  <VillagerLore>k__BackingField:
+  - '(Placeholder: a line a villager says of the Fungi lands.)'

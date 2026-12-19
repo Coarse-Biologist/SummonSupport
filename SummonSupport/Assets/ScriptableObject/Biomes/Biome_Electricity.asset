@@ -73,5 +73,5 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.3, g: 0.6, b: 1, a: 1}
   <PoolGlow>k__BackingField: 1.5
   <PoolDamagePerSecond>k__BackingField: 4
-  <Villagers>k__BackingField:
-  - {fileID: 11400000, guid: 3e2b9c56c52196b43aa6319a4d3af156, type: 2}
+  <VillagerLore>k__BackingField:
+  - '(Placeholder: a line a villager says of the Electricity lands.)'

@@ -96,6 +96,8 @@ public class WorldGenerator : NetworkBehaviour
     [Tooltip("How strongly the walls take their region's colour: 0 shows the material's own colour, 1 the full tint.")]
     [SerializeField, Range(0f, 1f)] private float wallTintStrength = 1f;
     [SerializeField] private Biome_SO[] biomes = new Biome_SO[0];
+    [Tooltip("What the villages' villagers say of the story so far, village by village, and their names. What they say of the elements is the biomes' Villager Lore.")]
+    [SerializeField] private Lore_SO lore;
 
     [Header("Props")]
     [Tooltip("Multiplies every biome's prop densities: along its path's walls (Prop Density) and over its mountain (Mountain Prop Density).")]
@@ -951,9 +953,11 @@ public class WorldGenerator : NetworkBehaviour
                     break;
                 }
 
-        // The village's villagers (World Shape: Villagers Min / Max), dealt round the cottages built.
+        // The village's villagers (World Shape: Villagers Min / Max), dealt round the cottages built, each with a line of
+        // the village's lore.
         int villagerCount = placed.Count > 0 ? InhabitantCount(village, shape.VillagersMin, shape.VillagersMax, 202) : 0;
         int villagerNumber = 0;
+        List<VillagerLine> lines = VillagerLines(village, random);
         for (int h = 0; h < placed.Count; h++)
         {
             Vector3 spot = placed[h];
@@ -969,7 +973,8 @@ public class WorldGenerator : NetworkBehaviour
             for (int k = 0; k < living; k++)
             {
                 Vector3 standing = OnGround(world, house.Entrance + side * ((k - (living - 1) * 0.5f) * 1.2f));
-                SpawnVillager(home, house, standing, villagerNumber++);
+                SpawnVillager(home, house, standing, lines.Count > 0 ? lines[villagerNumber % lines.Count] : VillagerLine.None);
+                villagerNumber++;
             }
         }
         if (placed.Count < wanted)
@@ -1035,30 +1040,59 @@ public class WorldGenerator : NetworkBehaviour
         return (offset - direction * along).magnitude;
     }
 
-    // A villager of a cottage, one of the characters of its village's paths' biomes: villager n is a character of path
-    // n's biome (in turn round the paths), the next of that biome's characters each time round.
-    private void SpawnVillager(Village home, HouseStats house, Vector3 position, int number)
+    private void SpawnVillager(Village home, HouseStats house, Vector3 position, VillagerLine line)
     {
-        VillageLayout village = Layout.Villages[home.Index];
-        Biome_SO biome = BiomeFor(village.Paths[number % village.Paths.Count].Element);
-        int loreIndex = biome.Villagers.Length > 0 ? number / village.Paths.Count % biome.Villagers.Length : -1;
         Quaternion facing = Quaternion.LookRotation(house.Entrance - house.transform.position);
-        GameObject villager = SpawnShared(villagerPrefab, position, facing, spawned => spawned.GetComponent<VillagerStats>().Configure(home, house, biome.Element, loreIndex));
+        GameObject villager = SpawnShared(villagerPrefab, position, facing, spawned => spawned.GetComponent<VillagerStats>().Configure(home, house, line));
         home.AddVillager(villager.GetComponent<VillagerStats>());
     }
 
-    /// <summary>
-    /// Every machine: villager character <paramref name="index"/> of an element's biome (Biome_SO.Villagers), or null
-    /// if there is none. Read from the biome list itself, so a client can find a villager's character as soon as the
-    /// villager arrives.
-    /// </summary>
-    public Quest.NPC_SO VillagerCharacter(Element element, int index)
+    // The lines a village's villagers may say, shuffled: its own lines of the story so far (Lore_SO) and what its
+    // paths' biomes have villagers say of their elements. Its villagers take them in turn, so none repeats until all
+    // are said.
+    private List<VillagerLine> VillagerLines(VillageLayout village, System.Random random)
     {
-        if (index < 0) return null;
-        foreach (Biome_SO biome in biomes)
-            if (biome != null && biome.Element == element) return index < biome.Villagers.Length ? biome.Villagers[index] : null;
-        return null;
+        List<VillagerLine> lines = new();
+        string[] own = VillageLore(village.Index)?.VillagerLines;
+        if (own != null)
+            for (int i = 0; i < own.Length; i++) lines.Add(new VillagerLine(village.Index, Element.None, i));
+        foreach (PathLayout path in village.Paths)
+        {
+            Biome_SO biome = BiomeFor(path.Element);
+            if (biome == null) continue;
+            for (int i = 0; i < biome.VillagerLore.Length; i++) lines.Add(new VillagerLine(village.Index, path.Element, i));
+        }
+        for (int i = lines.Count - 1; i > 0; i--)
+        {
+            int j = random.Next(i + 1);
+            (lines[i], lines[j]) = (lines[j], lines[i]);
+        }
+        return lines;
     }
+
+    private Lore_SO.VillageLore VillageLore(int village) => lore != null && village >= 0 && village < lore.Villages.Length ? lore.Villages[village] : null;
+
+    /// <summary>
+    /// Every machine: what a villager says, or null where its line is not written. Read from the lore assets
+    /// themselves, so a client knows a villager's line as soon as the villager arrives.
+    /// </summary>
+    public string VillagerLineText(VillagerLine line)
+    {
+        if (line.Index < 0) return null;
+        string[] lines = null;
+        if (line.Source == Element.None) lines = VillageLore(line.Village)?.VillagerLines;
+        else
+            foreach (Biome_SO biome in biomes)
+                if (biome != null && biome.Element == line.Source) lines = biome.VillagerLore;
+        return lines != null && line.Index < lines.Length && !string.IsNullOrWhiteSpace(lines[line.Index]) ? lines[line.Index] : null;
+    }
+
+    /// <summary>Every machine: a villager's name, picked by its looks' seed; null where the lore names none.</summary>
+    public string VillagerName(int lookSeed) =>
+        lore != null && lore.VillagerNames.Length > 0 ? lore.VillagerNames[(int)((uint)lookSeed % (uint)lore.VillagerNames.Length)] : null;
+
+    /// <summary>Every machine: what a villager running for shelter says when spoken to.</summary>
+    public string VillagerBusyLine => lore != null && !string.IsNullOrEmpty(lore.BusyLine) ? lore.BusyLine : "Not now! Run!";
     #endregion
 
     #region Bosses

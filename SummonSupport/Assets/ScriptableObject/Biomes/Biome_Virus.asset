@@ -75,5 +75,5 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.45, g: 0.12, b: 0.5, a: 1}
   <PoolGlow>k__BackingField: 0.4
   <PoolDamagePerSecond>k__BackingField: 3
-  <Villagers>k__BackingField:
-  - {fileID: 11400000, guid: f3152d6ab9b536b4fb06cf8e6c16f56d, type: 2}
+  <VillagerLore>k__BackingField:
+  - '(Placeholder: a line a villager says of the Virus lands.)'

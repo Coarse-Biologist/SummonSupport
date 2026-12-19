@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 /// <summary>What a villager is doing about the village's enemies.</summary>
 public enum VillagerMood
@@ -14,9 +16,33 @@ public enum VillagerMood
 }
 
 /// <summary>
+/// Which line of its village's lore a villager says (WorldGenerator.VillagerLineText): one of its village's own lines
+/// of the story so far (Source None: Lore_SO, Villager Lines) or of an element's (Biome_SO.VillagerLore).
+/// </summary>
+public readonly struct VillagerLine : IEquatable<VillagerLine>, INetworkSerializeByMemcpy
+{
+    public static readonly VillagerLine None = new(-1, Element.None, -1);
+
+    public readonly int Village;
+    public readonly Element Source;
+    public readonly int Index;
+
+    public VillagerLine(int village, Element source, int index)
+    {
+        Village = village;
+        Source = source;
+        Index = index;
+    }
+
+    public bool Equals(VillagerLine other) => Village == other.Village && Source == other.Source && Index == other.Index;
+    public override bool Equals(object obj) => obj is VillagerLine other && Equals(other);
+    public override int GetHashCode() => HashCode.Combine(Village, Source, Index);
+}
+
+/// <summary>
 /// A villager: an inhabitant of a <see cref="Village"/>, living in one of its cottages (<see cref="HouseStats"/>).
-/// - Calm, it goes about its day around its cottage, and players can talk to it (interact): it tells its lore, the
-///   conversation of its character (an NPC_SO from its village's biomes, see Biome_SO.Villagers).
+/// - Calm, it goes about its day around its cottage, and players can talk to it (interact): it says its line of its
+///   village's lore (see WorldGenerator.VillagerLines: the village's own story so far, and its paths' elements).
 /// - It never fights. When the village comes under attack, or a hostile comes close, it runs for its cottage (or the
 ///   nearest one still standing) and hides inside, out of reach. Enemies can break the door down and wreck the
 ///   cottage; the villagers inside then run out, to another cottage or just away. Once the village is safe and no
@@ -27,13 +53,13 @@ public enum VillagerMood
 /// Its stats come from the balance settings (Village: villagers) when its village houses it.
 ///
 /// Its AI is the creature AI (AIStateHandler, AIPeacefulState, AIFleeState), run by the host (or single player).
-/// Clients learn its mood (hiding hides it) and its character through NetworkCreature; conversations are local to the
-/// player who talks.
+/// Clients learn its mood (hiding hides it), its line and its looks through NetworkCreature; what it says shows only
+/// for the player who talks.
 /// </summary>
 [RequireComponent(typeof(AIStateHandler))]
 public class VillagerStats : LivingBeing, I_Downable, I_Interactable
 {
-    private const float TalkCooldown = 0.75f; // holding the interact key starts one conversation
+    private const float TalkSecondsPerLetter = .1f, TalkExtraSeconds = 1f; // holding the interact key says it once
 
     private static readonly List<VillagerStats> all = new();
     /// <summary>Every villager on this machine.</summary>
@@ -47,16 +73,13 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     public HouseStats Shelter { get; private set; }
     /// <summary>What it is doing about the village's enemies (every machine).</summary>
     public VillagerMood Mood { get; private set; }
-    /// <summary>The biome whose villagers its character is one of, and which one (Biome_SO.Villagers): shared with clients.</summary>
-    public Element LoreElement { get; private set; }
-    public int LoreIndex { get; private set; } = -1;
-    /// <summary>The seed of its looks (VillagerAppearance): shared with clients.</summary>
+    /// <summary>Which line of its village's lore it says: shared with clients.</summary>
+    public VillagerLine Line { get; private set; } = VillagerLine.None;
+    /// <summary>The seed of its looks (VillagerAppearance) and its name: shared with clients.</summary>
     public int LookSeed { get; private set; }
 
     private AIStateHandler stateHandler;
     private NetworkCreature networkCreature;
-    private NPC_Handler npcHandler;
-    private NPC_UI_Handler conversation;
     private VillagerAppearance appearance;
     private CreatureHealthBar healthBar;
     private Renderer[] renderers;
@@ -87,8 +110,6 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
         base.Awake();
         stateHandler = GetComponent<AIStateHandler>();
         networkCreature = GetComponent<NetworkCreature>();
-        npcHandler = GetComponent<NPC_Handler>();
-        conversation = GetComponent<NPC_UI_Handler>();
         appearance = GetComponent<VillagerAppearance>();
         healthBar = GetComponent<CreatureHealthBar>();
         renderers = GetComponentsInChildren<Renderer>(true);
@@ -118,15 +139,14 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
 
     #region Village life (host or offline)
     /// <summary>
-    /// Before it is spawned: houses the villager in its village and cottage, as one of the characters of a biome
-    /// (Biome_SO.Villagers[loreIndex]), with the balance settings' stats at the level of its village's villagers, and
-    /// looks of its own.
+    /// Before it is spawned: houses the villager in its village and cottage, with its line of the village's lore, the
+    /// balance settings' stats at the level of its village's villagers, and looks (and a name) of its own.
     /// </summary>
-    public void Configure(Village home, HouseStats house, Element loreElement, int loreIndex)
+    public void Configure(Village home, HouseStats house, VillagerLine line)
     {
         Home = home;
         House = house;
-        SetCharacter(loreElement, loreIndex);
+        Line = line;
         SetLook(Random.Range(int.MinValue, int.MaxValue));
 
         int level = Balance.VillagerLevel(home.Index);
@@ -140,24 +160,16 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
         stateHandler.InterestRadius = Balance.VillagerFearRadius * 2;
     }
 
-    /// <summary>
-    /// Every machine: who the villager is, one of the characters of a biome (online the host shares it, see
-    /// NetworkCreature). Its name and its conversation are that character's.
-    /// </summary>
-    public void SetCharacter(Element loreElement, int loreIndex)
-    {
-        LoreElement = loreElement;
-        LoreIndex = loreIndex;
-        Quest.NPC_SO character = WorldGenerator.Instance != null ? WorldGenerator.Instance.VillagerCharacter(loreElement, loreIndex) : null;
-        if (npcHandler != null) npcHandler.SetCharacter(character);
-        SetName(character != null && !string.IsNullOrEmpty(character.Name) ? character.Name : "Villager");
-    }
+    /// <summary>Clients: the line of its village's lore it says (the host shares it, see NetworkCreature).</summary>
+    public void SetLine(VillagerLine line) => Line = line;
 
-    /// <summary>Every machine: how the villager looks, from a seed (online the host shares it, see NetworkCreature).</summary>
+    /// <summary>Every machine: how the villager looks and its name, from a seed (online the host shares it, see NetworkCreature).</summary>
     public void SetLook(int seed)
     {
         LookSeed = seed;
         if (appearance != null) appearance.Apply(seed);
+        string name = WorldGenerator.Instance != null ? WorldGenerator.Instance.VillagerName(seed) : null;
+        SetName(string.IsNullOrEmpty(name) ? "Villager" : name);
     }
 
     /// <summary>Its village came under attack (true) or is safe again (false). Each villager hears it at its own moment.</summary>
@@ -233,7 +245,6 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
         Mood = mood;
         bool hiding = mood == VillagerMood.Hiding;
         if (hiding != wasHiding) SetShown(!hiding);
-        if (mood != VillagerMood.Calm && conversation != null && conversation.IsTalking) conversation.EndConversation(BusyLine);
     }
 
     // Hiding switches off what shows and what can be touched, and showing again brings back what was on.
@@ -268,7 +279,6 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
             if (NetworkSession.IsAuthority) SetMood(VillagerMood.Fleeing);
             else ApplyMood(VillagerMood.Fleeing);
         }
-        if (conversation != null && conversation.IsTalking) conversation.EndConversation(null);
         if (HasRagdoll) ragdollScript.CauseDestruction(true);
         else stateHandler.anim.ChangeAnimation("Death");
         Revivable.SetDown(this, true);
@@ -317,8 +327,6 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     #endregion
 
     #region Talking (the local player's machine)
-    private Quest.NPC_SO Character => npcHandler != null ? npcHandler.npcData : null;
-    private string BusyLine => Character != null && !string.IsNullOrEmpty(Character.BusyLine) ? Character.BusyLine : "Not now! Run!";
 
     public void ShowInteractionOption()
     {
@@ -332,23 +340,20 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     }
 
     /// <summary>
-    /// The local player talks to the villager: a calm villager tells its lore (its character's conversation); a
-    /// fleeing one has no time for it.
+    /// The local player talks to the villager: a calm villager says its line of its village's lore; a fleeing one has
+    /// no time for it. Players have nothing to answer.
     /// </summary>
     public void Interact(GameObject interactor)
     {
-        if (Dead || Mood == VillagerMood.Hiding || Time.time < nextTalkTime) return;
+        if (Dead || Mood == VillagerMood.Hiding || Time.time < nextTalkTime || FloatingInfoHandler.Instance == null) return;
         if (interactor == null || !interactor.TryGetComponent(out PlayerStats talker) || talker != PlayerStats.Instance) return;
-        if (conversation == null || conversation.IsTalking) return;
-        nextTalkTime = Time.time + TalkCooldown;
-
-        if (Mood == VillagerMood.Fleeing)
-        {
-            if (FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.ShowDialogue(transform, BusyLine);
-            return;
-        }
-        HideInteractionOption();
-        conversation.StartConversation();
+        WorldGenerator world = WorldGenerator.Instance;
+        string words = Mood == VillagerMood.Fleeing
+            ? world != null ? world.VillagerBusyLine : "Not now! Run!"
+            : world != null ? world.VillagerLineText(Line) : null;
+        if (string.IsNullOrEmpty(words)) words = "...";
+        FloatingInfoHandler.Instance.ShowDialogue(transform, words);
+        nextTalkTime = Time.time + words.Length * TalkSecondsPerLetter + TalkExtraSeconds; // as long as it stays up
     }
     #endregion
 }

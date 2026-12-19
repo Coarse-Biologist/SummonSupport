@@ -71,10 +71,9 @@ public class MinionInteractionHandler : MonoBehaviour
         Component component = interactable as Component;
         if (component == null) return false;
 
-        // The bench and NPCs open the local player's UI; a minion must not do that.
+        // The bench opens the local player's UI; a minion must not do that.
         if (component.GetComponentInParent<AlchemyHandler>() != null) return false;
         if (component.GetComponentInParent<AlchemyBenchUI>() != null) return false;
-        if (component.GetComponentInParent<NPC_UI_Handler>() != null) return false;
 
         return true;
     }

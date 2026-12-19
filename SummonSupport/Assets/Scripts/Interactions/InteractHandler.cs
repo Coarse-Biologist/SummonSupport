@@ -29,7 +29,7 @@ public class InteractHandler : MonoBehaviour
 
     void OnTriggerEnter(Collider collision)
     {
-        if (!enabled || !TryGetInteractable(collision.gameObject, out I_Interactable interactable) || interactablesInRange.Contains(interactable)) return;
+        if (!enabled || !TryGetInteractable(collision, out _, out I_Interactable interactable) || interactablesInRange.Contains(interactable)) return;
 
         interactablesInRange.Add(interactable);
         interactable.ShowInteractionOption();
@@ -38,10 +38,10 @@ public class InteractHandler : MonoBehaviour
 
     void OnTriggerExit(Collider collision)
     {
-        if (!enabled || !TryGetInteractable(collision.gameObject, out I_Interactable interactable)) return;
+        if (!enabled || !TryGetInteractable(collision, out GameObject owner, out I_Interactable interactable)) return;
         // Everything the object offers goes out of reach with it (a downed guard offers being resurrected and its own interaction).
         bool removed = false;
-        foreach (I_Interactable offered in collision.gameObject.GetComponents<I_Interactable>())
+        foreach (I_Interactable offered in owner.GetComponents<I_Interactable>())
             removed |= interactablesInRange.Remove(offered);
         if (!removed) return;
 
@@ -67,16 +67,17 @@ public class InteractHandler : MonoBehaviour
         if (inputActions.Player.Interact.IsPressed()) Current.Interact(gameObject);
     }
 
+    // The reach may be the interactable's own trigger or a child's (a guard's or villager's TalkReach, on a layer that
+    // ability and AI queries skip): the object offering is the nearest one up from the trigger with an interactable.
     // A being that is down is resurrected before anything else it offers (a guard's or villager's own interaction):
     // its Revivable comes first.
-    private static bool TryGetInteractable(GameObject target, out I_Interactable interactable)
+    private static bool TryGetInteractable(Collider trigger, out GameObject owner, out I_Interactable interactable)
     {
-        if (target.TryGetComponent(out Revivable revivable))
-        {
-            interactable = revivable;
-            return true;
-        }
-        return target.TryGetComponent(out interactable);
+        interactable = trigger.GetComponentInParent<I_Interactable>();
+        owner = interactable is Component component ? component.gameObject : null;
+        if (owner == null) return false;
+        if (owner.TryGetComponent(out Revivable revivable)) interactable = revivable;
+        return true;
     }
 
     // An interactable can be destroyed or removed while we stand in it (e.g. a resurrected minion's Revivable).

@@ -997,6 +997,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d52118bb98e857448bbdc38dd7fc5fdc, type: 2}
   - {fileID: 11400000, guid: 042d3cd7a30eb934985b4ccd86ee04a6, type: 2}
   - {fileID: 11400000, guid: 9faa306c42d2d6544af8e897b4631d97, type: 2}
+  lore: {fileID: 11400000, guid: 5d9f3096ed2c474ea25d0442b617bcdf, type: 2}
   propDensityMultiplier: 0
   propScaleMin: 0.1
   propScaleMax: 0.1

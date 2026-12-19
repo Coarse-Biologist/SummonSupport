@@ -753,7 +753,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
             IReadOnlyList<VillagerStats> villagers = VillagerStats.All;
             Log($"VILLAGERS count={villagers.Count} awake={villagers.Count(v => v.GetComponent<AIStateHandler>().enabled)} calm={villagers.Count(v => !v.Dead && v.Mood == VillagerMood.Calm)} " +
                 $"fleeing={villagers.Count(v => !v.Dead && v.Mood == VillagerMood.Fleeing)} hiding={villagers.Count(v => !v.Dead && v.Mood == VillagerMood.Hiding)} dead={villagers.Count(v => v.Dead)} " +
-                $"named={villagers.Count(v => v.GetComponent<NPC_Handler>().npcData != null)} huntedBy={hunters.Count(h => h.target is VillagerStats)} {VillagerBars(villagers)}");
+                $"withLore={villagers.Count(v => WorldGenerator.Instance.VillagerLineText(v.Line) != null)} huntedBy={hunters.Count(h => h.target is VillagerStats)} {VillagerBars(villagers)}");
             IReadOnlyList<HouseStats> houses = HouseStats.All;
             float lowest = houses.Count == 0 ? 0f : houses.Min(h => h.GetAttribute(AttributeType.CurrentHitpoints) / h.GetAttribute(AttributeType.MaxHitpoints));
             Log($"HOUSES count={houses.Count} spawned={houses.Count(h => h.GetComponent<NetworkObject>().IsSpawned)} doorBroken={houses.Count(h => h.DoorBroken)} ruined={houses.Count(h => h.Dead)} lowestHP={lowest:P0} huntedBy={hunters.Count(h => h.target is HouseStats)}");

@@ -68,5 +68,5 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.9, g: 0.2, b: 0.02, a: 1}
   <PoolGlow>k__BackingField: 1.4
   <PoolDamagePerSecond>k__BackingField: 8
-  <Villagers>k__BackingField:
-  - {fileID: 11400000, guid: 4fe87d09f81db7244ab8a6c901382a61, type: 2}
+  <VillagerLore>k__BackingField:
+  - '(Placeholder: a line a villager says of the Heat lands.)'

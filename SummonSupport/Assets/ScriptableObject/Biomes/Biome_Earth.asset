@@ -68,5 +68,5 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.15, g: 0.35, b: 0.6, a: 1}
   <PoolGlow>k__BackingField: 0
   <PoolDamagePerSecond>k__BackingField: 0
-  <Villagers>k__BackingField:
-  - {fileID: 11400000, guid: 4f5eed647fed6004c8ab10c1352ebbde, type: 2}
+  <VillagerLore>k__BackingField:
+  - '(Placeholder: a line a villager says of the Earth lands.)'

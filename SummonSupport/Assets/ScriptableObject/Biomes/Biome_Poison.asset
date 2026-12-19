@@ -75,5 +75,5 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.35, g: 0.75, b: 0.12, a: 1}
   <PoolGlow>k__BackingField: 0.4
   <PoolDamagePerSecond>k__BackingField: 4
-  <Villagers>k__BackingField:
-  - {fileID: 11400000, guid: 1b6e19bf82fdd334aaba8c82d349bc2e, type: 2}
+  <VillagerLore>k__BackingField:
+  - '(Placeholder: a line a villager says of the Poison lands.)'
