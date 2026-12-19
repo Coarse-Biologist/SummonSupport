@@ -13,7 +13,7 @@ using UnityEngine.Rendering;
 /// <see cref="WorldLayout"/> from a seed. A new seed is drawn for each game, unless a fixed seed is set to
 /// reproduce one world.
 ///
-/// Every machine builds the ground, walls, props and lore tablets itself from the seed (online, the host shares
+/// Every machine builds the ground, walls, props and handwritten notes itself from the seed (online, the host shares
 /// it), so none of that crosses the network and a player who joins later builds the same world. The host alone
 /// then builds the NavMesh, spawns what is shared (the rooms' doors and chests, the village's gates, guards, cottages
 /// and villagers, and the boss in the arena behind its gate), keeps the village's live state (<see cref="Village"/>)
@@ -116,8 +116,8 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField] private GameObject doorPrefab;
     [Tooltip("Network prefab with a LootChest.")]
     [SerializeField] private GameObject chestPrefab;
-    [Tooltip("Local prefab with a LoreTablet.")]
-    [SerializeField] private GameObject loreTabletPrefab;
+    [Tooltip("Local prefab with a LoreNote: a handwritten note lying on the ground. They are scattered about the rooms (Biome_SO Notes), the villages and the boss arenas (Lore asset).")]
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("loreTabletPrefab")] private GameObject notePrefab;
     [Tooltip("Local prefab: the door at the back of each room that cannot be opened.")]
     [SerializeField] private GameObject sealedDoorPrefab;
 
@@ -275,6 +275,7 @@ public class WorldGenerator : NetworkBehaviour
         {
             BuildFlatPlane(village);
             PlaceVillageFurniture(village);
+            PlaceNotes(village);
             progress?.Invoke(1f);
             Debug.Log($"[World] built the flat test plane ({flatPlaneSize:F0} m) for village {index + 1}.");
             yield break;
@@ -301,6 +302,7 @@ public class WorldGenerator : NetworkBehaviour
         PlaceMountainProps(village, propRandom);
         PlaceRoomFurniture(village);
         PlaceVillageFurniture(village);
+        PlaceNotes(village);
         progress?.Invoke(1f);
 
         int vertices = 0;
@@ -341,7 +343,7 @@ public class WorldGenerator : NetworkBehaviour
         builtVillages.Clear();
         DestroyGroundRamps();
         // Found by their flag, so a preview survives losing its reference when scripts recompile. Only the generated
-        // meshes go: props and furniture show assets (some built in, like the lore tablet's cube, which have the flag too).
+        // meshes go: props and furniture show assets (some built in, like the notes' cube, which have the flag too).
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
             GameObject child = transform.GetChild(i).gameObject;
@@ -745,18 +747,11 @@ public class WorldGenerator : NetworkBehaviour
         }
     }
 
-    // What each machine places in the rooms itself: the lore tablet and the sealed door.
+    // What each machine places in the rooms itself: the sealed door.
     private void PlaceRoomFurniture(VillageWorld world)
     {
         foreach (PathLayout path in world.Layout.Paths)
         {
-            Biome_SO biome = BiomeFor(path.Element);
-            Vector3 side = new(path.DoorFacing.z, 0f, -path.DoorFacing.x);
-            float inside = shape.RoomSize * 0.5f - 1f;
-
-            GameObject tablet = Instantiate(loreTabletPrefab, OnGround(world, path.RoomCenter + side * inside), Quaternion.LookRotation(-side), world.Root);
-            tablet.GetComponent<LoreTablet>().SetLore(string.IsNullOrEmpty(biome.Lore) ? $"The {biome.Element} room. (Its lore is still to be written.)" : biome.Lore);
-
             Instantiate(sealedDoorPrefab, OnGround(world, path.RoomCenter + path.DoorFacing * (shape.RoomSize * 0.5f - 0.3f)), Quaternion.LookRotation(-path.DoorFacing), world.Root);
         }
     }
@@ -771,6 +766,70 @@ public class WorldGenerator : NetworkBehaviour
         Quaternion arrowNorth = Quaternion.LookRotation(WorldLayout.DirectionVector(0)) * Quaternion.Euler(0f, -northSignArrowYaw, 0f);
         Instantiate(northSignPrefab, OnGround(world, at), arrowNorth, world.Root);
     }
+
+    #region Notes
+    private const float NoteSpacing = 2.5f;      // least distance between two notes, so their prompts never overlap
+    private const float NoteChestClearance = 2f; // in a room, round its chest in the middle
+    private const float NoteVillageCenter = 6f;  // in a village, round the bench and the sign in the middle
+    private const float NoteWallClearance = 1f;
+    private const int NoteTries = 30;
+    private const int NoteSeedSalt = 0x4e07e5;
+
+    // What each machine places itself: the handwritten notes lying about the village (inside its cottages' ring), its
+    // rooms (round their chests) and its boss arena (round the boss, out of its pools). Scattered from the village's
+    // seed, they lie in the same places for everyone. On the flat test plane, only the village's.
+    private void PlaceNotes(VillageWorld world)
+    {
+        if (notePrefab == null) return;
+        VillageLayout village = world.Layout;
+        System.Random random = new(VillageSeed(village.Index) ^ NoteSeedSalt);
+        Lore_SO.VillageLore lore = VillageLore(village.Index);
+        ScatterNotes(world, lore?.Notes, village.Center, NoteVillageCenter, village.Radius * Balance.HouseRingInset - NoteWallClearance, random);
+        if (world.Terrain == null) return;
+        foreach (PathLayout path in village.Paths)
+            ScatterNotes(world, BiomeFor(path.Element)?.Notes, path.RoomCenter, NoteChestClearance, shape.RoomSize * 0.5f - NoteWallClearance, random);
+        ScatterNotes(world, lore?.ArenaNotes, village.ArenaCenter, village.ArenaRadius * 0.3f, village.ArenaRadius - NoteWallClearance * 3f, random);
+    }
+
+    // Notes on the ground between two distances from a centre, each at a seeded spot apart from the others and out of
+    // the pools, turned every which way.
+    private void ScatterNotes(VillageWorld world, string[] notes, Vector3 center, float nearest, float farthest, System.Random random)
+    {
+        if (notes == null) return;
+        List<Vector3> placed = new();
+        foreach (string note in notes)
+        {
+            if (string.IsNullOrWhiteSpace(note)) continue;
+            bool found = false;
+            for (int attempt = 0; attempt < NoteTries && !found; attempt++)
+            {
+                float angle = (float)random.NextDouble() * Mathf.PI * 2f;
+                float distance = Mathf.Sqrt(Mathf.Lerp(nearest * nearest, farthest * farthest, (float)random.NextDouble())); // even over the ring's area
+                Vector3 spot = center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * distance;
+                if (!NoteSpotFree(world, spot, placed)) continue;
+                placed.Add(spot);
+                found = true;
+                Quaternion lying = Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f);
+                Instantiate(notePrefab, OnGround(world, spot), lying, world.Root).GetComponent<LoreNote>().SetText(note);
+            }
+            if (!found) Debug.LogWarning($"[World] village {world.Layout.Index + 1}: no room for a note near {center}; it is left out.", this);
+        }
+    }
+
+    private static bool NoteSpotFree(VillageWorld world, Vector3 spot, List<Vector3> placed)
+    {
+        foreach (Vector3 other in placed)
+            if ((other - spot).sqrMagnitude < NoteSpacing * NoteSpacing) return false;
+        if (world.Terrain == null) return true;
+        foreach (PoolLayout pool in world.Terrain.Pools)
+        {
+            Vector3 offset = pool.Center - spot;
+            offset.y = 0f;
+            if (offset.magnitude < pool.Radius + NoteSpacing * 0.5f) return false;
+        }
+        return true;
+    }
+    #endregion
 
     // The point on the ground of the village, path or room under it (see WorldTerrain.GroundHeightAt: inside them only).
     private static Vector3 OnGround(VillageWorld world, Vector3 position) =>

@@ -15,11 +15,27 @@ MonoBehaviour:
   <Villages>k__BackingField:
   - VillagerLines:
     - '(Placeholder: what villagers of village 1 say of the story so far.)'
+    Notes:
+    - '(Placeholder: a handwritten note lying about village 1.)'
+    ArenaNotes:
+    - '(Placeholder: a handwritten note lying in the boss arena of village 1.)'
   - VillagerLines:
     - '(Placeholder: what villagers of village 2 say of the story so far.)'
+    Notes:
+    - '(Placeholder: a handwritten note lying about village 2.)'
+    ArenaNotes:
+    - '(Placeholder: a handwritten note lying in the boss arena of village 2.)'
   - VillagerLines:
     - '(Placeholder: what villagers of village 3 say of the story so far.)'
+    Notes:
+    - '(Placeholder: a handwritten note lying about village 3.)'
+    ArenaNotes:
+    - '(Placeholder: a handwritten note lying in the boss arena of village 3.)'
   - VillagerLines:
     - '(Placeholder: what villagers of village 4 say of the story so far.)'
+    Notes:
+    - '(Placeholder: a handwritten note lying about village 4.)'
+    ArenaNotes:
+    - '(Placeholder: a handwritten note lying in the boss arena of village 4.)'
   <VillagerNames>k__BackingField: []
   <BusyLine>k__BackingField: Not now! Run!

@@ -58,8 +58,8 @@ public class Biome_SO : ScriptableObject
     [field: SerializeField] public PhysicalType PhysicalType { get; private set; } = PhysicalType.Bludgeoning;
 
     [field: Header("Room")]
-    [field: Tooltip("Shown by the tablet in this element's room.")]
-    [field: SerializeField, TextArea(3, 10)] public string Lore { get; private set; } = "";
+    [field: Tooltip("Handwritten notes lying about this element's room, one for each.")]
+    [field: SerializeField, TextArea(3, 10)] public string[] Notes { get; private set; } = new string[0];
 
     [field: Header("Villagers")]
     [field: Tooltip("What villagers say of this element in the villages its path leaves from. Each villager there says one line, dealt from these, the lore of the village's other paths and its village's own lines (Lore asset, Villager Lines).")]

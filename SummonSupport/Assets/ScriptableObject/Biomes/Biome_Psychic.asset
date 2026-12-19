@@ -58,7 +58,8 @@ MonoBehaviour:
   - {fileID: 2472053300577050913, guid: ca71af75b4393944bbb40a13b04d4eb4, type: 3}
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 3
-  <Lore>k__BackingField: 
+  <Notes>k__BackingField:
+  - '(Placeholder: a handwritten note lying in the Psychic room.)'
   <Elevation>k__BackingField: 8
   <MountainHeight>k__BackingField: 18
   <MountainRadius>k__BackingField: 45

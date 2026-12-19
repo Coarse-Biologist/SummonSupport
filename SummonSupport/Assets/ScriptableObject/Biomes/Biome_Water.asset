@@ -58,7 +58,8 @@ MonoBehaviour:
   - {fileID: 8822729966061498737, guid: 1f0fa20b718a5db4695b13939e3e7c5f, type: 3}
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 2
-  <Lore>k__BackingField: 
+  <Notes>k__BackingField:
+  - '(Placeholder: a handwritten note lying in the Water room.)'
   <Elevation>k__BackingField: 0
   <MountainHeight>k__BackingField: 30
   <MountainRadius>k__BackingField: 70
