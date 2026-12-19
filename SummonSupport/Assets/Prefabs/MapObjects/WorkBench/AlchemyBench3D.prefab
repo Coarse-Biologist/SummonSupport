@@ -41,13 +41,10 @@ GameObject:
   m_Component:
   - component: {fileID: 7244821133164285386}
   - component: {fileID: 8200712880828815778}
-  - component: {fileID: 4958059305299819429}
   - component: {fileID: 6104946648137055005}
   - component: {fileID: -6117285153829651014}
   - component: {fileID: 2008125540972618016}
-  - component: {fileID: 3093637593682660254}
   - component: {fileID: 4779541210934257891}
-  - component: {fileID: 2234131672446313472}
   m_Layer: 0
   m_Name: AlchemyBench3D
   m_TagString: AlchemyBench
@@ -87,24 +84,7 @@ MonoBehaviour:
   alchemyBackground: {fileID: 6354081651602289010, guid: 2b35821e7ac7d76408f87818270e1fc5,
     type: 3}
   minKnowledgeForElementToggle: 10
---- !u!114 &4958059305299819429
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7643038678776894386}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 571486166f79d9c428d208f9cbf8aaae, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  ShowTopMostFoldoutHeaderGroup: 1
-  minionPrefab: {fileID: 2442994578383176847, guid: 4234196dba3d8d14195068062b6f93d4,
-    type: 3}
-  <SizeScalar>k__BackingField: 50
-  activeMinions: []
-  <SpawnLocation>k__BackingField: {fileID: 7701255566347907629}
+  minionSpawnPoint: {fileID: 7701255566347907629}
 --- !u!65 &6104946648137055005
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -124,8 +104,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 6.8380036, y: 3.3481731, z: 5.250644}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 8.956441, y: 3.3481731, z: 5.250644}
+  m_Center: {x: -2.1195617, y: 0, z: -1.6990803e-15}
 --- !u!208 &-6117285153829651014
 NavMeshObstacle:
   m_ObjectHideFlags: 0
@@ -136,7 +116,7 @@ NavMeshObstacle:
   m_Enabled: 1
   serializedVersion: 3
   m_Shape: 1
-  m_Extents: {x: 1.5, y: 1.5, z: 1.5}
+  m_Extents: {x: 1, y: 1, z: 1}
   m_MoveThreshold: 0.1
   m_Carve: 1
   m_CarveOnlyStationary: 1
@@ -157,25 +137,12 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 1
+  m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 0
-  serializedVersion: 3
-  m_Size: {x: 3.8798988, y: 3.3481731, z: 5.2470403}
-  m_Center: {x: 1.5030605, y: 0, z: -0.7931831}
---- !u!114 &3093637593682660254
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7643038678776894386}
   m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bf6e2c2e7a35ed14a8e559a025cea79d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AbilityModHandler
-  ShowTopMostFoldoutHeaderGroup: 1
+  serializedVersion: 3
+  m_Size: {x: 2, y: 2, z: 2}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &4779541210934257891
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -188,37 +155,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9005f5cb3d0d5984387b7dc7c1154f6f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlchemyObjectInteraction
-  playerHand_L: {fileID: 0}
-  playerHand_R: {fileID: 0}
   potion1: {fileID: 8055080315141433536, guid: 3fc2c04a0c29a894abd1944807386496, type: 3}
   potion2: {fileID: 2512611444116814812, guid: 5d59e2c30f7f58244bcb0c584810e889, type: 3}
---- !u!114 &2234131672446313472
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7643038678776894386}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 0
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 1
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!1001 &6974485082803193574
 PrefabInstance:
   m_ObjectHideFlags: 0
