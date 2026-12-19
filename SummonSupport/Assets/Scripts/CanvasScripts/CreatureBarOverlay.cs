@@ -94,6 +94,7 @@ public class CreatureBarOverlay : MonoBehaviour
         {
             Return(promptBars[gone]);
             promptBars.Remove(gone);
+            prompts.Remove(gone);
         }
 
         foreach (KeyValuePair<Transform, (Vector3 offset, string text)> prompt in prompts)

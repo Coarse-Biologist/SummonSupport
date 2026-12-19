@@ -21,8 +21,10 @@ public class LoreNote : MonoBehaviour, I_Interactable
         box.Say(this, Heading, text);
     }
 
-    public void ShowInteractionOption() =>
-        FloatingInfoHandler.Instance.ShowInteractionOption(transform.position + Vector3.up * 1.2f, "Z to Read");
+    // The prompt is drawn like a guard's or villager's, over the note (CreatureBarOverlay.ShowPrompt).
+    public void ShowInteractionOption() => CreatureBarOverlay.ShowPrompt(transform, Vector3.up * 1.2f, "Z: Read");
 
-    public void HideInteractionOption() => FloatingInfoHandler.Instance.HideInteractionOption();
+    public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
+
+    private void OnDisable() => HideInteractionOption();
 }

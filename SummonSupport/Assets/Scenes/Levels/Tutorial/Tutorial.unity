@@ -4629,7 +4629,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TutorialRemains
   parts: 02000000000000000600000005000000
   element: 0
-  interactionText: Z to gather the remains
+  interactionText: 'Z: Gather remains'
   dropPoint: {fileID: 0}
 --- !u!135 &1025878239
 SphereCollider:
