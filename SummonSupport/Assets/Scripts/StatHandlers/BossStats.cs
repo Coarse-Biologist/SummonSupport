@@ -13,6 +13,8 @@ using UnityEngine;
 ///   (chasing or strafing round its target), dodging, healing in pools of its element and attack speed change, and the
 ///   stage may summon creatures of its element.
 /// - Defeated, it drops BossLootDrops loot and opens the arena's gate onward.
+/// - Until the gate into its arena (its village's GateOnward) is open, nothing can target it (see Targetable), so
+///   minions and turrets don't fight it through the shut gate.
 ///
 /// Its AI is the creature AI (AIStateHandler and its states, AIPoolHealState among them), run by the host (or single
 /// player). Every machine learns where the fight stands through NetworkCreature, for the boss bar and announcements;
@@ -51,6 +53,16 @@ public class BossStats : EnemyStats
     public Vector3 ArenaCenter { get; private set; }
     /// <summary>Host or offline: the radius of its arena.</summary>
     public float ArenaRadius { get; private set; }
+
+    private DoorHandler gate;
+    /// <summary>
+    /// The gate into its arena (its village's GateOnward); null for a boss placed by hand. The host has it from the
+    /// village; online, the other machines from NetworkCreature, once the gate is spawned there too.
+    /// </summary>
+    public DoorHandler Gate => gate != null ? gate : gate = networkCreature != null ? networkCreature.BossGate : null;
+
+    /// <summary>Not while it waits behind the shut gate into its arena: it can't be fought through the gate.</summary>
+    public override bool Targetable => Gate == null || Gate.Open;
 
     private AIStateHandler stateHandler;
     private AIChaseState chaseState;
@@ -113,6 +125,7 @@ public class BossStats : EnemyStats
     {
         configured = true;
         Home = home;
+        gate = home != null ? home.GateOnward : null;
         ArenaCenter = arenaCenter;
         ArenaRadius = arenaRadius;
         level = home != null ? Balance.BossLevel(home.Index) : 0;

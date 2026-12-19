@@ -11,6 +11,12 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
     [field: SerializeField] public List<Rigidbody> rigidbodies = new();
     [field: SerializeField] public List<Collider> colliders = new();
 
+    // How far a piece of the fallen body may come away from where it was when it fell, in metres. Well inside the
+    // reach of a downed being's Revivable, so the body lies where the being can be brought back, however its pieces
+    // tumble (many models' pieces are not jointed to each other) and whoever walks into them.
+    private const float BodySpread = 1f;
+    private readonly List<ConfigurableJoint> tethers = new();
+
     /// <summary>Whether it has bodies to fall with; without any, dying only stops its animator.</summary>
     public bool HasBodies => rigidbodies.Count > 0;
 
@@ -94,6 +100,7 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
                 rb.useGravity = isRagdoll;
                 if (isRagdoll)
                 {
+                    Tether(rb);
                     Vector3 randomDirection = Random.insideUnitSphere.normalized;
                     rb.AddForce(randomDirection * 3, ForceMode.Impulse);
                 }
@@ -103,6 +110,26 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
 
         }
     }
+    // Holds a piece within BodySpread of where it is now: it falls and turns freely, but goes no farther.
+    private void Tether(Rigidbody piece)
+    {
+        ConfigurableJoint tether = piece.gameObject.AddComponent<ConfigurableJoint>();
+        tether.autoConfigureConnectedAnchor = false;
+        tether.anchor = Vector3.zero;
+        tether.connectedAnchor = piece.transform.position; // no connected body: a point in the world
+        tether.xMotion = tether.yMotion = tether.zMotion = ConfigurableJointMotion.Limited;
+        tether.angularXMotion = tether.angularYMotion = tether.angularZMotion = ConfigurableJointMotion.Free;
+        tether.linearLimit = new SoftJointLimit { limit = BodySpread };
+        tethers.Add(tether);
+    }
+
+    private void ReleaseTethers()
+    {
+        foreach (ConfigurableJoint tether in tethers)
+            if (tether != null) Destroy(tether);
+        tethers.Clear();
+    }
+
     private void EnableMainCollider()
     {
         if (mainCollider != null)
@@ -120,6 +147,7 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
     }
     public void ReverseDestruction()
     {
+        ReleaseTethers();
         if (rigidbodies != null && rigidbodies.Count > 0)
         {
             for (int i = 0; i < rigidbodies.Count; i++)

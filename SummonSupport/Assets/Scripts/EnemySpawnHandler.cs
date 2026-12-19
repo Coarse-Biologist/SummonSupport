@@ -61,9 +61,11 @@ public class EnemySpawnHandler : MonoBehaviour
             spawnInfo.BeginSpawning();
             for (int i = spawnInfo.Waves; i > 0; i--)
             {
-                List<LivingBeing> spawnedCreatures = new();
+                List<LivingBeing> marching = new();
+                List<LivingBeing> roaming = new();
 
-                List<Vector3> spawnLocs = GetSpawnLocations(spawnInfo.transform.position, spawnInfo.Radius, spawnInfo.MinimumCreaturesPerWave);
+                List<Vector3> spawnLocs = GetSpawnLocations(spawnInfo, spawnInfo.MinimumCreaturesPerWave);
+                int roamers = spawnInfo.RoamersIn(spawnLocs.Count);
                 foreach (Vector3 loc in spawnLocs)
                 {
                     GameObject SpawnedCreature = Instantiate(spawnInfo.Creatures[UnityEngine.Random.Range(0, spawnInfo.Creatures.Length)], loc, Quaternion.identity);
@@ -75,16 +77,19 @@ public class EnemySpawnHandler : MonoBehaviour
                     ModifyCreatureStats(level, livingBeing, spawnInfo);
                     // destroyWithScene: a reloaded level (e.g. Restart) starts without the previous level's creatures.
                     if (NetworkSession.IsOnline) SpawnedCreature.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
-                    spawnedCreatures.Add(livingBeing);
+                    (roaming.Count < roamers ? roaming : marching).Add(livingBeing);
                 }
+                // The roamers stay on the point's route (a path), the rest march on its target (the village).
+                foreach (LivingBeing lb in roaming)
+                    if (lb.TryGetComponent(out AIPeacefulState peaceState)) peaceState.RoamAlong(spawnInfo.Route);
                 if (spawnInfo.MoveTowardLocation && spawnInfo.TargetLocation != null)
                 {
-                    foreach (LivingBeing lb in spawnedCreatures)
+                    foreach (LivingBeing lb in marching)
                     {
                         MoveTowardTarget(lb, spawnInfo.TargetLocation.position);
                     }
                 }
-                spawnInfo.RecordWave(spawnedCreatures);
+                spawnInfo.RecordWave(marching, roaming);
                 // increment Rounds of enemies spawned.
                 IncrementRoundsSpawned(true);
                 yield return new WaitForSeconds(spawnInfo.SecondsPerWave);
@@ -117,8 +122,10 @@ public class EnemySpawnHandler : MonoBehaviour
 
     }
 
-    private List<Vector3> GetSpawnLocations(Vector3 origin, float radius, int desiredSpawns)
+    // Each within the point's Radius of one of its spawn spots (see SpawnLocationInfo.SpawnSpot).
+    private List<Vector3> GetSpawnLocations(SpawnLocationInfo spawnInfo, int desiredSpawns)
     {
+        float radius = spawnInfo.Radius;
         if (Ramping) desiredSpawns = RampDesiredSpawns(desiredSpawns); // Increase creature spawn by rounds x rampscalar.
         desiredSpawns = Math.Max(desiredSpawns, 1); // Assure min of 1 spawn.
 
@@ -126,6 +133,7 @@ public class EnemySpawnHandler : MonoBehaviour
         List<Vector3> spawnLocs = new();
         for (int i = 0; i < desiredSpawns; i++)
         {
+            Vector3 origin = spawnInfo.SpawnSpot();
             spawnLocs.Add(new Vector3(origin.x + GetRandomOffset(radius), origin.y, origin.z + GetRandomOffset(radius)));
         }
         return spawnLocs;

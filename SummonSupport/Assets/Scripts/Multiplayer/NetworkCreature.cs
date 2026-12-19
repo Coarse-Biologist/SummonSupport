@@ -492,14 +492,27 @@ public class NetworkCreature : NetworkCombatant
     // Set by the host: where a boss's fight stands (BossStats.FightStage: a stage, NotFighting or Defeated).
     private readonly NetworkVariable<int> bossFightStage = new(BossStats.NotFighting);
 
+    // Set by the host: the gate into a boss's arena, so every machine knows when the boss can be targeted.
+    private readonly NetworkVariable<NetworkObjectReference> bossGate = new();
+
     // Clients take the fight as it stands when the boss arrives, and every change after.
     private void SpawnBoss()
     {
         if (!TryGetComponent(out BossStats boss)) return;
         bossFightStage.OnValueChanged += OnBossFightStageChanged;
-        if (IsServer) bossFightStage.Value = boss.FightStage;
+        if (IsServer)
+        {
+            bossFightStage.Value = boss.FightStage;
+            if (boss.Gate != null) bossGate.Value = boss.Gate.NetworkObject;
+        }
         else boss.ApplyFightStage(bossFightStage.Value);
     }
+
+    /// <summary>
+    /// The gate into this boss's arena, as the host shared it; null if it has none or the gate is not spawned on this
+    /// machine yet (a player joining may get the boss before the gate).
+    /// </summary>
+    public DoorHandler BossGate => bossGate.Value.NetworkObjectId != 0 && bossGate.Value.TryGet(out NetworkObject door) ? door.GetComponent<DoorHandler>() : null;
 
     /// <summary>Host side: shares where a boss's fight stands.</summary>
     public void ShareBossFightStage(int stage)

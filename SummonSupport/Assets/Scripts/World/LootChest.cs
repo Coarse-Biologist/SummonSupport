@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SummonSupportEvents;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ using UnityEngine;
 /// The chest in an elemental room. It opens once, for everyone. The host drops loot of the room's element around it
 /// (LootSpawnHandler.DropLoot), shared with every machine like an enemy's; and every player present gets their own
 /// random rewards: bench upgrades, ability mods on their own abilities, and alchemy tools (the amounts are in the
-/// balance settings).
+/// balance settings). Opening it also brings creatures onto the room's path for the way back (its return trip).
 /// </summary>
 public class LootChest : NetworkBehaviour, I_Interactable
 {
@@ -20,6 +21,7 @@ public class LootChest : NetworkBehaviour, I_Interactable
     private readonly NetworkVariable<Element> sharedElement = new();
 
     private Element element;
+    private SpawnLocationInfo returnTrip; // host or offline: the creatures that come onto the room's path once it is opened
     private bool opened;
     public bool Opened => opened;
     private bool localPlayerInRange; // whether the local player is being shown this chest's prompt
@@ -33,8 +35,15 @@ public class LootChest : NetworkBehaviour, I_Interactable
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
-    /// <summary>The element of the chest's room. The host calls it before spawning the chest.</summary>
-    public void Configure(Element roomElement) => element = roomElement;
+    /// <summary>
+    /// The element of the chest's room, and what comes onto the room's path for the way back once the chest is opened
+    /// (null: nothing). The host calls it before spawning the chest.
+    /// </summary>
+    public void Configure(Element roomElement, SpawnLocationInfo pathReturnTrip)
+    {
+        element = roomElement;
+        returnTrip = pathReturnTrip;
+    }
 
     public override void OnNetworkSpawn()
     {
@@ -59,6 +68,7 @@ public class LootChest : NetworkBehaviour, I_Interactable
         else
         {
             DropLoot();
+            StartReturnTrip();
             Open();
         }
     }
@@ -70,6 +80,13 @@ public class LootChest : NetworkBehaviour, I_Interactable
         LootDropData[] drops = DropLoot();
         ShareLootRpc(drops);
         sharedOpened.Value = true;
+        StartReturnTrip();
+    }
+
+    // Host or offline: the room has been opened and its chest taken, so the way back is no longer empty.
+    private void StartReturnTrip()
+    {
+        if (returnTrip != null) EventDeclarer.SpawnEnemies?.Invoke(returnTrip);
     }
 
     // Host or offline: the room's loot, around the chest.

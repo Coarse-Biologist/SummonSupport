@@ -60,6 +60,11 @@ public abstract class LivingBeing : MonoBehaviour
     [Header("Other")]
     [field: SerializeField] public float XP_OnDeath { get; private set; } = 5f;
     public bool Dead { get; protected set; } = false;
+    /// <summary>
+    /// Whether anything may pick it as a target at all (Targeting.Find, the AI's choice of foe, commanded attacks).
+    /// Always, except for a boss waiting behind its arena's shut gate (BossStats).
+    /// </summary>
+    public virtual bool Targetable => true;
 
     public Dictionary<AttributeType, (Func<float> Get, Action<float> Set)> ResourceAttributesDict { private set; get; } = new();
 

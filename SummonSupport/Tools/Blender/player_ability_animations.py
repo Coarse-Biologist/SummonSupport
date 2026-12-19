@@ -254,7 +254,7 @@ CHARGE_END = [(0, CHARGE_A), (4, CHARGE_SKID), (9, CHARGE_REBOUND), (16, NEUTRAL
 
 # ---------------------------------------------------------------- dash (full body; DashStart holds its last pose)
 # A sprinter's start: duck with the knees bent, then burst forward off the back foot. PlayerMovement holds the burst
-# for the dash and plays DashEnd as it ends: the lead foot catches the body on bent knees, then it stands up.
+# for the dash; as it ends, the run on the base layer takes over at once.
 DASH_DUCK = pose(
     body(root=[("P", 26)], loc=(0, -34, -4), s1=[("P", 8)], s2=[("P", 6)], ch=[("P", 4)], nk=[("P", -20)], hd=[("P", -18)]),
     limb("L", hip=[("P", -50), ("R", 3)], kn=[("P", 105)], an=[("P", -20)]),
@@ -269,14 +269,7 @@ DASH_BURST = pose(
     limb("L", curl=80, sh=[("R", -60), ("Y", 45)], el=[("Y", -40)]),
     limb("R", curl=80, sh=[("R", -55), ("Y", -60)], el=[("Y", -85)]),
 )
-DASH_CATCH = pose(
-    body(root=[("P", 10)], loc=(0, -13, -3), s1=[("P", 6)], s2=[("P", 4)], ch=[("P", 2)], nk=[("P", -8)], hd=[("P", -6)]),
-    limb("L", hip=[("P", -35), ("R", 3)], kn=[("P", 55)], an=[("P", -15)]),
-    limb("R", hip=[("P", 0), ("R", 3)], kn=[("P", 60)], an=[("P", 10)]),
-    arms(curl=40, sh=[("R", -62), ("Y", -10)], el=[("Y", -45)]),
-)
 DASH_START = [(0, NEUTRAL), (3, DASH_DUCK), (7, DASH_BURST)]
-DASH_END = [(0, DASH_BURST), (4, DASH_CATCH), (11, NEUTRAL)]
 
 
 def mirrored(keys):
@@ -295,7 +288,6 @@ CLIPS = {
     "ChargeLoop": CHARGE_LOOP,
     "ChargeEnd": CHARGE_END,
     "DashStart": DASH_START,
-    "DashEnd": DASH_END,
 }
 
 

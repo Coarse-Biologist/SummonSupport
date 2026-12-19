@@ -96,8 +96,8 @@ public struct TargetQuery
 
 /// <summary>
 /// Finds the beings an ability affects. Every ability and the AI use this instead of their own physics queries, so
-/// they all agree on who can be targeted: alive, not the caster, counted once however many colliders it has, and
-/// allowed by the ability (Ability.CanAffect).
+/// they all agree on who can be targeted: alive, targetable (LivingBeing.Targetable), not the caster, counted once
+/// however many colliders it has, and allowed by the ability (Ability.CanAffect).
 /// </summary>
 public static class Targeting
 {
@@ -134,7 +134,7 @@ public static class Targeting
         {
             Collider collider = overlapBuffer[i];
             if (collider == null || !collider.TryGetComponent(out LivingBeing being)) continue;
-            if (being == caster || being.Dead || !seen.Add(being)) continue;
+            if (being == caster || being.Dead || !being.Targetable || !seen.Add(being)) continue;
             if (ability != null && caster != null && !ability.CanAffect(caster, being)) continue;
             if (query.Shape == TargetShape.Cone && !WithinCone(query, being)) continue;
             if (query.RequireLineOfSight && !HasLineOfSight(query.Origin, being, caster)) continue;

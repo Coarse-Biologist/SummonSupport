@@ -13,7 +13,8 @@ using UnityEngine;
 /// the guards defend it, the villagers hide in its cottages.
 ///
 /// While the party is in another village this one sleeps: its guards go back to their posts, its villagers home, its
-/// boss to its arena's centre, whole again, and they stop (SetAwake), as the village's NavMesh is gone meanwhile.
+/// boss to its arena's centre, whole again, and they stop (SetAwake), as the village's NavMesh is gone meanwhile. The
+/// creatures roaming its paths (from its storms and their return trips, see AddPathSpawn) are gone.
 ///
 /// The gate onward leads into the boss arena; the arena's own gate, on its far side, opens once the boss is defeated,
 /// and the party travels on from behind it.
@@ -47,6 +48,7 @@ public class Village : MonoBehaviour
     private readonly List<GuardStats> guards = new();
     private readonly List<HouseStats> houses = new();
     private readonly List<VillagerStats> villagers = new();
+    private readonly List<SpawnLocationInfo> pathSpawns = new();
     private bool stormMarching;
     private Func<float> alarmTick;
     // Shared by every village: only one is awake at a time, and searches run on the main thread. Grows when a search fills it.
@@ -99,6 +101,12 @@ public class Village : MonoBehaviour
     public void AddVillager(VillagerStats villager)
     {
         if (villager != null && !villagers.Contains(villager)) villagers.Add(villager);
+    }
+
+    /// <summary>A spawn point on one of its paths: what it spawned is removed when the party leaves the village.</summary>
+    public void AddPathSpawn(SpawnLocationInfo point)
+    {
+        if (point != null && !pathSpawns.Contains(point)) pathSpawns.Add(point);
     }
 
     /// <summary>A dead villager's body is gone.</summary>
@@ -161,6 +169,9 @@ public class Village : MonoBehaviour
             if (!awake) Boss.ReturnToArena();
             Boss.GetComponent<AIStateHandler>().SetAsleep(!awake);
         }
+        if (!awake)
+            foreach (SpawnLocationInfo point in pathSpawns)
+                if (point != null) point.RemoveCreatures(); // a storm point goes with its village's ground, once forgotten
 
         if (awake)
         {

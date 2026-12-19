@@ -3,9 +3,11 @@ using SummonSupportEvents;
 using UnityEngine;
 
 /// <summary>
-/// A spawn point: which creatures come, how many and in how many waves, with what element, and where they march.
-/// Set in the Inspector, or from code by the world generator (<see cref="Configure"/>). The host's
-/// EnemySpawnHandler spawns from it and records what it spawned, so the point knows when it has been cleared.
+/// A spawn point: which creatures come, how many and in how many waves, with what element, and where they go: they
+/// march on a target, or roam along a route (a path's centre line, see AIPeacefulState.RoamAlong), in the share
+/// <see cref="RoamShare"/> of each wave. Set in the Inspector, or from code by the world generator
+/// (<see cref="Configure"/>, <see cref="SetRoute"/>). The host's EnemySpawnHandler spawns from it and records what it
+/// spawned, so the point knows when it has been cleared.
 /// </summary>
 public class SpawnLocationInfo : MonoBehaviour
 {
@@ -26,12 +28,20 @@ public class SpawnLocationInfo : MonoBehaviour
     [field: SerializeField] public Transform TargetLocation { get; private set; } = null;
     [field: SerializeField] public SpawnTrigger Trigger { get; private set; } = null;
 
-    // Host only: what the current spawning has produced so far.
+    /// <summary>Where creatures roam, at peace: a path's centre line. Empty: nobody roams.</summary>
+    public Vector3[] Route { get; private set; } = new Vector3[0];
+    /// <summary>The share of each wave that roams along the <see cref="Route"/> instead of marching on the target.</summary>
+    public float RoamShare { get; private set; }
+    // Where creatures come up, each at one of them picked at random; none: at the point itself.
+    private Vector3[] spots = new Vector3[0];
+
+    // Host only: what it has spawned that is still about, and which of them roam (a clearing doesn't wait for those).
     private readonly List<LivingBeing> spawned = new();
+    private readonly List<LivingBeing> roaming = new();
     private int wavesSpawned;
 
-    /// <summary>Host: every wave has come and every creature from them is defeated (or gone).</summary>
-    public bool Cleared => wavesSpawned >= Waves && !spawned.Exists(creature => creature != null);
+    /// <summary>Host: every wave has come and every creature from them that marched is defeated (or gone).</summary>
+    public bool Cleared => wavesSpawned >= Waves && !spawned.Exists(creature => creature != null && !roaming.Contains(creature));
 
     void OnEnable() => EventDeclarer.EnemyDefeated.AddListener(OnEnemyDefeated);
     void OnDisable() => EventDeclarer.EnemyDefeated.RemoveListener(OnEnemyDefeated);
@@ -54,21 +64,54 @@ public class SpawnLocationInfo : MonoBehaviour
         MoveTowardLocation = target != null;
     }
 
-    /// <summary>Host: a new round of spawning from this point starts.</summary>
+    /// <summary>
+    /// Sets the route <paramref name="roamShare"/> of each wave roams along, and where creatures come up (none: at the
+    /// point itself, within Radius of it).
+    /// </summary>
+    public void SetRoute(Vector3[] route, float roamShare, Vector3[] spawnSpots = null)
+    {
+        Route = route ?? new Vector3[0];
+        RoamShare = Mathf.Clamp01(roamShare);
+        spots = spawnSpots ?? new Vector3[0];
+    }
+
+    /// <summary>Where the next creature comes up, before its spread within Radius.</summary>
+    public Vector3 SpawnSpot() => spots.Length > 0 ? spots[Random.Range(0, spots.Length)] : transform.position;
+
+    /// <summary>
+    /// How many of a wave of <paramref name="count"/> roam: RoamShare of them, the fraction rounded up or down at
+    /// random so the share holds over many waves. None without a route.
+    /// </summary>
+    public int RoamersIn(int count)
+    {
+        if (Route.Length == 0) return 0;
+        float share = count * RoamShare;
+        int roamers = Mathf.FloorToInt(share);
+        if (Random.value < share - roamers) roamers++;
+        return Mathf.Min(roamers, count);
+    }
+
+    /// <summary>Host: a new round of spawning from this point starts. What earlier rounds left about stays its own.</summary>
     public void BeginSpawning()
     {
-        spawned.Clear();
+        spawned.RemoveAll(creature => creature == null);
+        roaming.RemoveAll(creature => creature == null);
         wavesSpawned = 0;
     }
 
-    /// <summary>Host: a wave from this point has been spawned.</summary>
-    public void RecordWave(List<LivingBeing> creatures)
+    /// <summary>Host: a wave from this point has been spawned: those that march, and those that roam its route.</summary>
+    public void RecordWave(List<LivingBeing> marching, List<LivingBeing> roamers)
     {
-        spawned.AddRange(creatures);
+        spawned.AddRange(marching);
+        spawned.AddRange(roamers);
+        roaming.AddRange(roamers);
         wavesSpawned++;
     }
 
-    /// <summary>Host, for testing: removes what this point spawned, as if every wave had come and been defeated.</summary>
+    /// <summary>
+    /// Host: removes what this point spawned, as if every wave had come and been defeated: for testing, a boss's fight
+    /// resetting, or the party leaving the village whose path the creatures roam.
+    /// </summary>
     public void RemoveCreatures()
     {
         foreach (LivingBeing creature in spawned)
@@ -78,8 +121,13 @@ public class SpawnLocationInfo : MonoBehaviour
             else Destroy(creature.gameObject);
         }
         spawned.Clear();
+        roaming.Clear();
         wavesSpawned = Waves;
     }
 
-    private void OnEnemyDefeated(EnemyStats enemy) => spawned.Remove(enemy);
+    private void OnEnemyDefeated(EnemyStats enemy)
+    {
+        spawned.Remove(enemy);
+        roaming.Remove(enemy);
+    }
 }

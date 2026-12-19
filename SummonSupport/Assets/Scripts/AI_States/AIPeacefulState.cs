@@ -43,6 +43,13 @@ public class AIPeacefulState : AIState
     private const float StrollSpotSearch = 2f;
     #endregion
 
+    #region Creatures roaming a path
+    private Vector3[] route; // an enemy's, set where it roams: a path's centre line (see RoamAlong); null otherwise
+    private int routeIndex = -1; // the route point it strolls about now; -1 until it starts
+    private int routeStride = 1; // the most route points it moves on by between pauses
+    private const float RouteSpread = 3f; // how far from the route's centre line it strolls, in metres
+    #endregion
+
     /// <summary>Whether a hostile is in sight right now (checked twice a second).</summary>
     public bool SeesHostile => canSeeTarget;
 
@@ -117,7 +124,7 @@ public class AIPeacefulState : AIState
     public LivingBeing CheckTargetInRange()
     {
         // A commanded target outranks the autonomous weighted pick.
-        if (stateHandler.Order.Kind == MinionOrderKind.Attack && IsAlive(stateHandler.Order.Target))
+        if (stateHandler.Order.Kind == MinionOrderKind.Attack && IsAlive(stateHandler.Order.Target) && stateHandler.Order.Target.Targetable)
         {
             hostileTarget = stateHandler.Order.Target;
             stateHandler.SetTarget(hostileTarget);
@@ -201,7 +208,7 @@ public class AIPeacefulState : AIState
 
     private bool IsValidHostile(LivingBeing being, float range)
     {
-        if (!IsAlive(being) || being == stateHandler.livingBeing) return false;
+        if (!IsAlive(being) || !being.Targetable || being == stateHandler.livingBeing) return false;
         // Invisible beings (light buff) can't be picked.
         if (being.SE_Handler != null && being.SE_Handler.Invisible) return false;
         // Who is hostile comes from Relationships, so charm and madness starting or ending is picked up straight away.
@@ -267,7 +274,57 @@ public class AIPeacefulState : AIState
             StayAbout(boss.ArenaCenter, 0f, hold: true); // it waits at its arena's centre
             return this;
         }
+        else if (route != null)
+        {
+            Roam();
+            return this;
+        }
         else return this;
+    }
+
+    /// <summary>
+    /// Host: from now on, at peace, it roams along a route (a path's centre line) instead of standing where it is: it
+    /// strolls from spot to spot near the route, now farther along it, now back, pausing at each like a patrolling
+    /// guard; and after a fight it goes back to the route. Set as it is spawned (EnemySpawnHandler).
+    /// </summary>
+    public void RoamAlong(Vector3[] points)
+    {
+        if (points == null || points.Length == 0) return;
+        route = points;
+        routeIndex = -1;
+        float spacing = points.Length > 1 ? Vector3.Distance(points[0], points[1]) : 1f;
+        routeStride = Mathf.Max(1, Mathf.RoundToInt(BalanceSettings_SO.Current.PathRoamStride / Mathf.Max(spacing, 0.1f)));
+    }
+
+    // One step of roaming: at a spot and done pausing there, it picks the next route point (StayAbout then strolls near it).
+    private void Roam()
+    {
+        if (routeIndex < 0)
+        {
+            routeIndex = NearestRoutePoint();
+            strollSpot = transform.position;
+            atStrollSpot = true;
+            nextStrollTime = Time.time;
+        }
+        if (atStrollSpot && Time.time >= nextStrollTime)
+            routeIndex = Mathf.Clamp(routeIndex + Random.Range(-routeStride, routeStride + 1), 0, route.Length - 1);
+        StayAbout(route[routeIndex], RouteSpread, hold: false);
+    }
+
+    private int NearestRoutePoint()
+    {
+        int nearest = 0;
+        float best = float.MaxValue;
+        for (int i = 0; i < route.Length; i++)
+        {
+            float sqrDistance = (route[i] - transform.position).sqrMagnitude;
+            if (sqrDistance < best)
+            {
+                best = sqrDistance;
+                nearest = i;
+            }
+        }
+        return nearest;
     }
     // One step of a minion's support loop: pick a friend and help it if an ability fits and reaches.
     private float SupportTick()
@@ -321,10 +378,11 @@ public class AIPeacefulState : AIState
     }
 
     /// <summary>
-    /// A guard keeping watch, or a villager going about its day, stays about a spot (its post, or its cottage's door):
-    /// it walks there, and now and then on to another spot within radius of it, lingering at each (guards
-    /// GuardPatrolPause, villagers VillagerWanderPause). Holding (a guard while its village is under attack), it stays
-    /// at the spot itself, and its sight (and GuardStats.MayFight) brings the fight to it.
+    /// A guard keeping watch, or a villager going about its day, stays about a spot (its post, or its cottage's door;
+    /// for a creature roaming a path, the route point it is at): it walks there, and now and then on to another spot
+    /// within radius of it, lingering at each (villagers VillagerWanderPause, the others GuardPatrolPause). Holding (a
+    /// guard while its village is under attack), it stays at the spot itself, and its sight (and GuardStats.MayFight)
+    /// brings the fight to it.
     /// </summary>
     private void StayAbout(Vector3 spot, float radius, bool hold)
     {
@@ -348,7 +406,8 @@ public class AIPeacefulState : AIState
         if (!atStrollSpot)
         {
             atStrollSpot = true;
-            nextStrollTime = Time.time + (guard != null ? balance.GuardPatrolPause() : balance.VillagerWanderPause());
+            // Villagers linger as they go about their day; guards, and creatures roaming a path, as on patrol.
+            nextStrollTime = Time.time + (villager != null ? balance.VillagerWanderPause() : balance.GuardPatrolPause());
             stateHandler.navAgent.ResetPath();
         }
         stateHandler.anim.ChangeAnimation("Idle", .2f);

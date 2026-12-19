@@ -158,10 +158,11 @@ public class AIStateHandler : MonoBehaviour
         SetOrder(MinionOrder.Follow);
     }
 
-    // A commanded target that died ends the order; the minion goes back to following.
+    // A commanded target that died, or that can't be targeted (a boss behind its shut gate), ends the order; the minion
+    // goes back to following.
     private void TickOrder()
     {
-        if (Order.Kind == MinionOrderKind.Attack && (Order.Target == null || Order.Target.Dead))
+        if (Order.Kind == MinionOrderKind.Attack && (Order.Target == null || Order.Target.Dead || !Order.Target.Targetable))
             ClearOrder();
     }
 

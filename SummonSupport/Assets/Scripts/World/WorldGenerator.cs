@@ -864,17 +864,23 @@ public class WorldGenerator : NetworkBehaviour
         }
 
         List<VillageStorms.Storm> villageStorms = new();
-        foreach (PathLayout path in village.Paths)
+        for (int p = 0; p < village.Paths.Count; p++)
         {
+            PathLayout path = village.Paths[p];
             Biome_SO biome = BiomeFor(path.Element);
+            Vector3[] route = PathRoute(world, path);
+            SpawnLocationInfo returnTrip = SpawnReturnTrip(world, home, p, biome, route);
             SpawnShared(doorPrefab, HingePosition(OnGround(world, world.Terrain.DoorCenter(path.DoorPosition, path.DoorFacing)), path.DoorFacing), Quaternion.LookRotation(path.DoorFacing), door => door.GetComponent<DoorHandler>().Configure(true, path.Element));
-            SpawnShared(chestPrefab, OnGround(world, path.RoomCenter), Quaternion.LookRotation(-path.DoorFacing), chest => chest.GetComponent<LootChest>().Configure(path.Element));
+            SpawnShared(chestPrefab, OnGround(world, path.RoomCenter), Quaternion.LookRotation(-path.DoorFacing), chest => chest.GetComponent<LootChest>().Configure(path.Element, returnTrip));
 
+            // Part of each wave marches on the village; the rest stays on the path, roaming it (Storm Path Share).
             SpawnLocationInfo stormPoint = new GameObject($"{biome.Element} storm").AddComponent<SpawnLocationInfo>();
             stormPoint.transform.SetParent(world.Root, false);
             stormPoint.transform.position = OnGround(world, path.StormSpawn);
             stormPoint.Configure(biome.Creatures, path.Element, 100 - biome.PhysicalShare, biome.PhysicalType,
                 Balance.StormWaves, Balance.StormCreaturesPerWave, Balance.StormSecondsPerWave, path.StormRadius, 1f, home.transform);
+            stormPoint.SetRoute(route, Balance.StormPathShare);
+            home.AddPathSpawn(stormPoint);
             villageStorms.Add(new VillageStorms.Storm { Point = stormPoint, Direction = path.Direction });
         }
 
@@ -891,6 +897,39 @@ public class WorldGenerator : NetworkBehaviour
         SpawnHouses(world, home);
         home.SetAwake(true);
         storms.Begin(home, villageStorms);
+    }
+
+    // Where creatures roam a path: its centre line beyond the village's edge, on the ground.
+    private Vector3[] PathRoute(VillageWorld world, PathLayout path)
+    {
+        VillageLayout village = world.Layout;
+        float outside = village.Radius + path.Width * 0.5f;
+        List<Vector3> route = new();
+        foreach (Vector3 point in path.Points)
+            if (FlatDistance(point, village.Center) > outside) route.Add(OnGround(world, point));
+        return route.ToArray();
+    }
+
+    // The creatures that come onto a path once its room's chest is opened (Return Trip Creatures), so the way back is
+    // not empty: they come up from the path's pools and along it, and roam it. Under the village, which outlives its
+    // ground; none when the balance settings ask for none.
+    private SpawnLocationInfo SpawnReturnTrip(VillageWorld world, Village home, int pathIndex, Biome_SO biome, Vector3[] route)
+    {
+        if (Balance.ReturnTripCreatures <= 0 || route.Length == 0) return null;
+        PathLayout path = world.Layout.Paths[pathIndex];
+        List<Vector3> spots = new();
+        foreach (PoolLayout pool in world.Terrain.Pools)
+            if (pool.Path == pathIndex) spots.Add(OnGround(world, pool.Center));
+        for (int quarter = 1; quarter <= 4; quarter++) spots.Add(route[(route.Length - 1) * quarter / 4]);
+
+        SpawnLocationInfo returnTrip = new GameObject($"{biome.Element} return trip").AddComponent<SpawnLocationInfo>();
+        returnTrip.transform.SetParent(home.transform, false);
+        returnTrip.transform.position = route[route.Length / 2];
+        returnTrip.Configure(biome.Creatures, path.Element, 100 - biome.PhysicalShare, biome.PhysicalType,
+            1, Balance.ReturnTripCreatures, 0, path.StormRadius, 1f, null);
+        returnTrip.SetRoute(route, 1f, spots.ToArray());
+        home.AddPathSpawn(returnTrip);
+        return returnTrip;
     }
 
     // How many of something a village has, from min to max, drawn by the village's seed (salted, so the guards' and

@@ -111,18 +111,27 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
         if (!HasLayerState(animationName, layerIndex)) return;
         if (IsSpawned && !IsOwner) return;
         PlayLayerLocal(animationName, layerIndex, animationDuration, holdPose);
-        if (IsSpawned)
-        {
-            NetworkVariable<LayerAnimation> shared = layerIndex >= MovementLayer ? networkMovementLayer : networkLayer;
-            shared.Value = new LayerAnimation
-            {
-                clip = animationName,
-                layer = layerIndex,
-                duration = animationDuration,
-                hold = holdPose,
-                seq = shared.Value.seq + 1
-            };
-        }
+        ShareLayer(new LayerAnimation { clip = animationName, layer = layerIndex, duration = animationDuration, hold = holdPose });
+    }
+
+    /// <summary>
+    /// Takes a layer off at once: its weight drops to 0 with no blend, so the base layer's animation (e.g. Run) shows
+    /// straight away. Copies of a being on other machines follow the owner's call.
+    /// </summary>
+    public void ClearLayer(int layerIndex)
+    {
+        if (IsSpawned && !IsOwner) return;
+        SeLayerWeight(layerIndex, 0f);
+        ShareLayer(new LayerAnimation { layer = layerIndex }); // no clip: the layer is cleared
+    }
+
+    // Owner side: what plays on a layer reaches the other machines (OnRemoteLayer).
+    private void ShareLayer(LayerAnimation layerAnimation)
+    {
+        if (!IsSpawned) return;
+        NetworkVariable<LayerAnimation> shared = layerAnimation.layer >= MovementLayer ? networkMovementLayer : networkLayer;
+        layerAnimation.seq = shared.Value.seq + 1;
+        shared.Value = layerAnimation;
     }
 
     /// <summary>Plays a state on a layer once, for the length of its clip, then blends the layer out.</summary>
@@ -203,7 +212,13 @@ public class AnimationControllerScript : NetworkBehaviour, IElementalModelListen
 
     private void OnRemoteLayer(LayerAnimation previous, LayerAnimation next)
     {
-        if (IsOwner || !HasLayerState(next.clip.ToString(), next.layer)) return;
+        if (IsOwner) return;
+        if (next.clip.Length == 0)
+        {
+            SeLayerWeight(next.layer, 0f);
+            return;
+        }
+        if (!HasLayerState(next.clip.ToString(), next.layer)) return;
         PlayLayerLocal(next.clip.ToString(), next.layer, next.duration, next.hold);
     }
 

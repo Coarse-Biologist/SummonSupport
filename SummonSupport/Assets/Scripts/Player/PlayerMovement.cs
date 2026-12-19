@@ -112,7 +112,8 @@ public class PlayerMovement : MovementScript
             Invoke("ReturnToNormalSpeed", dashDuration);
             Invoke("ReadyDash", DashCoolDown);
             if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.PunchFieldOfView(DashFieldOfViewKick, DashFieldOfViewSettle);
-            // A sprinter's start, its burst held for the dash (and seen in full when the dash is shorter).
+            // A sprinter's start, its burst held for the dash (and seen in full when the dash is shorter); then the
+            // run on the base layer takes over at once.
             anim.HoldLayer("DashStart", AnimationControllerScript.MovementLayer);
             Invoke(nameof(EndDashAnimation), Mathf.Max(dashDuration, anim.ClipLength("DashStart")));
             if (PlayerAbilityHandler.DashAbility != null) playerStats.abilityHandler.TriggerAbility(PlayerAbilityHandler.DashAbility);
@@ -152,7 +153,7 @@ public class PlayerMovement : MovementScript
     }
 
 
-    private void EndDashAnimation() => anim.PlayLayerOnce("DashEnd", AnimationControllerScript.MovementLayer);
+    private void EndDashAnimation() => anim.ClearLayer(AnimationControllerScript.MovementLayer);
 
     private void ReadyDash()
     {

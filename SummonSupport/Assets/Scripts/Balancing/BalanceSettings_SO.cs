@@ -252,6 +252,12 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float stormDirectionsPerExtraPlayer = 0f;
     [Tooltip("Extra directions storms march from at once, for each difficulty step above Novice (rounded down).")]
     [SerializeField, Min(0)] private float stormDirectionsPerDifficulty = 0f;
+    [Tooltip("Share of each storm wave that stays on its path, roaming along it, instead of marching on the village. A storm is over once those that marched are defeated; those on the path stay until defeated, or until the party leaves the village.")]
+    [SerializeField, Range(0, 1)] private float stormPathShare = 0.5f;
+    [Tooltip("Creatures that come up from a path's pools and along it once its room's chest is opened, and roam the path, so the way back is not empty (the difficulty adds some). 0: none.")]
+    [SerializeField, Min(0)] private int returnTripCreatures = 4;
+    [Tooltip("How far along its path a creature roaming it walks on between pauses, at most, in metres.")]
+    [SerializeField, Min(1)] private float pathRoamStride = 15f;
     #endregion
 
     #region Village: guards
@@ -623,6 +629,9 @@ public class BalanceSettings_SO : ScriptableObject
     public int StormWaves => stormWaves;
     public int StormCreaturesPerWave => stormCreaturesPerWave;
     public int StormSecondsPerWave => stormSecondsPerWave;
+    public float StormPathShare => stormPathShare;
+    public int ReturnTripCreatures => returnTripCreatures;
+    public float PathRoamStride => pathRoamStride;
 
     public int GuardsPerPath => guardsPerPath;
     public int GuardsAtCenter => guardsAtCenter;
