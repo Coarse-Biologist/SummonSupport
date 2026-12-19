@@ -24,7 +24,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     [SerializeField] private int minKnowledgeForElementToggle = 10;
     [Tooltip("Where the minions crafted here appear (empty: by the player).")]
     [SerializeField] private Transform minionSpawnPoint;
-    [Tooltip("Height of the \"Z to use\" prompt above the bench's feet (its pivot), in metres: low enough to be seen when standing at the bench.")]
+    [Tooltip("Height of the \"Z: Use\" prompt above the bench's feet (its pivot), in metres: low enough to be seen when standing at the bench.")]
     [SerializeField, Min(0)] private float promptHeight = 1.3f;
 
     // The bench's looks (CraftingMenu.uss).
@@ -88,15 +88,12 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     #region Interaction
 
-    public void ShowInteractionOption()
-    {
-        FloatingInfoHandler.Instance.ShowInteractionOption(transform.position + Vector3.up * promptHeight, "Z to use alchemy bench");
-    }
+    // The prompt is drawn like a guard's or villager's, over the bench (CreatureBarOverlay.ShowPrompt).
+    public void ShowInteractionOption() => CreatureBarOverlay.ShowPrompt(transform, Vector3.up * promptHeight, "Z: Use alchemy bench");
 
-    public void HideInteractionOption()
-    {
-        FloatingInfoHandler.Instance.HideInteractionOption();
-    }
+    public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
+
+    private void OnDisable() => CreatureBarOverlay.HidePrompt(transform);
 
     public void Interact(GameObject player)
     {

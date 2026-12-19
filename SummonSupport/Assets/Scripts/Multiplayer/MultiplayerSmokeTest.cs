@@ -294,7 +294,9 @@ public class MultiplayerSmokeTest : MonoBehaviour
         Log($"BAR an enemy: {BarState(enemy)}");
     }
 
-    private static bool BarShown(CreatureHealthBar bar) => bar != null && bar.Bar != null && bar.Bar.Root.resolvedStyle.display != DisplayStyle.None;
+    // The bars themselves: the root also shows for a prompt alone.
+    private static bool BarShown(CreatureHealthBar bar) => bar != null && bar.Bar != null && bar.Bar.Root.resolvedStyle.display != DisplayStyle.None
+        && bar.Bar.Root.Q(className: "creature-bar__body").resolvedStyle.display != DisplayStyle.None;
 
     private static bool PowerShown(CreatureHealthBar bar) =>
         BarShown(bar) && bar.Bar.Root.Q(className: "creature-bar__power").resolvedStyle.display != DisplayStyle.None;

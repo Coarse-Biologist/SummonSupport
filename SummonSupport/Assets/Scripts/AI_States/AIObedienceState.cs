@@ -56,7 +56,8 @@ public class AIObedienceState : AIState
         return this;
     }
 
-    // A player who was named and has since left ends the order.
+    // Follows the named player as a minion follows its own (AIPeacefulState.Follow). A player who was named and has
+    // since left ends the order.
     private AIState FollowPlayer(LivingBeing ownerPlayer)
     {
         if (ownerPlayer == null)
@@ -64,7 +65,7 @@ public class AIObedienceState : AIState
             stateHandler.ClearOrder();
             return peaceState;
         }
-        navMesh.SetDestination(ownerPlayer.transform.position);
+        peaceState.Follow(ownerPlayer.transform);
         return this;
     }
 

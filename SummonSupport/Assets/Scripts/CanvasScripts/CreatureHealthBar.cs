@@ -3,8 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// A creature's bars over its head: HP with its overshield, power for beings that pay it for their abilities, and the
-/// icons of the status effects (debuffs and buffs) it has, for as long as it has them. The bars themselves are drawn by the CreatureBarOverlay, which lends this a Bar
-/// while it is enabled; this keeps it up to date with the creature.
+/// icons of the status effects (debuffs and buffs) it has, for as long as it has them, and the being's interaction
+/// prompt while the local player is in reach (see ShowPrompt). The bars themselves are drawn by the CreatureBarOverlay,
+/// which lends this a Bar while it is enabled; this keeps it up to date with the creature.
 /// </summary>
 public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
 {
@@ -17,12 +18,15 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
     [SerializeField] private bool onlyWhenHurt;
     [Tooltip("Shows the bars only while the local player is within this many metres of the being (e.g. 5 for villagers, 40 for enemies). 0 shows them at any distance.")]
     [SerializeField, Min(0)] private float showWithinDistance;
+    [Tooltip("The bars' size, as a share of the usual size (e.g. 0.7 for guards and villagers).")]
+    [SerializeField, Range(0.3f, 1f)] private float barSize = 1f;
 
     private LivingBeing livingBeing;
     private StatusEffectHandler statusEffects;
     private Collider hitbox;
     private bool showsPower;
     private Color? hitpointsColor;
+    private string prompt;
 
     /// <summary>Lent by the CreatureBarOverlay while this is enabled and the level has one; null otherwise.</summary>
     public CreatureBarOverlay.Bar Bar { get; set; }
@@ -39,13 +43,18 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
     }
 
     /// <summary>
-    /// A dead creature shows no bars, nor one that shows them only when hurt and is unhurt, nor one farther from the
-    /// local player than it shows them, nor an invisible one the local player can't see (see StatusEffectHandler.HiddenFromLocalPlayer).
+    /// Whether the bars show: not for a dead creature, nor one that shows them only when hurt and is unhurt, nor one
+    /// farther from the local player than it shows them, nor an invisible one the local player can't see (see
+    /// StatusEffectHandler.HiddenFromLocalPlayer).
     /// </summary>
-    public bool Hidden => livingBeing.Dead
-        || livingBeing.SE_Handler != null && livingBeing.SE_Handler.HiddenFromLocalPlayer
-        || onlyWhenHurt && livingBeing.GetAttribute(AttributeType.CurrentHitpoints) >= livingBeing.GetAttribute(AttributeType.MaxHitpoints)
-        || !WithinShowingDistance;
+    public bool BarsShown => !livingBeing.Dead && !HiddenFromLocalPlayer
+        && !(onlyWhenHurt && livingBeing.GetAttribute(AttributeType.CurrentHitpoints) >= livingBeing.GetAttribute(AttributeType.MaxHitpoints))
+        && WithinShowingDistance;
+
+    /// <summary>Nothing over its head: neither its bars nor a prompt.</summary>
+    public bool Hidden => !BarsShown && (prompt == null || HiddenFromLocalPlayer);
+
+    private bool HiddenFromLocalPlayer => livingBeing.SE_Handler != null && livingBeing.SE_Handler.HiddenFromLocalPlayer;
 
     private bool WithinShowingDistance
     {
@@ -86,6 +95,8 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
         Bar.SetEnemy(livingBeing.CharacterTag == CharacterTag.Enemy);
         Bar.ShowPower(showsPower);
         Bar.SetHitpointsColor(hitpointsColor);
+        Bar.SetSize(barSize);
+        Bar.SetPrompt(prompt);
         OnResourceChanged(livingBeing, AttributeType.CurrentHitpoints);
         OnResourceChanged(livingBeing, AttributeType.Overshield);
         OnResourceChanged(livingBeing, AttributeType.CurrentPower);
@@ -121,6 +132,18 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
     {
         if (Bar != null && status != null && status.Icon != null) Bar.SetStatusIcon(status.Icon, statusEffects.HasStatusEffect(status.EffectType));
     }
+
+    /// <summary>
+    /// Shows the being's interaction prompt over its head, above its bars (even while they are hidden), until
+    /// HidePrompt. The local player's machine only: the InteractHandler asks for it while the player is in reach.
+    /// </summary>
+    public void ShowPrompt(string text)
+    {
+        prompt = string.IsNullOrEmpty(text) ? null : text;
+        Bar?.SetPrompt(prompt);
+    }
+
+    public void HidePrompt() => ShowPrompt(null);
 
     public void HighlightHealthbar(float duration) => Bar?.Highlight(duration);
 

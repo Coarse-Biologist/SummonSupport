@@ -56,7 +56,7 @@ public readonly struct VillagerLine : IEquatable<VillagerLine>, INetworkSerializ
 /// Clients learn its mood (hiding hides it), its line and its looks through NetworkCreature; what it says shows only
 /// for the player who talks.
 /// </summary>
-[RequireComponent(typeof(AIStateHandler))]
+[RequireComponent(typeof(AIStateHandler), typeof(CreatureHealthBar))]
 public class VillagerStats : LivingBeing, I_Downable, I_Interactable
 {
 
@@ -260,8 +260,8 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
             if (!shown) shownColliders[i] = colliders[i].enabled;
             colliders[i].enabled = shown && shownColliders[i];
         }
-        if (healthBar != null) healthBar.enabled = shown;
-        if (!shown && FloatingInfoHandler.Instance != null) HideInteractionOption();
+        healthBar.enabled = shown;
+        if (!shown) HideInteractionOption();
     }
     #endregion
 
@@ -326,16 +326,14 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
 
     #region Talking (the local player's machine)
 
+    // The prompt sits over its health bar (CreatureHealthBar.ShowPrompt).
     public void ShowInteractionOption()
     {
-        if (Dead || Mood == VillagerMood.Hiding || FloatingInfoHandler.Instance == null) return;
-        FloatingInfoHandler.Instance.ShowInteractionOption(transform.position, $"Z to talk to {Name}");
+        if (Dead || Mood == VillagerMood.Hiding) return;
+        healthBar.ShowPrompt("Z: Talk");
     }
 
-    public void HideInteractionOption()
-    {
-        if (FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.HideInteractionOption();
-    }
+    public void HideInteractionOption() => healthBar.HidePrompt();
 
     /// <summary>
     /// The local player talks to the villager: a calm villager says its line of its village's lore; a fleeing one has

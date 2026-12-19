@@ -31,6 +31,8 @@ public class InteractHandler : MonoBehaviour
     {
         if (!enabled || !TryGetInteractable(collision, out _, out I_Interactable interactable) || interactablesInRange.Contains(interactable)) return;
 
+        // Only the one Z acts on shows its prompt (a guard's or villager's is its own, over its health bar).
+        if (IsUsable(Current)) Current.HideInteractionOption();
         interactablesInRange.Add(interactable);
         interactable.ShowInteractionOption();
         if (interactablesInRange.Count == 1) InvokeRepeating(nameof(AttemptInteraction), 0f, .05f);

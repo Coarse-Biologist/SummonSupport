@@ -17,7 +17,7 @@ using UnityEngine;
 /// Its AI is the creature AI (AIStateHandler and its states), run by the host (or single player). Clients learn who a
 /// guard goes with and whether it is on duty through NetworkCreature, for the interaction prompt and the commands.
 /// </summary>
-[RequireComponent(typeof(AIStateHandler))]
+[RequireComponent(typeof(AIStateHandler), typeof(CreatureHealthBar))]
 public class GuardStats : LivingBeing, I_Downable, I_Interactable
 {
     private const float AnswerCooldown = 0.75f; // holding the interact key asks once
@@ -38,6 +38,7 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
 
     private AIStateHandler stateHandler;
     private NetworkCreature networkCreature;
+    private CreatureHealthBar healthBar;
     private float nextAnswerTime;
     private float recoverAt = -1f;
 
@@ -66,6 +67,7 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
         base.Awake();
         stateHandler = GetComponent<AIStateHandler>();
         networkCreature = GetComponent<NetworkCreature>();
+        healthBar = GetComponent<CreatureHealthBar>();
         Post = transform.position; // a guard placed by hand keeps watch where it stands
     }
 
@@ -222,17 +224,14 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
     #endregion
 
     #region Interaction (the local player's machine)
+    // The prompt sits over its health bar (CreatureHealthBar.ShowPrompt).
     public void ShowInteractionOption()
     {
-        if (Dead || FloatingInfoHandler.Instance == null) return;
-        FloatingInfoHandler.Instance.ShowInteractionOption(transform.position,
-            AskedByLocalPlayer ? "Z to send the guard back to their post" : "Z to ask the guard to come along");
+        if (Dead) return;
+        healthBar.ShowPrompt(AskedByLocalPlayer ? "Z to send the guard back to their post" : "Z to ask the guard to come along");
     }
 
-    public void HideInteractionOption()
-    {
-        if (FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.HideInteractionOption();
-    }
+    public void HideInteractionOption() => healthBar.HidePrompt();
 
     public void Interact(GameObject interactor)
     {

@@ -3149,8 +3149,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4cddb68e1da92324a873ad3ce098c4ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CreatureHealthBar
-  onlyWhenHurt: 0
+  onlyWhenHurt: 1
   showWithinDistance: 5
+  barSize: 0.7
 --- !u!65 &6792852716294563635
 BoxCollider:
   m_ObjectHideFlags: 0

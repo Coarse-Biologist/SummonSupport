@@ -17,6 +17,7 @@ public class AIPeacefulState : AIState
     private System.Func<float> supportTick;
     private LivingBeing peaceStateTarget;
     [field: SerializeField] private float playerFollowRadius = 2f;
+    private const float FollowCloseEnough = 2f; // metres: nearer than this to the one it follows, it never walks on
     #endregion
     #region Hostile target selection
     [SerializeField] private float minionTargetWeight = 1.5f; // how many times as likely a minion is to be picked as a player
@@ -249,7 +250,7 @@ public class AIPeacefulState : AIState
         else if (stateHandler.charType == CharacterTag.Minion || guard != null && guard.FollowedPlayer != null)
         {
             stateHandler.SetTarget(stateHandler.playerStats);
-            GoToPlayer();
+            if (player != null) Follow(player.transform);
             // The support loop takes a step straight away, then repeats every SupportInterval.
             if (!TickManager.IsScheduled(supportTick))
                 TickManager.Schedule(supportTick, SupportTick());
@@ -353,27 +354,27 @@ public class AIPeacefulState : AIState
     }
     private readonly List<LivingBeing> friendlies = new();
 
-    public void GoToPlayer()
+    /// <summary>
+    /// One step of following a leader (a minion's or guard's player): it runs to them while they are farther than
+    /// its follow distance, or out of reach of the ability it would support them with, and otherwise stands. It never
+    /// walks on once within FollowCloseEnough of them, however short that ability's reach, so it doesn't crowd them.
+    /// </summary>
+    public void Follow(Transform leader)
     {
-        if (stateHandler.StuckInAbilityAnimation || player == null) return;
-        float sqrDistance = (player.transform.position - transform.position).sqrMagnitude;
+        if (stateHandler.StuckInAbilityAnimation || leader == null) return;
+        float sqrDistance = (leader.position - transform.position).sqrMagnitude;
         float followDistance = stateHandler.navAgent.stoppingDistance + playerFollowRadius;
         float abilityRange = chaseState.SelectedAbilityAttackRange;
-        if (sqrDistance >= followDistance * followDistance || sqrDistance >= abilityRange * abilityRange)
+        bool closeEnough = sqrDistance <= FollowCloseEnough * FollowCloseEnough;
+        if (!closeEnough && (sqrDistance >= followDistance * followDistance || sqrDistance >= abilityRange * abilityRange))
         {
-
-            stateHandler.navAgent.SetDestination(player.transform.position);
-
+            stateHandler.navAgent.SetDestination(leader.position);
             stateHandler.anim.ChangeAnimation("Run", .2f);
-
         }
         else
         {
-
             stateHandler.navAgent.ResetPath();
-
             stateHandler.anim.ChangeAnimation("Idle", .2f);
-
         }
     }
 
