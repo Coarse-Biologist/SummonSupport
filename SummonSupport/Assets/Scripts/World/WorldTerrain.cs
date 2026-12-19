@@ -137,7 +137,7 @@ public class WorldTerrain
             float half = shape.RoomSize * 0.5f;
             DrawRect(path.RoomCenter, path.DoorFacing, half, half, RoomRegion(p));
             // The door's passage, reaching a cell into the path and the room so it joins both.
-            DrawRect(path.DoorPosition, path.DoorFacing, shape.DoorGap * 0.5f + CellSize, shape.DoorWidth * 0.5f, RoomRegion(p));
+            DrawRect(DoorCenter(path.DoorPosition, path.DoorFacing), path.DoorFacing, shape.DoorGap * 0.5f + CellSize, DoorHalfOpening, RoomRegion(p));
         }
 
         // The passage from the gate's alcove into the arena, reaching a cell into both so it joins them, the arena, and
@@ -148,13 +148,39 @@ public class WorldTerrain
         if (Village.HasArenaExit) DrawAlcove(Village.ArenaExitPosition, Village.GateDirection, ArenaRegion);
     }
 
-    // A gate's alcove, from just inside its region's edge out to its depth.
+    // A gate's alcove, from just inside its region's edge out to its depth, square round its door.
     private void DrawAlcove(Vector3 gatePosition, int direction, int region = VillageCell)
     {
         Vector3 outward = WorldLayout.DirectionVector(direction);
+        Vector3 onGrid = GateDoorCenter(gatePosition, direction) - (gatePosition + outward * CellSize);
         float alcoveInside = 0.5f;
-        DrawRect(gatePosition + outward * ((shape.GateAlcoveDepth - alcoveInside) * 0.5f), outward, (shape.GateAlcoveDepth + alcoveInside) * 0.5f, shape.DoorWidth * 0.5f, region);
+        DrawRect(gatePosition + onGrid + outward * ((shape.GateAlcoveDepth - alcoveInside) * 0.5f), outward, (shape.GateAlcoveDepth + alcoveInside) * 0.5f, DoorHalfOpening, region);
     }
+
+    /// <summary>Where the door of a gate on a region's edge stands: a cell out from the edge, on the grid (see <see cref="DoorCenter"/>).</summary>
+    public Vector3 GateDoorCenter(Vector3 edge, int direction)
+    {
+        Vector3 outward = WorldLayout.DirectionVector(direction);
+        return DoorCenter(edge + outward * CellSize, outward);
+    }
+
+    /// <summary>
+    /// Where a door near a position, walked through along <paramref name="through"/>, stands: moved across its way
+    /// through on to the grid. A door's passage is carved from whole cells and its walls stand on cell edges, so only
+    /// there do they meet the door's sides.
+    /// </summary>
+    public Vector3 DoorCenter(Vector3 position, Vector3 through)
+    {
+        // An odd number of cells across the opening centres it on a cell, an even number on a cell edge.
+        float offset = DoorCells % 2 == 1 ? 0.5f : 0f;
+        if (Mathf.Abs(through.z) > 0.1f) position.x = Origin.x + (Mathf.Round((position.x - Origin.x) / CellSize - offset) + offset) * CellSize;
+        if (Mathf.Abs(through.x) > 0.1f) position.z = Origin.z + (Mathf.Round((position.z - Origin.z) / CellSize - offset) + offset) * CellSize;
+        return position;
+    }
+
+    // The whole cells a door's opening spans, as near the door's width as the grid allows.
+    private int DoorCells => Mathf.Max(1, Mathf.RoundToInt(shape.DoorWidth / CellSize));
+    private float DoorHalfOpening => DoorCells * CellSize * 0.5f;
 
     private Vector3 CellCenter(int x, int z) => Origin + new Vector3((x + 0.5f) * CellSize, 0f, (z + 0.5f) * CellSize);
 

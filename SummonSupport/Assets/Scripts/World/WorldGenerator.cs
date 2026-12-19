@@ -808,7 +808,7 @@ public class WorldGenerator : NetworkBehaviour
         foreach (PathLayout path in village.Paths)
         {
             Biome_SO biome = BiomeFor(path.Element);
-            SpawnShared(doorPrefab, HingePosition(OnGround(world, path.DoorPosition), path.DoorFacing), Quaternion.LookRotation(path.DoorFacing), door => door.GetComponent<DoorHandler>().Configure(true, path.Element));
+            SpawnShared(doorPrefab, HingePosition(OnGround(world, world.Terrain.DoorCenter(path.DoorPosition, path.DoorFacing)), path.DoorFacing), Quaternion.LookRotation(path.DoorFacing), door => door.GetComponent<DoorHandler>().Configure(true, path.Element));
             SpawnShared(chestPrefab, OnGround(world, path.RoomCenter), Quaternion.LookRotation(-path.DoorFacing), chest => chest.GetComponent<LootChest>().Configure(path.Element));
 
             SpawnLocationInfo stormPoint = new GameObject($"{biome.Element} storm").AddComponent<SpawnLocationInfo>();
@@ -1113,7 +1113,7 @@ public class WorldGenerator : NetworkBehaviour
     private DoorHandler SpawnGate(VillageWorld world, Vector3 edge, int direction)
     {
         Vector3 outward = WorldLayout.DirectionVector(direction);
-        return SpawnShared(doorPrefab, HingePosition(OnGround(world, edge + outward * cellSize), outward), Quaternion.LookRotation(outward),
+        return SpawnShared(doorPrefab, HingePosition(OnGround(world, world.Terrain.GateDoorCenter(edge, direction)), outward), Quaternion.LookRotation(outward),
             door => door.GetComponent<DoorHandler>().Configure(true, Element.None)).GetComponent<DoorHandler>();
     }
 

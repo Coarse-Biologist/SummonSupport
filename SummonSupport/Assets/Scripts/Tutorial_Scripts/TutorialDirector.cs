@@ -46,7 +46,7 @@ public class TutorialDirector : MonoBehaviour
     private int stepIndex = -1;
     private int lineIndex;
     private bool showingLines;
-    private bool tookUI; // whether the dialogue stopped the player (not when the bench already had)
+    private bool tookUI; // whether the dialogue holds the player still (not while the bench does)
     private float lineStartedAt;
     private float lineWrittenAt;
     private TutorialMarker shownMarker;
@@ -212,14 +212,7 @@ public class TutorialDirector : MonoBehaviour
     {
         showingLines = true;
         Tutorial_SO.Line line = Line;
-        bool benchOpen = bench != null && bench.InUse;
-        if (!tookUI && !benchOpen)
-        {
-            tookUI = true;
-            EventDeclarer.UsingUI?.Invoke(true);
-            UnityEngine.Cursor.lockState = CursorLockMode.None;
-            UnityEngine.Cursor.visible = true;
-        }
+        HoldUI(true);
         string speaker = line.byPlayer && PlayerStats.Instance != null ? PlayerStats.Instance.Name : "";
         speakerLabel.text = speaker;
         speakerLabel.style.display = string.IsNullOrEmpty(speaker) ? DisplayStyle.None : DisplayStyle.Flex;
@@ -233,6 +226,7 @@ public class TutorialDirector : MonoBehaviour
     // Writes the line out letter by letter, then offers Continue after a short moment.
     private void UpdateLine()
     {
+        HoldUI(true); // the bench may have opened or closed meanwhile
         string text = Line.text ?? "";
         if (lineWrittenAt < 0f)
         {
@@ -279,10 +273,27 @@ public class TutorialDirector : MonoBehaviour
         }
         showingLines = false;
         SetDialogueShown(false);
+        HoldUI(false);
+    }
+
+    // While a line is shown the player stands still and has the cursor: the dialogue holds them, unless the bench
+    // does (its own UsingUI covers it then). A bench opened mid-line takes them over; one closed mid-line hands them back.
+    private void HoldUI(bool hold)
+    {
+        bool benchOpen = bench != null && bench.InUse;
+        if (hold && !benchOpen)
+        {
+            if (tookUI) return;
+            tookUI = true;
+            EventDeclarer.UsingUI?.Invoke(true);
+            UnityEngine.Cursor.lockState = CursorLockMode.None;
+            UnityEngine.Cursor.visible = true;
+            return;
+        }
         if (!tookUI) return;
         tookUI = false;
+        if (benchOpen) return; // the bench holds them now, and gives them back when it closes
         EventDeclarer.UsingUI?.Invoke(false);
-        if (bench != null && bench.InUse) return;
         UnityEngine.Cursor.lockState = CursorLockMode.Locked;
         UnityEngine.Cursor.visible = false;
     }
