@@ -426,14 +426,17 @@ public class PlayerUIHandler : MonoBehaviour
     private readonly List<VisualElement> stormGlows = new();
     private readonly List<Vector3> stormEntrances = new();
     private readonly List<Color> stormColors = new();
+    private StormGlowLook stormGlowLook;
     private bool stormGlowsChanged;
 
     /// <summary>
     /// A faint glow on the HUD at each of these places (where the next storm's paths meet the village), in their
     /// path's element colour; while one is off screen its glow sits at the screen's edge, towards it. None hides them.
+    /// How it looks is the map generator's (WorldGenerator.StormGlow).
     /// </summary>
-    public void ShowStormEntrances(IReadOnlyList<(Vector3 position, Color color)> entrances)
+    public void ShowStormEntrances(IReadOnlyList<(Vector3 position, Color color)> entrances, StormGlowLook look)
     {
+        stormGlowLook = look ?? new StormGlowLook();
         stormEntrances.Clear();
         stormColors.Clear();
         foreach ((Vector3 position, Color color) in entrances)
@@ -451,13 +454,13 @@ public class PlayerUIHandler : MonoBehaviour
         if (stormEntrances.Count == 0) return;
         Camera camera = Camera.main;
         if (camera == null) return;
-        float pulse = 0.55f + 0.25f * Mathf.Sin(Time.unscaledTime * 2f);
+        float pulse = Mathf.Clamp01(stormGlowLook.Strength + stormGlowLook.Pulse * Mathf.Sin(Time.unscaledTime * stormGlowLook.PulseSpeed * 2f * Mathf.PI));
         for (int i = 0; i < stormEntrances.Count; i++)
         {
             Vector2 screen = StormGlowScreenPoint(camera, stormEntrances[i]);
             Vector2 panel = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screen.x, Screen.height - screen.y));
             VisualElement glow = stormGlows[i];
-            glow.style.translate = new Translate(panel.x - glow.resolvedStyle.width / 2f, panel.y - glow.resolvedStyle.height / 2f);
+            glow.style.translate = new Translate(panel.x - stormGlowLook.Size / 2f, panel.y - stormGlowLook.Size / 2f);
             glow.style.opacity = pulse;
         }
     }
@@ -476,7 +479,10 @@ public class PlayerUIHandler : MonoBehaviour
         {
             bool shown = i < stormEntrances.Count;
             stormGlows[i].style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-            if (shown) stormGlows[i].style.unityBackgroundImageTintColor = stormColors[i];
+            if (!shown) continue;
+            stormGlows[i].style.unityBackgroundImageTintColor = stormColors[i];
+            stormGlows[i].style.width = stormGlowLook.Size;
+            stormGlows[i].style.height = stormGlowLook.Size;
         }
     }
 

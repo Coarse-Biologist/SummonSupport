@@ -216,7 +216,7 @@ public class VillageStorms : NetworkBehaviour
                 entrances.Add((entrance, ColorChanger.GetColorFromElementDict(path.Element)));
             }
         }
-        PlayerUIHandler.Instance.ShowStormEntrances(entrances);
+        PlayerUIHandler.Instance.ShowStormEntrances(entrances, world != null ? world.StormGlow : null);
     }
 
     private static string DirectionText(int directions)
