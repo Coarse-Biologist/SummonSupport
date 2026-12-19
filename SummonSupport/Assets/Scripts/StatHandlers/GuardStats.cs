@@ -228,7 +228,7 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
     public void ShowInteractionOption()
     {
         if (Dead) return;
-        healthBar.ShowPrompt(AskedByLocalPlayer ? "Z to send the guard back to their post" : "Z to ask the guard to come along");
+        healthBar.ShowPrompt(AskedByLocalPlayer ? "Z: withdraw" : "Z: summon");
     }
 
     public void HideInteractionOption() => healthBar.HidePrompt();
