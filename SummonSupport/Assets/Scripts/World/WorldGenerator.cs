@@ -143,13 +143,6 @@ public class WorldGenerator : NetworkBehaviour
     [Tooltip("How many villages the party has left stay built, hidden, besides the one it is in. Going back to one of them is near-instant; a village beyond this is destroyed when left and rebuilt from its seed on return, behind the loading screen. Lower it to save memory on weaker machines. Doors, gates and chests keep their state either way.")]
     [SerializeField, Min(0)] private int villagesKeptBuilt = 3;
 
-    [Header("Storm direction glow")]
-    [Tooltip("The faint glow on the HUD where the next storm's paths meet the village (PlayerUIHandler.ShowStormEntrances).")]
-    [SerializeField] private StormGlowLook stormGlow = new();
-
-    /// <summary>How the HUD's glow towards the next storm looks.</summary>
-    public StormGlowLook StormGlow => stormGlow;
-
     [Header("Host")]
     [Tooltip("The NavMesh settings. Each village gets a surface of its own with these settings, on its root, built when the party first arrives.")]
     [SerializeField] private NavMeshSurface navMeshSurface;
@@ -1516,18 +1509,4 @@ public class WorldGenerator : NetworkBehaviour
         if (biomeByElement.TryGetValue(element, out Biome_SO biome)) return biome;
         throw new MissingReferenceException($"The WorldGenerator has no biome for {element}; add its Biome asset to the generator's list.");
     }
-}
-
-/// <summary>How the HUD's glow towards the next storm looks: its strength, how it pulses, and its size.</summary>
-[System.Serializable]
-public class StormGlowLook
-{
-    [Tooltip("Its opacity on average, from 0 (none) to 1 (the texture at full strength).")]
-    [Range(0f, 1f)] public float Strength = 0.06f;
-    [Tooltip("How far the opacity swings either side of Strength as it pulses. 0: a steady glow.")]
-    [Range(0f, 1f)] public float Pulse = 0.03f;
-    [Tooltip("Pulses per second.")]
-    [Min(0f)] public float PulseSpeed = 0.3f;
-    [Tooltip("Its width and height on the HUD, in pixels.")]
-    [Min(1f)] public float Size = 280f;
 }

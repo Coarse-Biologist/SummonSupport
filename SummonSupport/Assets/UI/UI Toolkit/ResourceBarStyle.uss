@@ -108,12 +108,3 @@
     border-top-color: rgb(255, 235, 4);
     border-bottom-color: rgb(255, 235, 4);
 }
-
-/* A faint glow where the next storm's paths meet the village (PlayerUIHandler.ShowStormEntrances), tinted by the
-   path's element. Its strength, pulse and size are the map generator's (WorldGenerator: Storm direction glow). */
-.storm-glow {
-    position: absolute;
-    left: 0;
-    top: 0;
-    background-image: url("../Images/StormGlow.png");
-}

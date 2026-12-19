@@ -8,8 +8,7 @@ using UnityEngine;
 /// a quiet countdown shows until the next one; with more players or a higher difficulty several paths can march at
 /// once (BalanceSettings_SO.StormDirectionsAtOnce). While a storm marches the village is under attack (its guards
 /// defend it). When the last storm is cleared the village's gates unlock: the way on, and in later villages the way back.
-/// The host runs the storms; the countdown is shared, so every player sees it, with a faint glow on the HUD where
-/// the next storm's paths meet the village. Once every player has said they are ready (at an alchemy bench) the
+/// The host runs the storms; the countdown is shared, so every player sees it. Once every player has said they are ready (at an alchemy bench) the
 /// countdown drops to a few seconds (BalanceSettings_SO.StormAllReadyCountdown).
 /// </summary>
 public class VillageStorms : NetworkBehaviour
@@ -35,8 +34,6 @@ public class VillageStorms : NetworkBehaviour
 
     private int shownSeconds = -1; // the countdown on screen, so its text is only rebuilt once a second
     private Vector2Int shownReady;
-    private int shownDirections; // the directions glowing on the HUD
-    private readonly List<(Vector3 position, Color color)> entrances = new();
     private Coroutine running; // host or offline: the storms of the village the party is in
     private List<Storm> current;
     private Village currentVillage;
@@ -190,33 +187,12 @@ public class VillageStorms : NetworkBehaviour
     void Update()
     {
         if (PlayerUIHandler.Instance == null) return;
-        ShowEntrances(CountingDown ? NextDirections : 0);
         int seconds = CountdownEnd < 0 ? -1 : Mathf.Max(0, Mathf.CeilToInt((float)(CountdownEnd - Now)));
         if (seconds == shownSeconds && Ready == shownReady) return;
         shownSeconds = seconds;
         shownReady = Ready;
         string readyText = shownReady.x > 0 && shownReady.x < shownReady.y ? $" ({shownReady.x}/{shownReady.y} ready)" : "";
         PlayerUIHandler.Instance.ShowStormCountdown(seconds < 0 ? null : $"Storm from the {DirectionText(NextDirections)} in {seconds}{readyText}");
-    }
-
-    // Every machine: the HUD glows where the coming storm's paths meet the village (the layout is the same everywhere).
-    private void ShowEntrances(int directions)
-    {
-        if (directions == shownDirections) return;
-        shownDirections = directions;
-        entrances.Clear();
-        WorldGenerator world = WorldGenerator.Instance;
-        if (directions != 0 && world != null && world.Layout != null)
-        {
-            VillageLayout village = world.Layout.Villages[world.CurrentVillage];
-            foreach (PathLayout path in village.Paths)
-            {
-                if ((directions & (1 << path.Direction)) == 0) continue;
-                Vector3 entrance = village.Center + WorldLayout.DirectionVector(path.Direction) * village.Radius + Vector3.up;
-                entrances.Add((entrance, ColorChanger.GetColorFromElementDict(path.Element)));
-            }
-        }
-        PlayerUIHandler.Instance.ShowStormEntrances(entrances, world != null ? world.StormGlow : null);
     }
 
     private static string DirectionText(int directions)
