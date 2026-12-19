@@ -13,7 +13,36 @@ MonoBehaviour:
   m_Name: Biome_Fungi
   m_EditorClassIdentifier: Assembly-CSharp::Biome_SO
   <Element>k__BackingField: 10
-  <GroundColor>k__BackingField: {r: 0.3484902, g: 0.38927454, b: 0.43005884, a: 1}
+  <GroundGradient>k__BackingField:
+    serializedVersion: 2
+    key0: {r: 0.1253, g: 0.1349, b: 0.1425, a: 1}
+    key1: {r: 0.178, g: 0.1929, b: 0.2057, a: 1}
+    key2: {r: 0.232, g: 0.2448, b: 0.2545, a: 0}
+    key3: {r: 0.2868, g: 0.2659, b: 0.2334, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 21845
+    ctime2: 43690
+    ctime3: 65535
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 4
+    m_NumAlphaKeys: 2
   <WallColor>k__BackingField: {r: 0.19764705, g: 0.22588237, b: 0.25411764, a: 1}
   <Props>k__BackingField:
   - {fileID: 1496858169650397021, guid: b1e8ee0a3364ee1419a3d41cb7c9b3dc, type: 3}

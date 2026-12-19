@@ -32,7 +32,8 @@ using UnityEngine.Rendering;
 ///
 /// <see cref="WorldTerrain"/> works out the ground from the layout: a grid of cells, each empty or belonging to the
 /// village, a path or a room, with the height of every corner. Each region becomes one ground mesh coloured by its
-/// element's biome, walls of varying height stand wherever a region meets the outside, climbing paths rise into
+/// element's biome's Ground Gradient (the village's by Village Ground Gradient), spread over it in patches by the
+/// ground material, walls of varying height stand wherever a region meets the outside, climbing paths rise into
 /// mountains, and pools of liquid lie in the paths whose biomes have them.
 ///
 /// In the editor, the component's context menu builds a preview of the static world (ground, walls, props, room
@@ -79,19 +80,19 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField, Range(10f, 400f)] private float outsideTileSize = 100f;
 
     [Header("Look")]
-    [Tooltip("A URP Lit material; each region tints it with its biome's colours.")]
+    [Tooltip("A SummonSupport/GradientGround material: each region shows its own gradient with it (a biome's Ground Gradient, or the village's). How large the patches are and how bright the ground is are set on the material, for every region.")]
     [SerializeField] private Material groundMaterial;
+    [Tooltip("A URP Lit material; each region tints it with its colour.")]
     [SerializeField] private Material wallMaterial;
-    [Tooltip("The village clearing's floor (and the flat test plane's), shown with its own colours and texture, untinted. Empty: the ground material tinted by Village Ground Color.")]
-    [SerializeField] private Material villageGroundMaterial;
+    [Tooltip("A URP Lit material with emission on: each pool tints it, and makes it glow, with its biome's Pool Color and Pool Glow.")]
+    [SerializeField] private Material liquidMaterial;
     [Tooltip("Metres one repeat of a ground or wall texture covers (the material's own tiling multiplies this).")]
     [SerializeField, Min(0.1f)] private float textureTileMetres = 4f;
-    [SerializeField] private Color villageGroundColor = new(0.45f, 0.5f, 0.35f);
+    [Tooltip("The colours of the village clearing's floor (and the flat test plane's); also the boss arena's, without a boss.")]
+    [SerializeField] private Gradient villageGroundGradient = GroundGradient(new Color(0.16f, 0.2f, 0.11f), new Color(0.22f, 0.24f, 0.13f), new Color(0.25f, 0.2f, 0.13f), new Color(0.19f, 0.15f, 0.1f));
     [SerializeField] private Color villageWallColor = new(0.4f, 0.38f, 0.35f);
-    [Tooltip("The ground outside the paths, under the props.")]
-    [SerializeField] private Color outsideGroundColor = new(0.15f, 0.16f, 0.14f);
-    [Tooltip("How strongly the ground takes its region's colour: 0 shows the material's own colour, 1 the full tint.")]
-    [SerializeField, Range(0f, 1f)] private float groundTintStrength = 1f;
+    [Tooltip("The colours of the ground outside the paths, under the props.")]
+    [SerializeField] private Gradient outsideGroundGradient = GroundGradient(new Color(0.09f, 0.1f, 0.08f), new Color(0.13f, 0.14f, 0.11f), new Color(0.12f, 0.11f, 0.09f));
     [Tooltip("How strongly the walls take their region's colour: 0 shows the material's own colour, 1 the full tint.")]
     [SerializeField, Range(0f, 1f)] private float wallTintStrength = 1f;
     [SerializeField] private Biome_SO[] biomes = new Biome_SO[0];
@@ -171,7 +172,8 @@ public class WorldGenerator : NetworkBehaviour
     private int shownGatherNotice = -1; // the village whose gathering notice the local player was last shown, while standing in a gateway
     private static readonly List<PlayerStats> partyBuffer = new();
 
-    private Material liquidMaterial; // made from the ground material, glowing where a pool's biome says so
+    private Texture2D villageGroundRamp;
+    private Texture2D outsideGroundRamp;
     private readonly Dictionary<Element, Biome_SO> biomeByElement = new();
     private readonly Dictionary<GameObject, float> propRadius = new();
 
@@ -201,12 +203,15 @@ public class WorldGenerator : NetworkBehaviour
         propScaleMax = Mathf.Max(propScaleMax, propScaleMin);
         // The door's passage and the gate's alcove need at least two cells across.
         cellSize = Mathf.Min(cellSize, shape.DoorWidth * 0.5f);
+        // Floors already built take the edited colours at once.
+        if (villageGroundRamp != null) GradientRamp.Fill(villageGroundRamp, villageGroundGradient, Color.gray);
+        if (outsideGroundRamp != null) GradientRamp.Fill(outsideGroundRamp, outsideGroundGradient, Color.gray);
     }
 
     public override void OnDestroy()
     {
         if (Instance == this) Instance = null;
-        if (liquidMaterial != null) Destroy(liquidMaterial);
+        DestroyGroundRamps();
         base.OnDestroy();
     }
 
@@ -306,10 +311,9 @@ public class WorldGenerator : NetworkBehaviour
         ClearPreview();
         LayOut(SeedForNewWorld());
         VillageWorld village = BuildNow(0);
-        // Never saved into the scene; the meshes and the liquid material too, as they are not assets.
+        // Never saved into the scene; the meshes too, as they are not assets (nor are the ground ramps, GradientRamp).
         foreach (Transform part in village.Root.GetComponentsInChildren<Transform>(true)) part.gameObject.hideFlags = HideFlags.DontSave;
         foreach (Mesh mesh in village.Meshes) mesh.hideFlags = HideFlags.DontSave;
-        if (liquidMaterial != null) liquidMaterial.hideFlags = HideFlags.DontSave;
         UnityEditor.EditorApplication.playModeStateChanged += ClearPreviewBeforePlay;
         Debug.Log($"World preview built with seed {Layout.Seed}.", this);
     }
@@ -320,7 +324,7 @@ public class WorldGenerator : NetworkBehaviour
         UnityEditor.EditorApplication.playModeStateChanged -= ClearPreviewBeforePlay;
         Layout = null;
         builtVillages.Clear();
-        if (liquidMaterial != null) DestroyImmediate(liquidMaterial);
+        DestroyGroundRamps();
         // Found by their flag, so a preview survives losing its reference when scripts recompile.
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
@@ -390,8 +394,8 @@ public class WorldGenerator : NetworkBehaviour
         }
 
         int groundLayer = LayerMask.NameToLayer(GroundLayer);
-        AddRegionObject(world, "Outside", outside, groundMaterial, Tint(outsideGroundColor, groundTintStrength), groundLayer);
-        AddVillageGround(world, grounds[WorldTerrain.VillageCell], groundLayer);
+        AddRegionObject(world, "Outside", outside, groundMaterial, Color.white, groundLayer, OutsideGroundRamp);
+        AddRegionObject(world, "Village ground", grounds[WorldTerrain.VillageCell], groundMaterial, Color.white, groundLayer, VillageGroundRamp);
         AddRegionObject(world, "Village walls", walls[WorldTerrain.VillageCell], wallMaterial, Tint(villageWallColor, wallTintStrength), 0);
         for (int p = 0; p < village.Paths.Count; p++)
         {
@@ -399,22 +403,34 @@ public class WorldGenerator : NetworkBehaviour
             foreach (int region in new[] { terrain.PathRegion(p), terrain.RoomRegion(p) })
             {
                 string place = region == terrain.PathRegion(p) ? "path" : "room";
-                AddRegionObject(world, $"{biome.Element} {place} ground", grounds[region], groundMaterial, Tint(biome.GroundColor, groundTintStrength), groundLayer);
+                AddRegionObject(world, $"{biome.Element} {place} ground", grounds[region], groundMaterial, Color.white, groundLayer, biome.GroundRamp);
                 AddRegionObject(world, $"{biome.Element} {place} walls", walls[region], wallMaterial, Tint(biome.WallColor, wallTintStrength), 0);
             }
-            if (hills[p] != null) AddRegionObject(world, $"{biome.Element} mountain", hills[p], groundMaterial, Tint(biome.MountainColor, groundTintStrength), groundLayer);
+            if (hills[p] != null) AddRegionObject(world, $"{biome.Element} mountain", hills[p], groundMaterial, biome.MountainColor, groundLayer, biome.GroundRamp);
         }
         // The arena takes its boss's biome; without a boss, the village's look.
         Biome_SO arenaBiome = ArenaBiome(terrain);
-        AddRegionObject(world, "Arena ground", grounds[terrain.ArenaRegion], groundMaterial, Tint(arenaBiome != null ? arenaBiome.GroundColor : villageGroundColor, groundTintStrength), groundLayer);
+        AddRegionObject(world, "Arena ground", grounds[terrain.ArenaRegion], groundMaterial, Color.white, groundLayer, arenaBiome != null ? arenaBiome.GroundRamp : VillageGroundRamp);
         AddRegionObject(world, "Arena walls", walls[terrain.ArenaRegion], wallMaterial, Tint(arenaBiome != null ? arenaBiome.WallColor : villageWallColor, wallTintStrength), 0);
     }
 
-    // The village clearing's floor: the village ground material untinted, or the ground material tinted.
-    private void AddVillageGround(VillageWorld world, MeshBuilder ground, int layer)
+    private Texture2D VillageGroundRamp => villageGroundRamp != null ? villageGroundRamp : villageGroundRamp = GradientRamp.Create("GroundRamp_Village", villageGroundGradient, Color.gray);
+    private Texture2D OutsideGroundRamp => outsideGroundRamp != null ? outsideGroundRamp : outsideGroundRamp = GradientRamp.Create("GroundRamp_Outside", outsideGroundGradient, Color.gray);
+
+    private void DestroyGroundRamps()
     {
-        if (villageGroundMaterial != null) AddRegionObject(world, "Village ground", ground, villageGroundMaterial, Color.white, layer);
-        else AddRegionObject(world, "Village ground", ground, groundMaterial, Tint(villageGroundColor, groundTintStrength), layer);
+        GradientRamp.Destroy(villageGroundRamp);
+        GradientRamp.Destroy(outsideGroundRamp);
+    }
+
+    // A ground gradient of these colours, evenly spaced: the defaults of the village's and the outside's.
+    private static Gradient GroundGradient(params Color[] colors)
+    {
+        GradientColorKey[] keys = new GradientColorKey[colors.Length];
+        for (int i = 0; i < colors.Length; i++) keys[i] = new GradientColorKey(colors[i], colors.Length > 1 ? i / (colors.Length - 1f) : 0f);
+        Gradient gradient = new();
+        gradient.SetKeys(keys, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+        return gradient;
     }
 
     // The flat test plane: one square of village ground round the village's centre, with a low wall round it.
@@ -424,7 +440,7 @@ public class WorldGenerator : NetworkBehaviour
         float half = flatPlaneSize * 0.5f;
         MeshBuilder ground = new(textureTileMetres);
         ground.AddGroundQuad(new Vector3(center.x - half, center.y, center.z - half), flatPlaneSize, flatPlaneSize);
-        AddVillageGround(world, ground, LayerMask.NameToLayer(GroundLayer));
+        AddRegionObject(world, "Village ground", ground, groundMaterial, Color.white, LayerMask.NameToLayer(GroundLayer), VillageGroundRamp);
         if (flatPlaneWallHeight <= 0f) return;
 
         MeshBuilder walls = new(textureTileMetres);
@@ -480,7 +496,9 @@ public class WorldGenerator : NetworkBehaviour
     // White leaves the material's own colour.
     private static Color Tint(Color color, float strength) => Color.Lerp(Color.white, color, strength);
 
-    private static void AddRegionObject(VillageWorld world, string name, MeshBuilder builder, Material material, Color color, int layer)
+    // The ground's regions show their gradient, a ramp (SummonSupport/GradientGround), tinted by the colour; walls
+    // only their colour.
+    private static void AddRegionObject(VillageWorld world, string name, MeshBuilder builder, Material material, Color color, int layer, Texture2D ramp = null)
     {
         if (builder.IsEmpty) return;
         GameObject region = new(name) { layer = layer };
@@ -492,6 +510,7 @@ public class WorldGenerator : NetworkBehaviour
         meshRenderer.sharedMaterial = material;
         MaterialPropertyBlock block = new();
         block.SetColor("_BaseColor", color);
+        if (ramp != null) block.SetTexture("_RampMap", ramp);
         meshRenderer.SetPropertyBlock(block);
         region.AddComponent<MeshCollider>().sharedMesh = mesh;
     }
@@ -502,13 +521,6 @@ public class WorldGenerator : NetworkBehaviour
     {
         WorldTerrain terrain = world.Terrain;
         if (terrain.Pools.Count == 0) return;
-        if (liquidMaterial == null)
-        {
-            liquidMaterial = new Material(groundMaterial) { name = "Liquid (generated)" };
-            liquidMaterial.EnableKeyword("_EMISSION");
-            liquidMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-            liquidMaterial.SetFloat("_Smoothness", 0.9f);
-        }
         Transform holder = new GameObject("Pools").transform;
         holder.SetParent(world.Root, false);
         int layer = LayerMask.NameToLayer(GroundLayer);

@@ -828,13 +828,9 @@ MonoBehaviour:
   outsideTileSize: 100
   groundMaterial: {fileID: 2100000, guid: 3b25afaede859754a956b4b4e4823870, type: 2}
   wallMaterial: {fileID: 2100000, guid: c56563cd0a393c947b060eaee419694e, type: 2}
-  villageGroundMaterial: {fileID: -8761910824519130491, guid: 70ee2e7ef9b5453449e5ab3f673ef916,
-    type: 3}
+  liquidMaterial: {fileID: 2100000, guid: d72380425e89442f810633531b44c46b, type: 2}
   textureTileMetres: 4
-  villageGroundColor: {r: 0.45, g: 0.5, b: 0.35, a: 1}
   villageWallColor: {r: 0.4, g: 0.38, b: 0.35, a: 1}
-  outsideGroundColor: {r: 0.15, g: 0.16, b: 0.14, a: 1}
-  groundTintStrength: 1
   wallTintStrength: 1
   biomes:
   - {fileID: 11400000, guid: f91e2c2e13698cd4cbf469442c0ad244, type: 2}

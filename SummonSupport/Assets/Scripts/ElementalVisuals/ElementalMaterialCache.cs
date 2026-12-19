@@ -25,7 +25,6 @@ public static class ElementalMaterialCache
 
     /// <summary>Pass as the color index for the profile's primary color instead of a gradient sample.</summary>
     public const int PrimaryColorIndex = -1;
-    private const int RampWidth = 64;
 
     private readonly struct Key : System.IEquatable<Key>
     {
@@ -103,19 +102,7 @@ public static class ElementalMaterialCache
     {
         if (ramps.TryGetValue(profile, out Texture2D ramp) && ramp != null) return ramp;
 
-        ramp = new Texture2D(RampWidth, 1, TextureFormat.RGBA32, false)
-        {
-            name = $"ElementalRamp_{profile.Element}",
-            wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear,
-            hideFlags = HideFlags.DontSave,
-        };
-        var pixels = new Color32[RampWidth];
-        bool gradient = profile.UseColorVariation && profile.ColorVariation != null;
-        for (int x = 0; x < RampWidth; x++)
-            pixels[x] = gradient ? profile.ColorVariation.Evaluate(x / (RampWidth - 1f)) : profile.PrimaryColor;
-        ramp.SetPixels32(pixels);
-        ramp.Apply(false, true);
+        ramp = GradientRamp.Create($"ElementalRamp_{profile.Element}", profile.UseColorVariation ? profile.ColorVariation : null, profile.PrimaryColor);
         ramps[profile] = ramp;
         return ramp;
     }

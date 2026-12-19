@@ -13,7 +13,36 @@ MonoBehaviour:
   m_Name: Biome_Psychic
   m_EditorClassIdentifier: Assembly-CSharp::Biome_SO
   <Element>k__BackingField: 15
-  <GroundColor>k__BackingField: {r: 0.47084317, g: 0.14456864, b: 0.6747647, a: 1}
+  <GroundGradient>k__BackingField:
+    serializedVersion: 2
+    key0: {r: 0.1743, g: 0.089, b: 0.2189, a: 1}
+    key1: {r: 0.2215, g: 0.1034, b: 0.288, a: 1}
+    key2: {r: 0.2758, g: 0.1626, b: 0.288, a: 0}
+    key3: {r: 0.294, g: 0.1418, b: 0.2547, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 21845
+    ctime2: 43690
+    ctime3: 65535
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 4
+    m_NumAlphaKeys: 2
   <WallColor>k__BackingField: {r: 0.28235295, g: 0.05647059, b: 0.42352942, a: 1}
   <Props>k__BackingField:
   - {fileID: 1496858169650397021, guid: b1e8ee0a3364ee1419a3d41cb7c9b3dc, type: 3}

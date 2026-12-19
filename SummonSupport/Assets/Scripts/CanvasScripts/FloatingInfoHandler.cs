@@ -33,6 +33,9 @@ public class FloatingInfoHandler : MonoBehaviour
 
     }
 
+    /// <summary>Whether an interaction prompt (or another floating line) is up in the world.</summary>
+    public bool InteractionOptionShown => canvasInstance != null && canvasInstance.activeSelf;
+
     public TextMeshProUGUI ShowInteractionOption(Vector3 spawnLoc, string interactMessage)
     {
         if (canvasInstance == null) canvasInstance = Instantiate(interactCanvas, spawnLoc, Quaternion.identity);

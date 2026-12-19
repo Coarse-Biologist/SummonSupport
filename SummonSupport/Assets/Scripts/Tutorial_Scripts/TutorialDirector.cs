@@ -12,7 +12,8 @@ using UnityEngine.UIElements;
 /// Until the minion is crafted the bench offers nothing but crafting (AlchemyBenchUI.CraftOnly).
 ///
 /// The dialogue box and the hint are GamePlayUI's TutorialDialogue and TutorialHint. While a line is shown the player
-/// stands still and has the cursor; over the bench, the bench keeps both.
+/// stands still and has the cursor (over the bench, the bench keeps both), and the rest of the game UI fades back.
+/// The hint gives way while an interaction prompt is up in the world, which already says the same (e.g. "Z to ...").
 /// </summary>
 public class TutorialDirector : MonoBehaviour
 {
@@ -24,6 +25,12 @@ public class TutorialDirector : MonoBehaviour
     [SerializeField] private SceneExit exit;
     [Tooltip("Shown in place of a Craft Minion step's hint while the bench is closed.")]
     [SerializeField] private string openBenchHint = "Z to use the bench";
+    [Tooltip("Opacity of the rest of the game UI while a line is shown.")]
+    [SerializeField, Range(0f, 1f)] private float fadedUIOpacity = 0.2f;
+
+    // The game UI that fades back behind the dialogue box (GamePlayUI.uxml), and how long the fade takes.
+    private static readonly string[] FadedUINames = { "MainUI", "CreatureBars", "CraftingUI" };
+    private const int FadeMilliseconds = 250;
 
     private readonly Dictionary<string, TutorialMarker> markers = new();
     private AlchemyBenchUI bench;
@@ -34,6 +41,7 @@ public class TutorialDirector : MonoBehaviour
     private Label lineLabel;
     private Button continueButton;
     private Label hintLabel;
+    private readonly List<VisualElement> fadedUI = new();
 
     private int stepIndex = -1;
     private int lineIndex;
@@ -140,6 +148,7 @@ public class TutorialDirector : MonoBehaviour
 
     private string HintNow()
     {
+        if (FloatingInfoHandler.Instance != null && FloatingInfoHandler.Instance.InteractionOptionShown) return null;
         if (Step.goal == TutorialGoal.CraftMinion && bench != null && !bench.InUse) return openBenchHint;
         return Step.hint;
     }
@@ -185,6 +194,14 @@ public class TutorialDirector : MonoBehaviour
             enabled = false;
             return false;
         }
+        foreach (string name in FadedUINames)
+        {
+            VisualElement element = root.Q<VisualElement>(name);
+            if (element == null) continue;
+            element.style.transitionProperty = new List<StylePropertyName> { "opacity" };
+            element.style.transitionDuration = new List<TimeValue> { new(FadeMilliseconds, TimeUnit.Millisecond) };
+            fadedUI.Add(element);
+        }
         continueButton.clicked += Continue;
         // A click on the box writes the rest of the line at once.
         dialogue.RegisterCallback<PointerDownEvent>(_ => FinishWriting());
@@ -208,7 +225,7 @@ public class TutorialDirector : MonoBehaviour
         speakerLabel.style.display = string.IsNullOrEmpty(speaker) ? DisplayStyle.None : DisplayStyle.Flex;
         lineLabel.text = "";
         continueButton.style.visibility = Visibility.Hidden;
-        dialogue.style.display = DisplayStyle.Flex;
+        SetDialogueShown(true);
         lineStartedAt = Time.unscaledTime;
         lineWrittenAt = -1f;
     }
@@ -261,13 +278,23 @@ public class TutorialDirector : MonoBehaviour
             return;
         }
         showingLines = false;
-        dialogue.style.display = DisplayStyle.None;
+        SetDialogueShown(false);
         if (!tookUI) return;
         tookUI = false;
         EventDeclarer.UsingUI?.Invoke(false);
         if (bench != null && bench.InUse) return;
         UnityEngine.Cursor.lockState = CursorLockMode.Locked;
         UnityEngine.Cursor.visible = false;
+    }
+
+    // Shows or hides the dialogue box, fading the rest of the game UI back behind it or up again.
+    private void SetDialogueShown(bool shown)
+    {
+        DisplayStyle display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+        if (dialogue.style.display == display) return;
+        dialogue.style.display = display;
+        float opacity = shown ? fadedUIOpacity : 1f;
+        foreach (VisualElement element in fadedUI) element.style.opacity = opacity;
     }
 
     private void ShowHint(string hint)

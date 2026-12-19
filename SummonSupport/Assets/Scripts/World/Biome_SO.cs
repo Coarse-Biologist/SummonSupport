@@ -12,7 +12,8 @@ public class Biome_SO : ScriptableObject
     [field: SerializeField] public Element Element { get; private set; }
 
     [field: Header("Look")]
-    [field: SerializeField] public Color GroundColor { get; private set; } = Color.gray;
+    [field: Tooltip("The colours of the path's and room's floor, spread over it in patches by the ground material (SummonSupport/GradientGround): keep them dark, the lights brighten them.")]
+    [field: SerializeField] public Gradient GroundGradient { get; private set; } = new();
     [field: SerializeField] public Color WallColor { get; private set; } = Color.gray;
     [field: Tooltip("Placed outside the path's walls: in a band along its edges, and over its mountain (with an elevation).")]
     [field: SerializeField] public GameObject[] Props { get; private set; } = new GameObject[0];
@@ -30,6 +31,7 @@ public class Biome_SO : ScriptableObject
     [field: SerializeField, Min(10)] public float MountainRadius { get; private set; } = 70f;
     [field: Tooltip("How far the ridge under a climbing path falls away on either side, in metres (with an elevation).")]
     [field: SerializeField, Min(0)] public float HillSpread { get; private set; } = 30f;
+    [field: Tooltip("Tints the Ground Gradient on the mountain around the room (with an elevation); white shows it as on the path.")]
     [field: SerializeField] public Color MountainColor { get; private set; } = Color.white;
     [field: Tooltip("How uneven the path's ground is, in metres up and down: dunes, rubble, roots. 0 is level.")]
     [field: SerializeField, Min(0)] public float GroundRoughness { get; private set; }
@@ -63,5 +65,17 @@ public class Biome_SO : ScriptableObject
     [field: Tooltip("Characters living in the villages this element's path leaves from: each villager there is one of the characters of its village's paths' biomes, taken in turn, and tells that character's lore when players talk to it (its NPC asset's greeting and Dialogue). Add more characters for more different villagers.")]
     [field: SerializeField] public Quest.NPC_SO[] Villagers { get; private set; } = new Quest.NPC_SO[0];
 
-    private void OnValidate() => PoolRadiusMax = Mathf.Max(PoolRadiusMax, PoolRadiusMin);
+    private Texture2D groundRamp;
+
+    /// <summary>The Ground Gradient as a ramp texture for the ground material, made once and kept up to date with it.</summary>
+    public Texture2D GroundRamp => groundRamp != null ? groundRamp : groundRamp = GradientRamp.Create($"GroundRamp_{Element}", GroundGradient, Color.gray);
+
+    private void OnValidate()
+    {
+        PoolRadiusMax = Mathf.Max(PoolRadiusMax, PoolRadiusMin);
+        // Floors already built take the edited colours at once.
+        if (groundRamp != null) GradientRamp.Fill(groundRamp, GroundGradient, Color.gray);
+    }
+
+    private void OnDisable() => GradientRamp.Destroy(groundRamp);
 }

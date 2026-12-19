@@ -13,7 +13,36 @@ MonoBehaviour:
   m_Name: Biome_Water
   m_EditorClassIdentifier: Assembly-CSharp::Biome_SO
   <Element>k__BackingField: 2
-  <GroundColor>k__BackingField: {r: 0.3867255, g: 0.713, b: 0.6033922, a: 1}
+  <GroundGradient>k__BackingField:
+    serializedVersion: 2
+    key0: {r: 0.0781, g: 0.1373, b: 0.2281, a: 1}
+    key1: {r: 0.0947, g: 0.1771, b: 0.269, a: 1}
+    key2: {r: 0.1068, g: 0.2313, b: 0.288, a: 0}
+    key3: {r: 0.1423, g: 0.292, b: 0.2807, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 21845
+    ctime2: 43690
+    ctime3: 65535
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 4
+    m_NumAlphaKeys: 2
   <WallColor>k__BackingField: {r: 0.22411762, g: 0.45, b: 0.37411767, a: 1}
   <Props>k__BackingField:
   - {fileID: 8970606317600560367, guid: 33c9db0e650a5c54d8bbc9f3d09a7990, type: 3}
