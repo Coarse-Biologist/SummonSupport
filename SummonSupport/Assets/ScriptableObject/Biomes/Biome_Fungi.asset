@@ -26,12 +26,7 @@ MonoBehaviour:
   - {fileID: 5441990645064730284, guid: c38f46897434adb4389d389744316a40, type: 3}
   - {fileID: 4187009118264175453, guid: 9fa80fefe9b6f354197c1ada015d0e1b, type: 3}
   <PropDensity>k__BackingField: 0.15
-  <Creatures>k__BackingField:
-  - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
-  - {fileID: 5394389436813788678, guid: ee1bf548f7a695e4680c193af286c80d, type: 3}
-  <PhysicalShare>k__BackingField: 25
-  <PhysicalType>k__BackingField: 1
-  <Lore>k__BackingField: 
+  <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 0
   <MountainHeight>k__BackingField: 30
   <MountainRadius>k__BackingField: 70
@@ -46,5 +41,13 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.55, g: 0.4, b: 0.6, a: 1}
   <PoolGlow>k__BackingField: 0.6
   <PoolDamagePerSecond>k__BackingField: 2
+  <Creatures>k__BackingField:
+  - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
+  - {fileID: 5394389436813788678, guid: ee1bf548f7a695e4680c193af286c80d, type: 3}
+  - {fileID: 4423284998370106073, guid: 4ac634cc1c4e9b545b16efbb8b64e601, type: 3}
+  - {fileID: 833350433322587144, guid: b837a0011e59d9c4d875ec15919007e6, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 1
+  <Lore>k__BackingField: 
   <Villagers>k__BackingField:
   - {fileID: 11400000, guid: 581404eaaecf2dd458ea99ed0fd935fd, type: 2}
