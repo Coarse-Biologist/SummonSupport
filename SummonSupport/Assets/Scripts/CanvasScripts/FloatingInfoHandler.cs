@@ -1,6 +1,7 @@
 using UnityEngine;
 using TMPro;
 using System.Collections;
+using System.Collections.Generic;
 
 using SummonSupportEvents;
 using UnityEngine.Rendering;
@@ -8,7 +9,10 @@ using UnityEngine.Rendering;
 public class FloatingInfoHandler : MonoBehaviour
 {
     public static FloatingInfoHandler Instance { get; private set; }
-    private GameObject canvasInstance;
+    private const float SpeechSecondsPerLetter = .1f, SpeechStaySeconds = 4f;
+    private GameObject canvasInstance; // the interaction prompt (or the resurrection progress)
+    // What each speaker is saying: its own bubble over it, apart from the prompt, so a prompt coming or going never cuts a line short.
+    private readonly Dictionary<Transform, (GameObject bubble, Coroutine typing)> speeches = new();
     [SerializeField] GameObject interactCanvas;
     [SerializeField] GameObject playerDialogueCanvas;
 
@@ -33,7 +37,7 @@ public class FloatingInfoHandler : MonoBehaviour
 
     }
 
-    /// <summary>Whether an interaction prompt (or another floating line) is up in the world.</summary>
+    /// <summary>Whether an interaction prompt is up in the world.</summary>
     public bool InteractionOptionShown => canvasInstance != null && canvasInstance.activeSelf;
 
     public TextMeshProUGUI ShowInteractionOption(Vector3 spawnLoc, string interactMessage)
@@ -77,24 +81,6 @@ public class FloatingInfoHandler : MonoBehaviour
 
         HideInteractionOption();
     }
-    public IEnumerator DisplayPlayerDialogue(Transform spawnLoc, string temporaryText, float printSpeed, float stayDuration = 4f)
-    {
-        int chars = temporaryText.Length;
-        if (canvasInstance == null) canvasInstance = Instantiate(playerDialogueCanvas, spawnLoc.position + new Vector3(0, .2f, 0), Quaternion.identity, spawnLoc);
-        else canvasInstance.SetActive(true);
-        TextMeshProUGUI canvasGUI = canvasInstance.GetComponentInChildren<TextMeshProUGUI>();
-        int textUpdateProgress = 0;
-        while (temporaryText.Length > textUpdateProgress)
-        {
-            string currentText = temporaryText.Substring(0, textUpdateProgress + 1);
-            canvasGUI.text = $"{currentText}";
-            textUpdateProgress++;
-            yield return new WaitForSeconds(printSpeed / chars);
-        }
-        yield return new WaitForSeconds(stayDuration);
-        HideInteractionOption();
-    }
-
     public void DisplayXPGain(EnemyStats enemyStats)
     {
         DisplayGoldenLetters($"+{enemyStats.XP_OnDeath} xp");
@@ -124,12 +110,42 @@ public class FloatingInfoHandler : MonoBehaviour
 
     public void ShowPlayerDialogue(DialogueAndAudio_SO dialogue)
     {
-        Debug.Log($"Trying to show player dialogue: {dialogue.playerDialogue}");
-        StartCoroutine(DisplayPlayerDialogue(PlayerStats.Instance.transform, dialogue.playerDialogue, dialogue.playerDialogue.Length * .1f));
+        if (PlayerStats.Instance != null) ShowDialogue(PlayerStats.Instance.transform, dialogue.playerDialogue);
     }
-    public void ShowDialogue(Transform transform, string dialogue)
+
+    /// <summary>Whether a speaker's bubble is up: it is still saying its line, or the line has not yet gone.</summary>
+    public bool IsSpeaking(Transform speaker) => speaker != null && speeches.ContainsKey(speaker);
+
+    /// <summary>
+    /// Shows what a speaker says in a bubble over it: typed out, then gone a few seconds later. A new line replaces the
+    /// one it was saying.
+    /// </summary>
+    public void ShowDialogue(Transform speaker, string dialogue)
     {
-        StartCoroutine(DisplayPlayerDialogue(transform, dialogue, dialogue.Length * .1f));
+        if (speaker == null || string.IsNullOrEmpty(dialogue)) return;
+        GameObject bubble = null;
+        if (speeches.TryGetValue(speaker, out var speech))
+        {
+            if (speech.typing != null) StopCoroutine(speech.typing);
+            bubble = speech.bubble;
+        }
+        if (bubble == null) bubble = Instantiate(playerDialogueCanvas, speaker.position + new Vector3(0, .2f, 0), Quaternion.identity, speaker);
+        speeches[speaker] = (bubble, StartCoroutine(Say(speaker, bubble, dialogue)));
+    }
+
+    private IEnumerator Say(Transform speaker, GameObject bubble, string words)
+    {
+        TextMeshProUGUI text = bubble.GetComponentInChildren<TextMeshProUGUI>();
+        WaitForSeconds letter = new(SpeechSecondsPerLetter);
+        for (int shown = 1; shown <= words.Length; shown++)
+        {
+            if (bubble == null) break; // the speaker is gone, and its bubble with it
+            text.text = words.Substring(0, shown);
+            yield return letter;
+        }
+        if (bubble != null) yield return new WaitForSeconds(SpeechStaySeconds);
+        if (bubble != null) Destroy(bubble);
+        speeches.Remove(speaker);
     }
 
 

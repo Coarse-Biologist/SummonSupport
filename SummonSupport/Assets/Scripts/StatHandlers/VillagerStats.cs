@@ -59,7 +59,6 @@ public readonly struct VillagerLine : IEquatable<VillagerLine>, INetworkSerializ
 [RequireComponent(typeof(AIStateHandler))]
 public class VillagerStats : LivingBeing, I_Downable, I_Interactable
 {
-    private const float TalkSecondsPerLetter = .1f, TalkExtraSeconds = 1f; // holding the interact key says it once
 
     private static readonly List<VillagerStats> all = new();
     /// <summary>Every villager on this machine.</summary>
@@ -89,7 +88,6 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     private float alarmedAt = float.MaxValue; // host: when it hears the village's alarm, each villager at its own moment
     private float comeOutAt;
     private float removeAt = -1f;
-    private float nextTalkTime;
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
     private bool Shared => networkCreature != null && networkCreature.IsSpawned;
@@ -345,15 +343,16 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     /// </summary>
     public void Interact(GameObject interactor)
     {
-        if (Dead || Mood == VillagerMood.Hiding || Time.time < nextTalkTime || FloatingInfoHandler.Instance == null) return;
+        // Holding the interact key says it once: not again while it is still being said.
+        if (Dead || Mood == VillagerMood.Hiding || FloatingInfoHandler.Instance == null || FloatingInfoHandler.Instance.IsSpeaking(transform)) return;
         if (interactor == null || !interactor.TryGetComponent(out PlayerStats talker) || talker != PlayerStats.Instance) return;
         WorldGenerator world = WorldGenerator.Instance;
         string words = Mood == VillagerMood.Fleeing
             ? world != null ? world.VillagerBusyLine : "Not now! Run!"
             : world != null ? world.VillagerLineText(Line) : null;
         if (string.IsNullOrEmpty(words)) words = "...";
+        HideInteractionOption();
         FloatingInfoHandler.Instance.ShowDialogue(transform, words);
-        nextTalkTime = Time.time + words.Length * TalkSecondsPerLetter + TalkExtraSeconds; // as long as it stays up
     }
     #endregion
 }

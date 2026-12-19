@@ -7,15 +7,15 @@ using UnityEngine;
 public class LoreTablet : MonoBehaviour, I_Interactable
 {
     private string lore;
-    private float readableAgainTime; // Interact repeats while Z is held: the text shows once until it has been read
 
     public void SetLore(string text) => lore = text;
 
     public void Interact(GameObject interactor)
     {
-        if (Time.time < readableAgainTime || string.IsNullOrEmpty(lore)) return;
+        // Interact repeats while Z is held: the text shows once, until it has been read.
+        if (string.IsNullOrEmpty(lore) || FloatingInfoHandler.Instance.IsSpeaking(transform)) return;
+        HideInteractionOption();
         FloatingInfoHandler.Instance.ShowDialogue(transform, lore);
-        readableAgainTime = Time.time + lore.Length * .1f + 4f; // as long as the dialogue stays up
     }
 
     public void ShowInteractionOption() =>
