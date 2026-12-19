@@ -2,13 +2,12 @@ using UnityEngine;
 
 /// <summary>
 /// The potions a player holds while working at the alchemy bench (AlchemyBenchUI): one in each hand, from when
-/// they start using it until they leave it. The hands are the player's own bones (NetworkPlayer.LeftHand / RightHand).
+/// they start using it until they leave it, held upright in the player's grips (NetworkPlayer.LeftHand / RightHand).
 /// </summary>
 public class AlchemyObjectInteraction : MonoBehaviour
 {
     [SerializeField] private GameObject potion1;
     [SerializeField] private GameObject potion2;
-    private static readonly Quaternion upsideDownRotation = new(0, 180, 0, 0);
 
     private GameObject leftPotion;
     private GameObject rightPotion;
@@ -28,11 +27,15 @@ public class AlchemyObjectInteraction : MonoBehaviour
         leftPotion = rightPotion = null;
     }
 
-    private static GameObject Hold(GameObject potion, Transform hand)
+    // The potion stands in the grip as it stands on its own (its prefab's rotation, upright on the ground), with the
+    // middle of the bottle in the fist.
+    private static GameObject Hold(GameObject potion, Transform grip)
     {
-        if (potion == null || hand == null) return null;
-        GameObject held = Instantiate(potion, hand.position, upsideDownRotation);
-        held.transform.SetParent(hand);
+        if (potion == null || grip == null) return null;
+        GameObject held = Instantiate(potion, grip);
+        held.transform.SetLocalPositionAndRotation(Vector3.zero, potion.transform.localRotation);
+        if (held.TryGetComponent(out Renderer bottle))
+            held.transform.position -= grip.up * Vector3.Dot(bottle.bounds.center - grip.position, grip.up);
         return held;
     }
 }

@@ -17,7 +17,10 @@ public partial class NetworkPlayer : NetworkCombatant
     [SerializeField] private string leftHandPath;
     [SerializeField] private string rightHandPath;
 
-    /// <summary>The model's hand bones (the paths above), used for everything the player holds.</summary>
+    /// <summary>
+    /// The model's grips (the paths above: the rig's item joints in the palms), used for everything the player holds.
+    /// A grip's up runs along the thumb: an item standing upright in it is held upright in the fist.
+    /// </summary>
     public Transform LeftHand => FindBone(leftHandPath);
     public Transform RightHand => FindBone(rightHandPath);
     private Transform FindBone(string path) => string.IsNullOrEmpty(path) ? null : transform.Find(path);
