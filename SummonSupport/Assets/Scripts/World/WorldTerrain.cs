@@ -137,7 +137,7 @@ public class WorldTerrain
             float half = shape.RoomSize * 0.5f;
             DrawRect(path.RoomCenter, path.DoorFacing, half, half, RoomRegion(p));
             // The door's passage, reaching a cell into the path and the room so it joins both.
-            DrawRect(DoorCenter(path.DoorPosition, path.DoorFacing), path.DoorFacing, shape.DoorGap * 0.5f + CellSize, DoorHalfOpening, RoomRegion(p));
+            DrawRect(DoorCenter(path.DoorPosition, path.DoorFacing), path.DoorFacing, shape.DoorGap * 0.5f + CellSize, DoorHalfOpening(path.DoorFacing), RoomRegion(p));
         }
 
         // The passage from the gate's alcove into the arena, reaching a cell into both so it joins them, the arena, and
@@ -154,7 +154,7 @@ public class WorldTerrain
         Vector3 outward = WorldLayout.DirectionVector(direction);
         Vector3 onGrid = GateDoorCenter(gatePosition, direction) - (gatePosition + outward * CellSize);
         float alcoveInside = 0.5f;
-        DrawRect(gatePosition + onGrid + outward * ((shape.GateAlcoveDepth - alcoveInside) * 0.5f), outward, (shape.GateAlcoveDepth + alcoveInside) * 0.5f, DoorHalfOpening, region);
+        DrawRect(gatePosition + onGrid + outward * ((shape.GateAlcoveDepth - alcoveInside) * 0.5f), outward, (shape.GateAlcoveDepth + alcoveInside) * 0.5f, DoorHalfOpening(outward), region);
     }
 
     /// <summary>Where the door of a gate on a region's edge stands: a cell out from the edge, on the grid (see <see cref="DoorCenter"/>).</summary>
@@ -167,20 +167,32 @@ public class WorldTerrain
     /// <summary>
     /// Where a door near a position, walked through along <paramref name="through"/>, stands: moved across its way
     /// through on to the grid. A door's passage is carved from whole cells and its walls stand on cell edges, so only
-    /// there do they meet the door's sides.
+    /// there do they meet the door's ends.
     /// </summary>
     public Vector3 DoorCenter(Vector3 position, Vector3 through)
     {
-        // An odd number of cells across the opening centres it on a cell, an even number on a cell edge.
-        float offset = DoorCells % 2 == 1 ? 0.5f : 0f;
+        // An odd number of cells across the opening centres it on a cell; an even number on a cell edge (square to
+        // the grid) or a cell corner (diagonal).
+        float offset = DoorCells(IsDiagonal(through)) % 2 == 1 ? 0.5f : 0f;
         if (Mathf.Abs(through.z) > 0.1f) position.x = Origin.x + (Mathf.Round((position.x - Origin.x) / CellSize - offset) + offset) * CellSize;
         if (Mathf.Abs(through.x) > 0.1f) position.z = Origin.z + (Mathf.Round((position.z - Origin.z) / CellSize - offset) + offset) * CellSize;
         return position;
     }
 
-    // The whole cells a door's opening spans, as near the door's width as the grid allows.
-    private int DoorCells => Mathf.Max(1, Mathf.RoundToInt(shape.DoorWidth / CellSize));
-    private float DoorHalfOpening => DoorCells * CellSize * 0.5f;
+    private static bool IsDiagonal(Vector3 through) => Mathf.Abs(through.x) > 0.1f && Mathf.Abs(through.z) > 0.1f;
+
+    // The cells along a door's line between the walls of its opening: square to the grid, cells side by side; diagonal,
+    // cells corner to corner. The opening is never wider than the door, so the door always reaches its walls.
+    private int DoorCells(bool diagonal) => Mathf.Max(1, Mathf.FloorToInt(shape.DoorWidth / (diagonal ? CellSize * Mathf.Sqrt(2f) : CellSize) + 0.01f));
+
+    // How far either side of a door's centre line its passage's cells reach. Diagonally the walls step: the cells beside
+    // the door's line out to the next one on it stay open, so two walls meet at each of the door's ends.
+    private float DoorHalfOpening(Vector3 through)
+    {
+        bool diagonal = IsDiagonal(through);
+        int cells = DoorCells(diagonal);
+        return diagonal ? (cells + 0.5f) * CellSize * Mathf.Sqrt(0.5f) : cells * CellSize * 0.5f;
+    }
 
     private Vector3 CellCenter(int x, int z) => Origin + new Vector3((x + 0.5f) * CellSize, 0f, (z + 0.5f) * CellSize);
 
