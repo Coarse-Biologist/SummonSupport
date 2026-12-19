@@ -55,13 +55,7 @@ MonoBehaviour:
   - {fileID: 5441990645064730284, guid: c38f46897434adb4389d389744316a40, type: 3}
   - {fileID: 4187009118264175453, guid: 9fa80fefe9b6f354197c1ada015d0e1b, type: 3}
   <PropDensity>k__BackingField: 0.15
-  <Creatures>k__BackingField:
-  - {fileID: 856754605309222973, guid: 3388c2193e6a56841b1082aa7f3f5844, type: 3}
-  - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
-  <PhysicalShare>k__BackingField: 25
-  <PhysicalType>k__BackingField: 1
-  <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Poison room.)'
+  <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 0
   <MountainHeight>k__BackingField: 30
   <MountainRadius>k__BackingField: 70
@@ -76,5 +70,13 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.35, g: 0.75, b: 0.12, a: 1}
   <PoolGlow>k__BackingField: 0.4
   <PoolDamagePerSecond>k__BackingField: 4
+  <Creatures>k__BackingField:
+  - {fileID: 856754605309222973, guid: 3388c2193e6a56841b1082aa7f3f5844, type: 3}
+  - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
+  - {fileID: 5717508159897787838, guid: df6a05fda4102d747b6020ec8aad69b1, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 1
+  <Notes>k__BackingField:
+  - '(Placeholder: a handwritten note lying in the Poison room.)'
   <VillagerLore>k__BackingField:
   - '(Placeholder: a line a villager says of the Poison lands.)'
