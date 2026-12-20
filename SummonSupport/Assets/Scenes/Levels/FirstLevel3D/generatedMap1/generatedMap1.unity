@@ -1018,8 +1018,11 @@ MonoBehaviour:
   northSignOffset: {x: 0, y: 3}
   guardPrefab: {fileID: 8028574126845634661, guid: 999e780fe6c622b40baf5b716a9072cc,
     type: 3}
-  housePrefab: {fileID: 4123863667187816185, guid: 293148f4f9bd9a546ba5d19b2df7ebf6,
-    type: 3}
+  housePrefabs:
+  - {fileID: 4123863667187816185, guid: 7ce523f2a93654445a4ffff9888b7512, type: 3}
+  - {fileID: 4123863667187816185, guid: f9635d5a962bccf43a49a017ccc94707, type: 3}
+  - {fileID: 4123863667187816185, guid: 549b10293db51ce4ba20bebb5963343d, type: 3}
+  - {fileID: 4123863667187816185, guid: a4da773dfb8ed8943b8b6925b82a06d6, type: 3}
   villagerPrefab: {fileID: 7561809147988863133, guid: 057cd8e5f8bca744d9eca190e2df03e8,
     type: 3}
   bossPrefabs:
@@ -1559,7 +1562,7 @@ Transform:
   m_GameObject: {fileID: 1750417483}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
-  m_LocalPosition: {x: 6.2, y: 1, z: 23}
+  m_LocalPosition: {x: 6.2, y: 1, z: 19.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
