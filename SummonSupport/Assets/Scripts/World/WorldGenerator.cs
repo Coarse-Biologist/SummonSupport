@@ -1425,19 +1425,17 @@ public class WorldGenerator : NetworkBehaviour
     private Pose SpawnPose(VillageWorld world, int playerNumber)
     {
         VillageLayout village = world.Layout;
+        float reach = village.Radius - ArrivalInset;
         PlayerSpawnPoint point = FindFirstObjectByType<PlayerSpawnPoint>();
+        if (point != null && FlatDistance(point.transform.position, village.Center) > reach)
+            Debug.LogWarning($"[World] the PlayerSpawnPoint lies {FlatDistance(point.transform.position, village.Center):F0} m from the first village's centre, beyond its clearing's {reach:F0} m; players start at that edge instead.", point);
         Quaternion facing = point != null ? Quaternion.Euler(0f, point.transform.eulerAngles.y, 0f) : Quaternion.identity;
         int row = playerNumber / 3, column = playerNumber % 3 - 1;
         Vector3 spot = (point != null ? point.transform.position : village.Center)
             + facing * new Vector3(column * ArrivalSpacing, 0f, -row * ArrivalSpacing);
         Vector3 fromCenter = spot - village.Center;
         fromCenter.y = 0f;
-        float reach = village.Radius - ArrivalInset;
-        if (fromCenter.magnitude > reach)
-        {
-            Debug.LogWarning($"[World] the PlayerSpawnPoint lies {fromCenter.magnitude:F0} m from the first village's centre, beyond its clearing ({village.Radius:F0} m); players start {reach:F0} m out instead.", point);
-            spot = village.Center + fromCenter.normalized * reach;
-        }
+        if (fromCenter.magnitude > reach) spot = village.Center + fromCenter.normalized * reach;
         return new Pose(OnGround(world, spot) + Vector3.up * 0.5f, facing);
     }
 
