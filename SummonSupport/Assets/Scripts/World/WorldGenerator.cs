@@ -133,8 +133,8 @@ public class WorldGenerator : NetworkBehaviour
     [Header("Village inhabitants")]
     [Tooltip("Network prefab with a GuardStats: the villages' guards. How many there are and their stats are in the balance settings (Village: guards).")]
     [SerializeField] private GameObject guardPrefab;
-    [Tooltip("Network prefab with a HouseStats: the villagers' cottages, standing around each village's clearing with their door towards its centre (the prefab's door faces its forward). How many there are and their hitpoints are in the balance settings (Village: villagers).")]
-    [SerializeField] private GameObject housePrefab;
+    [Tooltip("Network prefabs with a HouseStats and a BoxCollider footprint: the villagers' cottages, standing around each village's clearing with their door towards its centre (a prefab's door faces its forward); the seed picks one for each. How many there are and their hitpoints are in the balance settings (Village: villagers).")]
+    [SerializeField] private List<GameObject> housePrefabs = new();
     [Tooltip("Network prefab with a VillagerStats: the villagers, living in the cottages. Who each is comes from the biomes' Villagers; how many there are and their stats are in the balance settings (Village: villagers).")]
     [SerializeField] private GameObject villagerPrefab;
     [Tooltip("Network prefabs with a BossStats: the bosses, one in the arena behind each village's gate. Each village's is picked by the seed, among those of the village's elements if there are any. Their stats are in the balance settings (Bosses).")]
@@ -998,7 +998,7 @@ public class WorldGenerator : NetworkBehaviour
     /// </summary>
     private void SpawnHouses(VillageWorld world, Village home)
     {
-        if (housePrefab == null || villagerPrefab == null)
+        if (housePrefabs.Count == 0 || housePrefabs.Contains(null) || villagerPrefab == null)
         {
             Debug.LogWarning("[World] The WorldGenerator has no cottage or villager prefab, so the villages have no villagers.", this);
             return;
@@ -1007,8 +1007,10 @@ public class WorldGenerator : NetworkBehaviour
         int wanted = Balance.HousesPerVillage;
         if (wanted == 0) return;
 
-        BoxCollider footprint = housePrefab.GetComponent<BoxCollider>();
-        Vector3 size = Vector3.Scale(footprint.size, housePrefab.transform.localScale);
+        // Every cottage is given the room of the largest, so any of them fits any spot.
+        Vector3 size = Vector3.zero;
+        foreach (GameObject prefab in housePrefabs)
+            size = Vector3.Max(size, Vector3.Scale(prefab.GetComponent<BoxCollider>().size, prefab.transform.localScale));
         HouseRoom room = new()
         {
             Size = size,
@@ -1063,6 +1065,7 @@ public class WorldGenerator : NetworkBehaviour
             Vector3 position = OnGround(world, spot);
             Vector3 towardsCenter = village.Center - spot;
             towardsCenter.y = 0f;
+            GameObject housePrefab = housePrefabs[random.Next(housePrefabs.Count)];
             GameObject houseObject = SpawnShared(housePrefab, position, Quaternion.LookRotation(towardsCenter), spawned => spawned.GetComponent<HouseStats>().Configure(home));
             HouseStats house = houseObject.GetComponent<HouseStats>();
             home.AddHouse(house);
