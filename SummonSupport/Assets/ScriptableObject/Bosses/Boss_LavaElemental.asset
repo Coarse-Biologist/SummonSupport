@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Boss_LavaElemental
   m_EditorClassIdentifier: Assembly-CSharp::Boss_SO
   bossName: Lava Elemental
-  epithet: Heart of the Molten Deep
   element: 4
   challenge: The Lava Elemental heaves itself out of the magma!
   defeat: The Lava Elemental cools to stone. The gate beyond is open.

@@ -14,10 +14,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "SummonSupport/Boss")]
 public class Boss_SO : ScriptableObject
 {
-    [Tooltip("The name on the boss bar and in the announcements.")]
+    [Tooltip("The name in the announcements.")]
     [SerializeField] private string bossName = "Boss";
-    [Tooltip("Shown under its name on the boss bar, e.g. \"Warden of the Ember Gate\".")]
-    [SerializeField] private string epithet;
     [Tooltip("The boss's element: it thrives on it (Boss Element Affinity), heals in its pools, its arena is of its biome and its summons are of it.")]
     [SerializeField] private Element element = Element.Heat;
     [Tooltip("Announced to every player as the fight starts.")]
@@ -30,7 +28,6 @@ public class Boss_SO : ScriptableObject
     [SerializeField] private List<BossStage> stages = new() { new BossStage() };
 
     public string BossName => bossName;
-    public string Epithet => epithet;
     public Element Element => element;
     public string Challenge => challenge;
     public string Defeat => defeat;
@@ -52,7 +49,7 @@ public class Boss_SO : ScriptableObject
 [Serializable]
 public class BossStage
 {
-    [Tooltip("The stage's name on the boss bar, e.g. \"Kindling\".")]
+    [Tooltip("The stage's name in its announcement, e.g. \"Kindling\".")]
     [SerializeField] private string stageName = "Stage";
     [Tooltip("Announced to every player as the stage starts (not for the first stage: its Challenge is).")]
     [SerializeField, TextArea] private string announcement;

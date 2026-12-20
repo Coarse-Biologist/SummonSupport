@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Boss_EmberWyrm
   m_EditorClassIdentifier: Assembly-CSharp::Boss_SO
   bossName: Ember Wyrm
-  epithet: Keeper of the Burning Gate
   element: 4
   challenge: The Ember Wyrm uncoils from the cinders!
   defeat: The Ember Wyrm's fire goes out. The gate beyond is open.

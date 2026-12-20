@@ -561,7 +561,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
         }
         int summons = FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).Count(e => !(e is BossStats) && !e.Dead && Vector3.Distance(e.transform.position, boss.transform.position) < 40f);
         return $"BOSS {boss.Name} stage={boss.FightStage} hp={boss.GetPoolShare(AttributeType.CurrentHitpoints):P0} of {boss.MaxHP:F0} dead={boss.Dead} " +
-               $"bar={barShown} barStage='{(barShown ? ui.BossStageText : "")}' barIcons={(barShown ? ui.BossStatusIconsShown : 0)} telegraphsNow={TelegraphIndicator.Active.Count} telegraphsSeen={telegraphsSeen} creaturesNear={summons} " +
+               $"bar={barShown} barIcons={(barShown ? ui.BossStatusIconsShown : 0)} telegraphsNow={TelegraphIndicator.Active.Count} telegraphsSeen={telegraphsSeen} creaturesNear={summons} " +
                $"player hp={(PlayerStats.Instance != null ? PlayerStats.Instance.GetAttribute(AttributeType.CurrentHitpoints) : 0f):F0} dead={(PlayerStats.Instance != null && PlayerStats.Instance.Dead)} timeScale={Time.timeScale}";
     }
     #endregion

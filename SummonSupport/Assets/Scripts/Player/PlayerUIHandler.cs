@@ -144,9 +144,9 @@ public class PlayerUIHandler : MonoBehaviour
     private const float BossTrailSpeed = 0.35f; // share of the bar per second the lost hitpoints' trail catches up
     private static readonly Color BossMarkerColor = new(1f, 0.93f, 0.75f, 0.9f);
     private static readonly Color PassedMarkerColor = new(1f, 0.93f, 0.75f, 0.25f);
-    private const float BossStatusIconSize = 30f;
+    private const float BossStatusIconSize = 20f;
     private VisualElement bossBar, bossBarFill, bossBarTrail, bossBarMarkers, bossStatusEffects;
-    private Label bossNameLabel, bossEpithetLabel, bossStageLabel, bossValueLabel;
+    private Label bossValueLabel;
     private BossStats shownBoss;
     private StatusEffectHandler shownBossEffects;
     private float bossShare = 1f, bossTrailShare = 1f;
@@ -162,9 +162,6 @@ public class PlayerUIHandler : MonoBehaviour
         bossBarFill = bossBar.Q<VisualElement>("BossBarFill");
         bossBarTrail = bossBar.Q<VisualElement>("BossBarTrail");
         bossBarMarkers = bossBar.Q<VisualElement>("BossBarMarkers");
-        bossNameLabel = bossBar.Q<Label>("BossName");
-        bossEpithetLabel = bossBar.Q<Label>("BossEpithet");
-        bossStageLabel = bossBar.Q<Label>("BossStage");
         bossValueLabel = bossBar.Q<Label>("BossBarValue");
         bossStatusEffects = bossBar.Q<VisualElement>("BossStatusEffects");
         foreach (BossStats boss in BossStats.All)
@@ -174,24 +171,16 @@ public class PlayerUIHandler : MonoBehaviour
     /// <summary>The boss being fought, whose bar is on screen; null when none is.</summary>
     public BossStats ShownBoss => shownBoss;
 
-    /// <summary>The text under the boss bar: its stage, or that it is defeated.</summary>
-    public string BossStageText => shownBoss != null ? bossStageLabel.text : null;
-
     // Every player sees the bar of the boss being fought, from the moment its fight starts until it ends or the boss is gone.
+    // Its stages show only as the markers on the bar.
     private void OnBossFightChanged(BossStats boss)
     {
         if (bossBar == null || boss == null) return;
-        bool gone = !boss.isActiveAndEnabled;
-        if (!gone && boss.InFight)
+        if (boss.isActiveAndEnabled && boss.InFight)
         {
             if (shownBoss != boss) ShowBossBar(boss);
-            ShowBossStage();
         }
-        else if (boss == shownBoss)
-        {
-            if (!gone && boss.FightStage == BossStats.Defeated) bossStageLabel.text = "Defeated"; // until it is gone
-            else HideBossBar();
-        }
+        else if (boss == shownBoss) HideBossBar();
     }
 
     private void ShowBossBar(BossStats boss)
@@ -203,9 +192,6 @@ public class PlayerUIHandler : MonoBehaviour
         shownBossEffects.StatusEffectChanged += OnBossStatusEffectChanged;
         bossStatusEffects.Clear();
         bossStatusIcons.Clear();
-        bossNameLabel.text = boss.Name;
-        bossEpithetLabel.text = boss.Definition.Epithet;
-        bossEpithetLabel.style.display = string.IsNullOrEmpty(boss.Definition.Epithet) ? DisplayStyle.None : DisplayStyle.Flex;
         Color fill = AbilityVfx.PaletteOf(boss.Definition.Element).Mid * 0.85f;
         fill.a = 1f;
         bossBarFill.style.backgroundColor = fill;
@@ -220,7 +206,7 @@ public class PlayerUIHandler : MonoBehaviour
             marker.style.left = Length.Percent(share * 100f);
             marker.style.top = 0;
             marker.style.bottom = 0;
-            marker.style.width = 3;
+            marker.style.width = 2;
             marker.style.marginLeft = -1;
             bossBarMarkers.Add(marker);
             bossMarkers.Add((marker, share));
@@ -260,7 +246,7 @@ public class PlayerUIHandler : MonoBehaviour
             count.style.position = Position.Absolute;
             count.style.right = 0;
             count.style.bottom = -2;
-            count.style.fontSize = 14;
+            count.style.fontSize = 11;
             count.style.color = new Color(1f, 0.95f, 0.85f);
             count.style.unityTextOutlineWidth = 1;
             count.style.unityTextOutlineColor = Color.black;
@@ -284,13 +270,6 @@ public class PlayerUIHandler : MonoBehaviour
                 if (icon.style.display.value == DisplayStyle.Flex) count++;
             return count;
         }
-    }
-
-    private void ShowBossStage()
-    {
-        int stage = shownBoss.FightStage, stages = shownBoss.Definition.StageCount;
-        string name = shownBoss.CurrentStage?.StageName;
-        bossStageLabel.text = string.IsNullOrEmpty(name) ? $"Stage {stage + 1} of {stages}" : $"Stage {stage + 1} of {stages}: {name}";
     }
 
     private void OnBossResourceChanged(LivingBeing being, AttributeType attribute)
