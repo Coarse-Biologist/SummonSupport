@@ -280,12 +280,6 @@ MonoBehaviour:
     SourceHashToOverride: 0
     OverridingTargetPrefab: {fileID: 0}
   - Override: 0
-    Prefab: {fileID: 2205760548449470109, guid: a607936a968cae54687f8461c501bc42,
-      type: 3}
-    SourcePrefabToOverride: {fileID: 0}
-    SourceHashToOverride: 0
-    OverridingTargetPrefab: {fileID: 0}
-  - Override: 0
     Prefab: {fileID: 5713576557172517794, guid: e6b3bf7ac072d3a4d8e171a1e5cda8d6,
       type: 3}
     SourcePrefabToOverride: {fileID: 0}
@@ -339,6 +333,12 @@ MonoBehaviour:
     OverridingTargetPrefab: {fileID: 0}
   - Override: 0
     Prefab: {fileID: 4123863667187816185, guid: a4da773dfb8ed8943b8b6925b82a06d6,
+      type: 3}
+    SourcePrefabToOverride: {fileID: 0}
+    SourceHashToOverride: 0
+    OverridingTargetPrefab: {fileID: 0}
+  - Override: 0
+    Prefab: {fileID: 4123863667187816185, guid: ab003fd144126164aa7bb3fb06bf1c1f,
       type: 3}
     SourcePrefabToOverride: {fileID: 0}
     SourceHashToOverride: 0
