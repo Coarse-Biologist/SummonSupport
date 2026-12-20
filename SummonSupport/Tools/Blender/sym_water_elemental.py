@@ -1,8 +1,9 @@
 """
 Sym water elemental: rig and animations for SymWaterElemental.blend (the user's model).
 
-Run headless on the .blend (it is saved in place; Blender keeps the previous file as .blend1):
-  blender -b "SymWaterElemental.blend" --factory-startup --python Tools/Blender/sym_water_elemental.py
+Run headless on the .blend (it is saved in place; Blender keeps the previous file as .blend1), optionally exporting
+the FBX the game uses:
+  blender -b "SymWaterElemental.blend" --factory-startup --python Tools/Blender/sym_water_elemental.py -- [<export.fbx>]
 
 Once (the file has no rig yet), it rigs the model:
   - Rigid parts hang from their own bone: puddle, Cone (base), body, heart, head, headcore.
@@ -24,6 +25,7 @@ sudden:
 Front is -Y (Blender's front view, which the FBX export turns into Unity's +Z).
 """
 import math
+import sys
 
 import bmesh
 import bpy
@@ -450,8 +452,26 @@ def projectile(rig):
     key(rig, "Body", 34, rot=(0, 0, 0), loc=(0, 0, 0))
 
 
+# ------------------------------------------------------------------------------------------------------------ export
+def export(rig, path):
+    """The rig, the rigid parts and the skinned rings, every action as a clip (the crystals' Child Of baked in)."""
+    rig.animation_data.action = bpy.data.actions["Idle"]
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    for ob in bpy.data.objects:
+        if ob.parent == rig and ob.type == "MESH":
+            ob.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.export_scene.fbx(
+        filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"}, add_leaf_bones=False,
+        armature_nodetype="NULL", bake_anim=True, bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False,
+        bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.0, bake_anim_step=1.0,
+        apply_scale_options="FBX_SCALE_NONE", use_armature_deform_only=False, path_mode="STRIP")
+
+
 # -------------------------------------------------------------------------------------------------------------- main
 def main():
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     scene = bpy.context.scene
     scene.render.fps = FPS
     rig = bpy.data.objects.get(RIG_NAME) or build_rig()
@@ -469,6 +489,8 @@ def main():
     rig.animation_data.action = bpy.data.actions["Idle"]
     scene.frame_start, scene.frame_end = 0, 96
     scene.frame_set(0)
+    if args:
+        export(rig, args[0])
     bpy.ops.wm.save_mainfile()
     print("SYM WATER DONE", sorted(a.name for a in bpy.data.actions), GAP_FORWARD)
 
