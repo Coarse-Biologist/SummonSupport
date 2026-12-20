@@ -157,8 +157,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     #region Menus
 
-    // While a storm is coming, "All ready" says the local player is ready for it (and leaves the bench): once every
-    // player is, it comes in a few seconds (VillageStorms.ReadyUp).
+    // While a storm is coming, "All ready", apart below Quit, says the local player is ready for it (and leaves the
+    // bench): once every player is, it comes in a few seconds (VillageStorms.ReadyUp).
     private BenchMenu MainMenu()
     {
         if (CraftOnly)
@@ -169,9 +169,10 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         BenchMenu menu = new BenchMenu(this, "Manage minions or abilities here at your alchemy station")
             .Opens("Player", () => new PlayerUpgradeScreen(this))
             .Opens("Abilities", AbilityMenu)
-            .Opens("Minions", MinionMenu);
-        if (VillageStorms.Instance != null && VillageStorms.Instance.CountingDown) menu.Does("All ready", ReadyForStorm);
-        return menu.Does("Quit", QuitAlchemyUI);
+            .Opens("Minions", MinionMenu)
+            .Does("Quit", QuitAlchemyUI);
+        if (VillageStorms.Instance != null && VillageStorms.Instance.CountingDown) menu.DoesApart("All ready", ReadyForStorm);
+        return menu;
     }
 
     private void ReadyForStorm()

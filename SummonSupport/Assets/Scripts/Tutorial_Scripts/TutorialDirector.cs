@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 /// Until the minion is crafted the bench offers nothing but crafting (AlchemyBenchUI.CraftOnly).
 ///
 /// The hint is GamePlayUI's TutorialHint. While a line is shown the player
-/// stands still and has the cursor (over the bench, the bench keeps both), and the rest of the game UI fades back.
+/// stands still and has the cursor (over the bench, the bench keeps both), and the rest of the game UI fades out.
 /// The hint gives way while an interaction prompt is up in the world, which already says the same (e.g. "Z: Gather").
 /// </summary>
 public class TutorialDirector : MonoBehaviour
@@ -24,10 +24,8 @@ public class TutorialDirector : MonoBehaviour
     [SerializeField] private SceneExit exit;
     [Tooltip("Shown in place of a Craft Minion step's hint while the bench is closed.")]
     [SerializeField] private string openBenchHint = "Z to use the bench";
-    [Tooltip("Opacity of the rest of the game UI while a line is shown.")]
-    [SerializeField, Range(0f, 1f)] private float fadedUIOpacity = 0.2f;
 
-    // The game UI that fades back behind the dialogue box (GamePlayUI.uxml), and how long the fade takes.
+    // The game UI that fades out while the dialogue box shows a line (GamePlayUI.uxml), and how long the fade takes.
     private static readonly string[] FadedUINames = { "MainUI", "CreatureBars", "CraftingUI" };
     private const int FadeMilliseconds = 250;
 
@@ -43,7 +41,7 @@ public class TutorialDirector : MonoBehaviour
     private int lineIndex;
     private bool showingLines;
     private bool tookUI; // whether the dialogue holds the player still (not while the bench does)
-    private bool faded;  // whether the rest of the game UI is faded back behind the dialogue box
+    private bool faded;  // whether the rest of the game UI is faded out behind the dialogue box
     private TutorialMarker shownMarker;
     private bool commanded;
     private bool called;
@@ -244,12 +242,12 @@ public class TutorialDirector : MonoBehaviour
         UnityEngine.Cursor.visible = false;
     }
 
-    // Fades the rest of the game UI back behind the dialogue box, or up again.
+    // Fades the rest of the game UI out behind the dialogue box, or in again.
     private void FadeRest(bool fade)
     {
         if (faded == fade) return;
         faded = fade;
-        float opacity = fade ? fadedUIOpacity : 1f;
+        float opacity = fade ? 0f : 1f;
         foreach (VisualElement element in fadedUI) element.style.opacity = opacity;
     }
 

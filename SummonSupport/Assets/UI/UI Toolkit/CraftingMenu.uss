@@ -197,6 +197,12 @@
     width: 22%;
 }
 
+/* An entry set apart below a menu's own (All ready, while a storm is coming). */
+.bench-button--apart {
+    margin-top: 20px;
+    -unity-background-image-tint-color: rgb(140, 200, 140);
+}
+
 /* The wide list panel has room for bigger text. */
 #BottomLeftPanel .bench-button {
     font-size: 22px;
