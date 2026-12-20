@@ -1,31 +1,13 @@
-using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Everything needed to make a creature look like one element: colors, the tint material
-/// and the element-specific models (tiers) that replace the base model at high affinity.
-/// One asset per element per library (see <see cref="ElementalVisualLibrary"/>).
+/// How one element colors a creature: its colors, emission and tint material. One asset per element, shared by
+/// every library (see <see cref="ElementalVisualLibrary"/>); the models a body takes on at high affinity are its
+/// library's (<see cref="ElementalVisualLibrary.GetElementModel"/>).
 /// </summary>
 [CreateAssetMenu(fileName = "ElementalVisualProfile", menuName = "Elemental Visuals/Element Profile")]
 public class ElementalVisualProfile : ScriptableObject
 {
-    [Serializable]
-    public class ModelTier
-    {
-        [Tooltip("Shown in the inspector and logs only.")]
-        public string label = "Tier";
-
-        [Tooltip("The model is used once the creature's affinity for this element reaches this value.")]
-        [Range(0, 200)] public int minAffinity = 100;
-
-        [Tooltip("Prefab of the model (an FBX from Blender wrapped in a prefab). Its root needs an ElementalModel component.")]
-        public ElementalModel modelPrefab;
-
-        [Tooltip("If false, the model is shown exactly as authored (no tint on top).")]
-        public bool applyTint = true;
-    }
-
     [field: SerializeField] public Element Element { get; private set; } = Element.None;
 
     [field: Header("Color")]
@@ -45,28 +27,6 @@ public class ElementalVisualProfile : ScriptableObject
     [field: Header("Materials")]
     [field: Tooltip("Material copied onto 'Replace' tint slots. Should support _BaseColor/_EmissionColor (URP Lit does).")]
     [field: SerializeField] public Material TintMaterial { get; private set; }
-
-    [field: Header("Models")]
-    [Tooltip("Element-specific models, any order. The highest tier whose Min Affinity is reached (and has a prefab) wins.")]
-    [SerializeField] private List<ModelTier> modelTiers = new()
-    {
-        new ModelTier { label = "Elemental", minAffinity = 100 },
-        new ModelTier { label = "Greater Elemental", minAffinity = 150 },
-    };
-
-    public IReadOnlyList<ModelTier> ModelTiers => modelTiers;
-
-    /// <summary>The best model tier for an affinity value, or null if the base model should be used.</summary>
-    public ModelTier GetModelTier(int affinity)
-    {
-        ModelTier best = null;
-        foreach (ModelTier tier in modelTiers)
-        {
-            if (tier == null || tier.modelPrefab == null || affinity < tier.minAffinity) continue;
-            if (best == null || tier.minAffinity > best.minAffinity) best = tier;
-        }
-        return best;
-    }
 
     /// <summary>
     /// Picks one of <paramref name="sampleCount"/> evenly spaced colors from the variation gradient;

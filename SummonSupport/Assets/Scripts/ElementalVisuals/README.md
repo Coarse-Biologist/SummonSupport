@@ -6,10 +6,10 @@ Changes a creature's model and materials based on its strongest elemental affini
 |---|---|
 | < 25 | Base model, no tint |
 | 25 – 200 | Tint strength ramps from 1/8 to full. More tint slots show, emission grows |
-| ≥ 100 | Base model swapped for the element's tier-1 model (tint keeps ramping on it) |
-| ≥ 150 | Tier-2 model, if one exists. Otherwise tier 1 stays |
+| ≥ an element model's Min Affinity | Base model swapped for the library's model of that element (tint keeps ramping on it unless the model is shown as authored) |
 
-Element tier models only apply where a profile has one; none exist yet.
+Element models belong to a library, the body they were made for: the minion's library will eventually list one model
+per element. Minions: the Heat model (the fire elemental) takes over at 150.
 
 ## Small and Greater minions
 
@@ -28,8 +28,8 @@ those stats.
 
 | Type | What it is |
 |---|---|
-| `ElementalVisualLibrary` (asset) | One per creature body type (minion, wolf, ...). Holds the affinity curve and one profile per element |
-| `ElementalVisualProfile` (asset) | One per element: colors, tint material, emission range, model tiers |
+| `ElementalVisualLibrary` (asset) | One per creature body type (`MinionVisuals`, `GaseousVisuals`, ...). Holds the affinity curve, the element profiles, and the body's own models: its greater form and its element models |
+| `ElementalVisualProfile` (asset) | One per element, shared by every library: colors, tint material, emission range |
 | `ElementalModel` (component) | On the root of every model (the base model child and every Blender model prefab). Lists tint slots, Animator and ragdoll parts |
 | `ElementalAppearance` (component) | On the creature root. Reads affinity, picks the model, applies the tint |
 | `ElementalMaterialCache` | Shared material variants, quantized so creatures share materials. No per-creature copies |
@@ -44,15 +44,12 @@ component:
 ## Suggested asset layout
 
 ```
-Assets/Art/Elementals/
-  Minion/                       <- one folder per body type
-    MinionVisuals.asset         <- ElementalVisualLibrary
-    Heat/
-      Heat_Profile.asset        <- ElementalVisualProfile
-      Heat_Tier1.fbx / .prefab  <- prefab root has ElementalModel
-      Heat_Tier2.fbx / .prefab
-      Heat_Tint.mat
-    Cold/ ...
+Assets/Material/ElementalLibrary/
+  MinionVisuals.asset           <- ElementalVisualLibrary of the minion body (its element models listed on it)
+  GaseousVisuals.asset          <- ElementalVisualLibrary of the gaseous creature (no element models)
+  Heat/
+    Heat_Profile.asset          <- ElementalVisualProfile, shared by every library
+  Cold/ ...
 ```
 
 ## Quick setup (one click)
@@ -94,7 +91,8 @@ Minions must use `ElementalAppearance` (the old random `ColorChanger` recolor is
   - Blend slots keep their own material. A shader spreads the element color over it (see below).
   - Anything else is never touched.
 - **Import:** wrap each FBX in a prefab, add `ElementalModel` on the prefab root and run both context menus.
-  Then drag the prefab into a tier slot on the element's profile, or into the library's Greater Model.
+  Then add it to the body's library under Element Models (element, Min Affinity), or set it as the library's
+  Greater Model.
 - **Placement:** a swapped-in model keeps its prefab root's local position, rotation and scale. Author that root as
   it should sit under the creature (for the Greater body, at the small minion's size).
 - **Actions:** export only the clean actions (one per clip, no `Armature|` duplicates from earlier imports). Then
@@ -139,8 +137,9 @@ In the graph, use `step(mask, _ElementBlend)` (or `smoothstep` for a soft edge) 
 - `StrengthSteps` (default 8): how finely tint strength is quantized. More steps means smoother but more materials.
   At most (steps × color samples) variants are cached per element per source material.
 - `StrengthCurve` reshapes the 25→200 ramp, for example to make early affinity show more strongly.
-- Tier thresholds are per profile, so an element can have its tier 1 model at 90 and tier 2 at 175 if needed.
-- `applyTint = false` on a tier shows that model exactly as authored.
+- Element model thresholds are per entry, so a body can take one element's model at 90 and another's at 175, and
+  one element can have several models at different affinities.
+- `applyTint = false` on an element model shows it exactly as authored.
 
 ## Calling it from code
 

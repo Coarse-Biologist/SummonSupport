@@ -49,12 +49,3 @@ MonoBehaviour:
   <MaxEmission>k__BackingField: 2
   <TintMaterial>k__BackingField: {fileID: 2100000, guid: 0a07b4bf821f6754493c764eac24821c,
     type: 2}
-  modelTiers:
-  - label: Elemental
-    minAffinity: 100
-    modelPrefab: {fileID: 0}
-    applyTint: 1
-  - label: Greater Elemental
-    minAffinity: 150
-    modelPrefab: {fileID: 0}
-    applyTint: 1

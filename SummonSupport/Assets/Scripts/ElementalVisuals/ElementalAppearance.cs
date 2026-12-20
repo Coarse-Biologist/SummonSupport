@@ -7,9 +7,9 @@ using UnityEngine;
 /// Drives a creature's look from its strongest elemental affinity:
 ///   affinity &lt; TintStart            base model, untinted
 ///   TintStart .. TintFull             tint strength ramps up (colors spread over the tint slots)
-///   tier minAffinity (100, 150, ...)  base model swapped for the element model of that tier
+///   an element model's minAffinity     base model swapped for the library's model of that element
 /// A creature in its greater form (<see cref="LivingBeing.IsGreaterForm"/>, e.g. a Greater Minion) uses the library's
-/// <see cref="ElementalVisualLibrary.GreaterModel"/> instead of the base model (element tiers still win).
+/// <see cref="ElementalVisualLibrary.GreaterModel"/> instead of the base model (element models still win).
 ///
 /// Put this on the creature root, assign a library and make sure the base model has an
 /// <see cref="ElementalModel"/>. Call <see cref="Refresh"/> (or <see cref="TryRefresh"/>) whenever affinities change.
@@ -107,12 +107,12 @@ public class ElementalAppearance : MonoBehaviour
                          && next.affinity >= library.TintStartAffinity
                          && library.TryGetProfile(next.element, out profile);
 
-        ElementalVisualProfile.ModelTier tier = elemental ? profile.GetModelTier(next.affinity) : null;
-        float strength = elemental && (tier == null || tier.applyTint) ? library.GetTintStrength(next.affinity) : 0f;
+        ElementalVisualLibrary.ElementModel elementModel = elemental ? library.GetElementModel(next.element, next.affinity) : null;
+        float strength = elemental && (elementModel == null || elementModel.applyTint) ? library.GetTintStrength(next.affinity) : 0f;
 
         // Most affinity changes land on the same quantized look; only rebuild materials when the look changes.
         int step = Mathf.RoundToInt(strength * library.StrengthSteps);
-        ElementalModel modelPrefab = tier != null ? tier.modelPrefab : next.greater ? library.GreaterModel : null;
+        ElementalModel modelPrefab = elementModel != null ? elementModel.modelPrefab : next.greater ? library.GreaterModel : null;
         if (hasApplied && profile == appliedProfile && modelPrefab == appliedModelPrefab && step == appliedStep && next.seed == appliedSeed) return;
         hasApplied = true;
         appliedProfile = profile;

@@ -1,10 +1,12 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The set of element profiles for one creature archetype, plus the affinity curve that drives tinting.
-/// Use one library per base body (e.g. "MinionVisuals", "WolfVisuals") so every archetype can have
-/// its own Blender models while sharing the same code.
+/// How one body (e.g. "MinionVisuals", "GaseousVisuals") takes on the elements: the affinity curve that drives its
+/// tint, the element profiles (colors, shared by every library), and its own models: the body it takes in its
+/// greater form, and the element models that replace it at high affinity (one per element, eventually, for minions).
+/// A model belongs to the library of the body it was made for, so it never shows up on another body.
 /// </summary>
 [CreateAssetMenu(fileName = "ElementalVisualLibrary", menuName = "Elemental Visuals/Visual Library")]
 public class ElementalVisualLibrary : ScriptableObject
@@ -35,6 +37,28 @@ public class ElementalVisualLibrary : ScriptableObject
 
     [SerializeField] private List<ElementalVisualProfile> profiles = new();
 
+    [Serializable]
+    public class ElementModel
+    {
+        [Tooltip("Shown in the inspector only.")]
+        public string label = "Elemental";
+
+        public Element element = Element.None;
+
+        [Tooltip("The model is used once the creature's affinity for the element reaches this value.")]
+        [Range(0, 200)] public int minAffinity = 150;
+
+        [Tooltip("Prefab of the model (an FBX from Blender wrapped in a prefab), authored as it sits under the creature at its small size. Its root needs an ElementalModel component.")]
+        public ElementalModel modelPrefab;
+
+        [Tooltip("If false, the model is shown exactly as authored (no tint on top).")]
+        public bool applyTint = true;
+    }
+
+    [Header("Element models")]
+    [Tooltip("Models this body takes on at high affinity, any order. For an element, the one with the highest Min Affinity reached (and a prefab) wins; it takes priority over the Greater Model.")]
+    [SerializeField] private List<ElementModel> elementModels = new();
+
     private Dictionary<Element, ElementalVisualProfile> lookup;
 
     public IReadOnlyList<ElementalVisualProfile> Profiles => profiles;
@@ -43,6 +67,18 @@ public class ElementalVisualLibrary : ScriptableObject
     {
         if (lookup == null) BuildLookup();
         return lookup.TryGetValue(element, out profile) && profile != null;
+    }
+
+    /// <summary>The model this body takes on for an element at an affinity, or null if it keeps its own.</summary>
+    public ElementModel GetElementModel(Element element, int affinity)
+    {
+        ElementModel best = null;
+        foreach (ElementModel model in elementModels)
+        {
+            if (model == null || model.element != element || model.modelPrefab == null || affinity < model.minAffinity) continue;
+            if (best == null || model.minAffinity > best.minAffinity) best = model;
+        }
+        return best;
     }
 
     /// <summary>0 at <see cref="TintStartAffinity"/> or below, 1 at <see cref="TintFullAffinity"/>, quantized.</summary>
