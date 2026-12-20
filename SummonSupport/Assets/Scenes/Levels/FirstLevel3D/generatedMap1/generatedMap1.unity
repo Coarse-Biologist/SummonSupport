@@ -1006,13 +1006,14 @@ MonoBehaviour:
     type: 3}
   chestPrefab: {fileID: 637562173331233524, guid: 00241b1d3d5aea14e91a9e5ff2e14c43,
     type: 3}
-  loreTabletPrefab: {fileID: 169030561089229493, guid: f97fb83d918d99d459b25cbc3513e30e,
+  notePrefab: {fileID: 169030561089229493, guid: f97fb83d918d99d459b25cbc3513e30e,
     type: 3}
   sealedDoorPrefab: {fileID: 5108437753562864975, guid: f021f868109086443983dc81c0ac0500,
     type: 3}
   benchPrefab: {fileID: 7643038678776894386, guid: 7328986a125173a4c8c04b292083f431,
     type: 3}
-  northSignPrefab: {fileID: 919132149155446097, guid: 15482a9027d743e4d869cc0629f0e285, type: 3}
+  northSignPrefab: {fileID: 919132149155446097, guid: 15482a9027d743e4d869cc0629f0e285,
+    type: 3}
   northSignArrowYaw: 0
   northSignOffset: {x: 0, y: 3}
   guardPrefab: {fileID: 8028574126845634661, guid: 999e780fe6c622b40baf5b716a9072cc,
@@ -1023,6 +1024,7 @@ MonoBehaviour:
     type: 3}
   bossPrefabs:
   - {fileID: 7291239964177696312, guid: 7116f15938307b04094698307cba94c7, type: 3}
+  - {fileID: 3615379878440002720, guid: 0c9b19fa043b0224ea842e23925abb3f, type: 3}
   villagesKeptBuilt: 3
   navMeshSurface: {fileID: 1144299117}
   storms: {fileID: 1144299116}
