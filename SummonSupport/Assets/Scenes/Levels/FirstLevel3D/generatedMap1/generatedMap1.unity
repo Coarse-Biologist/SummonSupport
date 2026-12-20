@@ -906,8 +906,8 @@ MonoBehaviour:
   flatPlaneOnly: 0
   flatPlaneSize: 120
   flatPlaneWallHeight: 1.5
-  useFixedSeed: 1
-  fixedSeed: 0
+  useFixedSeed: 0
+  fixedSeed: 22
   shape:
     VillageRadius: 30
     ElementsPerVillage: 04000000040000000400000003000000
@@ -2424,7 +2424,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 0, y: 0}
+  m_LightCookieOffset: {x: 2.7919877, y: 0.9771956}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0

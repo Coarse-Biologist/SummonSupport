@@ -36,8 +36,9 @@ MonoBehaviour:
     - line: '|   accelerometerFrequency: 60'
     - line: '|   companyName: DefaultCompany'
     - line: '|   productName: Alchemist'
-    - line: '|   defaultCursor: {instanceID: 0}'
-    - line: '|   cursorHotspot: {x: 0, y: 0}'
+    - line: '|   defaultCursor: {fileID: 2800000, guid: 1ca5f3db55cb46d4b9d99afd19bbad38,
+        type: 3}'
+    - line: '|   cursorHotspot: {x: 16, y: 1}'
     - line: '|   m_SplashScreenBackgroundColor: {r: 0.13725491, g: 0.12156863, b:
         0.1254902, a: 1}'
     - line: '|   m_ShowUnitySplashScreen: 1'

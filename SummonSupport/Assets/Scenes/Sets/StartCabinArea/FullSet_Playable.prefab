@@ -12178,8 +12178,8 @@ Transform:
   m_GameObject: {fileID: 3152094656878576611}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -7.63, y: 0, z: 0.308}
-  m_LocalScale: {x: 1, y: 1.045, z: 1}
+  m_LocalPosition: {x: -7.63, y: -0.278, z: 0.308}
+  m_LocalScale: {x: 1, y: 1.045, z: 0.557}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 984496649061560447}
@@ -17291,8 +17291,8 @@ Transform:
   m_GameObject: {fileID: 3551374605849401402}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0.2082, y: 0, z: 0.7216}
-  m_LocalScale: {x: 0.2397477, y: 0.611024, z: 0.5399}
+  m_LocalPosition: {x: 0.2082, y: -0.7603, z: 0.7216}
+  m_LocalScale: {x: 0.2397477, y: 0.611024, z: 0.34583893}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 532245408479901483}
@@ -43337,8 +43337,8 @@ GameObject:
   m_Component:
   - component: {fileID: 532245408479901483}
   - component: {fileID: 1299903020117985464}
-  - component: {fileID: 5491788629627312555}
   - component: {fileID: 696743257155775239}
+  - component: {fileID: 5491788629627312555}
   m_Layer: 0
   m_Name: 3DDoor
   m_TagString: Untagged
@@ -43383,25 +43383,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3.3583422, y: 2.5156088, z: 4.610879}
   m_Center: {x: 0.3208295, y: -1.1761885, z: 0.6084627}
---- !u!114 &5491788629627312555
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6820895100515141478}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 056bc8d3d32b7004397e3179ce5dc59e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoorHandler
-  ShowTopMostFoldoutHeaderGroup: 1
-  Locked: 0
-  <QuestToUnlock>k__BackingField: {fileID: 0}
-  elementalRequisite: 0
-  difficulty: 1
-  <DestinationDoor>k__BackingField: {fileID: 0}
-  <canvasSpawnLoc>k__BackingField: {fileID: 0}
 --- !u!114 &696743257155775239
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43429,6 +43410,24 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &5491788629627312555
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6820895100515141478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 056bc8d3d32b7004397e3179ce5dc59e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DoorHandler
+  ShowTopMostFoldoutHeaderGroup: 1
+  Locked: 0
+  <QuestToUnlock>k__BackingField: {fileID: 0}
+  elementalRequisite: 0
+  <DestinationDoor>k__BackingField: {fileID: 0}
+  <canvasSpawnLoc>k__BackingField: {fileID: 0}
 --- !u!1 &6898586054565864436
 GameObject:
   m_ObjectHideFlags: 0
@@ -44420,7 +44419,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -1.4, y: 10.29, z: 36.6}
-  m_LocalScale: {x: 0.3, y: 0.25, z: 0.3}
+  m_LocalScale: {x: 0.2, y: 0.25, z: 0.2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 419378511002340885}
@@ -49887,8 +49886,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8048216911524221983}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.067837484, y: 0.13232122, z: -0.009077634, w: 0.9888412}
-  m_LocalPosition: {x: 24.702614, y: -33.370018, z: -7.37611}
+  m_LocalRotation: {x: 0.100878336, y: 0.13194333, z: -0.013498959, w: 0.9860184}
+  m_LocalPosition: {x: 24.702614, y: -33.370018, z: -7.3761177}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

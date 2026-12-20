@@ -1105,6 +1105,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Enemy_WaterElemental
       objectReference: {fileID: 0}
+    - target: {fileID: 1939827535205034015, guid: 6eb2daf00740bba47aac2befdc6b070e,
+        type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1731556312
+      objectReference: {fileID: 0}
     - target: {fileID: 3813269723501921765, guid: 6eb2daf00740bba47aac2befdc6b070e,
         type: 3}
       propertyPath: baseMovementSpeed
