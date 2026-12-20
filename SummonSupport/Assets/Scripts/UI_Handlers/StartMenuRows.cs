@@ -9,6 +9,9 @@ using UnityEngine.UI;
 /// </summary>
 public static class StartMenuRows
 {
+    // Labels stand on the dark room behind the menu, not on a stone button with its dark text.
+    private static readonly Color LabelColor = new(0.9f, 0.9f, 0.9f);
+
     /// <summary>A column that grows down from where <paramref name="template"/> sits, like the start screen buttons.</summary>
     public static GameObject CreateColumn(string name, Button template, float spacing)
     {
@@ -70,8 +73,11 @@ public static class StartMenuRows
         copy.gameObject.name = "Label";
         copy.gameObject.SetActive(true);
         if (copy.TryGetComponent(out Image image)) image.enabled = false;
+        if (copy.TryGetComponent(out Animator animator)) animator.enabled = false; // the button's look (MenuButton.controller)
         copy.enabled = false;
-        return SetRow(copy.gameObject, template, text, width);
+        TMP_Text label = SetRow(copy.gameObject, template, text, width);
+        if (label != null) label.color = LabelColor;
+        return label;
     }
 
     public static TMP_Text SetRow(GameObject row, Button template, string text, float width)
