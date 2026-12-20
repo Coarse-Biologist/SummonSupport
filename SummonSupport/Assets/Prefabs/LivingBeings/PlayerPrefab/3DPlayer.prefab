@@ -530,6 +530,7 @@ MonoBehaviour:
   powerTolerance: 1
   leftHandPath: PlayerAlchemist/Armature/Root_M/Spine1_M/Spine2_M/Chest_M/Scapula_L/Shoulder_L/Elbow_L/Wrist_L/jointItemL
   rightHandPath: PlayerAlchemist/Armature/Root_M/Spine1_M/Spine2_M/Chest_M/Scapula_R/Shoulder_R/Elbow_R/Wrist_R/jointItemR
+  cameraAim: {fileID: 7563140875693621124}
 --- !u!114 &3418827613006271533
 MonoBehaviour:
   m_ObjectHideFlags: 0
