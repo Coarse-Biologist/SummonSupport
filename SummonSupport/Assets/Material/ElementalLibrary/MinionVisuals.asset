@@ -58,3 +58,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: cdaec6545fb52874288d17c0444d6b9c, type: 2}
   - {fileID: 11400000, guid: d9d2d016cb4bec14a9cd5a459194d44e, type: 2}
   - {fileID: 11400000, guid: c81613b2ba05f62428a2e59aed907a2b, type: 2}
+  elementModels:
+  - label: Fire Elemental
+    element: 4
+    minAffinity: 150
+    modelPrefab: {fileID: 7511598993918944773, guid: 1b256dc0e69a627448e2d1198470023c,
+      type: 3}
+    applyTint: 0

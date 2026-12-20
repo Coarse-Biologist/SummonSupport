@@ -746,7 +746,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd53863837361f747b711af105c13a22, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ElementalAppearance
-  library: {fileID: 11400000, guid: 4c6ec5166a289e548b17f314db750bc3, type: 2}
+  library: {fileID: 11400000, guid: 495dc2394cd191a47af54e1e221a0d1e, type: 2}
   baseModel: {fileID: 6478765536097092830}
   modelParent: {fileID: 0}
   refreshOnStart: 1
