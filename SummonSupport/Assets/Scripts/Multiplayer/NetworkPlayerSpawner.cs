@@ -133,10 +133,10 @@ public class NetworkPlayerSpawner : MonoBehaviour
 
         PlayerSpawnPoint[] spawnPoints = FindObjectsByType<PlayerSpawnPoint>(FindObjectsSortMode.None);
         NetworkObject player = Instantiate(playerPrefab);
-        // Past the first village, a player who joins appears where the party is.
-        WorldGenerator world = FindFirstObjectByType<WorldGenerator>();
-        if (world != null && world.TryGetJoinPose(players.Count, out Pose joinPose))
-            player.transform.SetPositionAndRotation(joinPose.position, joinPose.rotation);
+        // In a generated level the world says where: in the first village by its spawn point, past it where the party is.
+        WorldGenerator world = WorldGenerator.Instance;
+        if (world != null && world.TryGetStartPose(players.Count, out Pose startPose))
+            player.transform.SetPositionAndRotation(startPose.position, startPose.rotation);
         else if (spawnPoints.Length > 0)
         {
             Transform point = spawnPoints[players.Count % spawnPoints.Length].transform;

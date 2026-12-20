@@ -16,6 +16,8 @@ public partial class NetworkPlayer : NetworkCombatant
 {
     [SerializeField] private string leftHandPath;
     [SerializeField] private string rightHandPath;
+    [Tooltip("What the camera aims at (the player's LookAt): raise it to show more above the player and less ground beneath their feet.")]
+    [SerializeField] private Transform cameraAim;
 
     /// <summary>
     /// The model's grips (the paths above: the rig's item joints in the palms), used for everything the player holds.
@@ -406,7 +408,8 @@ public partial class NetworkPlayer : NetworkCombatant
     }
 
     /// <summary>
-    /// Makes this the local player: camera, post-processing volume trigger, player UI and alchemy bench hands.
+    /// Makes this the local player: camera (following the player, aimed at cameraAim), post-processing volume trigger,
+    /// player UI and alchemy bench hands.
     /// Online it runs when the owner's player spawns; offline SetupManager calls it for the player it creates.
     /// </summary>
     public void AttachLocalPlayer()
@@ -415,7 +418,10 @@ public partial class NetworkPlayer : NetworkCombatant
         PlayerUIHandler.SetLocal(GetComponent<PlayerUIHandler>());
 
         foreach (CinemachineCamera cam in FindObjectsByType<CinemachineCamera>(FindObjectsSortMode.None))
+        {
             cam.Follow = transform;
+            cam.LookAt = cameraAim != null ? cameraAim : transform;
+        }
 
         UniversalAdditionalCameraData cameraData = Camera.main != null ? Camera.main.GetComponent<UniversalAdditionalCameraData>() : null;
         if (cameraData != null) cameraData.volumeTrigger = transform;

@@ -41,8 +41,7 @@ public class SetupManager : MonoBehaviour
         if (!NetworkSession.IsOnline && PlayerStats.Instance == null && PlayerPrefab != null)
         {
             Debug.Log("[SetupManager] creating an offline local player.");
-            PlayerSpawnPoint spawn = FindFirstObjectByType<PlayerSpawnPoint>();
-            GameObject player = SpawnPlayer(spawn != null ? spawn.transform.position : Vector3.zero, spawn != null ? spawn.transform.rotation : Quaternion.identity);
+            GameObject player = SpawnPlayer(OfflineStartPose());
             if (player.TryGetComponent(out NetworkPlayer localPlayer)) StartCoroutine(AttachOfflinePlayer(localPlayer));
         }
         // Offline, load the character from the save chosen on the start screen, or make a new one. Online, NetworkPlayer does it.
@@ -67,11 +66,19 @@ public class SetupManager : MonoBehaviour
         if (localPlayer != null && !NetworkSession.IsOnline) localPlayer.AttachLocalPlayer();
     }
 
-    public GameObject SpawnPlayer(Vector3 spawnLoc, Quaternion rotation)
+    // A generated level's world says where (it is built by now: WorldGenerator runs first); other levels use their spawn point.
+    private static Pose OfflineStartPose()
+    {
+        if (WorldGenerator.Instance != null && WorldGenerator.Instance.TryGetStartPose(0, out Pose pose)) return pose;
+        PlayerSpawnPoint spawn = FindFirstObjectByType<PlayerSpawnPoint>();
+        return spawn != null ? new Pose(spawn.transform.position, spawn.transform.rotation) : Pose.identity;
+    }
+
+    public GameObject SpawnPlayer(Pose pose)
     {
         if (PlayerPrefab == null) throw new System.Exception("Player prefab was not set in the SetupManager");
         if (PlayerStats.Instance != null) return PlayerStats.Instance.gameObject;
-        else return Instantiate(PlayerPrefab, spawnLoc, rotation);
+        else return Instantiate(PlayerPrefab, pose.position, pose.rotation);
     }
 
 

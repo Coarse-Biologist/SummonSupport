@@ -39,6 +39,7 @@ using UnityEngine.Rendering;
 /// In the editor, the component's context menu builds a preview of the static world (ground, walls, props, room
 /// furniture) without entering play mode; the preview is never saved into the scene.
 /// </summary>
+[DefaultExecutionOrder(-100)] // generates in Awake, before the offline player is placed (SetupManager)
 public class WorldGenerator : NetworkBehaviour
 {
     // As Map1's floor: abilities pass over the ground.
@@ -1404,15 +1405,37 @@ public class WorldGenerator : NetworkBehaviour
     }
 
     /// <summary>
-    /// Host: where a player who joins now appears, if the party is past the first village (whose players start at
-    /// the level's spawn points).
+    /// Host, or offline: where a player appears as the game starts or as they join. In the first village that is by
+    /// the level's spawn point, on the village's ground (SpawnPose); past it, where the party arrived.
     /// </summary>
-    public bool TryGetJoinPose(int playerNumber, out Pose pose)
+    public bool TryGetStartPose(int playerNumber, out Pose pose)
     {
         pose = default;
-        if (Layout == null || CurrentVillage == 0 || !builtVillages.TryGetValue(CurrentVillage, out VillageWorld village)) return false;
-        pose = ArrivalPose(village, onward: true, playerNumber);
+        if (Layout == null || !builtVillages.TryGetValue(CurrentVillage, out VillageWorld village)) return false;
+        pose = CurrentVillage == 0 ? SpawnPose(village, playerNumber) : ArrivalPose(village, onward: true, playerNumber);
         return true;
+    }
+
+    // In the first village: beside each other at the level's spawn point (at the centre without one), facing its way.
+    // The seed shapes the land round the clearing, so a spot beyond its edge is brought in to it, and its height is
+    // the village ground's.
+    private Pose SpawnPose(VillageWorld world, int playerNumber)
+    {
+        VillageLayout village = world.Layout;
+        PlayerSpawnPoint point = FindFirstObjectByType<PlayerSpawnPoint>();
+        Quaternion facing = point != null ? Quaternion.Euler(0f, point.transform.eulerAngles.y, 0f) : Quaternion.identity;
+        int row = playerNumber / 3, column = playerNumber % 3 - 1;
+        Vector3 spot = (point != null ? point.transform.position : village.Center)
+            + facing * new Vector3(column * ArrivalSpacing, 0f, -row * ArrivalSpacing);
+        Vector3 fromCenter = spot - village.Center;
+        fromCenter.y = 0f;
+        float reach = village.Radius - ArrivalInset;
+        if (fromCenter.magnitude > reach)
+        {
+            Debug.LogWarning($"[World] the PlayerSpawnPoint lies {fromCenter.magnitude:F0} m from the first village's centre, beyond its clearing ({village.Radius:F0} m); players start {reach:F0} m out instead.", point);
+            spot = village.Center + fromCenter.normalized * reach;
+        }
+        return new Pose(OnGround(world, spot) + Vector3.up * 0.5f, facing);
     }
 
     // Each machine moves its own player: online, the owner has the authority over its position.
