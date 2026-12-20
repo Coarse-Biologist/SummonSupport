@@ -1,9 +1,9 @@
 """
 Exports the four cottages of GermanCottages.blend, one FBX each, as the villagers' houses (GermanCottage1..4.fbx).
 
-The cottages stand side by side along Blender's Y axis with their doors on the -X side. Each is exported on its
-own: centred on its walls, its floor at 0 and turned so the door faces -Y (Unity's forward, +Z, which the world
-generator turns towards the village centre). Its door object is named "Door", so the house can hide it once it is
+The cottages stand side by side along Blender's Y axis. Each is exported on its own: centred on its walls, its
+floor at 0 and turned so the side its door is on faces -Y (Unity's forward, +Z, which the world generator turns
+towards the village centre). Its door object is named "Door", so the house can hide it once it is
 broken. The .blend is not saved.
 
 Run headless:
@@ -33,8 +33,13 @@ def export_cottage(parts, path):
     walls = next(ob for ob in parts if ob.name.startswith("house"))
     low, high = world_bounds(walls)
     centre = Vector(((low.x + high.x) * 0.5, (low.y + high.y) * 0.5, low.z))
-    # Centred on the walls, floor at 0, then turned a quarter round Z so the door (-X) faces -Y.
-    place = Matrix.Rotation(math.radians(90.0), 4, "Z") @ Matrix.Translation(-centre)
+    # The side the door is on: the wall its middle is nearest, as one of the four axes.
+    door_low, door_high = world_bounds(next(ob for ob in parts if ob.name.startswith("door")))
+    out = (door_low + door_high) * 0.5 - centre
+    side = math.copysign(1.0, out.x) * Vector((1, 0)) if abs(out.x) > abs(out.y) else math.copysign(1.0, out.y) * Vector((0, 1))
+    # Centred on the walls, floor at 0, then turned round Z so that side faces -Y.
+    turn = math.radians(-90.0) - math.atan2(side.y, side.x)
+    place = Matrix.Rotation(turn, 4, "Z") @ Matrix.Translation(-centre)
     originals = {ob: ob.matrix_world.copy() for ob in parts}
     names = {ob: ob.name for ob in parts}
     for ob in parts:
