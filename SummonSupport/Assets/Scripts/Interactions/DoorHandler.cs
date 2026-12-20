@@ -39,7 +39,7 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
 
     public void Awake()
     {
-        startRotation = transform.rotation;
+        startRotation = transform.localRotation;
         if (canvasSpawnLoc == null) canvasSpawnLoc = transform;
     }
 
@@ -175,15 +175,15 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
         if (teleportLocalPlayer && DestinationDoor != null && PlayerStats.Instance != null)
             PlayerStats.Instance.gameObject.transform.position = DestinationDoor.position;
 
-        // Swings a quarter turn on its hinge, however the door was placed.
-        transform.rotation = startRotation * Quaternion.Euler(0f, 90f, 0f);
+        // Swings a quarter turn on its hinge, however the door was placed and wherever what it is in was moved since.
+        transform.localRotation = startRotation * Quaternion.Euler(0f, 90f, 0f);
         Open = true;
         SetPromptText(PromptText());
     }
 
     void HandleClose()
     {
-        transform.rotation = startRotation;
+        transform.localRotation = startRotation;
         Open = false;
         SetPromptText(PromptText());
     }

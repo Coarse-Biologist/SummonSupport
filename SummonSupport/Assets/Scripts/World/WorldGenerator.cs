@@ -129,6 +129,8 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField, Range(-180f, 180f)] private float northSignArrowYaw;
     [Tooltip("Where the sign stands from the village centre, in metres (x east, z north).")]
     [SerializeField] private Vector2 northSignOffset = new(0f, 3f);
+    [Tooltip("The players' cabin in the scene, its root at its door and turned to look out of it, with what belongs to it (the players' spawn point among them) as its children. Every machine stands it in the first village's clearing, out where no path or gate leaves and as far from them as it can be, with its door towards the centre.")]
+    [SerializeField] private Transform startCabin;
 
     [Header("Village inhabitants")]
     [Tooltip("Network prefab with a GuardStats: the villages' guards. How many there are and their stats are in the balance settings (Village: guards).")]
@@ -758,6 +760,7 @@ public class WorldGenerator : NetworkBehaviour
     // What each machine places at the village centre itself: the alchemy bench, and the sign whose arrow points north.
     private void PlaceVillageFurniture(VillageWorld world)
     {
+        if (world.Layout.Index == 0) PlaceStartCabin(world);
         Vector3 center = world.Layout.Center;
         if (benchPrefab != null) Instantiate(benchPrefab, OnGround(world, center), benchPrefab.transform.rotation, world.Root);
         if (northSignPrefab == null) return;
@@ -765,6 +768,63 @@ public class WorldGenerator : NetworkBehaviour
         // Turned about the vertical on top of the prefab's own rotation (an imported model's stands it upright).
         Quaternion arrowNorth = Quaternion.LookRotation(WorldLayout.DirectionVector(0)) * Quaternion.Euler(0f, -northSignArrowYaw, 0f) * northSignPrefab.transform.rotation;
         Instantiate(northSignPrefab, OnGround(world, at), arrowNorth, world.Root);
+    }
+
+    private const float StartCabinWallClearance = 2f; // between the cabin's back corners and the clearing's edge
+    private const int StartCabinSeedSalt = 0x5ca61;
+    // How far the start cabin reaches to its sides (x) and back from its door (y), measured where the scene first
+    // stands it, so that every machine places it the same however often the village is built.
+    private Vector2 startCabinFootprint;
+
+    // The players' cabin: out from the centre in the direction freest of paths and gates, as far as its back corners
+    // leave room before the clearing's edge, its door towards the centre. The cottages, placed after it, keep clear of it.
+    private void PlaceStartCabin(VillageWorld world)
+    {
+        if (startCabin == null) return;
+        if (startCabinFootprint == Vector2.zero)
+            foreach (Collider part in startCabin.GetComponentsInChildren<Collider>())
+            {
+                if (part.isTrigger) continue;
+                Bounds bounds = part.bounds;
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    Vector3 point = startCabin.InverseTransformPoint(new Vector3(corner % 2 == 0 ? bounds.min.x : bounds.max.x, 0f, corner < 2 ? bounds.min.z : bounds.max.z));
+                    startCabinFootprint = Vector2.Max(startCabinFootprint, new Vector2(Mathf.Abs(point.x), -point.z));
+                }
+            }
+        VillageLayout village = world.Layout;
+        Vector3 outward = WorldLayout.DirectionVector(FreestDirection(village));
+        float reach = village.Radius - StartCabinWallClearance;
+        float doorDistance = Mathf.Sqrt(Mathf.Max(0f, reach * reach - startCabinFootprint.x * startCabinFootprint.x)) - startCabinFootprint.y;
+        startCabin.SetPositionAndRotation(OnGround(world, village.Center + outward * doorDistance), Quaternion.LookRotation(-outward));
+        Physics.SyncTransforms();
+    }
+
+    // Of the directions no path or gate leaves the village by, the one farthest from those that do; the seed picks
+    // among equals.
+    private int FreestDirection(VillageLayout village)
+    {
+        System.Random random = new(VillageSeed(village.Index) ^ StartCabinSeedSalt);
+        int freest = 0, widest = -1, equals = 0;
+        for (int direction = 0; direction < WorldLayout.DirectionCount; direction++)
+        {
+            int gap = Math.Min(DirectionsApart(direction, village.GateDirection), village.HasWayBack ? DirectionsApart(direction, village.EntryDirection) : int.MaxValue);
+            foreach (PathLayout path in village.Paths) gap = Math.Min(gap, DirectionsApart(direction, path.Direction));
+            if (gap > widest)
+            {
+                freest = direction;
+                widest = gap;
+                equals = 1;
+            }
+            else if (gap == widest && random.Next(++equals) == 0) freest = direction;
+        }
+        return freest;
+    }
+
+    private static int DirectionsApart(int a, int b)
+    {
+        int apart = Math.Abs(a - b) % WorldLayout.DirectionCount;
+        return Math.Min(apart, WorldLayout.DirectionCount - apart);
     }
 
     #region Notes
