@@ -115,13 +115,17 @@ public class WorldTerrain
         return x >= 0 && z >= 0 && x < Width && z < Depth ? cells[x, z] : EmptyCell;
     }
 
-    /// <summary>Whether a circle around the position touches none of the village's, paths' or rooms' cells.</summary>
-    public bool ClearOfRegions(Vector3 position, float radius)
+    /// <summary>Whether a circle around the position lies entirely in cells of a region (the outside for <see cref="EmptyCell"/>).</summary>
+    public bool InRegion(Vector3 position, float radius, int region)
     {
+        if (CellAt(position) != region) return false;
         for (int i = 0; i < WorldLayout.DirectionCount; i++)
-            if (CellAt(position + WorldLayout.DirectionVector(i) * radius) != EmptyCell) return false;
-        return CellAt(position) == EmptyCell;
+            if (CellAt(position + WorldLayout.DirectionVector(i) * radius) != region) return false;
+        return true;
     }
+
+    /// <summary>Whether a circle around the position touches none of the village's, paths' or rooms' cells.</summary>
+    public bool ClearOfRegions(Vector3 position, float radius) => InRegion(position, radius, EmptyCell);
 
     private void DrawCells()
     {

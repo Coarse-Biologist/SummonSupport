@@ -99,7 +99,7 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField] private Biome_SO[] biomes = new Biome_SO[0];
 
     [Header("Props")]
-    [Tooltip("Multiplies every biome's prop densities: along its path's walls (Prop Density) and over its mountain (Mountain Prop Density).")]
+    [Tooltip("Multiplies every biome's prop densities: along its path and over its mountain (Prop Density and Mountain Prop Density).")]
     [SerializeField, Min(0)] private float propDensityMultiplier = 1f;
     [Tooltip("Smallest random scale of a prop.")]
     [SerializeField, Min(0.1f)] private float propScaleMin = 1f;
@@ -294,9 +294,9 @@ public class WorldGenerator : NetworkBehaviour
         progress?.Invoke(++step / (float)steps);
         yield return null;
         System.Random propRandom = new(seed);
-        foreach (PathLayout path in village.Layout.Paths)
+        for (int p = 0; p < village.Layout.Paths.Count; p++)
         {
-            PlaceProps(village, path, propRandom);
+            PlaceProps(village, village.Layout.Paths[p], p, propRandom);
             progress?.Invoke(++step / (float)steps);
             yield return null;
         }
@@ -656,8 +656,8 @@ public class WorldGenerator : NetworkBehaviour
     #endregion
 
     #region Props and furniture
-    // Props of a path's biome, scattered in a band just outside its walls.
-    private void PlaceProps(VillageWorld world, PathLayout path, System.Random random)
+    // Props of a path's biome, scattered in a band just outside its walls and across the path itself.
+    private void PlaceProps(VillageWorld world, PathLayout path, int pathIndex, System.Random random)
     {
         WorldTerrain terrain = world.Terrain;
         Biome_SO biome = BiomeFor(path.Element);
@@ -665,6 +665,7 @@ public class WorldGenerator : NetworkBehaviour
         Transform holder = new GameObject($"{biome.Element} props").transform;
         holder.SetParent(world.Root, false);
         float chancePerPoint = biome.PropDensity * propDensityMultiplier * shape.PathSampleSpacing;
+        int region = terrain.PathRegion(pathIndex);
 
         for (int k = 1; k < path.Points.Length; k++)
         {
@@ -691,6 +692,27 @@ public class WorldGenerator : NetworkBehaviour
                     GameObject prop = Instantiate(prefab, position, Quaternion.Euler(0f, yaw, 0f) * prefab.transform.rotation, holder);
                     prop.transform.localScale = prefab.transform.localScale * scale;
                 }
+            }
+            // Scattered across the path itself (pools included), clear of its walls by the prop's own size.
+            for (float roll = chancePerPoint; roll > 0f; roll--)
+            {
+                // Every roll is drawn before anything is skipped, so a seed always gives the same world.
+                if (random.NextDouble() > roll) continue;
+                float alongOffset = (float)random.NextDouble() * shape.PathSampleSpacing;
+                float sideways = (float)random.NextDouble() * 2f - 1f;
+                GameObject prefab = biome.Props[random.Next(biome.Props.Length)];
+                float yaw = (float)random.NextDouble() * 360f;
+                float scale = propScaleMin + (float)random.NextDouble() * (propScaleMax - propScaleMin);
+                if (prefab == null) continue;
+
+                float radius = PropRadius(prefab) * scale;
+                float across = path.Width * 0.5f - radius - propClearance;
+                if (across <= 0f) continue;
+                Vector3 position = path.Points[k] + side * (sideways * across) + along * alongOffset;
+                if (!terrain.InRegion(position, radius, region)) continue;
+                position.y = terrain.GroundHeightAt(position);
+                GameObject prop = Instantiate(prefab, position, Quaternion.Euler(0f, yaw, 0f) * prefab.transform.rotation, holder);
+                prop.transform.localScale = prefab.transform.localScale * scale;
             }
         }
     }

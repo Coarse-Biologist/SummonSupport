@@ -15,9 +15,9 @@ public class Biome_SO : ScriptableObject
     [field: Tooltip("The colours of the path's and room's floor, spread over it in patches by the ground material (SummonSupport/GradientGround): keep them dark, the lights brighten them.")]
     [field: SerializeField] public Gradient GroundGradient { get; private set; } = new();
     [field: SerializeField] public Color WallColor { get; private set; } = Color.gray;
-    [field: Tooltip("Placed outside the path's walls: in a band along its edges, and over its mountain (with an elevation).")]
+    [field: Tooltip("Placed along and inside the path: in a band beyond its walls and scattered across the path itself, and over its mountain (with an elevation).")]
     [field: SerializeField] public GameObject[] Props { get; private set; } = new GameObject[0];
-    [field: Tooltip("Props per metre of path edge, in the band just outside the path's walls (each side counts). The generator's Prop Density Multiplier multiplies it.")]
+    [field: Tooltip("Props per metre of path: each side in the band just outside its walls, and scattered across the path itself. The generator's Prop Density Multiplier multiplies it.")]
     [field: SerializeField, Min(0)] public float PropDensity { get; private set; } = 0.15f;
     [field: Tooltip("Props per 100 square metres of the mountain around the room, outside the walls (with an elevation; 0 leaves it bare). The generator's Prop Density Multiplier multiplies it.")]
     [field: SerializeField, Min(0)] public float MountainPropDensity { get; private set; } = 0.75f;
