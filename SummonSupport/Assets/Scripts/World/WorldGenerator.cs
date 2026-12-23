@@ -1074,9 +1074,10 @@ public class WorldGenerator : NetworkBehaviour
     /// <summary>
     /// Host: the village's cottages, round its centre between HouseRingInset and the village's edge, each with its
     /// door towards the centre and its villagers in front of it. They spread evenly round the village from a seeded
-    /// start, each on the outermost ring with room in its own stretch, nudged along it where its spot is taken (paths
-    /// and gateways with the room to walk in them, guard posts, the players' spawn points, buildings already standing,
-    /// other cottages). Cottages that find no room in their stretch take any spot left; where none is, fewer are built.
+    /// start, each preferring its own seeded ring between HouseRingInset and the edge so they spread through the
+    /// village's depth, nudged along its stretch where its spot is taken (paths and gateways with the room to walk in
+    /// them, guard posts, the players' spawn points, buildings already standing, other cottages). Cottages that find
+    /// no room in their stretch take any spot left; where none is, fewer are built.
     /// Each cottage uses its own footprint and the prefabs are tried in turn, so space is not reserved for the largest.
     /// </summary>
     private void SpawnHouses(VillageWorld world, Village home)
@@ -1105,7 +1106,14 @@ public class WorldGenerator : NetworkBehaviour
         System.Random random = new(VillageSeed(village.Index));
         float start = (float)random.NextDouble() * 360f;
         int[] firstPrefab = new int[wanted];
-        for (int i = 0; i < wanted; i++) firstPrefab[i] = random.Next(housePrefabs.Count);
+        int[] firstRing = new int[wanted];
+        for (int i = 0; i < wanted; i++)
+        {
+            firstPrefab[i] = random.Next(housePrefabs.Count);
+            // Each cottage prefers a seeded ring, then searches round the rest if its spot there is taken, so some
+            // stand toward the centre instead of every cottage taking the outermost ring that has room.
+            firstRing[i] = random.Next(rings.Count);
+        }
         PlayerSpawnPoint[] spawnPoints = FindObjectsByType<PlayerSpawnPoint>(FindObjectsSortMode.None);
 
         // Each cottage's own stretch of the village, searched outward from its middle in small steps.
@@ -1117,25 +1125,31 @@ public class WorldGenerator : NetworkBehaviour
         {
             float middle = start + i * stretch;
             bool found = false;
-            for (float nudge = 0f; nudge <= stretch * 0.5f && !found; nudge += Step)
-                foreach (float radius in rings)
+            for (int k = 0; k < rings.Count && !found; k++)
+            {
+                float radius = rings[(firstRing[i] + k) % rings.Count];
+                for (float nudge = 0f; nudge <= stretch * 0.5f && !found; nudge += Step)
                     if (TryHouseSpot(world, home, middle + nudge, radius, firstPrefab[i], rooms, spawnPoints, placed) ||
                         nudge > 0f && TryHouseSpot(world, home, middle - nudge, radius, firstPrefab[i], rooms, spawnPoints, placed))
-                    {
                         found = true;
-                        break;
-                    }
-            if (!found) missing.Add(firstPrefab[i]);
+            }
+            if (!found) missing.Add(i);
         }
         // Those that found no room in their stretch take whatever is left elsewhere.
         int took = 0;
         for (float angle = start; angle < start + 360f && took < missing.Count; angle += Step)
-            foreach (float radius in rings)
-                if (TryHouseSpot(world, home, angle, radius, missing[took], rooms, spawnPoints, placed))
+        {
+            int slot = missing[took];
+            for (int k = 0; k < rings.Count; k++)
+            {
+                float radius = rings[(firstRing[slot] + k) % rings.Count];
+                if (TryHouseSpot(world, home, angle, radius, firstPrefab[slot], rooms, spawnPoints, placed))
                 {
                     took++;
                     break;
                 }
+            }
+        }
 
         // The village's villagers (World Shape: Villagers Min / Max), dealt round the cottages built, each with a line of
         // the village's lore.
