@@ -1215,7 +1215,10 @@ public class WorldGenerator : NetworkBehaviour
     {
         VillageLayout village = world.Layout;
         float clearance = Balance.HouseClearance;
-        if (radius + room.HalfDepth + clearance > village.Radius) return false;
+        // The whole footprint, clearance included, stays inside the circular clearing: check its farthest corners.
+        float outerDepth = radius + room.HalfDepth + clearance;
+        float outerSide = room.HalfWidth + clearance;
+        if (outerDepth * outerDepth + outerSide * outerSide > village.Radius * village.Radius) return false;
 
         Vector3 forward = -outward;
         Vector3 right = new(forward.z, 0f, -forward.x);
