@@ -1077,6 +1077,7 @@ public class WorldGenerator : NetworkBehaviour
     /// start, each on the outermost ring with room in its own stretch, nudged along it where its spot is taken (paths
     /// and gateways with the room to walk in them, guard posts, the players' spawn points, buildings already standing,
     /// other cottages). Cottages that find no room in their stretch take any spot left; where none is, fewer are built.
+    /// Each cottage uses its own footprint and the prefabs are tried in turn, so space is not reserved for the largest.
     /// </summary>
     private void SpawnHouses(VillageWorld world, Village home)
     {
@@ -1089,49 +1090,50 @@ public class WorldGenerator : NetworkBehaviour
         int wanted = Balance.HousesPerVillage;
         if (wanted == 0) return;
 
-        // Every cottage is given the room of the largest, so any of them fits any spot.
-        Vector3 size = Vector3.zero;
-        foreach (GameObject prefab in housePrefabs)
-            size = Vector3.Max(size, Vector3.Scale(prefab.GetComponent<BoxCollider>().size, prefab.transform.localScale));
-        HouseRoom room = new()
-        {
-            Size = size,
-            // From its middle to its farthest corner, and to its sides (which face the paths running by it).
-            Reach = new Vector2(size.x, size.z).magnitude * 0.5f + Balance.HouseClearance,
-            Side = Mathf.Max(size.x, size.z) * 0.5f + Balance.HouseClearance,
-        };
-        // The rings tried, from the outermost a cottage fits on (where the village has the most room) inwards.
-        float outer = village.Radius - room.Reach;
-        float inner = Mathf.Min(outer, village.Radius * Balance.HouseRingInset);
-        List<float> rings = new();
-        for (float radius = outer; radius >= inner - 0.01f; radius -= room.Reach) rings.Add(radius);
+        HouseRoom[] rooms = new HouseRoom[housePrefabs.Count];
+        for (int i = 0; i < rooms.Length; i++) rooms[i] = MeasureHouse(housePrefabs[i]);
+
+        // Close-set rings from the village's edge to the innermost allowed one; each cottage checks its own outer
+        // edge, and the footprint overlap tests keep neighbours apart.
+        const float RingStep = 1f;
+        float inner = village.Radius * Balance.HouseRingInset;
+        int ringCount = Mathf.Max(1, Mathf.CeilToInt((village.Radius - inner) / RingStep));
+        List<float> rings = new(ringCount + 1);
+        for (int r = 0; r <= ringCount; r++)
+            rings.Add(Mathf.Lerp(village.Radius, inner, r / (float)ringCount));
+
         System.Random random = new(VillageSeed(village.Index));
         float start = (float)random.NextDouble() * 360f;
+        int[] firstPrefab = new int[wanted];
+        for (int i = 0; i < wanted; i++) firstPrefab[i] = random.Next(housePrefabs.Count);
+        PlayerSpawnPoint[] spawnPoints = FindObjectsByType<PlayerSpawnPoint>(FindObjectsSortMode.None);
 
         // Each cottage's own stretch of the village, searched outward from its middle in small steps.
         const float Step = 3f;
         float stretch = 360f / wanted;
-        List<Vector3> placed = new();
-        int missing = 0;
+        List<HouseSpot> placed = new();
+        List<int> missing = new();
         for (int i = 0; i < wanted; i++)
         {
             float middle = start + i * stretch;
             bool found = false;
             for (float nudge = 0f; nudge <= stretch * 0.5f && !found; nudge += Step)
                 foreach (float radius in rings)
-                    if (TryHouseSpot(world, home, middle + nudge, radius, room, placed) || nudge > 0f && TryHouseSpot(world, home, middle - nudge, radius, room, placed))
+                    if (TryHouseSpot(world, home, middle + nudge, radius, firstPrefab[i], rooms, spawnPoints, placed) ||
+                        nudge > 0f && TryHouseSpot(world, home, middle - nudge, radius, firstPrefab[i], rooms, spawnPoints, placed))
                     {
                         found = true;
                         break;
                     }
-            if (!found) missing++;
+            if (!found) missing.Add(firstPrefab[i]);
         }
         // Those that found no room in their stretch take whatever is left elsewhere.
-        for (float angle = start; angle < start + 360f && missing > 0; angle += Step)
+        int took = 0;
+        for (float angle = start; angle < start + 360f && took < missing.Count; angle += Step)
             foreach (float radius in rings)
-                if (TryHouseSpot(world, home, angle, radius, room, placed))
+                if (TryHouseSpot(world, home, angle, radius, missing[took], rooms, spawnPoints, placed))
                 {
-                    missing--;
+                    took++;
                     break;
                 }
 
@@ -1142,12 +1144,13 @@ public class WorldGenerator : NetworkBehaviour
         List<VillagerLine> lines = VillagerLines(village, random);
         for (int h = 0; h < placed.Count; h++)
         {
-            Vector3 spot = placed[h];
+            HouseSpot plan = placed[h];
+            Vector3 spot = plan.Spot;
             int living = villagerCount / placed.Count + (h < villagerCount % placed.Count ? 1 : 0);
             Vector3 position = OnGround(world, spot);
             Vector3 towardsCenter = village.Center - spot;
             towardsCenter.y = 0f;
-            GameObject housePrefab = housePrefabs[random.Next(housePrefabs.Count)];
+            GameObject housePrefab = housePrefabs[plan.Prefab];
             GameObject houseObject = SpawnShared(housePrefab, position, Quaternion.LookRotation(towardsCenter), spawned => spawned.GetComponent<HouseStats>().Configure(home));
             HouseStats house = houseObject.GetComponent<HouseStats>();
             home.AddHouse(house);
@@ -1165,51 +1168,148 @@ public class WorldGenerator : NetworkBehaviour
         Debug.Log($"[World] village {village.Index + 1}: {placed.Count} cottages, {villagerNumber} villagers.");
     }
 
-    // How much room a cottage takes (HouseClearance included).
+    // How much room a cottage takes, from its prefab's BoxCollider.
     private struct HouseRoom
     {
         public Vector3 Size;
-        public float Reach; // from its middle to its farthest corner
-        public float Side;  // from its middle to its sides
+        public float HalfWidth; // along its local x, across the way to the centre
+        public float HalfDepth; // along its local z, towards the centre
     }
 
-    // Whether a cottage fits at this angle (0 is north, clockwise in degrees) and distance from the village centre, and if so takes the spot.
-    private bool TryHouseSpot(VillageWorld world, Village home, float angle, float radius, HouseRoom room, List<Vector3> placed)
+    // A cottage placed in the layout: its spot, its footprint and the prefab that fits there.
+    private struct HouseSpot
+    {
+        public Vector3 Spot;
+        public Vector3 Outward;
+        public HouseRoom Room;
+        public int Prefab;
+    }
+
+    private static HouseRoom MeasureHouse(GameObject prefab)
+    {
+        Vector3 size = Vector3.Scale(prefab.GetComponent<BoxCollider>().size, prefab.transform.localScale);
+        return new HouseRoom { Size = size, HalfWidth = size.x * 0.5f, HalfDepth = size.z * 0.5f };
+    }
+
+    // Tries the prefabs in turn from firstPrefab, so any that fits the spot can take it.
+    private bool TryHouseSpot(VillageWorld world, Village home, float angle, float radius, int firstPrefab,
+        HouseRoom[] rooms, PlayerSpawnPoint[] spawnPoints, List<HouseSpot> placed)
     {
         VillageLayout village = world.Layout;
         Vector3 outward = new(Mathf.Sin(angle * Mathf.Deg2Rad), 0f, Mathf.Cos(angle * Mathf.Deg2Rad));
         Vector3 spot = village.Center + outward * radius;
-        if (radius + room.Reach > village.Radius) return false;
+        for (int i = 0; i < rooms.Length; i++)
+        {
+            int prefab = (firstPrefab + i) % rooms.Length;
+            HouseRoom room = rooms[prefab];
+            if (!HouseFits(world, home, spot, outward, radius, room, spawnPoints, placed)) continue;
+            placed.Add(new HouseSpot { Spot = spot, Outward = outward, Room = room, Prefab = prefab });
+            return true;
+        }
+        return false;
+    }
 
-        // Clear of the walk in from each path, and from the gates (the flat test plane has neither). A cottage faces
-        // the centre, so its side faces them.
-        if (!flatPlaneOnly && !ClearOfWalkways(village, spot, room)) return false;
+    // Whether a cottage fits at this spot (angle 0 is north, clockwise in degrees) with its door towards the centre.
+    private bool HouseFits(VillageWorld world, Village home, Vector3 spot, Vector3 outward, float radius,
+        HouseRoom room, PlayerSpawnPoint[] spawnPoints, List<HouseSpot> placed)
+    {
+        VillageLayout village = world.Layout;
+        float clearance = Balance.HouseClearance;
+        if (radius + room.HalfDepth + clearance > village.Radius) return false;
+
+        Vector3 forward = -outward;
+        Vector3 right = new(forward.z, 0f, -forward.x);
+        if (!flatPlaneOnly && !ClearOfWalkways(village, spot, forward, right, room)) return false;
 
         foreach (GuardStats guard in home.Guards)
-            if (guard != null && FlatDistance(spot, guard.Post) < room.Reach) return false;
-        foreach (PlayerSpawnPoint spawnPoint in FindObjectsByType<PlayerSpawnPoint>(FindObjectsSortMode.None))
-            if (FlatDistance(spot, spawnPoint.transform.position) < room.Reach + 1f) return false;
-        foreach (Vector3 other in placed)
-            if (FlatDistance(spot, other) < 2f * room.Reach) return false;
+            if (guard != null && PointDistanceToHouse(spot, forward, right, room, guard.Post) < clearance) return false;
+        foreach (PlayerSpawnPoint spawnPoint in spawnPoints)
+            if (PointDistanceToHouse(spot, forward, right, room, spawnPoint.transform.position) < clearance + 1f) return false;
+        foreach (HouseSpot other in placed)
+            if (HousesOverlap(spot, forward, right, room, other, clearance)) return false;
 
         Vector3 ground = OnGround(world, spot);
-        Vector3 halfExtents = room.Size * 0.5f + new Vector3(Balance.HouseClearance, 0f, Balance.HouseClearance);
+        Vector3 halfExtents = room.Size * 0.5f + new Vector3(clearance, 0f, clearance);
         halfExtents.y = Mathf.Max(0.1f, halfExtents.y - 0.25f); // lifted off the ground, which it must not count
-        if (Physics.OverlapBoxNonAlloc(ground + Vector3.up * (room.Size.y * 0.5f + 0.25f), halfExtents, houseObstacleBuffer, Quaternion.LookRotation(-outward), HouseObstacleMask, QueryTriggerInteraction.Ignore) > 0)
+        if (Physics.OverlapBoxNonAlloc(ground + Vector3.up * (room.Size.y * 0.5f + 0.25f), halfExtents, houseObstacleBuffer, Quaternion.LookRotation(forward), HouseObstacleMask, QueryTriggerInteraction.Ignore) > 0)
             return false;
-
-        placed.Add(spot);
         return true;
     }
 
-    private bool ClearOfWalkways(VillageLayout village, Vector3 spot, HouseRoom room)
+    private bool ClearOfWalkways(VillageLayout village, Vector3 spot, Vector3 forward, Vector3 right, HouseRoom room)
     {
+        float clearance = Balance.HouseClearance;
+        Vector2 spot2 = new(spot.x, spot.z);
+        Vector2 right2 = new(right.x, right.z), forward2 = new(forward.x, forward.z);
         foreach (PathLayout path in village.Paths)
-            if (DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(path.Direction)) < path.Width * 0.5f + room.Side) return false;
-        float gateway = Mathf.Max(shape.DoorWidth, shape.PathWidthMin) * 0.5f + room.Side;
-        if (DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(village.GateDirection)) < gateway) return false;
-        if (village.HasWayBack && DistanceFromRay(spot, village.Center, WorldLayout.DirectionVector(village.EntryDirection)) < gateway) return false;
+        {
+            // The tread of the path inside the clearing, from its first point to the village's edge. Beyond the path
+            // itself the clearing is open to walk round.
+            Vector3 direction = WorldLayout.DirectionVector(path.Direction);
+            Vector2 along = new(direction.x, direction.z), across = new(-along.y, along.x);
+            float start = FlatDistance(village.Center, path.Points[0]);
+            if (start >= village.Radius) continue;
+            Vector3 center3 = village.Center + direction * ((start + village.Radius) * 0.5f);
+            Vector2 center = new(center3.x, center3.z);
+            if (BoxesOverlap(spot2, right2, forward2, room.HalfWidth + clearance, room.HalfDepth + clearance,
+                center, across, along, path.Width * 0.5f, (village.Radius - start) * 0.5f)) return false;
+        }
+        float gateway = shape.DoorWidth * 0.5f + clearance;
+        if (NearRay(spot, forward, right, room, village.Center, WorldLayout.DirectionVector(village.GateDirection), gateway)) return false;
+        if (village.HasWayBack && NearRay(spot, forward, right, room, village.Center, WorldLayout.DirectionVector(village.EntryDirection), gateway)) return false;
         return true;
+    }
+
+    // Whether the house's footprint comes within halfWidth of the ray from origin along direction.
+    private static bool NearRay(Vector3 spot, Vector3 forward, Vector3 right, HouseRoom room, Vector3 origin, Vector3 direction, float halfWidth)
+    {
+        Vector2 normal = new(-direction.z, direction.x);
+        float reach = Mathf.Abs(Vector2.Dot(normal, new Vector2(right.x, right.z))) * room.HalfWidth
+                    + Mathf.Abs(Vector2.Dot(normal, new Vector2(forward.x, forward.z))) * room.HalfDepth;
+        return DistanceFromRay(spot, origin, direction) < halfWidth + reach;
+    }
+
+    // Distance from a point to the rectangle of a cottage at spot with its local axes forward and right.
+    private static float PointDistanceToHouse(Vector3 spot, Vector3 forward, Vector3 right, HouseRoom room, Vector3 point)
+    {
+        Vector3 offset = point - spot;
+        Vector2 local = new(Vector2.Dot(new Vector2(offset.x, offset.z), new Vector2(right.x, right.z)),
+                            Vector2.Dot(new Vector2(offset.x, offset.z), new Vector2(forward.x, forward.z)));
+        float x = Mathf.Abs(local.x) - room.HalfWidth;
+        float z = Mathf.Abs(local.y) - room.HalfDepth;
+        return new Vector2(Mathf.Max(x, 0f), Mathf.Max(z, 0f)).magnitude + Mathf.Min(Mathf.Max(x, z), 0f);
+    }
+
+    // Whether two cottage footprints, each given HouseClearance of space around it, overlap.
+    private static bool HousesOverlap(Vector3 spot, Vector3 forward, Vector3 right, HouseRoom room, HouseSpot other, float clearance)
+    {
+        Vector3 otherForward = -other.Outward;
+        Vector3 otherRight = new(otherForward.z, 0f, -otherForward.x);
+        return BoxesOverlap(new Vector2(spot.x, spot.z), new Vector2(right.x, right.z), new Vector2(forward.x, forward.z),
+                room.HalfWidth + clearance * 0.5f, room.HalfDepth + clearance * 0.5f,
+            new Vector2(other.Spot.x, other.Spot.z), new Vector2(otherRight.x, otherRight.z), new Vector2(otherForward.x, otherForward.z),
+                other.Room.HalfWidth + clearance * 0.5f, other.Room.HalfDepth + clearance * 0.5f);
+    }
+
+    // Separating-axis test for two rectangles in the ground plane. Axes are unit vectors; each rectangle's half sizes
+    // are along its right and forward axes.
+    private static bool BoxesOverlap(Vector2 aCenter, Vector2 aRight, Vector2 aForward, float aHalfWidth, float aHalfDepth,
+        Vector2 bCenter, Vector2 bRight, Vector2 bForward, float bHalfWidth, float bHalfDepth)
+    {
+        Vector2 delta = bCenter - aCenter;
+        return !SeparatedOnAxis(aRight, delta, aRight, aForward, aHalfWidth, aHalfDepth, bRight, bForward, bHalfWidth, bHalfDepth)
+            && !SeparatedOnAxis(aForward, delta, aRight, aForward, aHalfWidth, aHalfDepth, bRight, bForward, bHalfWidth, bHalfDepth)
+            && !SeparatedOnAxis(bRight, delta, aRight, aForward, aHalfWidth, aHalfDepth, bRight, bForward, bHalfWidth, bHalfDepth)
+            && !SeparatedOnAxis(bForward, delta, aRight, aForward, aHalfWidth, aHalfDepth, bRight, bForward, bHalfWidth, bHalfDepth);
+    }
+
+    private static bool SeparatedOnAxis(Vector2 axis, Vector2 delta,
+        Vector2 aRight, Vector2 aForward, float aHalfWidth, float aHalfDepth,
+        Vector2 bRight, Vector2 bForward, float bHalfWidth, float bHalfDepth)
+    {
+        float aReach = Mathf.Abs(Vector2.Dot(axis, aRight)) * aHalfWidth + Mathf.Abs(Vector2.Dot(axis, aForward)) * aHalfDepth;
+        float bReach = Mathf.Abs(Vector2.Dot(axis, bRight)) * bHalfWidth + Mathf.Abs(Vector2.Dot(axis, bForward)) * bHalfDepth;
+        return Mathf.Abs(Vector2.Dot(delta, axis)) >= aReach + bReach;
     }
 
     private static float FlatDistance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
