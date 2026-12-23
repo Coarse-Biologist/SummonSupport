@@ -909,36 +909,36 @@ MonoBehaviour:
   useFixedSeed: 0
   fixedSeed: 22
   shape:
-    VillageRadius: 30
+    VillageRadius: 39.196888
     ElementsPerVillage: 04000000040000000400000003000000
     ShuffleVillageOrder: 1
     GatePlacement: 0
     GateAlcoveDepth: 4.5
-    VillageSpacing: 1500
+    VillageSpacing: 1006
     GuardsMin: 4
     GuardsMax: 8
     VillagersMin: 8
     VillagersMax: 14
-    ArenaRadius: 20
+    ArenaRadius: 40
     ArenaHeight: 4
     ArenaPassageLength: 12
     ArenaPassageMax: 80
     ArenaPassageWidth: 5
     ArenaPathClearance: 6
     ArenaPools: 2
-    ArenaPoolRadius: 3.5
+    ArenaPoolRadius: 1.25
     ArenaPoolDepth: 1
     PathStartInset: 0.8
-    PathLengthMin: 260
-    PathLengthMax: 380
-    PathWidthMin: 10
-    PathWidthMax: 14
+    PathLengthMin: 100
+    PathLengthMax: 300
+    PathWidthMin: 15
+    PathWidthMax: 30
     PathWander: 35
-    PathWanderGrowth: 1
+    PathWanderGrowth: 2
     PathControlPoints: 7
     PathCurveTension: 0.5
     PathSampleSpacing: 3
-    DoorWidth: 3
+    DoorWidth: 2
     DoorGap: 2
     RoomSize: 12
     StormSpawnAlongPath: 0.85
@@ -1031,9 +1031,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d52118bb98e857448bbdc38dd7fc5fdc, type: 2}
   - {fileID: 11400000, guid: 042d3cd7a30eb934985b4ccd86ee04a6, type: 2}
   - {fileID: 11400000, guid: 9faa306c42d2d6544af8e897b4631d97, type: 2}
-  propDensityMultiplier: 0
+  propDensityMultiplier: 1
   propScaleMin: 0.1
-  propScaleMax: 0.1
+  propScaleMax: 1
   propClearance: 0
   propSpread: 4
   doorPrefab: {fileID: 7644186270522326741, guid: 4edab2a001f8e554992d48a22b6dc7ff,
@@ -2424,7 +2424,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 2.7919877, y: 0.9771956}
+  m_LightCookieOffset: {x: 79.19721, y: 27.719023}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0

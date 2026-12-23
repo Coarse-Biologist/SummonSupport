@@ -47,6 +47,9 @@ MonoBehaviour:
   <Props>k__BackingField:
   - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
   - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
+  - {fileID: 7005297686067651364, guid: 85859a04212b16e449e495748cba629d, type: 3}
+  - {fileID: 8992915155461141084, guid: 073d28203542cc54fb315b583414261a, type: 3}
+  - {fileID: 2186291299802672309, guid: ac47e723e2498ed45a999dbcbd791649, type: 3}
   <PropDensity>k__BackingField: 0.15
   <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 30

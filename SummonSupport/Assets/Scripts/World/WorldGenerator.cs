@@ -669,7 +669,7 @@ public class WorldGenerator : NetworkBehaviour
         for (int k = 1; k < path.Points.Length; k++)
         {
             Vector3 along = (path.Points[k] - path.Points[k - 1]).normalized;
-            Vector3 side = new(along.z, 0f, -along.x);
+            Vector3 side = new(-along.z, 0f, along.x); // previously Vector3 side = new(along.z, 0f, -along.x);
             for (int s = -1; s <= 1; s += 2)
             {
                 for (float roll = chancePerPoint; roll > 0f; roll--)
