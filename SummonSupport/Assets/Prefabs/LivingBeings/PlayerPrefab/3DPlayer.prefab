@@ -149,6 +149,7 @@ MonoBehaviour:
   <Abilities>k__BackingField:
   - {fileID: 11400000, guid: 9c57ed916a2e3d544bd66fb65d46f187, type: 2}
   - {fileID: 11400000, guid: e8348c845d1aef245aef6c00a376ed90, type: 2}
+  - {fileID: 11400000, guid: 01ba182d15ac0cb419bf6f5f0d09469c, type: 2}
   <SlottedAbilities>k__BackingField: []
 --- !u!114 &7731905316402258614
 MonoBehaviour:
