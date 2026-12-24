@@ -59,13 +59,13 @@ MonoBehaviour:
   <MountainColor>k__BackingField: {r: 0.92, g: 0.95, b: 1, a: 1}
   <GroundRoughness>k__BackingField: 0.2
   <WallHeightMultiplier>k__BackingField: 1
-  <PoolsPer100m>k__BackingField: 0
+  <PoolsPer100m>k__BackingField: 1
   <PoolRadiusMin>k__BackingField: 2
   <PoolRadiusMax>k__BackingField: 4
   <PoolDepth>k__BackingField: 0.5
   <PoolColor>k__BackingField: {r: 0.6, g: 0.8, b: 0.95, a: 1}
   <PoolGlow>k__BackingField: 0
-  <PoolDamagePerSecond>k__BackingField: 0
+  <PoolDamagePerSecond>k__BackingField: 10
   <Creatures>k__BackingField:
   - {fileID: 8852634478417728053, guid: 2c4381ebdae7d9946ad423f08dabc809, type: 3}
   - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}

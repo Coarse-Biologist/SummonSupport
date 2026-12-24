@@ -917,8 +917,8 @@ MonoBehaviour:
     VillageSpacing: 1006
     GuardsMin: 4
     GuardsMax: 8
-    VillagersMin: 8
-    VillagersMax: 14
+    VillagersMin: 10
+    VillagersMax: 18
     ArenaRadius: 40
     ArenaHeight: 4
     ArenaPassageLength: 12
@@ -1032,10 +1032,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 042d3cd7a30eb934985b4ccd86ee04a6, type: 2}
   - {fileID: 11400000, guid: 9faa306c42d2d6544af8e897b4631d97, type: 2}
   propDensityMultiplier: 1
-  propScaleMin: 0.1
+  propScaleMin: 0.5
   propScaleMax: 1
   propClearance: 0
-  propSpread: 4
+  propSpread: 1
   doorPrefab: {fileID: 7644186270522326741, guid: 4edab2a001f8e554992d48a22b6dc7ff,
     type: 3}
   chestPrefab: {fileID: 637562173331233524, guid: 00241b1d3d5aea14e91a9e5ff2e14c43,
@@ -2424,7 +2424,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 79.19721, y: 27.719023}
+  m_LightCookieOffset: {x: 38.619663, y: 13.516882}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0
