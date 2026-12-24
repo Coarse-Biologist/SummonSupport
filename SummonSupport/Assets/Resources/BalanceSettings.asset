@@ -117,6 +117,7 @@ MonoBehaviour:
   benchCorePerPlayerLevel: 100
   beamLearnCostMultiplier: 4
   learnCorePerStrength: 2
+  playerUpgradeCosts: 000000000100000001000000010000000100000001000000000000000a0000000100000001000000
   combinedCostScalar: 1.5
   combinedCastScalar: 1
   elementalDoorAffinity: 50

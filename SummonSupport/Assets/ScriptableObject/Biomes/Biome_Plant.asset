@@ -45,22 +45,34 @@ MonoBehaviour:
     m_NumAlphaKeys: 2
   <WallColor>k__BackingField: {r: 0.05999998, g: 0.24529415, b: 0.05999998, a: 1}
   <Props>k__BackingField:
-  - {fileID: 1496858169650397021, guid: b1e8ee0a3364ee1419a3d41cb7c9b3dc, type: 3}
-  - {fileID: 6984807847661560089, guid: 0b2f2d796391dad4f9fc29da4dc51026, type: 3}
-  - {fileID: 2309477899690145051, guid: 1885483cfd5b60d4192a3ca8d3143cfe, type: 3}
-  - {fileID: 5288377385917601594, guid: 451882bb22e27a347890ed21a09d9576, type: 3}
-  - {fileID: 5882241691407615030, guid: e4045ec3b425c8a409928c9bf479b6d6, type: 3}
+  - {fileID: 1902371003922166086, guid: 499824c9637478446b0fb967bbf916b7, type: 3}
+  - {fileID: 2988344888145671924, guid: cfde7c4100086744fbe1a0c9dfa472d6, type: 3}
+  - {fileID: 3907596278567179154, guid: 2bd194d4a28bb8549aca79e085f30cf4, type: 3}
   - {fileID: 8970606317600560367, guid: 33c9db0e650a5c54d8bbc9f3d09a7990, type: 3}
   - {fileID: 160696012580065867, guid: 118c8dd6a2a4cbb47909ea0e4d174e98, type: 3}
   - {fileID: 5441990645064730284, guid: c38f46897434adb4389d389744316a40, type: 3}
-  - {fileID: 4187009118264175453, guid: 9fa80fefe9b6f354197c1ada015d0e1b, type: 3}
   - {fileID: 5266389336943086565, guid: db34596e9a4aba04ca77a75baa82243e, type: 3}
   - {fileID: 805698905189333603, guid: e669af1b2d8b3854d8a7bebb98f72b74, type: 3}
   - {fileID: 3464091192887240, guid: ce8fe76425663044da1f48ff94054bc4, type: 3}
   - {fileID: 2194646886888168037, guid: 625b00c5dae349d49937bc227fac85ea, type: 3}
   - {fileID: 882200965542376938, guid: 8a682aa78ea0b9643be4ae59ea813c25, type: 3}
   - {fileID: 6325593874537242074, guid: 82d6d5e4d39a5f6449c0570a1a238cf3, type: 3}
-  <PropDensity>k__BackingField: 0.15
+  - {fileID: 6894727092186072179, guid: 353fbff707d8ab64fbfbd4cb5341a627, type: 3}
+  - {fileID: 5710585177803119812, guid: 207c9719cec6c774187078d5ac166510, type: 3}
+  - {fileID: 1180126457506117131, guid: e5ff6b9cebc9fcd4d81535c21e8cdb4f, type: 3}
+  - {fileID: 2985732456783537023, guid: 3c329fa329f78774b83f3753f7c32ef4, type: 3}
+  - {fileID: 5761352481804886220, guid: f827776ad49916e46b2ffc323f7981ac, type: 3}
+  - {fileID: 8429114779080034813, guid: 77dc9b8fdcd19c845ad14abfc49528b2, type: 3}
+  - {fileID: 6054025237400158124, guid: a01ea23f1ac8e6d419303a798086c782, type: 3}
+  - {fileID: 5691422759129144622, guid: 8064edbeb0df09a4a905ae4fda4bace2, type: 3}
+  - {fileID: 8946136406241473958, guid: ef034cd534e61bb4e9d5a8e4ae96e721, type: 3}
+  - {fileID: 5761210248943296074, guid: dac6de3a3abb5274e98e6c56a546c1c7, type: 3}
+  - {fileID: 1080035770697538961, guid: 995d98503bae4f442bed5e6aa24f97bb, type: 3}
+  - {fileID: 3313259068990887020, guid: 04c95df659e46e343a87b60041f4b624, type: 3}
+  - {fileID: 4584317591296502401, guid: 26fe9c3de7115fb48bc7e8204ddfb418, type: 3}
+  - {fileID: 6653634858591700199, guid: dcddaff2b3f955345aa4ccccd0577266, type: 3}
+  - {fileID: 6050852268077066058, guid: ecdd03420d7c96e4ab5a2a97925570e9, type: 3}
+  <PropDensity>k__BackingField: 0.2
   <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 0
   <MountainHeight>k__BackingField: 30
