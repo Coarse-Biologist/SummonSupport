@@ -19,7 +19,7 @@ MonoBehaviour:
   <Icon>k__BackingField: {fileID: 0}
   <Cooldown>k__BackingField: 2
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 15
+  <Cost>k__BackingField: 12
   <Range>k__BackingField: 10
   <Duration>k__BackingField: 3
   <AbilityTypeTag>k__BackingField: 0
@@ -65,6 +65,7 @@ MonoBehaviour:
   <OnHitEffect>k__BackingField: {fileID: 7418358774842603446, guid: e4f2a2d4646cde847de45811b026d87b,
     type: 3}
   <Sounds>k__BackingField: {fileID: 0}
+  <CastAnimation>k__BackingField: 4
   <Angle>k__BackingField: 0
   <Width>k__BackingField: 5
   <SpawnLocEnum>k__BackingField: 0

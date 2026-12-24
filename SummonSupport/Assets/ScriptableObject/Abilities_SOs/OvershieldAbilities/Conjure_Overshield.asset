@@ -19,7 +19,7 @@ MonoBehaviour:
     type: 3}
   <Cooldown>k__BackingField: 2
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 32
+  <Cost>k__BackingField: 5
   <Range>k__BackingField: 20
   <Duration>k__BackingField: 8
   <AbilityTypeTag>k__BackingField: 0
@@ -29,9 +29,11 @@ MonoBehaviour:
     <Heal>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
     <HealOverTime>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
     <Damage>k__BackingField:
       <Value>k__BackingField: 0
     <DamageOverTime>k__BackingField:
@@ -50,9 +52,11 @@ MonoBehaviour:
     <Heal>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
     <HealOverTime>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
     <Damage>k__BackingField:
       <Value>k__BackingField: 0
     <DamageOverTime>k__BackingField:
@@ -66,6 +70,7 @@ MonoBehaviour:
   <OnHitEffect>k__BackingField: {fileID: 7418358774842603446, guid: b5a233bd758ec9a17c3774409df571c7,
     type: 3}
   <Sounds>k__BackingField: {fileID: 0}
+  <CastAnimation>k__BackingField: 2
   <ObjectToSpawn>k__BackingField: {fileID: 3310388010863704727, guid: 95612305219ef164f35ba6ba9ee7c409,
     type: 3}
   <SpawnOffset>k__BackingField: {x: 0, y: 0, z: 0}

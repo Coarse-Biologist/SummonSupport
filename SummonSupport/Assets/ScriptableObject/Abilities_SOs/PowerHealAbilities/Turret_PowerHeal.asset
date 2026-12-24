@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   <Id>k__BackingField: 288
   <Name>k__BackingField: Power Turret
-  <Description>k__BackingField: Places a turret within 3 meters that shoots power orbs at the
-    ally lowest on power in range for 20 seconds. It has your health.
+  <Description>k__BackingField: Places a turret within 3 meters that shoots power
+    orbs at the ally lowest on power in range for 20 seconds. It has your health.
   <Icon>k__BackingField: {fileID: 21300000, guid: a8a8a273a7606954eaf4412382e92ac5,
     type: 3}
   <Cooldown>k__BackingField: 6
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 98
+  <Cost>k__BackingField: 14
   <Range>k__BackingField: 20
   <Duration>k__BackingField: 0
   <AbilityTypeTag>k__BackingField: 0
@@ -66,6 +66,7 @@ MonoBehaviour:
   <OnHitEffect>k__BackingField: {fileID: 5005864844744066183, guid: 8ec859d0d40d44c62675e7fb114550b9,
     type: 3}
   <Sounds>k__BackingField: {fileID: 0}
+  <CastAnimation>k__BackingField: 2
   <Speed>k__BackingField: 30
   <Projectile>k__BackingField: {fileID: 6033447785082643316, guid: 706fd26b292fae4488c9b19eec3811fc,
     type: 3}

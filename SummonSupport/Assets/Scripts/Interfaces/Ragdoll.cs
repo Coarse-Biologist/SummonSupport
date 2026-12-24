@@ -78,13 +78,9 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
         if (colliders.Count != 0)
             foreach (Collider collider in colliders)
             {
-                if (collider == null)
+                if (collider != null)
+
                 {
-                    Debug.Log($"Collider of {gameObject} not found: {collider}");
-                }
-                else
-                {
-                    Debug.Log($"Collider of {gameObject} found: {collider}");
 
                     collider.enabled = isRagdoll;
                 }
@@ -95,7 +91,6 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
         {
             if (rb != null)
             {
-                Debug.Log($"Rigid Body of {gameObject} found: {rb}");
                 rb.isKinematic = !isRagdoll;
                 rb.useGravity = isRagdoll;
                 if (isRagdoll)
@@ -105,7 +100,6 @@ public class Ragdoll : MonoBehaviour, I_Destruction, IElementalModelListener
                     rb.AddForce(randomDirection * 3, ForceMode.Impulse);
                 }
             }
-            else Debug.Log($"Rigid Body of {gameObject} not found: {rb}");
 
 
         }
