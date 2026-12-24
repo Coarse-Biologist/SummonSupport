@@ -18,6 +18,8 @@ public class MenuNavigation : MonoBehaviour
     public const string ControllerNavigationClass = "controller-navigation";
 
     private const float StickThreshold = 0.5f;
+    // Room left around a focused button so its 1.2x controller highlight is not clipped by the scroll viewport.
+    private const float FocusScrollMargin = 8f;
 
     private static MenuNavigation instance;
 
@@ -63,6 +65,20 @@ public class MenuNavigation : MonoBehaviour
         if (first == null) return false;
         first.Focus();
         return true;
+    }
+
+    /// <summary>
+    /// Keeps a ScrollView scrolled to the button or toggle that controller or keyboard navigation focuses. Unity only
+    /// scrolls a ScrollView with the mouse wheel, pointer or scrollbar; it does not follow focus on its own.
+    /// </summary>
+    public static void KeepFocusInView(ScrollView scrollView)
+    {
+        if (scrollView == null) return;
+        scrollView.RegisterCallback<FocusInEvent>(evt =>
+        {
+            if (evt.target is VisualElement focused && focused != scrollView)
+                Reveal(scrollView, focused);
+        }, TrickleDown.TrickleDown);
     }
 
     /// <summary>Selects <paramref name="selectable"/> for controller navigation, if the controller is in use.</summary>
@@ -191,7 +207,63 @@ public class MenuNavigation : MonoBehaviour
         if (selected != null && selected.TryGetComponent(out UnityEngine.UI.Button _)) EventSystem.current.SetSelectedGameObject(null);
     }
 
-    private static bool IsNavigable(VisualElement element)
+    private static void Reveal(ScrollView scrollView, VisualElement focused)
+    {
+        if (!scrollView.contentContainer.Contains(focused)) return;
+        if (IsLaidOut(scrollView.contentViewport) && IsLaidOut(focused))
+        {
+            ScrollIntoView(scrollView, focused);
+            return;
+        }
+
+        // A list rebuilt this frame has no positions until the next layout pass. Wait for the element's geometry,
+        // then scroll on the following frame so the ScrollView has also updated its content position.
+        EventCallback<GeometryChangedEvent> onGeometryChanged = null;
+        onGeometryChanged = _ =>
+        {
+            focused.UnregisterCallback(onGeometryChanged);
+            focused.schedule.Execute(() =>
+            {
+                if (scrollView.panel != null && scrollView.panel.focusController.focusedElement == focused
+                    && IsLaidOut(scrollView.contentViewport) && IsLaidOut(focused))
+                    ScrollIntoView(scrollView, focused);
+            });
+        };
+        focused.RegisterCallback(onGeometryChanged);
+    }
+
+    private static bool IsLaidOut(VisualElement element)
+    {
+        if (element == null || element.panel == null) return false;
+        Rect bounds = element.worldBound;
+        return bounds.width > 0f && bounds.height > 0f && !float.IsNaN(bounds.width) && !float.IsNaN(bounds.height);
+    }
+
+    private static void ScrollIntoView(ScrollView scrollView, VisualElement focused)
+    {
+        Rect viewport = scrollView.contentViewport.worldBound;
+        Rect bounds = focused.worldBound;
+        float deltaX = AxisScrollDelta(bounds.xMin, bounds.xMax, viewport.xMin, viewport.xMax);
+        float deltaY = AxisScrollDelta(bounds.yMin, bounds.yMax, viewport.yMin, viewport.yMax);
+        if (Mathf.Abs(deltaX) <= 0.01f && Mathf.Abs(deltaY) <= 0.01f) return;
+        scrollView.scrollOffset = new Vector2(scrollView.scrollOffset.x + deltaX, scrollView.scrollOffset.y + deltaY);
+    }
+
+    // How far (in scroll content units) to move an item to bring it inside the viewport, leaving the focus margin
+    // where there is room for it.
+    private static float AxisScrollDelta(float min, float max, float viewMin, float viewMax)
+    {
+        float size = max - min;
+        float viewSize = viewMax - viewMin;
+        if (size >= viewSize || size <= 0f || viewSize <= 0f) return 0f;
+        float margin = Mathf.Min(FocusScrollMargin, (viewSize - size) / 2f);
+        if (min < viewMin + margin) return min - (viewMin + margin);
+        if (max > viewMax - margin) return max - (viewMax - margin);
+        return 0f;
+    }
+
+    /// <summary>True if <paramref name="element"/> is a button or toggle the controller can currently reach.</summary>
+    public static bool IsNavigable(VisualElement element)
     {
         if (element == null || element.panel == null || !element.focusable || !element.enabledInHierarchy) return false;
         if (element is not UnityEngine.UIElements.Button && element is not Toggle) return false;

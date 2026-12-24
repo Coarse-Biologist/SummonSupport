@@ -54,34 +54,36 @@ public class AbilityModScreen : BenchScreen
     private void ShowModOptions()
     {
         if (selectedAbility == null || ModHandler == null) return;
-        Bench.ListPanel.Clear();
         Bench.SetInstructionsText(selectedModType != AbilityModTypes.None
             ? $"Confirm to add a mod ({GeneralFunctions.GetCleanEnumString(selectedModType)}) {selectedAbility.Name}"
             : "Select an attribute for the ability which you would like to upgrade.");
 
-        foreach (AbilityModTypes modType in ModHandler.GetModableAttributes(selectedAbility))
+        Bench.RebuildList(() =>
         {
-            Bench.CreateButton(GeneralFunctions.GetCleanEnumString(modType), Bench.ListPanel, () =>
+            foreach (AbilityModTypes modType in ModHandler.GetModableAttributes(selectedAbility))
             {
-                SelectModType(modType);
-                Bench.SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {CorePower}.");
-            });
-        }
-        // Each category of status effect the ability takes is bought on its own.
-        foreach (StatusEffectCategory category in System.Enum.GetValues(typeof(StatusEffectCategory)))
-            if (GameCatalog.Takes(selectedAbility, category))
-                Bench.CreateButton($"Add {GeneralFunctions.GetCleanEnumString(category)}", Bench.ListPanel, () => ShowStatusEffectOptions(category));
+                Bench.CreateButton(GeneralFunctions.GetCleanEnumString(modType), Bench.ListPanel, () =>
+                {
+                    SelectModType(modType);
+                    Bench.SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {CorePower}.");
+                });
+            }
+            // Each category of status effect the ability takes is bought on its own.
+            foreach (StatusEffectCategory category in System.Enum.GetValues(typeof(StatusEffectCategory)))
+                if (GameCatalog.Takes(selectedAbility, category))
+                    Bench.CreateButton($"Add {GeneralFunctions.GetCleanEnumString(category)}", Bench.ListPanel, () => ShowStatusEffectOptions(category));
+        });
     }
 
     private static int CorePower => AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
 
     private void ShowStatusEffectOptions(StatusEffectCategory category)
     {
-        Bench.ListPanel.Clear();
         string categoryName = GeneralFunctions.GetCleanEnumString(category).ToLower();
         List<StatusEffects> statusEffects = GameCatalog.StatusEffectsFor(selectedAbility, Bench.PlayerAbilityHandler.GetComponent<LivingBeing>(), category);
         if (statusEffects.Count == 0)
         {
+            Bench.RebuildList(() => { });
             Bench.SetInstructionsText(selectedAbility.ElementTypes.Count == 0
                 ? selectedAbility.AbilityTypeTag == AbilityTypeTag.BuffsTarget
                     ? $"A support ability without an element takes the {categoryName}s of elements you have at least {BalanceSettings_SO.Current.AffinityToSlotElement} affinity in. You have none yet."
@@ -90,11 +92,14 @@ public class AbilityModScreen : BenchScreen
             return;
         }
         Bench.SetInstructionsText($"Select the {categoryName} to add to {selectedAbility.Name}, for {BalanceSettings_SO.Current.StatusEffectModCost(category)} core power. You currently have {CorePower}.");
-        foreach (StatusEffects statusEffect in statusEffects)
+        Bench.RebuildList(() =>
         {
-            bool owned = ModHandler.HasStatusEffect(selectedAbility, statusEffect);
-            Bench.CreateButton(owned ? $"{statusEffect.Name} (added)" : statusEffect.Name, Bench.ListPanel, () => SelectStatusEffect(statusEffect));
-        }
+            foreach (StatusEffects statusEffect in statusEffects)
+            {
+                bool owned = ModHandler.HasStatusEffect(selectedAbility, statusEffect);
+                Bench.CreateButton(owned ? $"{statusEffect.Name} (added)" : statusEffect.Name, Bench.ListPanel, () => SelectStatusEffect(statusEffect));
+            }
+        });
     }
 
     private void SelectModType(AbilityModTypes modType)

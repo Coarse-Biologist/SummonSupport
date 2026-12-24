@@ -31,16 +31,18 @@ public abstract class CraftingPotentialScreen : BenchScreen
     /// <summary>A button per crafting potential the player has, and the elements they know enough about, in the list panel.</summary>
     protected void ShowPotentialAndElementChoices()
     {
-        Bench.ListPanel.Clear();
         if (AlchemyInventory.Local == null) throw new Exception("There is no local player's alchemy inventory to craft with.");
 
-        foreach (SS_Structs.CraftingPotentialDict entry in AlchemyInventory.Local.CraftingPotentials)
+        Bench.RebuildList(() =>
         {
-            CraftingPotential potential = entry.craftingPotential;
-            Button button = Bench.CreateButton($"{GeneralFunctions.GetCleanEnumString(potential)} : {entry.value}", Bench.ListPanel);
-            button.clicked += () => AddPotential(button, potential);
-        }
-        Bench.AddElementToggles(needsKnowledge: true, element => selectedElement = element);
+            foreach (SS_Structs.CraftingPotentialDict entry in AlchemyInventory.Local.CraftingPotentials)
+            {
+                CraftingPotential potential = entry.craftingPotential;
+                Button button = Bench.CreateButton($"{GeneralFunctions.GetCleanEnumString(potential)} : {entry.value}", Bench.ListPanel);
+                button.clicked += () => AddPotential(button, potential);
+            }
+            Bench.AddElementToggles(needsKnowledge: true, element => selectedElement = element);
+        });
     }
 
     private void AddPotential(Button button, CraftingPotential potential)

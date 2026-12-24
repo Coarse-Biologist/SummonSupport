@@ -130,6 +130,11 @@
     opacity: 0;
 }
 
+/* A controller has no wheel, so show the scrollbar while it drives the menus to show that the list scrolls. */
+.controller-navigation #CraftingUI #BottomLeftPanel .unity-scroll-view__vertical-scroller {
+    opacity: 1;
+}
+
 /* Controller focus: looks like hover. Only while a controller drives the menus (MenuNavigation sets the class). */
 .controller-navigation .button:focus,
 .controller-navigation .menu-button:focus {

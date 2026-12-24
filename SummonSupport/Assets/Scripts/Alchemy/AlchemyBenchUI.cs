@@ -58,9 +58,25 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     // The open screens, the main menu first; the last one is the one shown.
     private readonly List<BenchScreen> screens = new();
-    // The menu whose entries are in the center panel.
+    // The menu whose entries are in the center panel, and the screen whose contents are in the other panels.
     private BenchMenu drawnMenu;
+    private BenchScreen drawnScreen;
     private bool inUse = false;
+
+    // Where controller focus and the list scroll were before a screen redrew itself.
+    private readonly struct BenchState
+    {
+        public readonly VisualElement FocusPanel;
+        public readonly int FocusIndex;
+        public readonly Vector2 ListOffset;
+
+        public BenchState(VisualElement focusPanel, int focusIndex, Vector2 listOffset)
+        {
+            FocusPanel = focusPanel;
+            FocusIndex = focusIndex;
+            ListOffset = listOffset;
+        }
+    }
 
     #endregion
 
@@ -74,6 +90,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         CenterPanel = craftingUI.Q<VisualElement>("CenterPanel");
         ActionsPanel = craftingUI.Q<VisualElement>("TopRightPanel");
         ListPanel = craftingUI.Q<ScrollView>("BottomLeftPanel");
+        MenuNavigation.KeepFocusInView(ListPanel);
         instructions = craftingUI.Q<VisualElement>("BottomRightPanel").Q<Label>("CraftingResults");
         interactWindow.style.display = DisplayStyle.None;
         craftingUI.style.display = DisplayStyle.None;
@@ -110,6 +127,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         TogglePlayerUsingUI(true, player.GetComponent<AnimationControllerScript>());
         craftingUI.style.display = DisplayStyle.Flex;
         screens.Clear();
+        drawnScreen = null;
         Open(MainMenu());
     }
 
@@ -117,6 +135,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         inUse = false;
         screens.Clear();
+        drawnScreen = null;
         ClearPanels(true);
         craftingUI.style.display = DisplayStyle.None;
         UnityEngine.Cursor.lockState = CursorLockMode.Locked;
@@ -243,15 +262,88 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         BenchScreen open = screens[^1];
         BenchMenu menu = (BenchMenu)screens.FindLast(screen => screen is BenchMenu);
         bool newMenu = menu != drawnMenu || open == menu;
+        // A screen redrawing itself (after a choice or purchase) keeps the controller's place in the list. Opening,
+        // closing or returning to a screen starts its list from the top.
+        bool sameScreen = open == drawnScreen;
+        BenchState state = CaptureState();
         ClearPanels(newMenu);
         if (newMenu)
         {
             drawnMenu = menu;
             menu.Show();
         }
-        if (open == menu) return;
-        open.Show();
-        CreateButton("Back", ActionsPanel, Back);
+        if (open != menu)
+        {
+            open.Show();
+            CreateButton("Back", ActionsPanel, Back);
+        }
+        if (sameScreen)
+        {
+            RestoreState(state);
+        }
+        else
+        {
+            ListPanel.scrollOffset = Vector2.zero;
+            // A screen opened from a list entry starts on its own first entry instead of letting the old focused
+            // button's removal send controller focus back to the bench menu.
+            if (state.FocusPanel == ListPanel)
+            {
+                VisualElement first = NavigableAt(ListPanel, 0);
+                if (first != null) first.Focus();
+            }
+        }
+        drawnScreen = open;
+    }
+
+    // Captures the focused button's panel and index among that panel's navigable items, plus the list's scroll.
+    private BenchState CaptureState()
+    {
+        VisualElement focused = ListPanel.panel != null ? ListPanel.panel.focusController.focusedElement as VisualElement : null;
+        VisualElement panel = PanelContaining(focused);
+        int index = panel != null ? NavigableIndex(panel, focused) : -1;
+        return new BenchState(panel, index, ListPanel.scrollOffset);
+    }
+
+    private void RestoreState(BenchState state)
+    {
+        ListPanel.scrollOffset = state.ListOffset;
+        VisualElement target = NavigableAt(state.FocusPanel, state.FocusIndex);
+        if (target != null) target.Focus();
+    }
+
+    private VisualElement PanelContaining(VisualElement element)
+    {
+        if (element == null) return null;
+        if (CenterPanel.Contains(element)) return CenterPanel;
+        if (ActionsPanel.Contains(element)) return ActionsPanel;
+        if (ListPanel.Contains(element)) return ListPanel;
+        return null;
+    }
+
+    private static int NavigableIndex(VisualElement panel, VisualElement target)
+    {
+        int index = 0;
+        foreach (VisualElement element in panel.Query<VisualElement>().Where(MenuNavigation.IsNavigable).ToList())
+        {
+            if (element == target) return index;
+            index++;
+        }
+        return -1;
+    }
+
+    // The item at that index, or the nearest earlier one if the rebuilt list is shorter; null if there are none.
+    private static VisualElement NavigableAt(VisualElement panel, int index)
+    {
+        if (panel == null || index < 0) return null;
+        VisualElement target = null;
+        int current = 0;
+        foreach (VisualElement element in panel.Query<VisualElement>().Where(MenuNavigation.IsNavigable).ToList())
+        {
+            target = element;
+            if (current == index) return element;
+            current++;
+        }
+        return target;
     }
 
     #endregion
@@ -340,6 +432,28 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         AddChoiceToggles(elements, onChanged);
         if (elements.Count == 0)
             SetInstructionsText($"\nNo elements to choose yet: an element needs at least {minKnowledgeForElementToggle} knowledge.\n{AlchemyInventory.Local.GetElementalKnowlegdeString()}", true);
+    }
+
+    /// <summary>
+    /// Clears and redraws the list panel without rebuilding the rest of the screen. If focus was inside the list,
+    /// it moves to the new list's first entry and the list starts at the top; otherwise the list keeps its scroll.
+    /// </summary>
+    public void RebuildList(Action draw)
+    {
+        VisualElement focused = ListPanel.panel != null ? ListPanel.panel.focusController.focusedElement as VisualElement : null;
+        bool focusInList = focused != null && ListPanel.Contains(focused);
+        Vector2 offset = ListPanel.scrollOffset;
+
+        ListPanel.Clear();
+        draw?.Invoke();
+
+        if (focusInList)
+        {
+            ListPanel.scrollOffset = Vector2.zero;
+            VisualElement first = NavigableAt(ListPanel, 0);
+            if (first != null) first.Focus();
+        }
+        else ListPanel.scrollOffset = offset;
     }
 
     private void ClearPanels(bool andCenter)
