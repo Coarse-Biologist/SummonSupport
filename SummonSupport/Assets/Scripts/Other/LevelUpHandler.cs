@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -8,6 +9,8 @@ public static class LevelUpHandler
     public static int CraftingPowerScalar => BalanceSettings_SO.Current.BenchCorePerPlayerLevel;
     /// <summary>Affinity one ElementalAffinity reward gives to its element.</summary>
     public const int AffinityPerReward = 10;
+    /// <summary>Knowledge one ElementalKnowledge reward gives to its element.</summary>
+    public const int KnowledgePerReward = 5;
     /// <summary>Resistance one PhysicalResistance reward gives to its physical type.</summary>
     public const int PhysicalResistancePerReward = 5;
     public static Dictionary<int, List<LevelRewards>> LevelRewardsDict = new()
@@ -29,20 +32,31 @@ public static class LevelUpHandler
     {LevelRewards.HealthRegeneration, "+1 HP per second!"},
     {LevelRewards.PowerRegeneration, "+1 Power per second!"},
     {LevelRewards.ElementalAffinity, $"+{AffinityPerReward} Elemental affinity"},
+    {LevelRewards.ElementalKnowledge, $"+{KnowledgePerReward} Elemental knowledge"},
     {LevelRewards.PhysicalResistance, $"+{PhysicalResistancePerReward} Physical resistance"},
     {LevelRewards.AbilitySlot, "+1 Ability slot"},
     {LevelRewards.TotalControlllableMinions, "+1 controllable Minions"},
     };
 
-    public static Dictionary<LevelRewards, int> RewardsCostDict = new()
+    /// <summary>Skill points one of these upgrades costs at the bench (balance settings; 0 means it is not sold there).</summary>
+    public static int UpgradeCost(LevelRewards reward) => BalanceSettings_SO.Current.PlayerUpgradeCost(reward);
+
+    /// <summary>The upgrades the bench sells (those with a cost above 0 in the balance settings).</summary>
+    public static IEnumerable<LevelRewards> PurchasableUpgrades
     {
-    {LevelRewards.MaximumHealth, 1},
-    {LevelRewards.MaximumPower, 1},
-    {LevelRewards.HealthRegeneration, 1},
-    {LevelRewards.PowerRegeneration, 1},
-    {LevelRewards.ElementalAffinity, 1},
-    {LevelRewards.PhysicalResistance, 1},
-    {LevelRewards.TotalControlllableMinions, 10},
+        get
+        {
+            foreach (LevelRewards reward in Enum.GetValues(typeof(LevelRewards)))
+                if (UpgradeCost(reward) > 0) yield return reward;
+        }
+    }
+
+    /// <summary>The choice a reward needs from the player (which element, which physical type), or None.</summary>
+    public static LevelRewardChoice ChoiceFor(LevelRewards reward) => reward switch
+    {
+        LevelRewards.ElementalAffinity or LevelRewards.ElementalKnowledge => LevelRewardChoice.Element,
+        LevelRewards.PhysicalResistance => LevelRewardChoice.PhysicalType,
+        _ => LevelRewardChoice.None,
     };
 
 

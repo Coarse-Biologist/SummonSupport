@@ -213,6 +213,23 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float learnCorePerStrength = 2f;
     #endregion
 
+    #region Player upgrades
+    [Header("Player upgrades at the alchemy bench")]
+    [Tooltip("Skill points each player upgrade costs at the alchemy bench, by LevelRewards entry. 0 means the bench does not sell it.")]
+    [SerializeField, Min(0), NamedByEnum(typeof(LevelRewards))] private int[] playerUpgradeCosts = DefaultPlayerUpgradeCosts();
+
+    private static int[] DefaultPlayerUpgradeCosts() => FitToEnum<int>(null, typeof(LevelRewards), DefaultPlayerUpgradeCost);
+
+    private static int DefaultPlayerUpgradeCost(int reward) => (LevelRewards)reward switch
+    {
+        LevelRewards.MaximumHealth or LevelRewards.MaximumPower or LevelRewards.HealthRegeneration or
+        LevelRewards.PowerRegeneration or LevelRewards.ElementalAffinity or LevelRewards.PhysicalResistance => 1,
+        LevelRewards.ElementalKnowledge => 2,
+        LevelRewards.TotalControlllableMinions => 10,
+        _ => 0,
+    };
+    #endregion
+
     #region Combined abilities
     [Header("Combined abilities (Combine at the alchemy bench)")]
     [Tooltip("Core Power to combine two abilities into one: (learn cost of the first + learn cost of the second) x this. " +
@@ -547,6 +564,7 @@ public class BalanceSettings_SO : ScriptableObject
     {
         statusEffectDurations = FitToEnum(statusEffectDurations, typeof(StatusEffectType), type => DefaultStatusEffectDuration((StatusEffectType)type));
         statusEffectModCosts = FitToEnum(statusEffectModCosts, typeof(StatusEffectCategory), DefaultStatusEffectModCost);
+        playerUpgradeCosts = FitToEnum(playerUpgradeCosts, typeof(LevelRewards), DefaultPlayerUpgradeCost);
     }
 
     // The array with one entry per value of the enum: missing entries are added at their default (defaultAt(index)).
@@ -614,6 +632,11 @@ public class BalanceSettings_SO : ScriptableObject
 
     public int BenchCorePerPlayerLevel => benchCorePerPlayerLevel;
     public int BeamLearnCostMultiplier => beamLearnCostMultiplier;
+    /// <summary>Skill points the bench charges for a player upgrade; 0 if it is not sold there.</summary>
+    public int PlayerUpgradeCost(LevelRewards reward) =>
+        playerUpgradeCosts != null && (int)reward < playerUpgradeCosts.Length
+            ? playerUpgradeCosts[(int)reward]
+            : DefaultPlayerUpgradeCost((int)reward);
     public float LearnCorePerStrength => learnCorePerStrength;
 
     public float CombinedCostScalar => combinedCostScalar;

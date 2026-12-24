@@ -5,7 +5,7 @@ using System.Linq;
 /// <summary>Spending skill points on the player's upgrades (PlayerProgression.TryBuyUpgrades).</summary>
 public class PlayerUpgradeScreen : BenchScreen
 {
-    private readonly Dictionary<LevelRewards, int> selectedUpgrades = LevelUpHandler.RewardsCostDict.Keys.ToDictionary(reward => reward, _ => 0);
+    private readonly Dictionary<LevelRewards, int> selectedUpgrades = LevelUpHandler.PurchasableUpgrades.ToDictionary(reward => reward, _ => 0);
     private int selectedUpgradeCost = 0;
     private Element selectedElement = Element.None;
     private PhysicalType selectedPhysicalType = PhysicalType.None;
@@ -24,16 +24,29 @@ public class PlayerUpgradeScreen : BenchScreen
 
         elementTogglesShown = false;
         physicalTypeTogglesShown = false;
-        foreach (LevelRewards reward in LevelUpHandler.RewardsCostDict.Keys)
+        foreach (LevelRewards reward in LevelUpHandler.PurchasableUpgrades)
         {
-            Bench.CreateButton(LevelUpHandler.RewardsDescriptionDict[reward], Bench.ListPanel, () =>
+            int price = LevelUpHandler.UpgradeCost(reward);
+            Bench.CreateButton($"{LevelUpHandler.RewardsDescriptionDict[reward]} ({price} skill-points)", Bench.ListPanel, () =>
             {
-                // The player may raise any element's affinity, known or not; crafting needs knowledge of the element.
-                if (reward == LevelRewards.ElementalAffinity) ShowElementToggles();
-                else if (reward == LevelRewards.PhysicalResistance) ShowPhysicalTypeToggles();
+                // The player may raise any element's affinity or knowledge, known or not; crafting needs knowledge of the element.
+                ShowChoiceToggles(reward);
                 AddUpgrade(reward);
                 ShowSelection();
             });
+        }
+    }
+
+    private void ShowChoiceToggles(LevelRewards reward)
+    {
+        switch (LevelUpHandler.ChoiceFor(reward))
+        {
+            case LevelRewardChoice.Element:
+                ShowElementToggles();
+                break;
+            case LevelRewardChoice.PhysicalType:
+                ShowPhysicalTypeToggles();
+                break;
         }
     }
 
@@ -61,7 +74,7 @@ public class PlayerUpgradeScreen : BenchScreen
 
     private void AddUpgrade(LevelRewards reward)
     {
-        int price = LevelUpHandler.RewardsCostDict[reward];
+        int price = LevelUpHandler.UpgradeCost(reward);
         if (selectedUpgradeCost + price > Progression.SkillPoints) return;
         selectedUpgradeCost += price;
         selectedUpgrades[reward] += 1;
@@ -94,8 +107,15 @@ public class PlayerUpgradeScreen : BenchScreen
         {
             if (upgrade.Value == 0) continue;
             text += $"\n{LevelUpHandler.RewardsDescriptionDict[upgrade.Key]} x {upgrade.Value}";
-            if (upgrade.Key == LevelRewards.ElementalAffinity) text += selectedElement != Element.None ? $" ({selectedElement})" : " (choose an element)";
-            if (upgrade.Key == LevelRewards.PhysicalResistance) text += selectedPhysicalType != PhysicalType.None ? $" ({selectedPhysicalType})" : " (choose a physical type)";
+            switch (LevelUpHandler.ChoiceFor(upgrade.Key))
+            {
+                case LevelRewardChoice.Element:
+                    text += selectedElement != Element.None ? $" ({selectedElement})" : " (choose an element)";
+                    break;
+                case LevelRewardChoice.PhysicalType:
+                    text += selectedPhysicalType != PhysicalType.None ? $" ({selectedPhysicalType})" : " (choose a physical type)";
+                    break;
+            }
         }
         Bench.SetInstructionsText(text);
     }

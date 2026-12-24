@@ -87,21 +87,28 @@ public class PlayerProgression : MonoBehaviour
     {
         SkillPoints = value;
     }
-    /// <summary>The skill points these bench upgrades cost (see LevelUpHandler.RewardsCostDict).</summary>
+    /// <summary>The skill points these bench upgrades cost (see LevelUpHandler.UpgradeCost).</summary>
     public static int UpgradeCost(Dictionary<LevelRewards, int> upgrades)
     {
         int cost = 0;
-        foreach (KeyValuePair<LevelRewards, int> upgrade in upgrades) cost += LevelUpHandler.RewardsCostDict[upgrade.Key] * upgrade.Value;
+        foreach (KeyValuePair<LevelRewards, int> upgrade in upgrades) cost += LevelUpHandler.UpgradeCost(upgrade.Key) * upgrade.Value;
         return cost;
     }
 
-    /// <summary>What the player still has to choose for these bench upgrades (the element of an affinity upgrade, the physical type of a resistance upgrade); null if nothing.</summary>
+    /// <summary>What the player still has to choose for these bench upgrades (see LevelUpHandler.ChoiceFor); null if nothing.</summary>
     public static string MissingChoice(Dictionary<LevelRewards, int> upgrades, Element element, PhysicalType physical)
     {
-        if (element == Element.None && upgrades.TryGetValue(LevelRewards.ElementalAffinity, out int affinity) && affinity > 0)
-            return "Choose the element to raise the affinity of.";
-        if (physical == PhysicalType.None && upgrades.TryGetValue(LevelRewards.PhysicalResistance, out int resistance) && resistance > 0)
-            return "Choose the physical type to raise the resistance to.";
+        foreach (KeyValuePair<LevelRewards, int> upgrade in upgrades)
+        {
+            if (upgrade.Value <= 0) continue;
+            switch (LevelUpHandler.ChoiceFor(upgrade.Key))
+            {
+                case LevelRewardChoice.Element when element == Element.None:
+                    return "Choose the element for the elemental upgrades.";
+                case LevelRewardChoice.PhysicalType when physical == PhysicalType.None:
+                    return "Choose the physical type to raise the resistance to.";
+            }
+        }
         return null;
     }
 
@@ -128,10 +135,10 @@ public class PlayerProgression : MonoBehaviour
         GainLevelRewards(counts, element);
     }
     /// <summary>
-    /// The element an affinity reward goes to when none was chosen (the automatic level-up reward):
+    /// The element an affinity or knowledge reward goes to when none was chosen (the automatic level-up reward):
     /// the element the player knows most about, or with no knowledge yet, a random element.
     /// </summary>
-    private Element GetAffinityRewardElement()
+    private Element GetDefaultRewardElement()
     {
         Element element = Element.None;
         int bestKnowledge = 0;
@@ -185,7 +192,10 @@ public class PlayerProgression : MonoBehaviour
                     stats.AddControllableMinions(times);
                     break;
                 case LevelRewards.ElementalAffinity:
-                    stats.ChangeAffinity(element != Element.None ? element : GetAffinityRewardElement(), LevelUpHandler.AffinityPerReward * times);
+                    stats.ChangeAffinity(element != Element.None ? element : GetDefaultRewardElement(), LevelUpHandler.AffinityPerReward * times);
+                    break;
+                case LevelRewards.ElementalKnowledge:
+                    stats.Alchemy.IncrementElementalKnowledge(element != Element.None ? element : GetDefaultRewardElement(), LevelUpHandler.KnowledgePerReward * times);
                     break;
                 case LevelRewards.PhysicalResistance:
                     if (physical == PhysicalType.None) Debug.LogWarning("A physical resistance reward needs a physical type; none was given.");
