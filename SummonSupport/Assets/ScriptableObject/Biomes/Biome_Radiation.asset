@@ -48,6 +48,10 @@ MonoBehaviour:
   - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
   - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
   - {fileID: 2186291299802672309, guid: da6c414fda823da42bc2318240875fbf, type: 3}
+  - {fileID: 6852426596676838883, guid: 16c1df8b33726264288413914950bcfc, type: 3}
+  - {fileID: 6852426596676838883, guid: b3330e87037e33b4391cb3233b893edf, type: 3}
+  - {fileID: 7479944466907430929, guid: 26848d8575ff8894c83c50829dbe7299, type: 3}
+  - {fileID: 7479944466907430929, guid: 5ddb4a56d169ccb48a83fb62d8e40ee2, type: 3}
   <PropDensity>k__BackingField: 0.15
   <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 0

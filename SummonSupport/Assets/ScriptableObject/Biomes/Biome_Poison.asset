@@ -60,6 +60,8 @@ MonoBehaviour:
   - {fileID: 8992915155461141084, guid: 1c8de13bbb6f14745b0027b92f6da82a, type: 3}
   - {fileID: 3464091192887240, guid: ce8fe76425663044da1f48ff94054bc4, type: 3}
   - {fileID: 805698905189333603, guid: e669af1b2d8b3854d8a7bebb98f72b74, type: 3}
+  - {fileID: 7479944466907430929, guid: 5ddb4a56d169ccb48a83fb62d8e40ee2, type: 3}
+  - {fileID: 6852426596676838883, guid: b3330e87037e33b4391cb3233b893edf, type: 3}
   <PropDensity>k__BackingField: 0.15
   <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 0
@@ -80,6 +82,7 @@ MonoBehaviour:
   - {fileID: 856754605309222973, guid: 3388c2193e6a56841b1082aa7f3f5844, type: 3}
   - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
   - {fileID: 5717508159897787838, guid: df6a05fda4102d747b6020ec8aad69b1, type: 3}
+  - {fileID: 4002574346577354183, guid: 2e36e4a70793af444ae93b9e9ea6b32e, type: 3}
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 1
   <Notes>k__BackingField:
