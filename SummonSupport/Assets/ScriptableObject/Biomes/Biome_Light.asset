@@ -46,15 +46,16 @@ MonoBehaviour:
   <WallColor>k__BackingField: {r: 0.44117647, g: 0.44117647, b: 0.37058824, a: 1}
   <Props>k__BackingField:
   - {fileID: 1201714579218741076, guid: 5e4d1dbd0aea7214db038f6747981511, type: 3}
-  - {fileID: 5664991172181172414, guid: d100851758d4d9943ad9e1b7ecac8b30, type: 3}
+  - {fileID: 5761210248943296074, guid: dac6de3a3abb5274e98e6c56a546c1c7, type: 3}
+  - {fileID: 1080035770697538961, guid: 995d98503bae4f442bed5e6aa24f97bb, type: 3}
+  - {fileID: 3313259068990887020, guid: 04c95df659e46e343a87b60041f4b624, type: 3}
+  - {fileID: 4584317591296502401, guid: 26fe9c3de7115fb48bc7e8204ddfb418, type: 3}
+  - {fileID: 6653634858591700199, guid: dcddaff2b3f955345aa4ccccd0577266, type: 3}
+  - {fileID: 6050852268077066058, guid: ecdd03420d7c96e4ab5a2a97925570e9, type: 3}
+  - {fileID: 8946136406241473958, guid: ef034cd534e61bb4e9d5a8e4ae96e721, type: 3}
+  - {fileID: 2985732456783537023, guid: 3c329fa329f78774b83f3753f7c32ef4, type: 3}
   <PropDensity>k__BackingField: 0.15
-  <Creatures>k__BackingField:
-  - {fileID: 1552267116790215920, guid: 81a484d2eebdace418968ca39ba21a86, type: 3}
-  - {fileID: 8852634478417728053, guid: 2c4381ebdae7d9946ad423f08dabc809, type: 3}
-  <PhysicalShare>k__BackingField: 25
-  <PhysicalType>k__BackingField: 1
-  <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Light room.)'
+  <MountainPropDensity>k__BackingField: 0.75
   <Elevation>k__BackingField: 0
   <MountainHeight>k__BackingField: 30
   <MountainRadius>k__BackingField: 70
@@ -66,8 +67,15 @@ MonoBehaviour:
   <PoolRadiusMin>k__BackingField: 2
   <PoolRadiusMax>k__BackingField: 4
   <PoolDepth>k__BackingField: 0.5
-  <PoolColor>k__BackingField: {r: 0.15, g: 0.35, b: 0.6, a: 1}
-  <PoolGlow>k__BackingField: 0
+  <PoolColor>k__BackingField: {r: 0.30796006, g: 0.97735846, b: 0.87836856, a: 1}
+  <PoolGlow>k__BackingField: 0.3
   <PoolDamagePerSecond>k__BackingField: 0
+  <Creatures>k__BackingField:
+  - {fileID: 1552267116790215920, guid: 81a484d2eebdace418968ca39ba21a86, type: 3}
+  - {fileID: 8852634478417728053, guid: 2c4381ebdae7d9946ad423f08dabc809, type: 3}
+  <PhysicalShare>k__BackingField: 25
+  <PhysicalType>k__BackingField: 1
+  <Notes>k__BackingField:
+  - '(Placeholder: a handwritten note lying in the Light room.)'
   <VillagerLore>k__BackingField:
   - '(Placeholder: a line a villager says of the Light lands.)'

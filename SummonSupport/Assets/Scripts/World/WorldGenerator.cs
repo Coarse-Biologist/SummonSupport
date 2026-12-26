@@ -673,7 +673,7 @@ public class WorldGenerator : NetworkBehaviour
             Vector3 side = new(-along.z, 0f, along.x); // previously Vector3 side = new(along.z, 0f, -along.x);
             for (int s = -1; s <= 1; s += 2)
             {
-                for (float roll = chancePerPoint; roll > 0f; roll--)
+                for (float roll = chancePerPoint / 4; roll > 0f; roll--) //Divided by four to decrease outside-path props
                 {
                     // Every roll is drawn before anything is skipped, so a seed always gives the same world.
                     if (random.NextDouble() > roll) continue;
@@ -706,10 +706,10 @@ public class WorldGenerator : NetworkBehaviour
                 if (prefab == null) continue;
 
                 float radius = PropRadius(prefab) * scale;
-                float across = path.Width * 0.5f - radius - propClearance;
-                if (across <= 0f) continue;
+                float across = path.Width * 0.5f;// - radius - propClearance;
+                //if (across <= 0f) continue;
                 Vector3 position = path.Points[k] + side * (sideways * across) + along * alongOffset;
-                if (!terrain.InRegion(position, radius, region)) continue;
+                //if (!terrain.InRegion(position, radius, region)) continue;
                 position.y = terrain.GroundHeightAt(position);
                 GameObject prop = Instantiate(prefab, position, Quaternion.Euler(0f, yaw, 0f) * prefab.transform.rotation, holder);
                 prop.transform.localScale = prefab.transform.localScale * scale;
