@@ -2424,7 +2424,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 141.38422, y: 49.484474}
+  m_LightCookieOffset: {x: 697.0577, y: 243.97018}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0
