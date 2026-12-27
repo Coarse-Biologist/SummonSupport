@@ -143,12 +143,12 @@ MonoBehaviour:
   guardPostInset: 0.8
   guardCenterSpread: 0.3
   guardSpacing: 2.5
-  guardHitpoints: 250
+  guardHitpoints: 100
   guardPower: 150
   guardHealthRegeneration: 1
   guardPowerRegeneration: 2
   guardPhysicalResistance: 10
-  guardMoveSpeed: 6
+  guardMoveSpeed: 5
   guardLevelsPerVillage: 1
   guardDetectionRadius: 25
   guardDefenceMargin: 8
@@ -182,7 +182,7 @@ MonoBehaviour:
   villagerFleeDistance: 12
   villagerCorpseSeconds: 60
   villagerResurrectHitpoints: 0.5
-  bossHitpoints: 4000
+  bossHitpoints: 500
   bossHitpointsPerExtraPlayer: 0.6
   bossPower: 1500
   bossHealthRegeneration: 0
@@ -268,7 +268,7 @@ MonoBehaviour:
   - 10
   - 10
   - 10
-  statusEffectModCosts: 00000000c8000000c8000000c8000000
+  statusEffectModCosts: 00000000640000006400000064000000
   chillSlowPerStack: 0.2
   chillFreezeAboveStacks: 4
   knockBackForcePerStack: 20
@@ -298,7 +298,7 @@ MonoBehaviour:
   searingBurnDamage: 10
   slipperyDashDurationScale: 2
   broodStacksToHatch: 5
-  broodHatchChancePerStack: 0.1
+  broodHatchChancePerStack: 0.2
   broodHatchSeconds: 2
   broodEggRadius: 2.5
   maxHatchlingsPerLeader: 10

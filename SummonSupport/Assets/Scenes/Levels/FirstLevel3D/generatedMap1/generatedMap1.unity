@@ -918,7 +918,7 @@ MonoBehaviour:
     GuardsMin: 4
     GuardsMax: 8
     VillagersMin: 10
-    VillagersMax: 18
+    VillagersMax: 15
     ArenaRadius: 40
     ArenaHeight: 4
     ArenaPassageLength: 12
@@ -2424,7 +2424,7 @@ MonoBehaviour:
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
   m_LightCookieSize: {x: 90, y: 90}
-  m_LightCookieOffset: {x: 697.0577, y: 243.97018}
+  m_LightCookieOffset: {x: 301.27597, y: 105.44658}
   m_SoftShadowQuality: 0
   m_RenderingLayersMask:
     serializedVersion: 0
