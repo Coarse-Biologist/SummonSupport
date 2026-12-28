@@ -193,9 +193,23 @@ public partial class MultiplayerSmokeTest
         yield return Click("Back");
         ScreenShot($"bench{visit}");
         yield return new WaitForSecondsRealtime(0.5f);
+        // Everyone's power is spent before the first storm, so its restoring shows.
+        if (visit == 1 && NetworkSession.IsAuthority) foreach (LivingBeing defender in Defenders()) defender.SetAttribute(AttributeType.CurrentPower, 5f);
+        yield return new WaitForSecondsRealtime(1f);
+        Log($"PLAY power before storm {visit}: {PowerOfDefenders()}");
         yield return Click("All ready");
         Log($"PLAY said ready for storm {visit}: atBench={bench.InUse} timeScale={Time.timeScale}");
+        for (float wait = 0f; wait < 60f && Me.GetPoolShare(AttributeType.CurrentPower) < 0.95f; wait += Time.unscaledDeltaTime) yield return null;
+        yield return new WaitForSecondsRealtime(0.5f);
+        ScreenShot($"power{visit}");
+        Log($"PLAY power restored for storm {visit}: {PowerOfDefenders()}");
     }
+
+    private static IEnumerable<LivingBeing> Defenders() =>
+        FindObjectsByType<LivingBeing>(FindObjectsSortMode.InstanceID).Where(b => !b.Dead && b is (PlayerStats or MinionStats or GuardStats));
+
+    private static string PowerOfDefenders() =>
+        string.Join(" ", Defenders().Select(b => $"{b.GetType().Name}={b.GetAttribute(AttributeType.CurrentPower):F0}/{b.GetAttribute(AttributeType.MaxPower):F0}"));
 
     // A new minion from all the organs and ether, and the least core power, which the abilities need.
     private static IEnumerator CraftMinion()
