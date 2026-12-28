@@ -301,7 +301,7 @@ MonoBehaviour:
   <CurrentLevel>k__BackingField: 1
   <CurrentXP>k__BackingField: 0
   <MaxXP>k__BackingField: 100
-  <SkillPoints>k__BackingField: 100
+  <SkillPoints>k__BackingField: 1
 --- !u!1 &7538319549239340809
 GameObject:
   m_ObjectHideFlags: 0

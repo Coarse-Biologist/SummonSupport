@@ -14,7 +14,7 @@ public class CharacterCreationProfile_SO : ScriptableObject
     [SerializeField] private List<Element> selectableElements = new();
 
     [Header("Starting values for the chosen element")]
-    [SerializeField] private int startingKnowledge = 10;
+    [SerializeField] private int startingKnowledge = 25;
     [SerializeField] private float startingAffinity = 10;
 
     [Header("Starting minions")]

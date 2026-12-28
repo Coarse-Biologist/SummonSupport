@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: DefaultCharacterCreationProfile
   m_EditorClassIdentifier: 
   selectableElements: []
-  startingKnowledge: 10
+  startingKnowledge: 25
   startingAffinity: 10
   starterMinions:
   - displayName: Flesh Atronach

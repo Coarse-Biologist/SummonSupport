@@ -13,7 +13,7 @@ public class PlayerProgression : MonoBehaviour
     [field: SerializeField] public int CurrentLevel { private set; get; } = 1;
     [field: SerializeField] public float CurrentXP { private set; get; } = 0;
     [field: SerializeField] public float MaxXP { private set; get; } = 100;
-    [field: SerializeField] public int SkillPoints { private set; get; } = 100;
+    [field: SerializeField] public int SkillPoints { private set; get; } = 1;
     /// <summary>How many of the party's skill point lessons (PartyImprovement.SkillPoints) this player has had their points for.</summary>
     public int SkillPointLessonsReceived { private set; get; }
     /// <summary>Current or maximum XP changed.</summary>

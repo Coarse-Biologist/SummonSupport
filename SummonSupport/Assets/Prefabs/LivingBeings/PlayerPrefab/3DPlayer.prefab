@@ -75,9 +75,9 @@ MonoBehaviour:
   <MaxHP>k__BackingField: 100
   <Overshield>k__BackingField: 0
   <CurrentHP>k__BackingField: 100
-  <MaxPower>k__BackingField: 900
+  <MaxPower>k__BackingField: 250
   <PowerSurge>k__BackingField: 0
-  <CurrentPower>k__BackingField: 900
+  <CurrentPower>k__BackingField: 250
   <TickRateRegenerationInSeconds>k__BackingField: 2
   <HealthRegeneration>k__BackingField: 2
   <PowerRegeneration>k__BackingField: 2
@@ -196,7 +196,7 @@ MonoBehaviour:
   - craftingPotential: 0
     value: 10
   - craftingPotential: 1
-    value: 10
+    value: 100
   - craftingPotential: 2
     value: 10
   knownTools: 
@@ -636,7 +636,7 @@ MonoBehaviour:
   <CurrentLevel>k__BackingField: 1
   <CurrentXP>k__BackingField: 0
   <MaxXP>k__BackingField: 100
-  <SkillPoints>k__BackingField: 100
+  <SkillPoints>k__BackingField: 1
 --- !u!1 &7538319549239340809
 GameObject:
   m_ObjectHideFlags: 0
