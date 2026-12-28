@@ -73,7 +73,7 @@ public static partial class BalanceReport
         BalanceSettings_SO b = BalanceSettings_SO.Current;
         sb.AppendLine();
         sb.AppendLine("## Ability strength (ability_strength.csv)");
-        sb.AppendLine($"Strength = (damage + healing x {F(b.HealStrengthMultiplier)}) per cast x targets (areas: {F(b.AssumedTargetsInArea, 1)}) + {F(b.StrengthPerEffect, 0)} per effect, " +
+        sb.AppendLine($"Strength = (damage + healing x {F(b.HealStrengthMultiplier)}) per cast x targets (areas: {F(b.AssumedTargetsInArea, 1)}) + {F(b.StrengthPerEffect, 0)} per effect + {F(b.StrengthPerAllyTeleport, 0)} for a teleport to an ally, " +
                       $"x {F(b.RangedStrengthMultiplier)} if ranged (> {F(b.MeleeRange, 0)} m). Suggested cost = strength x {F(b.PowerPerStrength)}. " +
                       $"DPS/HPS at the ability's cooldown (at most one cast per {F(b.FastestCastSeconds, 1)} s), listed (full-affinity) values.");
         sb.AppendLine();

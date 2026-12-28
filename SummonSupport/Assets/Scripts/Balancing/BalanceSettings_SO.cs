@@ -193,6 +193,9 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float healStrengthMultiplier = 1f;
     [Tooltip("Strength added for each status effect or attribute change an ability applies (e.g. slowed, burning, +armor).")]
     [SerializeField, Min(0)] private float strengthPerEffect = 10f;
+    [Tooltip("Strength added for a teleport to an ally: getting to them, out of danger, is worth something besides what it does " +
+             "there. Teleports to enemies are rated by their damage alone.")]
+    [SerializeField, Min(0)] private float strengthPerAllyTeleport = 20f;
     [Tooltip("Seconds per tick for damage and healing over time (creatures and minions regenerate once a second).")]
     [SerializeField, Min(0.05f)] private float overTimeTickSeconds = 1f;
     [Tooltip("Fastest an ability is assumed to be cast, in seconds, however short its cooldown (the creature AI tries once a second).")]
@@ -626,6 +629,7 @@ public class BalanceSettings_SO : ScriptableObject
     public float RangedStrengthMultiplier => rangedStrengthMultiplier;
     public float HealStrengthMultiplier => healStrengthMultiplier;
     public float StrengthPerEffect => strengthPerEffect;
+    public float StrengthPerAllyTeleport => strengthPerAllyTeleport;
     public float OverTimeTickSeconds => overTimeTickSeconds;
     public float FastestCastSeconds => fastestCastSeconds;
     public float SecondsInsideArea => secondsInsideArea;

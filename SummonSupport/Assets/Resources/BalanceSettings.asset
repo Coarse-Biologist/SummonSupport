@@ -111,6 +111,7 @@ MonoBehaviour:
   rangedStrengthMultiplier: 1.25
   healStrengthMultiplier: 0.6
   strengthPerEffect: 10
+  strengthPerAllyTeleport: 20
   overTimeTickSeconds: 1
   fastestCastSeconds: 1
   secondsInsideArea: 2

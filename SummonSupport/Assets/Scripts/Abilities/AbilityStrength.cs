@@ -7,7 +7,7 @@ using UnityEngine;
 /// hits, what a status effect is worth...) is in the balance settings (BalanceSettings_SO, "Ability strength and cost").
 ///
 /// Strength is the harm plus healing one cast can do, assuming an area hits a few beings and counting a bonus for range
-/// and for each status or attribute effect. It uses the listed values: a caster's affinity scales elemental damage in
+/// for each status or attribute effect, and for a teleport to an ally. It uses the listed values: a caster's affinity scales elemental damage in
 /// play (CombatStatHandler.CasterAffinityDamageScale), which is the caster's investment, not the ability's price.
 /// Beams are rated per second while held, and their cost is per second too. Over-time effects of areas (auras, traps,
 /// meteors...) only run while a being is inside, so they count for the seconds a being is assumed to stay there.
@@ -25,7 +25,7 @@ public static class AbilityStrength
         public float Targets;
         public int Effects;
         public bool Ranged, Beam;
-        /// <summary>Damage plus healing of one cast (beams: per second), with the area, range and effect bonuses.</summary>
+        /// <summary>Damage plus healing of one cast (beams: per second), with the area, range, effect and ally teleport bonuses.</summary>
         public float Strength;
         /// <summary>Casts per second at the ability's cooldown (beams: 1).</summary>
         public float CastsPerSecond;
@@ -54,7 +54,8 @@ public static class AbilityStrength
 
         float hits = e.Beam ? 1f / Mathf.Max(0.05f, ((BeamAbility)ability).TickRate) : 1f; // beams: hits per second
         float rangeBonus = e.Ranged ? Balance.RangedStrengthMultiplier : 1f;
-        e.Strength = ((damage + heal * Balance.HealStrengthMultiplier) * e.Targets * hits + effects * Balance.StrengthPerEffect) * rangeBonus;
+        float movement = ability is TeleportAbility && ability.AbilityTypeTag == AbilityTypeTag.BuffsTarget ? Balance.StrengthPerAllyTeleport : 0f;
+        e.Strength = ((damage + heal * Balance.HealStrengthMultiplier) * e.Targets * hits + effects * Balance.StrengthPerEffect + movement) * rangeBonus;
 
         e.CastsPerSecond = e.Beam ? 1f : 1f / Mathf.Max(Balance.FastestCastSeconds, ability.Cooldown);
         e.DamagePerSecond = damage * e.Targets * hits * e.CastsPerSecond;
