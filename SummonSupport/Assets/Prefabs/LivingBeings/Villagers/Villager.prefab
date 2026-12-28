@@ -3476,7 +3476,7 @@ MonoBehaviour:
   <MaxPower>k__BackingField: 100
   <PowerSurge>k__BackingField: 0
   <CurrentPower>k__BackingField: 100
-  <TickRateRegenerationInSeconds>k__BackingField: 0.2
+  <TickRateRegenerationInSeconds>k__BackingField: 1
   <HealthRegeneration>k__BackingField: 1
   <PowerRegeneration>k__BackingField: 1
   affinities:
