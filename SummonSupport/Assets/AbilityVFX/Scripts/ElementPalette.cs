@@ -28,6 +28,9 @@ public struct ElementPalette
     /// <summary>Kit palette for non-elemental helpful abilities (heals, buffs).</summary>
     public static readonly ElementPalette Heal = new(C(.10f, .45f, .20f), C(.40f, .95f, .45f), C(.95f, 1f, .75f), C(1f, .88f, .40f), 2.2f);
 
+    /// <summary>Kit palette for power given back: the heal's look in blue.</summary>
+    public static readonly ElementPalette Power = new(C(.08f, .22f, .60f), C(.25f, .55f, 1f), C(.75f, .92f, 1f), C(.40f, .85f, 1f), 2.2f);
+
     /// <summary>Kit palette for abilities with no element (physical).</summary>
     public static readonly ElementPalette Physical = new(C(.32f, .30f, .29f), C(.75f, .72f, .68f), C(1f, .97f, .90f), C(1f, .85f, .60f), 1.2f);
 

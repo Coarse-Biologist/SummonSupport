@@ -70,9 +70,15 @@ public static class AbilityVfx
     {
         Element element = ElementOf(ability);
         AbilityVfxSettings s = Settings;
-        if (element == Element.None && IsHelpful(ability)) return s != null ? s.GetHealPalette() : ElementPalette.Heal;
+        if (element == Element.None && IsHelpful(ability))
+        {
+            if (ability.TargetEffects.RestoredPool() == AttributeType.CurrentPower) return PowerPalette;
+            return s != null ? s.GetHealPalette() : ElementPalette.Heal;
+        }
         return s != null ? s.GetPalette(element) : ElementPalette.Default(element);
     }
+
+    static ElementPalette PowerPalette => Settings != null ? Settings.GetPowerPalette() : ElementPalette.Power;
 
     public static ElementPalette PaletteOf(Element element)
     {
@@ -175,9 +181,23 @@ public static class AbilityVfx
     public static void Heal(Ability ability, Transform target)
     {
         if (target == null || !Enabled(s => s.ImpactEffects) || !UnderFrameBudget()) return;
+        PlayHeal(PaletteOf(ability), target);
+    }
+
+    /// <summary>
+    /// Power given back without an ability (before a storm): the healing effect in blue. It is not part of the
+    /// per-frame budget, so everyone who gets power at once shows it.
+    /// </summary>
+    public static void PowerRestored(Transform target)
+    {
+        if (target == null || !Enabled(s => s.ImpactEffects)) return;
+        PlayHeal(PowerPalette, target);
+    }
+
+    static void PlayHeal(ElementPalette palette, Transform target)
+    {
         AbilityVfxRunner runner = AbilityVfxRunner.Instance;
         if (runner == null) return;
-        ElementPalette palette = PaletteOf(ability);
         runner.Play(VfxKind.Heal, target.position, Quaternion.identity, palette, 1f, follow: null);
         if (Enabled(s => s.ImpactLights))
             runner.FlashLight(target.position + Vector3.up, palette.Mid, 3f, 2f, 0.25f);

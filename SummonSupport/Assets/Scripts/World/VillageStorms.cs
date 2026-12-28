@@ -201,7 +201,10 @@ public class VillageStorms : NetworkBehaviour
     private void ShowPowerRestored()
     {
         foreach (LivingBeing defender in Defenders())
+        {
             AbilityVfx.PlayPrefab(powerRestoreEffect, defender.transform.position, Quaternion.identity, defender.transform);
+            AbilityVfx.PowerRestored(defender.transform);
+        }
     }
 
     // The living players, minions and guards.

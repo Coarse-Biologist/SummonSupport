@@ -49,6 +49,8 @@ public class AbilityVfxSettings : ScriptableObject
     public List<PaletteOverride> PaletteOverrides = new();
     public bool OverrideHealPalette;
     public ElementPalette HealPalette = ElementPalette.Heal;
+    public bool OverridePowerPalette;
+    public ElementPalette PowerPalette = ElementPalette.Power;
 
     public ElementPalette GetPalette(Element element)
     {
@@ -58,4 +60,6 @@ public class AbilityVfxSettings : ScriptableObject
     }
 
     public ElementPalette GetHealPalette() => OverrideHealPalette ? HealPalette : ElementPalette.Heal;
+
+    public ElementPalette GetPowerPalette() => OverridePowerPalette ? PowerPalette : ElementPalette.Power;
 }
