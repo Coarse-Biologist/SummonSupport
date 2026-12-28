@@ -882,7 +882,7 @@ public class WorldGenerator : NetworkBehaviour
     // What each machine places itself: the handwritten notes lying about the village (inside its cottages' ring), its
     // rooms (round their chests) and its boss arena (round the boss, out of its pools). Scattered from the village's
     // seed, they lie in the same places for everyone. On the flat test plane, only the village's.
-    // In each of these places the first note may teach the party something (PartyLessons).
+    // Each may teach the party something (PartyLessons).
     private void PlaceNotes(VillageWorld world)
     {
         if (notePrefab == null) return;
@@ -897,13 +897,14 @@ public class WorldGenerator : NetworkBehaviour
     }
 
     // Notes on the ground between two distances from a centre, each at a seeded spot apart from the others and out of
-    // the pools, turned every which way. The first one can teach (NotePlace).
-    private void ScatterNotes(VillageWorld world, string[] notes, Vector3 center, float nearest, float farthest, System.Random random, NotePlace? place)
+    // the pools, turned every which way.
+    private void ScatterNotes(VillageWorld world, string[] notes, Vector3 center, float nearest, float farthest, System.Random random, NotePlace place)
     {
         if (notes == null) return;
         List<Vector3> placed = new();
-        foreach (string note in notes)
+        for (place.Number = 0; place.Number < notes.Length; place.Number++)
         {
+            string note = notes[place.Number];
             if (string.IsNullOrWhiteSpace(note)) continue;
             bool found = false;
             for (int attempt = 0; attempt < NoteTries && !found; attempt++)
@@ -916,7 +917,6 @@ public class WorldGenerator : NetworkBehaviour
                 found = true;
                 Quaternion lying = Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f);
                 Instantiate(notePrefab, OnGround(world, spot), lying, world.Root).GetComponent<LoreNote>().Write(note, place);
-                place = null;
             }
             if (!found) Debug.LogWarning($"[World] village {world.Layout.Index + 1}: no room for a note near {center}; it is left out.", this);
         }

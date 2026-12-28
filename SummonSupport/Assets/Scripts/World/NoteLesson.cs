@@ -9,21 +9,23 @@ public enum NotePlaceKind
     Village = 2,
 }
 
-/// <summary>Where a note that can teach lies. The same places are in every world of a game, so each teaches only once.</summary>
+/// <summary>Which note it is: where it lies, and which of the notes written for that place. They are the same in every world of a game, so each teaches only once.</summary>
 [Serializable]
 public struct NotePlace : IEquatable<NotePlace>, INetworkSerializeByMemcpy
 {
     public NotePlaceKind Kind;
     /// <summary>The room's element, or the village's index.</summary>
     public int Index;
+    /// <summary>Its entry in the place's list of notes.</summary>
+    public int Number;
 
     public static NotePlace Room(Element element) => new() { Kind = NotePlaceKind.Room, Index = (int)element };
     public static NotePlace BossArena(int village) => new() { Kind = NotePlaceKind.BossArena, Index = village };
     public static NotePlace Village(int village) => new() { Kind = NotePlaceKind.Village, Index = village };
 
-    public bool Equals(NotePlace other) => Kind == other.Kind && Index == other.Index;
+    public bool Equals(NotePlace other) => Kind == other.Kind && Index == other.Index && Number == other.Number;
     public override bool Equals(object other) => other is NotePlace place && Equals(place);
-    public override int GetHashCode() => ((int)Kind * 397) ^ Index;
+    public override int GetHashCode() => ((((int)Kind * 397) ^ Index) * 397) ^ Number;
 }
 
 /// <summary>
@@ -42,22 +44,21 @@ public struct NoteLesson : INetworkSerializeByMemcpy
     public bool Teaches => Category != AbilityCategory.None || Improvement != PartyImprovement.None;
 
     /// <summary>
-    /// What the note in this place teaches a party that can craft these kinds of ability, by the balance settings: nothing,
-    /// a kind it cannot craft yet, or an improvement (always, once it can craft every kind).
-    /// The rolls depend only on the game and the place, so loading a save does not change them.
+    /// What this note teaches a party that can craft these kinds of ability, by the chances in the balance settings: a kind
+    /// it cannot craft yet (or an improvement, once it can craft every kind), an improvement, or nothing.
+    /// The rolls depend only on the game and the note, so loading a save does not change them.
     /// </summary>
     public static NoteLesson Draw(int gameSeed, NotePlace place, Predicate<AbilityCategory> canCraft)
     {
         Random random = new(Mix(gameSeed, place));
-        bool teaches = random.NextDouble() < Balance.NoteChance(place.Kind);
-        bool improvementFirst = random.NextDouble() < Balance.NoteImprovementChance;
-        double roll = random.NextDouble();
+        double outcome = random.NextDouble();
+        double pick = random.NextDouble();
 
         NoteLesson lesson = new() { Place = place };
-        if (!teaches) return lesson;
-        if (!improvementFirst) lesson.Category = PickCategory(roll, canCraft);
-        if (!lesson.Teaches) lesson.Improvement = PickImprovement(roll);
-        if (!lesson.Teaches) lesson.Category = PickCategory(roll, canCraft); // no improvement is switched on
+        float abilityChance = Balance.NoteAbilityChance(place.Kind);
+        if (outcome >= abilityChance + Balance.NoteImprovementChance(place.Kind)) return lesson; // only lore
+        if (outcome < abilityChance) lesson.Category = PickCategory(pick, canCraft);
+        if (!lesson.Teaches) lesson.Improvement = PickImprovement(pick);
         return lesson;
     }
 
@@ -113,7 +114,7 @@ public struct NoteLesson : INetworkSerializeByMemcpy
         return picked;
     }
 
-    // Neighbouring seeds give System.Random related first rolls, so the place is mixed well into the game's seed.
+    // Neighbouring seeds give System.Random related first rolls, so the note is mixed well into the game's seed.
     private static int Mix(int gameSeed, NotePlace place)
     {
         unchecked
@@ -121,6 +122,7 @@ public struct NoteLesson : INetworkSerializeByMemcpy
             uint hash = (uint)gameSeed;
             hash = (hash ^ (uint)place.Kind) * 16777619u;
             hash = (hash ^ (uint)place.Index) * 16777619u;
+            hash = (hash ^ (uint)place.Number) * 16777619u;
             hash = (hash ^ (hash >> 15)) * 0x85ebca6bu;
             hash = (hash ^ (hash >> 13)) * 0xc2b2ae35u;
             return (int)(hash ^ (hash >> 16));

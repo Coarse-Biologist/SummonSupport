@@ -145,7 +145,7 @@ public class Biome_SO : ScriptableObject
     [field: SerializeField] public PhysicalType PhysicalType { get; private set; } = PhysicalType.Bludgeoning;
 
     [field: Header("Room")]
-    [field: Tooltip("Handwritten notes lying about this element's room, one for each. Write only the lore: the game adds what the first note that lies here teaches, if it does (in purple, e.g. \"You can now craft Aura abilities.\") after it.")]
+    [field: Tooltip("Handwritten notes lying about this element's room, one for each. Write only the lore: the game adds what a note teaches, if it does (in purple, e.g. \"You can now craft Aura abilities.\") after it.")]
     [field: SerializeField, TextArea(3, 10)] public string[] Notes { get; private set; } = new string[0];
 
     [field: Header("Villagers")]

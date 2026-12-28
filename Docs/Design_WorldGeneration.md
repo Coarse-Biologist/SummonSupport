@@ -214,19 +214,19 @@ The difficulty picked at game start still adds creatures and levels, as before.
   `Notes` on each `Biome_SO` (rooms), and `Notes` and `ArenaNotes` per village in `Resources/Lore`.
 - **What notes teach** (`PartyLessons` on the AlchemySystems prefab, `NoteLesson`). All numbers are in the balance
   settings, under *Notes*.
-  - The first note of each elemental room, boss arena and village can teach the whole party something, with a chance per
-    sort of place (`roomNoteChance` 75%, `bossNoteChance` and `villageNoteChance` 100%). It says what in purple after its
-    text. A place without a written note teaches nothing.
+  - Every note rolls for itself: a chance to teach the whole party a kind of ability (`noteAbilityChances`), a chance to
+    give it an improvement (`noteImprovementChances`), each 20% and set per sort of place (room, boss arena, village).
+    The rest are only lore. A note that teaches says what in purple after its text. More written notes mean more chances.
   - **Kinds of ability.** A new character knows only First-Aid, and the party can craft no kind of ability, Melee
     included (`AbilityCategory`, 10 kinds, one for each ability class). A note teaches a kind nobody can craft yet; the
     chance of each is 1 / (average `AbilityStrength` of the kind) ^ `strongCategoryRarity`. The bench offers only what
     the party can craft and names the rest; `AlchemyHandler.ConcoctAbility` refuses them.
   - **Improvements** (`PartyImprovement`): ether, organ and core efficiency, knowledge gain, damage, healing and skill
-    points. They add up each time they are taught. They come once every kind of ability is known, or earlier by
-    `noteImprovementChance`. `improvementAmounts` and `improvementWeights` set what each gives and how likely it is.
+    points. They add up each time they are taught. A
+    note that would teach a kind of ability gives one instead once every kind is known. `improvementAmounts` and `improvementWeights` set what each gives and how likely it is.
     Whatever an improvement changes asks `PartyLessons.Multiplier`. Damage and healing count for the whole players' side
     (players, minions, guards), as ability mods do. Skill points go to each player once, also to those who join later.
-  - **Once per game.** A lesson belongs to its place (`NotePlace`: the Heat room, village 2...), not to the world. Each
+  - **Once per game.** A lesson belongs to its note (`NotePlace`: the Heat room's first, village 2's second...), not to the world. Each
     teaches once per save, though a loaded game has a new world; read again, it says the same. The rolls come from the
     game's own saved seed (`GameSession.NoteSeed`), so loading does not roll them again.
   - The host decides and tells every machine; players who join later get everything. It is saved with the session

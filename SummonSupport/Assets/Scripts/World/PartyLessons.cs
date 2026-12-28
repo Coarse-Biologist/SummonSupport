@@ -65,7 +65,7 @@ public class PartyLessons : NetworkBehaviour
 
     #region Reading notes
     /// <summary>
-    /// The local player reads the note in this place. onRead gets what it teaches, which may be nothing; for a client, once
+    /// The local player reads this note. onRead gets what it teaches, which may be nothing; for a client, once
     /// the host has answered.
     /// </summary>
     public void ReadNote(NotePlace place, Action<NoteLesson> onRead)

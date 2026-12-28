@@ -36,7 +36,7 @@ public class Lore_SO : ScriptableObject
     {
         [Tooltip("What villagers of this village say of the story so far. Each villager says one line, dealt from these and the Villager Lore of the elements of the village's paths.")]
         [TextArea(2, 6)] public string[] VillagerLines = new string[0];
-        [Tooltip("Handwritten notes lying about the village, one for each. Write only the lore: the game adds what the first note that lies here teaches, if it does (in purple, e.g. \"You can now craft Aura abilities.\") after it.")]
+        [Tooltip("Handwritten notes lying about the village, one for each. Write only the lore: the game adds what a note teaches, if it does (in purple, e.g. \"You can now craft Aura abilities.\") after it.")]
         [TextArea(3, 10)] public string[] Notes = new string[0];
         [Tooltip("Handwritten notes lying about the village's boss arena, one for each. Write only the lore, as for the village's.")]
         [TextArea(3, 10)] public string[] ArenaNotes = new string[0];

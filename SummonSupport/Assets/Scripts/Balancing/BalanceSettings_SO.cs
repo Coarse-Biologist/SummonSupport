@@ -283,13 +283,15 @@ public class BalanceSettings_SO : ScriptableObject
     #endregion
 
     #region Notes: what they teach
-    [Header("Notes: chance to teach (the first note of each place; where none is written, nothing)")]
-    [Tooltip("Chance that the note in an elemental path's end room teaches the party something (1 = 100%).")]
-    [SerializeField, Range(0, 1)] private float roomNoteChance = 0.75f;
-    [Tooltip("Chance that the note in a village's boss arena teaches the party something (1 = 100%).")]
-    [SerializeField, Range(0, 1)] private float bossNoteChance = 1f;
-    [Tooltip("Chance that the note lying about a village teaches the party something (1 = 100%, 0: village notes are only lore).")]
-    [SerializeField, Range(0, 1)] private float villageNoteChance = 1f;
+    [Header("Notes: chance to teach (each note rolls once per game; the rest are only lore)")]
+    [Tooltip("Chance that a note teaches the party a new kind of ability, by where it lies (0.2 = 20%). " +
+             "Once the party can craft every kind, it gives an improvement instead.")]
+    [SerializeField, Range(0, 1), NamedByEnum(typeof(NotePlaceKind))] private float[] noteAbilityChances = DefaultNoteChances();
+    [Tooltip("Chance that a note gives the party an improvement, by where it lies (0.2 = 20%), beside the chance of a kind of ability.")]
+    [SerializeField, Range(0, 1), NamedByEnum(typeof(NotePlaceKind))] private float[] noteImprovementChances = DefaultNoteChances();
+
+    private static float[] DefaultNoteChances() => FitToEnum<float>(null, typeof(NotePlaceKind), DefaultNoteChance);
+    private static float DefaultNoteChance(int place) => 0.2f;
 
     [Header("Notes: kinds of ability")]
     [Tooltip("How much rarer notes teach the stronger kinds of ability (projectile, aura, beam...; a kind's strength is the average " +
@@ -298,9 +300,6 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Range(0, 4)] private float strongCategoryRarity = 0.5f;
 
     [Header("Notes: improvements")]
-    [Tooltip("Chance that a note that teaches gives an improvement while there are kinds of ability left to learn. " +
-             "0: improvements only come once the party can craft every kind; 1: the party never learns kinds of ability.")]
-    [SerializeField, Range(0, 1)] private float noteImprovementChance = 0f;
     [Tooltip("What one lesson of each improvement gives, in percent (10 = 10% more; two of them, 20%). Skill Points: points for each player. " +
              "Percentages already learned change with this.")]
     [SerializeField, Min(0), NamedByEnum(typeof(PartyImprovement))] private float[] improvementAmounts = DefaultImprovementAmounts();
@@ -607,6 +606,8 @@ public class BalanceSettings_SO : ScriptableObject
         statusEffectDurations = FitToEnum(statusEffectDurations, typeof(StatusEffectType), type => DefaultStatusEffectDuration((StatusEffectType)type));
         statusEffectModCosts = FitToEnum(statusEffectModCosts, typeof(StatusEffectCategory), DefaultStatusEffectModCost);
         playerUpgradeCosts = FitToEnum(playerUpgradeCosts, typeof(LevelRewards), DefaultPlayerUpgradeCost);
+        noteAbilityChances = FitToEnum(noteAbilityChances, typeof(NotePlaceKind), DefaultNoteChance);
+        noteImprovementChances = FitToEnum(noteImprovementChances, typeof(NotePlaceKind), DefaultNoteChance);
         improvementAmounts = FitToEnum(improvementAmounts, typeof(PartyImprovement), DefaultImprovementAmount);
         improvementWeights = FitToEnum(improvementWeights, typeof(PartyImprovement), DefaultImprovementWeight);
     }
@@ -695,16 +696,11 @@ public class BalanceSettings_SO : ScriptableObject
     public int RoomAbilityMods => roomAbilityMods;
     public int RoomTools => roomTools;
 
-    /// <summary>Chance that the note in such a place teaches something.</summary>
-    public float NoteChance(NotePlaceKind place) => place switch
-    {
-        NotePlaceKind.Room => roomNoteChance,
-        NotePlaceKind.BossArena => bossNoteChance,
-        NotePlaceKind.Village => villageNoteChance,
-        _ => 0f,
-    };
+    /// <summary>Chance that a note in such a place teaches a kind of ability.</summary>
+    public float NoteAbilityChance(NotePlaceKind place) => noteAbilityChances[(int)place];
+    /// <summary>Chance that a note in such a place gives an improvement.</summary>
+    public float NoteImprovementChance(NotePlaceKind place) => noteImprovementChances[(int)place];
     public float StrongCategoryRarity => strongCategoryRarity;
-    public float NoteImprovementChance => noteImprovementChance;
     /// <summary>What one lesson of the improvement gives: percent, or skill points.</summary>
     public float ImprovementAmount(PartyImprovement improvement) => improvementAmounts[(int)improvement];
     public float ImprovementWeight(PartyImprovement improvement) => improvementWeights[(int)improvement];

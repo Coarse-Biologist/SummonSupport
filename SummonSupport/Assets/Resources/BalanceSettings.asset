@@ -139,11 +139,15 @@ MonoBehaviour:
   stormPathShare: 0.5
   returnTripCreatures: 4
   pathRoamStride: 15
-  roomNoteChance: 0.75
-  bossNoteChance: 1
-  villageNoteChance: 1
+  noteAbilityChances:
+  - 0.2
+  - 0.2
+  - 0.2
+  noteImprovementChances:
+  - 0.2
+  - 0.2
+  - 0.2
   strongCategoryRarity: 0.5
-  noteImprovementChance: 0
   improvementAmounts:
   - 0
   - 10

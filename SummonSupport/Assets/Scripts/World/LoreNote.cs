@@ -4,18 +4,18 @@ using UnityEngine;
 /// A handwritten note lying on the ground in a room, a village or a boss arena (WorldGenerator scatters them from
 /// Biome_SO.Notes and the Lore asset), read with the interact key in the dialogue box. Every machine places its own
 /// from the world's seed, and reading one shows only for the reader.
-/// Some also teach the whole party something (PartyLessons.ReadNote), which it says in purple after the written text.
+/// By chance, some also teach the whole party something (PartyLessons.ReadNote), which it says in purple after the written text.
 /// </summary>
 public class LoreNote : MonoBehaviour, I_Interactable
 {
     private const string Heading = "A handwritten note";
     private const string LessonColor = "#B878FF"; // purple, light enough to read on the dialogue box
     private string text;
-    private NotePlace? place;
+    private NotePlace place;
 
     /// <param name="note">The lore written on it.</param>
-    /// <param name="place">Where it lies, if it is the note there that can teach; null: it is only lore.</param>
-    public void Write(string note, NotePlace? place)
+    /// <param name="place">Which note it is.</param>
+    public void Write(string note, NotePlace place)
     {
         text = note;
         this.place = place;
@@ -29,8 +29,8 @@ public class LoreNote : MonoBehaviour, I_Interactable
         HideInteractionOption();
 
         // Only a player learns, not a minion sent to the note.
-        if (place.HasValue && PartyLessons.Instance != null && PlayerStats.Instance != null && interactor == PlayerStats.Instance.gameObject)
-            PartyLessons.Instance.ReadNote(place.Value, Say);
+        if (PartyLessons.Instance != null && PlayerStats.Instance != null && interactor == PlayerStats.Instance.gameObject)
+            PartyLessons.Instance.ReadNote(place, Say);
         else Say(default);
     }
 
