@@ -10,12 +10,14 @@ using UnityEngine.UIElements;
 /// The tutorial waits for Continue after each of its lines, with the screen dimmed behind them (Ask). Everything else
 /// said (villagers, guards, notes, the player, finished quests) is said over the game, one after another, each line
 /// going by itself a moment after it is written (Say), timed by the Lore asset (Lore_SO.Current).
+/// What is said can hold rich text tags (e.g. &lt;color=#B878FF&gt;), which are never seen half written.
 /// It is the game UI's (UI_DocHandler.Dialogue) and runs on the UI's clock, so it writes on while the game is paused.
 /// </summary>
 public class DialogueBox
 {
     private const long TickMilliseconds = 16;
     private const string DimmedClass = "dialogue-overlay--dimmed";
+    private static readonly char[] TagMarks = { '<', '>' };
 
     private readonly VisualElement overlay;
     private readonly Label speakerLabel;
@@ -25,6 +27,7 @@ public class DialogueBox
     private readonly Queue<(object speaker, string name, string text)> waiting = new(); // Say's lines, in turn
 
     private string words = "";
+    private readonly List<int> letterEnds = new(); // where in the words each letter ends, tags left out
     private float letterSeconds;
     private float startedAt;
     private float writtenAt = -1f;
@@ -119,6 +122,7 @@ public class DialogueBox
     {
         Speaker = speaker;
         words = text ?? "";
+        FindLetters();
         this.letterSeconds = letterSeconds;
         speakerLabel.text = speakerName;
         speakerLabel.style.display = string.IsNullOrEmpty(speakerName) ? DisplayStyle.None : DisplayStyle.Flex;
@@ -139,10 +143,10 @@ public class DialogueBox
     {
         if (!Written)
         {
-            int shown = letterSeconds > 0f ? Mathf.FloorToInt((Time.unscaledTime - startedAt) / letterSeconds) : words.Length;
-            if (shown < words.Length)
+            int shown = letterSeconds > 0f ? Mathf.FloorToInt((Time.unscaledTime - startedAt) / letterSeconds) : letterEnds.Count;
+            if (shown < letterEnds.Count)
             {
-                lineLabel.text = words.Substring(0, shown);
+                lineLabel.text = shown > 0 ? words.Substring(0, letterEnds[shown - 1]) : "";
                 return;
             }
             FinishWriting();
@@ -160,6 +164,26 @@ public class DialogueBox
             if (MenuNavigation.UsingController) continueButton.Focus();
         }
         if (ContinuePressed()) Continue();
+    }
+
+    // A tag is a '<' with a letter or '/' after it, up to the next '>' with no other '<' before it; any other '<' is a
+    // letter like the rest.
+    private void FindLetters()
+    {
+        letterEnds.Clear();
+        for (int i = 0; i < words.Length; i++)
+        {
+            if (words[i] == '<' && i + 1 < words.Length && (char.IsLetter(words[i + 1]) || words[i + 1] == '/'))
+            {
+                int end = words.IndexOfAny(TagMarks, i + 1);
+                if (end > 0 && words[end] == '>')
+                {
+                    i = end;
+                    continue;
+                }
+            }
+            letterEnds.Add(i + 1);
+        }
     }
 
     private void FinishWriting()

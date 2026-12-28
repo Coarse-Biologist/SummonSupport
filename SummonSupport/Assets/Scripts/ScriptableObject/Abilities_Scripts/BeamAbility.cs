@@ -3,6 +3,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Abilities/Beam Ability")]
 public class BeamAbility : Ability
 {
+    public override AbilityCategory Category => AbilityCategory.Beam;
+
     [Header("Beam settings")]
     [field: SerializeField] public GameObject BeamParticleSystem { get; protected set; }
     //[field: SerializeField] public GameObject SpawnEffectOnHit { get; protected set; }

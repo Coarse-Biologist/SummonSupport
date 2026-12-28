@@ -182,7 +182,7 @@ The difficulty picked at game start still adds creatures and levels, as before.
 - **`WorldGenerator`** (`Scripts/World`) is a `NetworkBehaviour` in the scene. It replaces both old generators.
   - A **new seed is drawn for each game**, unless *Use Fixed Seed* is on. Online, the host shares it in a
     `NetworkVariable<int>`. The seed is in the name of the world's root object (`World (seed N)`).
-  - **Every machine builds the static world itself from the seed**: ground, walls, props and lore tablets.
+  - **Every machine builds the static world itself from the seed**: ground, walls, props and handwritten notes.
     None of that is a `NetworkObject`, so nothing heavy crosses the network, and a player who joins later
     builds the same world. Layout and props use their own `System.Random(seed)`, never `UnityEngine.Random`,
     so the same seed gives the same world on every machine.
@@ -209,7 +209,22 @@ The difficulty picked at game start still adds creatures and levels, as before.
     `LootSpawnHandler.DropLoot`. Defeat loot now goes through the same method.
   - Every player present gets their own random rewards: `RoomUpgrades` bench upgrades, `RoomAbilityMods`
     ability mods on their own abilities, and `RoomTools` alchemy tools.
-- **`LoreTablet`**: a local interactable that shows its biome's lore text over the tablet.
+- **`LoreNote`** (it replaced the lore tablets): handwritten notes lying in the villages, the elemental rooms and the
+  boss arenas, read in the dialogue box. Every machine places its own from the seed. The owner writes their text:
+  `Notes` on each `Biome_SO` (rooms), and `Notes` and `ArenaNotes` per village in `Resources/Lore`.
+- **What notes teach** (`NoteLesson`):
+  - A new character knows only First-Aid (the player prefab's abilities) and can craft only Melee abilities
+    (`craftableCategories` of its `AlchemyInventory`). Each ability class is one `AbilityCategory`.
+  - Each village and room note teaches its reader one more kind, one they cannot craft yet, and says so in purple
+    after its text. Arena notes teach nothing. Once a player can craft every kind, notes only tell.
+  - The kind is random, by the note's own seed: its chance is 1 / (average `AbilityStrength` of the kind) ^
+    `strongCategoryRarity` in the balance settings. As no lesson is a repeat, 9 notes teach everything; a world
+    with one note per village and room has 19.
+  - Every player reads for themselves, and what they learn is saved with their character. The generator remembers what
+    each note taught, so it teaches once, also after its village is built again. A loaded game has a new world, so new notes.
+  - A save from before this keeps Melee and the kinds of the abilities its player knows.
+  - The bench offers only the kinds the player can craft and names the others; `AlchemyHandler.ConcoctAbility` refuses
+    them. Combining only needs both abilities known.
 
 ## 5a. Tuning the generation
 

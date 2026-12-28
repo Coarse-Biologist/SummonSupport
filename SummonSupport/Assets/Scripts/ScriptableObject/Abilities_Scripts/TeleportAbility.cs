@@ -8,6 +8,8 @@ public class TeleportAbility : Ability
 {
     public TeleportAbility() => CastAnimation = CastAnimation.BuffHold;
 
+    public override AbilityCategory Category => AbilityCategory.Teleport;
+
     [Header("Teleport settings")]
 
     [field: SerializeField] public Ability ActivateOnUse { get; private set; }

@@ -386,6 +386,11 @@ public class AlchemyHandler : NetworkBehaviour
             result = $"You already know {ability.Name}. Nothing was spent.";
             return false;
         }
+        if (!AlchemyInventory.Local.CanCraft(ability.Category))
+        {
+            result = $"{ability.Name} not learned. You cannot craft {ability.Category} abilities yet: look for a handwritten note that teaches it. Nothing was spent.";
+            return false;
+        }
 
         int price = Ability.GetCoreCraftingCost(ability);
         int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);

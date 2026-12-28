@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class ChargeAbility : Ability
 {
+    public override AbilityCategory Category => AbilityCategory.Charge;
+
     [field: SerializeField] public Ability ActivateOnHit { private set; get; }
     //[field: SerializeField] public float range { private set; get; }
     [field: SerializeField] public GameObject chargeMonoObject { private set; get; } // object which will handleMonoBehaviors for the charge

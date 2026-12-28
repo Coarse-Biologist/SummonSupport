@@ -150,4 +150,6 @@ public class AlchemyData
     public List<SS_Structs.CraftingPotentialDict> PlayerCraftingPotential = new();
     public List<SS_Structs.ElementKnowledge> ElementalKnowledge = new();
     public List<AlchemyTool> KnownTools = new();
+    /// <summary>The kinds of ability the player can craft. Empty in saves made before they had to be learned (see AlchemyInventory.LoadFrom).</summary>
+    public List<AbilityCategory> CraftableCategories = new();
 }

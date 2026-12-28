@@ -6,6 +6,8 @@ public class ProjectileAbility : Ability
 {
     public ProjectileAbility() => CastAnimation = CastAnimation.AlternatingHands;
 
+    public override AbilityCategory Category => AbilityCategory.Projectile;
+
     [field: Header("Projectile settings")]
     [field: SerializeField] public float Speed { get; protected set; }
     [field: SerializeField] public GameObject Projectile { get; protected set; }

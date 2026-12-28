@@ -214,6 +214,10 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Suggestion only (ability_strength.csv, SuggestedLearnCost), not yet what the bench charges: Core Power to learn " +
              "an ability per point of its strength (times the beam multiplier above for beams). 2 puts Slash (strength 50) at 100, level 1.")]
     [SerializeField, Min(0)] private float learnCorePerStrength = 2f;
+    [Tooltip("How much rarer handwritten notes teach the stronger kinds of ability (projectile, aura, beam...; a kind's strength is the " +
+             "average AbilityStrength of the abilities of it the bench teaches, times the beam multiplier above for beams). A kind's chance is 1 / strength ^ this: 0 makes " +
+             "every kind equally likely, 1 makes one twice as strong half as likely, 2 a quarter.")]
+    [SerializeField, Range(0, 4)] private float strongCategoryRarity = 1f;
     #endregion
 
     #region Player upgrades
@@ -642,6 +646,7 @@ public class BalanceSettings_SO : ScriptableObject
             ? playerUpgradeCosts[(int)reward]
             : DefaultPlayerUpgradeCost((int)reward);
     public float LearnCorePerStrength => learnCorePerStrength;
+    public float StrongCategoryRarity => strongCategoryRarity;
 
     public float CombinedCostScalar => combinedCostScalar;
     public float CombinedCastScalar => combinedCastScalar;

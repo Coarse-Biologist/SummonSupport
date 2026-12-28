@@ -469,12 +469,13 @@ public class MultiplayerSmokeTest : MonoBehaviour
     private static Vector3? arenaSpot; // where the local player stepped into the arena
     private static int shoves;
 
-    // Host: the local player turns to the boss and fires its first projectile ability at it.
+    // Host: the local player turns to the boss and fires a projectile at it: its own first one that harms, or, as a new
+    // player knows none, the game catalog's.
     private static void ShootAt(BossStats boss)
     {
         PlayerStats player = PlayerStats.Instance;
-        ProjectileAbility projectile = player.abilityHandler.Abilities.OfType<ProjectileAbility>().FirstOrDefault(p => p.AbilityTypeTag == AbilityTypeTag.DebuffsTarget)
-            ?? player.abilityHandler.Abilities.OfType<ProjectileAbility>().FirstOrDefault();
+        ProjectileAbility projectile = player.abilityHandler.Abilities.Concat(GameCatalog.Current.CraftableAbilities()).OfType<ProjectileAbility>()
+            .FirstOrDefault(p => p.Category == AbilityCategory.Projectile && p.AbilityTypeTag == AbilityTypeTag.DebuffsTarget);
         if (projectile == null) return;
         Vector3 toBoss = Flat(boss.transform.position - player.transform.position);
         if (toBoss.sqrMagnitude > 0.01f) player.transform.rotation = Quaternion.LookRotation(toBoss);

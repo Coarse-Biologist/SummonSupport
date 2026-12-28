@@ -878,32 +878,39 @@ public class WorldGenerator : NetworkBehaviour
     private const float NoteWallClearance = 1f;
     private const int NoteTries = 30;
     private const int NoteSeedSalt = 0x4e07e5;
+    private const int LessonSeedSalt = 0x1e550;
+
+    // What each note teaches, by its lesson's seed. Kept for the whole game: a village built again has notes already read.
+    private readonly Dictionary<int, NoteLesson> noteLessons = new();
 
     // What each machine places itself: the handwritten notes lying about the village (inside its cottages' ring), its
     // rooms (round their chests) and its boss arena (round the boss, out of its pools). Scattered from the village's
     // seed, they lie in the same places for everyone. On the flat test plane, only the village's.
+    // The village's and the rooms' notes each teach to craft a kind of ability (NoteLesson); the arena's only tell.
     private void PlaceNotes(VillageWorld world)
     {
         if (notePrefab == null) return;
         VillageLayout village = world.Layout;
         System.Random random = new(VillageSeed(village.Index) ^ NoteSeedSalt);
+        System.Random lessons = new(VillageSeed(village.Index) ^ LessonSeedSalt);
         Lore_SO.VillageLore lore = VillageLore(village.Index);
-        ScatterNotes(world, lore?.Notes, village.Center, NoteVillageCenter, village.Radius * Balance.HouseRingInset - NoteWallClearance, random);
+        ScatterNotes(world, lore?.Notes, village.Center, NoteVillageCenter, village.Radius * Balance.HouseRingInset - NoteWallClearance, random, lessons);
         if (world.Terrain == null) return;
         foreach (PathLayout path in village.Paths)
-            ScatterNotes(world, BiomeFor(path.Element)?.Notes, path.RoomCenter, NoteChestClearance, shape.RoomSize * 0.5f - NoteWallClearance, random);
-        ScatterNotes(world, lore?.ArenaNotes, village.ArenaCenter, village.ArenaRadius * 0.3f, village.ArenaRadius - NoteWallClearance * 3f, random);
+            ScatterNotes(world, BiomeFor(path.Element)?.Notes, path.RoomCenter, NoteChestClearance, shape.RoomSize * 0.5f - NoteWallClearance, random, lessons);
+        ScatterNotes(world, lore?.ArenaNotes, village.ArenaCenter, village.ArenaRadius * 0.3f, village.ArenaRadius - NoteWallClearance * 3f, random, null);
     }
 
     // Notes on the ground between two distances from a centre, each at a seeded spot apart from the others and out of
-    // the pools, turned every which way.
-    private void ScatterNotes(VillageWorld world, string[] notes, Vector3 center, float nearest, float farthest, System.Random random)
+    // the pools, turned every which way. lessons gives the seed of what each teaches; null: they teach nothing.
+    private void ScatterNotes(VillageWorld world, string[] notes, Vector3 center, float nearest, float farthest, System.Random random, System.Random lessons)
     {
         if (notes == null) return;
         List<Vector3> placed = new();
         foreach (string note in notes)
         {
             if (string.IsNullOrWhiteSpace(note)) continue;
+            NoteLesson lesson = lessons != null ? LessonFor(lessons.Next()) : null;
             bool found = false;
             for (int attempt = 0; attempt < NoteTries && !found; attempt++)
             {
@@ -914,10 +921,16 @@ public class WorldGenerator : NetworkBehaviour
                 placed.Add(spot);
                 found = true;
                 Quaternion lying = Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f);
-                Instantiate(notePrefab, OnGround(world, spot), lying, world.Root).GetComponent<LoreNote>().SetText(note);
+                Instantiate(notePrefab, OnGround(world, spot), lying, world.Root).GetComponent<LoreNote>().Write(note, lesson);
             }
             if (!found) Debug.LogWarning($"[World] village {world.Layout.Index + 1}: no room for a note near {center}; it is left out.", this);
         }
+    }
+
+    private NoteLesson LessonFor(int seed)
+    {
+        if (!noteLessons.TryGetValue(seed, out NoteLesson lesson)) noteLessons[seed] = lesson = new NoteLesson(seed);
+        return lesson;
     }
 
     private static bool NoteSpotFree(VillageWorld world, Vector3 spot, List<Vector3> placed)

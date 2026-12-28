@@ -7,6 +7,8 @@ public class ConjureAbility : Ability
 {
     public ConjureAbility() => CastAnimation = CastAnimation.Throw;
 
+    public override AbilityCategory Category => AbilityCategory.Conjuration;
+
     [field: Header("Conjure settings"), Tooltip("Ability prefab")]
     [field: SerializeField] public GameObject ObjectToSpawn { get; protected set; }
 

@@ -30,6 +30,8 @@ public abstract class Ability : ScriptableObject
     [field: SerializeField, Tooltip("What the caster plays when it casts this. Each ability type sets its usual one.")]
     public CastAnimation CastAnimation { get; protected set; }
 
+    /// <summary>The kind of ability it is: a player can only craft the kinds they have learned to (AlchemyInventory.CanCraft).</summary>
+    public virtual AbilityCategory Category => AbilityCategory.None;
 
     public virtual string DisplayAbilityInfo()
     {

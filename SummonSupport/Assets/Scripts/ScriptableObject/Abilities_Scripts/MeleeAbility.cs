@@ -9,6 +9,8 @@ public class MeleeAbility : Ability
 {
     public MeleeAbility() => CastAnimation = CastAnimation.BuffHold;
 
+    public override AbilityCategory Category => AbilityCategory.Melee;
+
     [Header("Melee Ability settings")]
 
 

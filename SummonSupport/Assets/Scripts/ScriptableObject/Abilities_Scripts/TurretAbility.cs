@@ -20,6 +20,8 @@ public class TurretAbility : ProjectileAbility
 {
     public TurretAbility() => CastAnimation = CastAnimation.Throw;
 
+    public override AbilityCategory Category => AbilityCategory.Turret;
+
     [field: Header("Turret settings")]
     [field: SerializeField, Tooltip("Needs TurretStats, TurretAbilityHandler and TurretAI (and a NetworkObject and NetworkCreature to work online).")]
     public GameObject TurretPrefab { get; protected set; }

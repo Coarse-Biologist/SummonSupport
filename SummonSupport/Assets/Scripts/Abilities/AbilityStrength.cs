@@ -73,10 +73,32 @@ public static class AbilityStrength
     /// Ability.GetCoreCraftingCost): strength x Core Power per point, times the beam multiplier for beams.
     /// </summary>
     public static int SuggestedLearnCost(Evaluation e) =>
-        e.Strength <= 0f ? 0 : Mathf.Max(1, Mathf.RoundToInt(e.Strength * Balance.LearnCorePerStrength * (e.Beam ? Balance.BeamLearnCostMultiplier : 1)));
+        e.Strength <= 0f ? 0 : Mathf.Max(1, Mathf.RoundToInt(StrengthToLearn(e) * Balance.LearnCorePerStrength));
+
+    // Beams are rated per second held, the rest per cast; the beam multiplier makes them comparable for learning.
+    private static float StrengthToLearn(Evaluation e) => e.Strength * (e.Beam ? Balance.BeamLearnCostMultiplier : 1);
 
     /// <summary>The cost the ability should have, from its strength (balance settings).</summary>
     public static float SuggestedCost(Ability ability) => Evaluate(ability).SuggestedCost;
+
+    /// <summary>
+    /// How strong each kind of ability a player can craft typically is: the average strength of the abilities of it that
+    /// the bench teaches (GameCatalog.CraftableAbilities), beams times their learn cost multiplier. A kind the bench teaches nothing of is not in it.
+    /// </summary>
+    public static Dictionary<AbilityCategory, float> AverageByCategory()
+    {
+        Dictionary<AbilityCategory, float> averages = new();
+        Dictionary<AbilityCategory, int> counts = new();
+        foreach (Ability ability in GameCatalog.Current.CraftableAbilities())
+        {
+            if (ability.Category == AbilityCategory.None) continue;
+            counts.TryGetValue(ability.Category, out int count);
+            averages.TryGetValue(ability.Category, out float average);
+            counts[ability.Category] = ++count;
+            averages[ability.Category] = average + (StrengthToLearn(Evaluate(ability)) - average) / count;
+        }
+        return averages;
+    }
 
     // The ability's own target and self effects, and those of the abilities it sets off (charges, teleports).
     private static void AddOwnAndTriggered(Ability ability, ref float damage, ref float heal, ref int effects, HashSet<Ability> seen)

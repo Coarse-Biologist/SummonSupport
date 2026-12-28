@@ -6,6 +6,8 @@ public class TargetMouseAbility : Ability
 {
     public TargetMouseAbility() => CastAnimation = CastAnimation.BuffStart;
 
+    public override AbilityCategory Category => AbilityCategory.Flash;
+
     [field: Header("settings")]
     [field: SerializeField] public GameObject SpawnEffectOnHit { get; set; }
     [field: SerializeField] public EffectOrientation EffectOrientation { get; set; } = EffectOrientation.Identity;

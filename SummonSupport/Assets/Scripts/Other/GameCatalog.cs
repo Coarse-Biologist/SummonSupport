@@ -178,6 +178,19 @@ public class GameCatalog : ScriptableObject
 
     #region Choosing abilities
 
+    /// <summary>Every ability the alchemy bench can teach a player, whatever they can learn yet: the healing abilities and each element's.</summary>
+    public HashSet<Ability> CraftableAbilities()
+    {
+        HashSet<Ability> craftable = new();
+        foreach (Ability ability in HealingAbilities)
+            if (ability != null) craftable.Add(ability);
+        if (ElementalEntries == null) return craftable;
+        foreach (ElementCategories category in ElementalEntries)
+            foreach (Ability ability in category.Abilities)
+                if (ability != null) craftable.Add(ability);
+        return craftable;
+    }
+
     /// <summary>The element's melee ability, or null if the element has none.</summary>
     public Ability MeleeAbilityFor(Element element)
     {

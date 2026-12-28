@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class DashAbility : ConjureAbility
 {
+    public override AbilityCategory Category => AbilityCategory.Dash;
+
     public override bool Activate(CastContext cast)
     {
         LivingBeing casterStats = cast.Caster;

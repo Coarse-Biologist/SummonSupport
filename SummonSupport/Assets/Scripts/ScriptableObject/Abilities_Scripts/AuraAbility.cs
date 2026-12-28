@@ -5,6 +5,8 @@ public class AuraAbility : Ability
 {
     public AuraAbility() => CastAnimation = CastAnimation.BuffStart;
 
+    public override AbilityCategory Category => AbilityCategory.Aura;
+
     [field: SerializeField, Header("Aura settings"), Tooltip("time in [seconds]")]
     public float Radius { get; protected set; } = 2f;
 
