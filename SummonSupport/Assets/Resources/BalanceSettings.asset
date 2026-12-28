@@ -132,6 +132,8 @@ MonoBehaviour:
   firstStormDelay: 300
   stormCountdown: 300
   stormAllReadyCountdown: 5
+  stormPowerRestore: 1
+  stormPowerRestoreCountdown: 30
   stormWaves: 3
   stormCreaturesPerWave: 4
   stormSecondsPerWave: 15

@@ -270,6 +270,10 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float stormCountdown = 300f;
     [Tooltip("Seconds left before the next storm once every player has said they are ready at an alchemy bench (\"All ready\").")]
     [SerializeField, Min(0)] private float stormAllReadyCountdown = 5f;
+    [Tooltip("Share of their maximum power every player, minion and guard gets back before a storm (1 = 100%). 0: none.")]
+    [SerializeField, Range(0, 1)] private float stormPowerRestore = 1f;
+    [Tooltip("Seconds left before a storm when they get it back. They also get it when every player has said they are ready.")]
+    [SerializeField, Min(0)] private float stormPowerRestoreCountdown = 30f;
     [SerializeField, Min(1)] private int stormWaves = 3;
     [Tooltip("Creatures per wave of a storm, before the difficulty adds some.")]
     [SerializeField, Min(1)] private int stormCreaturesPerWave = 4;
@@ -717,6 +721,8 @@ public class BalanceSettings_SO : ScriptableObject
     public float FirstStormDelay => firstStormDelay;
     public float StormCountdown => stormCountdown;
     public float StormAllReadyCountdown => stormAllReadyCountdown;
+    public float StormPowerRestore => stormPowerRestore;
+    public float StormPowerRestoreCountdown => stormPowerRestoreCountdown;
     public int StormWaves => stormWaves;
     public int StormCreaturesPerWave => stormCreaturesPerWave;
     public int StormSecondsPerWave => stormSecondsPerWave;

@@ -26,6 +26,8 @@ public class NetworkCreature : NetworkCombatant
     private const float ProfilePushInterval = 0.5f;
 
     private readonly NetworkVariable<NetworkVitals> vitals = new();
+    // A minion's or guard's power (x) and its maximum (y), for the bars; nobody sees that of other creatures.
+    private readonly NetworkVariable<Vector2> power = new();
     // The host picks an enemy's element when it spawns; clients need it to show the enemy's elemental look.
     // (Minions share all their affinities through MinionProfileData instead.)
     private readonly NetworkVariable<NetworkAffinity> strongestAffinity = new();
@@ -76,10 +78,15 @@ public class NetworkCreature : NetworkCombatant
             craftRequestId.Value = crafter.Value.requestId;
         }
         vitals.OnValueChanged += OnVitalsChanged;
+        power.OnValueChanged += OnPowerChanged;
         strongestAffinity.OnValueChanged += OnStrongestAffinityChanged;
         crafterClientId.OnValueChanged += OnCrafterChanged;
         craftRequestId.OnValueChanged += OnCraftRequestChanged;
-        if (!IsServer) ApplyVitals(vitals.Value);
+        if (!IsServer)
+        {
+            ApplyVitals(vitals.Value);
+            ApplyPower(power.Value);
+        }
 
         if (!IsMinion && IsServer) strongestAffinity.Value = NetworkAffinity.StrongestOf(GetComponent<LivingBeing>());
         else if (!IsMinion) ApplyStrongestAffinity(strongestAffinity.Value);
@@ -115,6 +122,7 @@ public class NetworkCreature : NetworkCombatant
     public override void OnNetworkDespawn()
     {
         vitals.OnValueChanged -= OnVitalsChanged;
+        power.OnValueChanged -= OnPowerChanged;
         strongestAffinity.OnValueChanged -= OnStrongestAffinityChanged;
         crafterClientId.OnValueChanged -= OnCrafterChanged;
         craftRequestId.OnValueChanged -= OnCraftRequestChanged;
@@ -143,6 +151,10 @@ public class NetworkCreature : NetworkCombatant
             dead = being.Dead
         };
         if (!current.SameAs(vitals.Value)) vitals.Value = current;
+
+        if (being is not (MinionStats or GuardStats)) return;
+        Vector2 currentPower = new(being.GetAttribute(AttributeType.CurrentPower), being.GetAttribute(AttributeType.MaxPower));
+        if (currentPower != power.Value) power.Value = currentPower;
     }
 
     /// <summary>Host side: shows every client the loot this enemy dropped, so each player can roll their knowledge too.</summary>
@@ -190,6 +202,19 @@ public class NetworkCreature : NetworkCombatant
         // player can resurrect them; collapsed cottages) and their getting back up. The host removes the others.
         if (next.dead && !being.Dead && being.RemainsWhenDead) being.Die();
         else if (!next.dead && being.Dead && being is I_Downable downable) downable.ApplyReplicatedResurrection();
+    }
+
+    private void OnPowerChanged(Vector2 previous, Vector2 next)
+    {
+        if (!IsServer) ApplyPower(next);
+    }
+
+    private void ApplyPower(Vector2 next)
+    {
+        if (next.y <= 0) return; // the host hasn't sent it yet, or this creature's isn't shared
+        // A crafter decides its own minions' maximum power (see MinionProfileData).
+        bool keepOwnMax = IsMinion && IsCraftedByLocalPlayer;
+        GetComponent<LivingBeing>().ApplyReplicatedPower(next.x, keepOwnMax ? (float?)null : next.y);
     }
 
     #region Minion ownership

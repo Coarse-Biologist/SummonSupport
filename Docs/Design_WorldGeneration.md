@@ -158,6 +158,8 @@ Enemies **march on the village along the paths, one direction at a time** (`Vill
    the way and then marches on (`AIPeacefulState.MarchOn`), so a storm always reaches the village.
 2. When every creature of that storm is defeated, a quiet countdown appears at the top of the screen
    ("Storm from the north-east in 23"), lasting `StormCountdown`. Then the next direction marches.
+   With `StormPowerRestoreCountdown` seconds left (30), and when every player has pressed "All ready", all living players,
+   minions and guards get `StormPowerRestore` (1 = 100 %) of their maximum power back and play the blue power effect.
 3. With more players or a higher difficulty, several directions can march at once:
    `StormDirectionsPerExtraPlayer` and `StormDirectionsPerDifficulty` in the balance settings. Both default to 0.
 4. When the last storm is cleared, the **village gate** unlocks and everyone is told.

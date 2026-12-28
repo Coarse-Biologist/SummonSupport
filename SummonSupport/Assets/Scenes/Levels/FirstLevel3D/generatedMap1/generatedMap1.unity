@@ -1081,6 +1081,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VillageStorms
   ShowTopMostFoldoutHeaderGroup: 1
   spawner: {fileID: 1724141751}
+  powerRestoreEffect: {fileID: 1847413739128325886, guid: d007859dc1ca681e82dbe82346add6c8, type: 3}
 --- !u!114 &1144299117
 MonoBehaviour:
   m_ObjectHideFlags: 0

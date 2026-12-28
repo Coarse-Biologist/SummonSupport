@@ -9,13 +9,16 @@ using UnityEngine;
 /// once (BalanceSettings_SO.StormDirectionsAtOnce). While a storm marches the village is under attack (its guards
 /// defend it). When the last storm is cleared the village's gates unlock: the way on, and in later villages the way back.
 /// The host runs the storms; the countdown is shared, so every player sees it. Once every player has said they are ready (at an alchemy bench) the
-/// countdown drops to a few seconds (BalanceSettings_SO.StormAllReadyCountdown).
+/// countdown drops to a few seconds (BalanceSettings_SO.StormAllReadyCountdown). Shortly before a storm, and when everyone is
+/// ready, the players, minions and guards get their power back (BalanceSettings_SO.StormPowerRestore).
 /// </summary>
 public class VillageStorms : NetworkBehaviour
 {
     private static readonly string[] DirectionNames = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" };
 
     [SerializeField] private EnemySpawnHandler spawner;
+    [Tooltip("Plays on everyone whose power is restored before a storm: the effect of abilities that give power.")]
+    [SerializeField] private GameObject powerRestoreEffect;
 
     /// <summary>The level's storms; null where there are none (the tutorial).</summary>
     public static VillageStorms Instance { get; private set; }
@@ -31,6 +34,7 @@ public class VillageStorms : NetworkBehaviour
     private Vector2Int ready;
     // Host or offline: the players ready for the coming storm (offline, the one player is 0).
     private readonly HashSet<ulong> readyClients = new();
+    private bool powerRestored; // host or offline: for the coming storm
 
     private int shownSeconds = -1; // the countdown on screen, so its text is only rebuilt once a second
     private Vector2Int shownReady;
@@ -136,6 +140,7 @@ public class VillageStorms : NetworkBehaviour
     {
         readyClients.Clear();
         SetReady(0);
+        powerRestored = false;
         countdownEnd = end;
         nextDirections = directions;
         if (!IsSpawned) return;
@@ -176,6 +181,34 @@ public class VillageStorms : NetworkBehaviour
         if (soon >= CountdownEnd) return;
         countdownEnd = soon;
         if (IsSpawned) sharedCountdownEnd.Value = soon;
+        RestorePower();
+    }
+
+    // Host or offline: everyone defending the village gets power back for the coming storm. The fallen don't.
+    private void RestorePower()
+    {
+        powerRestored = true;
+        if (Balance.StormPowerRestore <= 0f) return;
+        foreach (LivingBeing defender in Defenders())
+            CombatStatHandler.Restore(defender, AttributeType.CurrentPower, defender.GetAttribute(AttributeType.MaxPower) * Balance.StormPowerRestore);
+        if (IsSpawned) ShowPowerRestoredRpc();
+        else ShowPowerRestored();
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void ShowPowerRestoredRpc() => ShowPowerRestored();
+
+    private void ShowPowerRestored()
+    {
+        foreach (LivingBeing defender in Defenders())
+            AbilityVfx.PlayPrefab(powerRestoreEffect, defender.transform.position, Quaternion.identity, defender.transform);
+    }
+
+    // The living players, minions and guards.
+    private static IEnumerable<LivingBeing> Defenders()
+    {
+        foreach (LivingBeing being in FindObjectsByType<LivingBeing>(FindObjectsSortMode.None))
+            if (!being.Dead && being is (PlayerStats or MinionStats or GuardStats)) yield return being;
     }
 
     private void SetReady(int readyPlayers)
@@ -193,6 +226,7 @@ public class VillageStorms : NetworkBehaviour
     {
         // Someone joined or left: a player who left is not waited for.
         if (NetworkSession.IsAuthority && CountingDown && Ready.y != PlayerCount) CountReady();
+        if (NetworkSession.IsAuthority && CountingDown && !powerRestored && CountdownEnd - Now <= Balance.StormPowerRestoreCountdown) RestorePower();
         if (PlayerUIHandler.Instance == null) return;
         int seconds = CountdownEnd < 0 ? -1 : Mathf.Max(0, Mathf.CeilToInt((float)(CountdownEnd - Now)));
         if (seconds == shownSeconds && Ready == shownReady) return;
