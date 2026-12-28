@@ -211,7 +211,7 @@ public partial class MultiplayerSmokeTest
         yield return Click("Upgrade");
         MinionStats weakest = AlchemyHandler.Instance.activeMinions.Where(m => m != null && !m.Dead).OrderBy(m => m.MaxHP).FirstOrDefault();
         if (weakest == null) yield break;
-        yield return Click($"Upgrade {weakest.Name}");
+        yield return Click($"Upgrade {AlchemyHandler.LabelOf(weakest)}");
         yield return AddParts(0.5f);
         yield return Click("Confirm");
         Log($"PLAY bench upgrade: {BenchText()} ({weakest.Name}: hp={weakest.MaxHP:F0} power={weakest.MaxPower:F0} {playElement}={weakest.GetAffinity(playElement)})");

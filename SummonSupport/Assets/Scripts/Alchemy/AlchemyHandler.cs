@@ -214,7 +214,7 @@ public class AlchemyHandler : NetworkBehaviour
         Dictionary<CraftingPotential, int> gained = RecycleReturn(minionStats);
         foreach (KeyValuePair<CraftingPotential, int> potential in gained)
             AlchemyInventory.Local.AlterCraftingPotential(potential.Key, potential.Value);
-        string result = $"{minionStats.Name} was recycled. You gained {PotentialText(gained)}.";
+        string result = $"{LabelOf(minionStats)} was recycled. You gained {PotentialText(gained)}.";
 
         // Recycled minions are gone for good (not knocked down). Online, the host runs the minion, so it removes it.
         // It is only destroyed later (the end of the frame, or the host's answer), but it is no longer the player's.
@@ -319,7 +319,8 @@ public class AlchemyHandler : NetworkBehaviour
     /// <param name="result">What happened, or why nothing did, for the player.</param>
     public bool HandleUpgradeResults(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element, out string result)
     {
-        string name = minionStats.Name;
+        string name = LabelOf(minionStats);
+        string plainName = minionStats.Name;
         int etherOffered = potentialUsed[CraftingPotential.EtherDensity];
         Dictionary<CraftingPotential, int> potential = new(potentialUsed);
         potential[CraftingPotential.EtherDensity] = UsableEther(minionStats, etherOffered, element);
@@ -344,7 +345,7 @@ public class AlchemyHandler : NetworkBehaviour
         if (upgrade.Power > 0) gains.Add($"+{upgrade.Power} power");
         if (upgrade.Affinity > 0) gains.Add($"+{upgrade.Affinity} {element} affinity");
         result = $"{name} upgraded: {string.Join(", ", gains)}.";
-        if (minionStats.Name != name) result += $"\nIt is now called {minionStats.Name}.";
+        if (minionStats.Name != plainName) result += $"\nIt is now called {LabelOf(minionStats)}.";
         if (minionStats.IsGreaterForm && !wasGreater) result += "\nIt has grown into a Greater Minion!";
         result += UnusedEtherNote(name, element, etherOffered - upgrade.EtherUsed);
         return true;
@@ -548,6 +549,21 @@ public class AlchemyHandler : NetworkBehaviour
             EventDeclarer.NewMinionAdded?.Invoke(minion);
         }
     }
+    /// <summary>What the player reads for one of their minions: its name, numbered where others share it, so they can be told apart.</summary>
+    public static string LabelOf(LivingBeing minion)
+    {
+        if (Instance == null || minion == null) return minion != null ? minion.Name : "";
+        int sharing = 0;
+        int number = 0;
+        foreach (MinionStats other in Instance.activeMinions)
+        {
+            if (other == null || other.Name != minion.Name) continue;
+            sharing++;
+            if (other == minion) number = sharing;
+        }
+        return sharing > 1 && number > 0 ? $"{minion.Name} {number}" : minion.Name;
+    }
+
     public void RemoveActiveMinion(MinionStats minion)
     {
         activeMinions.Remove(minion);

@@ -353,7 +353,9 @@ public class PlayerUIHandler : MonoBehaviour
     private void OnMinionResourceChanged(LivingBeing minion, AttributeType attributeType)
     {
         if (attributeType != AttributeType.CurrentHitpoints && attributeType != AttributeType.MaxHitpoints) return;
-        if (HPDict.TryGetValue(minion, out ProgressBar hpBar)) ShowMinionHitpoints(hpBar, minion);
+        // All of them: a minion that came, went or changed its name changes the others' numbers (AlchemyHandler.LabelOf).
+        foreach ((LivingBeing shown, ProgressBar hpBar) in HPDict)
+            if (shown != null) ShowMinionHitpoints(hpBar, shown);
     }
 
     // The bar's maximum is the minion's maximum hitpoints (temporary changes included), set every time, so it
@@ -363,7 +365,7 @@ public class PlayerUIHandler : MonoBehaviour
         float hp = minion.GetAttribute(AttributeType.CurrentHitpoints);
         hpBar.highValue = Mathf.Max(1f, minion.GetAttribute(AttributeType.MaxHitpoints));
         hpBar.value = hp;
-        hpBar.title = $"{minion.Name} HP: {Mathf.CeilToInt(hp)}";
+        hpBar.title = $"{AlchemyHandler.LabelOf(minion)} HP: {Mathf.CeilToInt(hp)}";
     }
 
     private void OnPlayerResourceChanged(LivingBeing player, AttributeType attributeType)

@@ -16,7 +16,7 @@ public class StatsView
         else if (page >= 2 && minionPage < AlchemyHandler.Instance.activeMinions.Count)
         {
             LivingBeing minion = AlchemyHandler.Instance.activeMinions[minionPage];
-            panel.Info.text = $"{minion.Name} stats:\n {minion.GetLivingBeingStats()}\n";
+            panel.Info.text = $"{AlchemyHandler.LabelOf(minion)} stats:\n {minion.GetLivingBeingStats()}\n";
         }
         else
         {

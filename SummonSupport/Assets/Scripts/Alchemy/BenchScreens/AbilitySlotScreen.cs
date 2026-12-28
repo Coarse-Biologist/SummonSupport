@@ -34,8 +34,8 @@ public class AbilitySlotScreen : BenchScreen
         foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
         {
             string label = minion.abilityHandler is CreatureAbilityHandler creatureHandler
-                ? $"{minion.Name} ({creatureHandler.MaxAbilitySlots} slots)"
-                : minion.Name;
+                ? $"{AlchemyHandler.LabelOf(minion)} ({creatureHandler.MaxAbilitySlots} slots)"
+                : AlchemyHandler.LabelOf(minion);
             Bench.CreateButton(label, beingRow, () => Bench.Open(new AbilitySlotScreen(Bench, minion)));
         }
     }

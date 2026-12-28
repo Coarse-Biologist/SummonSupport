@@ -37,7 +37,7 @@ public class AbilityModScreen : BenchScreen
         AddAbilityButtons("Your abilities", Bench.PlayerAbilityHandler.Abilities);
         foreach (LivingBeing minion in AlchemyHandler.Instance.activeMinions)
             if (minion.TryGetComponent(out CreatureAbilityHandler creatureAbilityHandler))
-                AddAbilityButtons($"{minion.Name}'s abilities", creatureAbilityHandler.Abilities);
+                AddAbilityButtons($"{AlchemyHandler.LabelOf(minion)}'s abilities", creatureAbilityHandler.Abilities);
     }
 
     private void AddAbilityButtons(string title, List<Ability> abilities)

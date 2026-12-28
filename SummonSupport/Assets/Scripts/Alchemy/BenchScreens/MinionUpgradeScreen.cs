@@ -5,7 +5,7 @@ public class MinionUpgradeScreen : CraftingPotentialScreen
 
     public MinionUpgradeScreen(AlchemyBenchUI bench) : base(bench) { }
 
-    protected override string Making => $"Upgrading {minionToUpgrade.Name}";
+    protected override string Making => $"Upgrading {AlchemyHandler.LabelOf(minionToUpgrade)}";
 
     public override void Show()
     {
@@ -18,7 +18,7 @@ public class MinionUpgradeScreen : CraftingPotentialScreen
         }
         Bench.SetInstructionsText("Which minion would you like to upgrade?");
         foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
-            Bench.CreateButton($"Upgrade {minion.Name}", Bench.ListPanel, () => SelectMinion(minion));
+            Bench.CreateButton($"Upgrade {AlchemyHandler.LabelOf(minion)}", Bench.ListPanel, () => SelectMinion(minion));
         Bench.CreateButton("Confirm", Bench.ActionsPanel, Upgrade);
         Bench.CreateButton("Clear Selection", Bench.ActionsPanel, Bench.Redraw);
     }
@@ -26,7 +26,7 @@ public class MinionUpgradeScreen : CraftingPotentialScreen
     private void SelectMinion(MinionStats minion)
     {
         minionToUpgrade = minion;
-        Bench.SetInstructionsText($"Select ingredients and element with which to upgrade {minion.Name}.");
+        Bench.SetInstructionsText($"Select ingredients and element with which to upgrade {AlchemyHandler.LabelOf(minion)}.");
         ShowPotentialAndElementChoices();
     }
 

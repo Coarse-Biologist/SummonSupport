@@ -20,7 +20,7 @@ public class MinionRecycleScreen : BenchScreen
         Bench.CreateButton("Clear Selection", Bench.ActionsPanel, Bench.Redraw);
         foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
         {
-            Button button = Bench.CreateButton($"Recycle {minion.Name}", Bench.ListPanel);
+            Button button = Bench.CreateButton($"Recycle {AlchemyHandler.LabelOf(minion)}", Bench.ListPanel);
             button.clicked += () => Select(minion, button);
         }
     }
@@ -29,7 +29,7 @@ public class MinionRecycleScreen : BenchScreen
     {
         minionToRecycle = minion;
         AlchemyBenchUI.HighlightOnly(button);
-        Bench.SetInstructionsText($"Recycle {minion.Name}? You get back {AlchemyHandler.PotentialText(AlchemyHandler.RecycleReturn(minion))}. This is permanent.");
+        Bench.SetInstructionsText($"Recycle {AlchemyHandler.LabelOf(minion)}? You get back {AlchemyHandler.PotentialText(AlchemyHandler.RecycleReturn(minion))}. This is permanent.");
     }
 
     private void Recycle()
