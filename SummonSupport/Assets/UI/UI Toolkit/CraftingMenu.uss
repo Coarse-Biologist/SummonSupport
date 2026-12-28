@@ -229,6 +229,7 @@
 
 .bench-row__header {
     width: 100%;
+    color: rgb(255, 255, 255);
     -unity-font-style: bold;
     margin-top: 4px;
 }

@@ -97,9 +97,10 @@ public class AbilitySlotScreen : BenchScreen
                 Bench.ShowResult(false, "Nothing slotted. Select a slot first.");
                 return;
             }
+            bool moves = being.abilityHandler.GetSlotOf(selectedAbility) != selectedSlot;
             string placed = PlacedText();
             EventDeclarer.SlotChanged?.Invoke(selectedSlot, selectedAbility);
-            ShowResult(true, placed);
+            ShowResult(moves, placed);
         }
         else if (CreatureHandler != null)
         {
@@ -108,9 +109,10 @@ public class AbilitySlotScreen : BenchScreen
                 Bench.ShowResult(false, "Nothing slotted. Select a slot first.");
                 return;
             }
+            bool moves = being.abilityHandler.GetSlotOf(selectedAbility) != selectedSlot;
             string placed = PlacedText();
             bool slotted = CreatureHandler.SlotAbility(selectedAbility, selectedSlot, out string reason);
-            ShowResult(slotted, slotted ? placed : reason);
+            ShowResult(slotted && moves, slotted ? placed : reason);
         }
     }
 

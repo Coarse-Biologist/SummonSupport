@@ -278,10 +278,21 @@ public class AlchemyHandler : NetworkBehaviour
         return (int)(etherUsed * (knowledge * Balance.KnowledgeToAffinity) + 1);
     }
 
+    // How much of the ether a minion can use: none without an element, and no more than fills its affinity in it.
+    private static int UsableEther(MinionStats stats, int ether, Element element)
+    {
+        if (element == Element.None) return 0;
+        int room = LivingBeing.MaxAffinity - stats.GetBaseAffinity(element);
+        if (room <= 0) return 0;
+        int knowledge = AlchemyInventory.Local.GetElementalKnowledge(element);
+        while (ether > 1 && EtherAffinityGain(ether - 1, knowledge) >= room) ether--;
+        return ether;
+    }
+
     private int HandleEtherUse(MinionStats stats, int value, Element element, out int etherUsed)
     {
-        etherUsed = 0;
-        if (element == Element.None || value <= 0) return 0;
+        value = etherUsed = UsableEther(stats, value, element);
+        if (value <= 0) return 0;
         Debug.Log($"trying to upgrade {stats.Name} {element} affinity by {value}");
 
 
@@ -289,11 +300,9 @@ public class AlchemyHandler : NetworkBehaviour
 
         int moddedValue = EtherAffinityGain(value, AlchemyInventory.Local.GetElementalKnowledge(element));
         int surplus = stats.ChangeAffinity(element, moddedValue);
-        value = Mathf.Max(0, value - surplus);
         AlchemyInventory.Local.IncrementElementalKnowledge(element, (int)(Balance.CraftingKnowledgeRate * value));
         AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.EtherDensity, -value);
 
-        etherUsed = value;
         return moddedValue - surplus;
     }
 
@@ -310,9 +319,8 @@ public class AlchemyHandler : NetworkBehaviour
     {
         string name = minionStats.Name;
         int etherOffered = potentialUsed[CraftingPotential.EtherDensity];
-        int etherRoom = element == Element.None ? 0 : Math.Max(0, LivingBeing.MaxAffinity - minionStats.GetBaseAffinity(element));
         Dictionary<CraftingPotential, int> potential = new(potentialUsed);
-        potential[CraftingPotential.EtherDensity] = Math.Min(etherRoom, etherOffered);
+        potential[CraftingPotential.EtherDensity] = UsableEther(minionStats, etherOffered, element);
 
         if (potential.Values.Sum() <= 0)
         {
