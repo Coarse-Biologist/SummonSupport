@@ -209,11 +209,9 @@ public class AbilityModHandler : NetworkBehaviour
         if (ability == null) return null;
         if (ability is ChargeAbility chargeAbility && chargeAbility.ActivateOnHit != null)
             return chargeAbility.ActivateOnHit;
-        if (ability is TeleportAbility teleportAbility)
-        {
-            if (teleportAbility.ActivateOnArrive != null) return teleportAbility.ActivateOnArrive;
-            if (teleportAbility.ActivateOnUse != null) return teleportAbility.ActivateOnUse;
-        }
+        // Not ActivateOnUse: what a teleport leaves behind (a trap for enemies) is not for whom the teleport is for (an ally).
+        if (ability is TeleportAbility teleportAbility && teleportAbility.ActivateOnArrive != null)
+            return teleportAbility.ActivateOnArrive;
         return ability;
     }
 
@@ -326,6 +324,7 @@ public class AbilityModHandler : NetworkBehaviour
 
 
 
+    /// <summary>The attributes mods can improve on the ability, by its type. Support abilities never take damage: it would hurt the allies they help.</summary>
     public List<AbilityModTypes> GetModableAttributes(Ability ability)
     {
         if (ability == null) return new List<AbilityModTypes>();
@@ -335,7 +334,12 @@ public class AbilityModHandler : NetworkBehaviour
         while (abilityType != null && abilityType != typeof(object))
         {
             if (ModOptions.TryGetValue(abilityType, out List<AbilityModTypes> modOptions))
-                return new List<AbilityModTypes>(modOptions);
+            {
+                List<AbilityModTypes> options = new(modOptions);
+                if (GetModTarget(ability).AbilityTypeTag == AbilityTypeTag.BuffsTarget)
+                    options.RemoveAll(modType => modType is AbilityModTypes.Damage or AbilityModTypes.DamageOverTime);
+                return options;
+            }
             abilityType = abilityType.BaseType;
         }
         return new List<AbilityModTypes>();
