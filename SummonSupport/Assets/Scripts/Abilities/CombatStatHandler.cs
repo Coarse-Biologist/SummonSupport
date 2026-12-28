@@ -57,6 +57,9 @@ public static class CombatStatHandler
             RecordAttacker(caster, target);
         }
 
+        // The fallen take and are healed by nothing: they are resurrected (Revivable).
+        if (target.Dead) return;
+
         EffectContext context = CreateContext(ability, caster, target, effectPackage, holder, applyMods);
 
         PlayImpactSound(ability, target);
@@ -226,7 +229,16 @@ public static class CombatStatHandler
         float applied = target.GetAttribute(attribute) - before;
         if (applied == 0) return;
         // An added overshield brings its caster's armor (see LivingBeing.GetOvershieldResistance).
-        if (attribute == AttributeType.Overshield && applied > 0) target.BlendOvershieldResistances(context.Caster, before, applied);
+        if (attribute == AttributeType.Overshield && applied > 0)
+        {
+            target.BlendOvershieldResistances(context.Caster, before, applied);
+            object shield = target.AddOvershieldLayer(applied);
+            target.Modifiers.Schedule(context.Duration, context.Holder, () =>
+            {
+                if (target != null) target.EndOvershieldLayer(shield);
+            });
+            return;
+        }
         target.Modifiers.Schedule(context.Duration, context.Holder, () =>
         {
             if (target != null && !target.Dead) target.ChangeAttribute(attribute, -applied);

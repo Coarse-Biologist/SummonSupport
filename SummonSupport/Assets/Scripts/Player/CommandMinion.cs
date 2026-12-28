@@ -72,10 +72,10 @@ public static class CommandMinion
         if (AlchemyHandler.Instance != null)
         {
             foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
-                if (minion != null) recipients.Add(minion);
+                if (minion != null && !minion.Dead) recipients.Add(minion); // else a fallen one would be sent to resurrect itself
         }
         foreach (GuardStats guard in GuardStats.All)
-            if (guard.FollowsLocalPlayer) recipients.Add(guard);
+            if (guard.FollowsLocalPlayer && !guard.Dead) recipients.Add(guard);
 
         // A selected minion that died or was recycled no longer receives orders.
         selectedMinions.RemoveAll(minion => minion == null);

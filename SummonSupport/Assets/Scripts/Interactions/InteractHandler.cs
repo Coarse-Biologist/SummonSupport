@@ -9,8 +9,34 @@ public class InteractHandler : MonoBehaviour
 
     private PlayerInputActions inputActions;
 
-    // The one entered last is the one Interact uses.
-    private I_Interactable Current => interactablesInRange.Count > 0 ? interactablesInRange[interactablesInRange.Count - 1] : null;
+    // The one Interact uses, and whose prompt shows: the nearest in range, so a villager or minion walking past doesn't
+    // take the key from the bench the player stands at.
+    private I_Interactable current;
+    private const float SwitchMargin = 0.5f; // metres nearer another has to be to take over, so two as near don't flicker
+
+    private void ChooseCurrent()
+    {
+        I_Interactable nearest = IsUsable(current) && interactablesInRange.Contains(current) ? current : null;
+        float best = nearest != null ? DistanceTo(nearest) - SwitchMargin : float.MaxValue;
+        foreach (I_Interactable interactable in interactablesInRange)
+        {
+            float distance = IsUsable(interactable) ? DistanceTo(interactable) : float.MaxValue;
+            if (distance >= best) continue;
+            best = distance;
+            nearest = interactable;
+        }
+        if (ReferenceEquals(nearest, current)) return;
+        if (IsUsable(current)) current.HideInteractionOption();
+        current = nearest;
+        if (current != null) current.ShowInteractionOption();
+    }
+
+    private float DistanceTo(I_Interactable interactable)
+    {
+        Vector3 offset = ((Component)interactable).transform.position - transform.position;
+        offset.y = 0f;
+        return offset.magnitude;
+    }
 
     void OnEnable()
     {
@@ -22,7 +48,8 @@ public class InteractHandler : MonoBehaviour
     {
         inputActions?.Player.Interact.Disable();
         CancelInvoke(nameof(AttemptInteraction));
-        if (IsUsable(Current)) Current.HideInteractionOption();
+        if (IsUsable(current)) current.HideInteractionOption();
+        current = null;
         interactablesInRange.Clear();
     }
 
@@ -31,9 +58,8 @@ public class InteractHandler : MonoBehaviour
         if (!enabled || !TryGetInteractable(collision, out _, out I_Interactable interactable) || interactablesInRange.Contains(interactable)) return;
 
         // Only the one Interact acts on shows its prompt (a guard's or villager's is its own, over its health bar).
-        if (IsUsable(Current)) Current.HideInteractionOption();
         interactablesInRange.Add(interactable);
-        interactable.ShowInteractionOption();
+        ChooseCurrent();
         if (interactablesInRange.Count == 1) InvokeRepeating(nameof(AttemptInteraction), 0f, .05f);
     }
 
@@ -46,10 +72,9 @@ public class InteractHandler : MonoBehaviour
             removed |= interactablesInRange.Remove(offered);
         if (!removed) return;
 
-        interactable.HideInteractionOption();
         RemoveDestroyed();
-        if (Current != null) Current.ShowInteractionOption();
-        else CancelInvoke(nameof(AttemptInteraction));
+        ChooseCurrent();
+        if (current == null) CancelInvoke(nameof(AttemptInteraction));
     }
 
     void OnDestroy()
@@ -60,14 +85,15 @@ public class InteractHandler : MonoBehaviour
     private void AttemptInteraction()
     {
         RemoveDestroyed();
-        if (!enabled || Current == null)
+        ChooseCurrent();
+        if (!enabled || current == null)
         {
             CancelInvoke(nameof(AttemptInteraction));
             return;
         }
         // In a menu the key does nothing: online time goes on there, and holding it would open the bench again and again.
         if (PauseGameHandler.paused) return;
-        if (inputActions.Player.Interact.IsPressed()) Current.Interact(gameObject);
+        if (inputActions.Player.Interact.IsPressed()) current.Interact(gameObject);
     }
 
     // The reach may be the interactable's own trigger or a child's (a guard's or villager's TalkReach, on a layer that

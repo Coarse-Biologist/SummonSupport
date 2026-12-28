@@ -61,16 +61,20 @@ public class NetworkCreature : NetworkCombatant
         LastAttackerClientId = clientId;
     }
 
+    // Host: what SetCrafter was given, shared as the minion spawns (clients get it with the minion).
+    private (ulong clientId, uint requestId)? crafter;
+
     /// <summary>Host side: who crafted this minion. Call before spawning it.</summary>
-    public void SetCrafter(ulong clientId, uint requestId)
-    {
-        crafterClientId.Value = clientId;
-        craftRequestId.Value = requestId;
-    }
+    public void SetCrafter(ulong clientId, uint requestId) => crafter = (clientId, requestId);
 
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
+        if (IsServer && crafter.HasValue)
+        {
+            crafterClientId.Value = crafter.Value.clientId;
+            craftRequestId.Value = crafter.Value.requestId;
+        }
         vitals.OnValueChanged += OnVitalsChanged;
         strongestAffinity.OnValueChanged += OnStrongestAffinityChanged;
         crafterClientId.OnValueChanged += OnCrafterChanged;

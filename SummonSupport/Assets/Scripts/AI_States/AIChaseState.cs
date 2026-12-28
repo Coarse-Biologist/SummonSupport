@@ -125,10 +125,15 @@ public class AIChaseState : AIState
                 SetStrafing(false);
                 // A commanded target that is not in sight yet is followed to where it is now; the last-seen
                 // location is only meaningful for targets the creature picked itself.
-                Vector3 destination = IsCommandedTarget(stateHandler.target)
-                    ? stateHandler.target.transform.position
-                    : stateHandler.lastSeenLoc;
-                Chase(destination, null);
+                bool commanded = IsCommandedTarget(stateHandler.target);
+                if (!commanded && ReachedLastSeen())
+                {
+                    // Not there any more: it goes back to its player, its post, its path or its march.
+                    peaceState.ForgetTarget();
+                    IdleAndResetPath();
+                    return peaceState;
+                }
+                Chase(commanded ? stateHandler.target.transform.position : stateHandler.lastSeenLoc, null);
             }
             return this;
         }
@@ -139,6 +144,15 @@ public class AIChaseState : AIState
             return peaceState;
         }
     }
+
+    private bool ReachedLastSeen()
+    {
+        Vector3 offset = stateHandler.lastSeenLoc - transform.position;
+        offset.y = 0f;
+        float arrival = Mathf.Max(LastSeenArrivalDistance, stateHandler.navAgent.stoppingDistance);
+        return offset.sqrMagnitude <= arrival * arrival;
+    }
+    private const float LastSeenArrivalDistance = 1.5f;
 
     private bool IsCommandedTarget(LivingBeing being)
     {

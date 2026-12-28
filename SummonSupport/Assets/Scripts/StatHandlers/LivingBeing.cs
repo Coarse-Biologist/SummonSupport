@@ -263,6 +263,30 @@ public abstract class LivingBeing : MonoBehaviour
         }
     }
 
+    // The overshields cast on it that have not run out yet, oldest first. Damage uses up the oldest first. Host only.
+    private sealed class OvershieldLayer { public float Amount; }
+    private readonly List<OvershieldLayer> overshieldLayers = new();
+
+    /// <summary>Host or offline: a temporary overshield of this much was added. Pass the result to <see cref="EndOvershieldLayer"/> when it runs out.</summary>
+    public object AddOvershieldLayer(float amount)
+    {
+        OvershieldLayer layer = new() { Amount = amount };
+        overshieldLayers.Add(layer);
+        return layer;
+    }
+
+    /// <summary>A temporary overshield ran out: takes away what damage left of it, and nothing of the overshields cast after it.</summary>
+    public void EndOvershieldLayer(object ended)
+    {
+        int index = overshieldLayers.IndexOf(ended as OvershieldLayer);
+        if (index < 0) return;
+        float newer = 0f;
+        for (int i = index + 1; i < overshieldLayers.Count; i++) newer += overshieldLayers[i].Amount;
+        float left = Mathf.Clamp(Overshield - newer, 0f, overshieldLayers[index].Amount);
+        overshieldLayers.RemoveAt(index);
+        if (left > 0f && !Dead) ChangeAttribute(AttributeType.Overshield, -left);
+    }
+
     public void ChangePhysicalResistance(PhysicalType physicalType, float amount)
     {
         if (physicalType == PhysicalType.None) return;

@@ -110,16 +110,11 @@ public class EnemySpawnHandler : MonoBehaviour
         return prerampSpawns;
     }
 
+    // Marches toward loc; once it sees hostiles it picks its own target (see AIPeacefulState.CheckTargetInRange),
+    // and marches on after the fight.
     private void MoveTowardTarget(LivingBeing creature, Vector3 loc)
     {
-        if (creature.TryGetComponent(out AIStateHandler stateHandler))
-        {
-            stateHandler.lastSeenLoc = loc;
-            // Marches toward loc; once it sees hostiles it picks its own target (see AIPeacefulState.CheckTargetInRange).
-            stateHandler.SetTarget(NetworkPlayer.NearestLivingPlayer(loc) ?? PlayerStats.Instance);
-            stateHandler.SetCurrentState(stateHandler.chaseState);
-        }
-
+        if (creature.TryGetComponent(out AIPeacefulState peaceState)) peaceState.MarchOn(loc);
     }
 
     // Each within the point's Radius of one of its spawn spots (see SpawnLocationInfo.SpawnSpot).

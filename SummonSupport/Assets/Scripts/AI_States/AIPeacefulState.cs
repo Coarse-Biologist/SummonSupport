@@ -51,6 +51,11 @@ public class AIPeacefulState : AIState
     private const float RouteSpread = 3f; // how far from the route's centre line it strolls, in metres
     #endregion
 
+    #region Creatures marching on a village
+    private Vector3? marchGoal; // where a storm creature is headed (see MarchOn); null: nowhere
+    private const float MarchArrivalDistance = 6f;
+    #endregion
+
     /// <summary>Whether a hostile is in sight right now (checked twice a second).</summary>
     public bool SeesHostile => canSeeTarget;
 
@@ -280,7 +285,40 @@ public class AIPeacefulState : AIState
             Roam();
             return this;
         }
+        else if (marchGoal.HasValue)
+        {
+            March(marchGoal.Value);
+            return this;
+        }
         else return this;
+    }
+
+    /// <summary>
+    /// Host: from now on, at peace, it marches on <paramref name="goal"/> (the village its storm comes for) and waits
+    /// there. It fights what it sees on the way, and then marches on. Set as it is spawned (EnemySpawnHandler).
+    /// </summary>
+    public void MarchOn(Vector3 goal) => marchGoal = goal;
+
+    private void March(Vector3 goal)
+    {
+        if (stateHandler.StuckInAbilityAnimation) return;
+        Vector3 offset = goal - transform.position;
+        offset.y = 0f;
+        if (offset.sqrMagnitude > MarchArrivalDistance * MarchArrivalDistance)
+        {
+            stateHandler.navAgent.SetDestination(goal);
+            stateHandler.anim.ChangeAnimation("Run", .2f);
+            return;
+        }
+        stateHandler.navAgent.ResetPath();
+        stateHandler.anim.ChangeAnimation("Idle", .2f);
+    }
+
+    /// <summary>Gives up the target it picked: it is not where it was last seen. It may be picked again once it is in sight.</summary>
+    public void ForgetTarget()
+    {
+        hostileTarget = null;
+        stateHandler.SetTarget(null);
     }
 
     /// <summary>
@@ -350,7 +388,8 @@ public class AIPeacefulState : AIState
         friendlies.Add(stateHandler.playerStats);
         if (stateHandler.livingBeing is MinionStats) friendlies.AddRange(NetworkCreature.FellowMinionsOf(stateHandler.livingBeing));
         else friendlies.Add(stateHandler.livingBeing);
-        return friendlies[Random.Range(0, friendlies.Count)];
+        friendlies.RemoveAll(friend => !IsAlive(friend)); // support is wasted on the fallen: they need resurrecting
+        return friendlies.Count > 0 ? friendlies[Random.Range(0, friendlies.Count)] : null;
     }
     private readonly List<LivingBeing> friendlies = new();
 

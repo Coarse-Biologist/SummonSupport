@@ -76,6 +76,15 @@ public partial class MultiplayerSmokeTest
             yield return new WaitForSecondsRealtime(0.5f);
         yield return new WaitForSecondsRealtime(6f);
 
+        // Clients have no NavMesh (the host runs the creatures), but the test player finds its way by it.
+        if (role == "client")
+        {
+            const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var built = (System.Collections.IDictionary)typeof(WorldGenerator).GetField("builtVillages", hidden).GetValue(WorldGenerator.Instance);
+            foreach (object village in built.Values)
+                yield return typeof(WorldGenerator).GetMethod("BuildNavMeshAsync", hidden).Invoke(WorldGenerator.Instance, new[] { village });
+        }
+
         // A keyboard of the test's own, heard though the window isn't in front.
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         keys = InputSystem.AddDevice<Keyboard>("SmokeKeyboard");
@@ -614,7 +623,7 @@ public partial class MultiplayerSmokeTest
             float nearest = enemies.Length == 0 ? -1f : enemies.Min(e => Vector3.Distance(e.transform.position, Me.transform.position));
             string others = string.Join(" ", FindObjectsByType<PlayerStats>(FindObjectsSortMode.None).Where(p => p != Me).Select(p => $"other[{p.Name} hp={p.GetAttribute(AttributeType.CurrentHitpoints):F0}/{p.MaxHP:F0} power={p.GetAttribute(AttributeType.CurrentPower):F0} dead={p.Dead}]"));
             Log($"PLAY t={Time.realtimeSinceStartup:F0} '{goal}' hp={Me.GetAttribute(AttributeType.CurrentHitpoints):F0}/{Me.MaxHP:F0} power={Me.GetAttribute(AttributeType.CurrentPower):F0}/{Me.MaxPower:F0} level={Me.Progression.CurrentLevel} xp={Me.Progression.CurrentXP:F0} {Potential()} " +
-                $"enemies={enemies.Length} nearest={nearest:F0} creaturesMoved={moved}/{before.Count} timeScale={Time.timeScale} serverTime+{serverNow - serverTime:F1} pos={Me.transform.position:F0} casts={casts} minions={AlchemyHandler.Instance.activeMinions.Count(m => m != null && !m.Dead)}/{AlchemyHandler.Instance.activeMinions.Count} huntedBy={enemies.Count(e => e.TryGetComponent(out AIStateHandler hunter) && hunter.target == Me)} countdown='{StormCountdownText()}' {others}");
+                $"enemies={enemies.Length} nearest={nearest:F0} creaturesMoved={moved}/{before.Count} timeScale={Time.timeScale} serverTime+{serverNow - serverTime:F1} pos={Me.transform.position:F0} casts={casts} minions={AlchemyHandler.Instance.activeMinions.Count(m => m != null && !m.Dead)}/{AlchemyHandler.Instance.activeMinions.Count} [{string.Join(" ", AlchemyHandler.Instance.activeMinions.Where(m => m != null).Select(m => $"{(m.Dead ? "down" : $"hp{m.GetAttribute(AttributeType.CurrentHitpoints):F0}/pw{m.GetAttribute(AttributeType.CurrentPower):F0}")}@{Vector3.Distance(m.transform.position, Me.transform.position):F0}m"))}] huntedBy={enemies.Count(e => e.TryGetComponent(out AIStateHandler hunter) && hunter.target == Me)} countdown='{StormCountdownText()}' {others}");
         }
     }
 

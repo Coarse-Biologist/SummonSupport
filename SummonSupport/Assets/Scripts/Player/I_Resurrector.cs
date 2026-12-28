@@ -64,14 +64,12 @@ public class I_Resurrector : MonoBehaviour
             // Stop if this being moved away or fell, or someone else already brought the target back.
             if (distance >= ResurrectRange || ownStats.Dead || !targetStats.Dead)
             {
-                Debug.Log($"Distance to minion = {distance}. setting res succeeding to false.");
                 interactable.SetResurrecting(false);
                 resurrecting = false;
             }
-            if (timeWaited >= ResurrectTime)
+            else if (timeWaited >= ResurrectTime)
             {
                 anim.SeLayerWeight(1, 0);
-                Debug.Log("Breaking loop because res time has been successfully waited");
                 if (targetStats is I_Downable downable) downable.Resurrect();
                 interactable.SetResurrecting(false);
                 resurrecting = false;

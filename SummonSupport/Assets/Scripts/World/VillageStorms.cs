@@ -158,6 +158,11 @@ public class VillageStorms : NetworkBehaviour
     {
         if (!CountingDown) return;
         readyClients.Add(clientId);
+        CountReady();
+    }
+
+    private void CountReady()
+    {
         int readyPlayers = 0;
         if (NetworkSession.IsOnline)
         {
@@ -166,7 +171,7 @@ public class VillageStorms : NetworkBehaviour
         }
         else readyPlayers = readyClients.Count;
         SetReady(readyPlayers);
-        if (readyPlayers < PlayerCount) return;
+        if (readyPlayers == 0 || readyPlayers < PlayerCount) return;
         double soon = Now + Balance.StormAllReadyCountdown;
         if (soon >= CountdownEnd) return;
         countdownEnd = soon;
@@ -186,6 +191,8 @@ public class VillageStorms : NetworkBehaviour
 
     void Update()
     {
+        // Someone joined or left: a player who left is not waited for.
+        if (NetworkSession.IsAuthority && CountingDown && Ready.y != PlayerCount) CountReady();
         if (PlayerUIHandler.Instance == null) return;
         int seconds = CountdownEnd < 0 ? -1 : Mathf.Max(0, Mathf.CeilToInt((float)(CountdownEnd - Now)));
         if (seconds == shownSeconds && Ready == shownReady) return;
