@@ -72,8 +72,8 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0.1f)] private float greaterMinionScale = 2f;
 
     [Tooltip("Metres from its player within which a minion picks fights by itself, so it stays where its player can support it. " +
-             "It gives up a target that gets farther away. An attack order is carried out anywhere. 0: no limit.")]
-    [SerializeField, Min(0)] private float minionFightDistance = 35f;
+             "It gives up a target that gets farther away. An attack order is carried out anywhere. 0: no limit. A limit keeps minions alive but leaves more of the damage to the guards.")]
+    [SerializeField, Min(0)] private float minionFightDistance = 0f;
     #endregion
 
     #region Knowledge

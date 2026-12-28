@@ -552,8 +552,8 @@ Each phase is independently shippable and keeps the game playable.
 
 1. Should a selected-minion group be a real feature, or should selection be deleted?
 2. Should `Attack` have a leash radius (return to the player when the target runs too far), and should a
-   `Stop`/`Follow` input exist? (Without an order a minion fights only within `MinionFightDistance` of its player,
-   balance settings; an attack order has no limit.)
+   `Stop`/`Follow` input exist? (`MinionFightDistance` keeps a minion without an order fighting near its player; it is 0, off, in the
+   balance settings: with 25-35 m, guards did most of the storm damage. An attack order has no limit.)
 3. Which interactables may minions use? Doors and levers need a network path that does not assume a
    `NetworkPlayer`; benches and NPCs should stay player-only.
 4. Should a commanded minion ignore its support loop entirely, or support between attacks?

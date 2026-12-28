@@ -23,7 +23,7 @@ MonoBehaviour:
   affinityToSlotElement: 50
   greaterMinionThreshold: 600
   greaterMinionScale: 2
-  minionFightDistance: 35
+  minionFightDistance: 0
   craftingKnowledgeRate: 0.03
   knowledgePerLuckyDefeat: 1
   lootChanceScale: 1
