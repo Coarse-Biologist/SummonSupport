@@ -4350,7 +4350,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TutorialRemains
   parts: 02000000000000000600000005000000
   element: 0
-  interactionText: 'Z: Gather'
+  interactionText: '{Interact}: Gather'
   dropPoint: {fileID: 0}
 --- !u!135 &1025878239
 SphereCollider:
@@ -8565,7 +8565,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TutorialDirector
   tutorial: {fileID: 11400000, guid: d5d2650f91b028f4bb9079f8eb79e99b, type: 2}
   exit: {fileID: 1846114520}
-  openBenchHint: Z to use the bench
+  openBenchHint: '{Interact} to use the bench'
   fadedUIOpacity: 0.2
 --- !u!4 &1832695972
 Transform:

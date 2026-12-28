@@ -7,7 +7,6 @@ public class InteractHandler : MonoBehaviour
     // Unity still sends trigger messages and runs Invoke on a disabled component, so each entry point checks enabled.
     private readonly List<I_Interactable> interactablesInRange = new();
 
-    // Bound to Z on keyboard and X / Square on gamepad (PlayerInputActions "Interact").
     private PlayerInputActions inputActions;
 
     // The one entered last is the one Interact uses.
@@ -31,7 +30,7 @@ public class InteractHandler : MonoBehaviour
     {
         if (!enabled || !TryGetInteractable(collision, out _, out I_Interactable interactable) || interactablesInRange.Contains(interactable)) return;
 
-        // Only the one Z acts on shows its prompt (a guard's or villager's is its own, over its health bar).
+        // Only the one Interact acts on shows its prompt (a guard's or villager's is its own, over its health bar).
         if (IsUsable(Current)) Current.HideInteractionOption();
         interactablesInRange.Add(interactable);
         interactable.ShowInteractionOption();

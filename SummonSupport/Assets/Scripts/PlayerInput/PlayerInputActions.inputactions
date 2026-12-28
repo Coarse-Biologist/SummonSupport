@@ -439,7 +439,7 @@
                     "path": "<Keyboard>/x",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": "Keyboard&Mouse",
                     "action": "MinionFollowPlayer",
                     "isComposite": false,
                     "isPartOfComposite": false

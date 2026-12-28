@@ -171,7 +171,7 @@ public class LootChest : NetworkBehaviour, I_Interactable
 
     public void ShowInteractionOption()
     {
-        if (!opened) CreatureBarOverlay.ShowPrompt(transform, Vector3.up, "Z: Open");
+        if (!opened) CreatureBarOverlay.ShowPrompt(transform, Vector3.up, "{Interact}: Open");
     }
 
     public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);

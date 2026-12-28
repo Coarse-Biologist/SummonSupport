@@ -130,10 +130,10 @@ public class AbilitySlotScreen : BenchScreen
         return CreatureHandler != null ? CreatureHandler.MaxAbilitySlots : 0;
     }
 
-    /// <summary> Player slots use their key binding (1, 2, 3, Q, E, F); minion slots are numbered 1..x. </summary>
+    /// <summary> Player slots are named by the control that uses them (InputPrompts); minion slots are numbered 1..x. </summary>
     private string SlotName(int slot)
     {
-        if (IsPlayer && slot >= 0 && slot < PlayerAbilityHandler.SlotNames.Length) return PlayerAbilityHandler.SlotNames[slot];
+        if (IsPlayer && slot >= 0 && slot < PlayerAbilityHandler.SlotPrompts.Length) return PlayerAbilityHandler.SlotPrompts[slot];
         return (slot + 1).ToString();
     }
 
@@ -146,7 +146,9 @@ public class AbilitySlotScreen : BenchScreen
             int slot = i;
             Ability slotted = being.abilityHandler.GetAbilityInSlot(slot);
             string label = $"{SlotName(slot)}: {(slotted != null ? slotted.Name : "Empty")}";
-            slotButtons.Add(Bench.CreateButton(label, slotRow, () => SelectSlot(slot), AlchemyBenchUI.ButtonSize.Small));
+            Button slotButton = Bench.CreateButton(label, slotRow, () => SelectSlot(slot), AlchemyBenchUI.ButtonSize.Small);
+            slotButton.SetPrompt(label);
+            slotButtons.Add(slotButton);
         }
     }
 

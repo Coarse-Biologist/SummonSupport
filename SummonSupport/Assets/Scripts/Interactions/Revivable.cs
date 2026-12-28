@@ -70,7 +70,7 @@ public class Revivable : MonoBehaviour, I_Interactable
     {
         if (resurrecting) return;
         bool accepted = PlayerStats.Instance == null || Accepts(PlayerStats.Instance);
-        CreatureBarOverlay.ShowPrompt(transform, PromptOffset, accepted ? "Z: Revive" : "Can't revive");
+        CreatureBarOverlay.ShowPrompt(transform, PromptOffset, accepted ? "{Interact}: Revive" : "Can't revive");
     }
 
     /// <summary>Whether it is being resurrected; an interrupted resurrection takes its progress away.</summary>

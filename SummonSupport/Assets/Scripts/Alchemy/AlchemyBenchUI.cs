@@ -24,7 +24,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     [SerializeField] private int minKnowledgeForElementToggle = 10;
     [Tooltip("Where the minions crafted here appear (empty: by the player).")]
     [SerializeField] private Transform minionSpawnPoint;
-    [Tooltip("Height of the \"Z: Alchemy\" prompt above the bench's feet (its pivot), in metres: low enough to be seen when standing at the bench.")]
+    [Tooltip("Height of the interaction prompt above the bench's feet (its pivot), in metres: low enough to be seen when standing at the bench.")]
     [SerializeField, Min(0)] private float promptHeight = 1.3f;
 
     // The bench's looks (CraftingMenu.uss).
@@ -105,7 +105,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     #region Interaction
 
-    public void ShowInteractionOption() => CreatureBarOverlay.ShowPrompt(transform, Vector3.up * promptHeight, "Z: Alchemy");
+    public void ShowInteractionOption() => CreatureBarOverlay.ShowPrompt(transform, Vector3.up * promptHeight, "{Interact}: Alchemy");
 
     public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
 
@@ -354,7 +354,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     {
         instructions.style.display = DisplayStyle.Flex;
         if (add) instructions.text += words;
-        else instructions.text = words;
+        else instructions.SetPrompt(words);
     }
 
     /// <summary> Button widths, as a share of their panel's width. </summary>

@@ -105,7 +105,7 @@ public class GameSetupMenu : MonoBehaviour
         AddButton($"Difficulty: {difficulty}", ButtonWidth, CycleDifficulty);
         // Name the slot, since one is already selected when the panel opens (the newest save).
         AddButton(selected == null ? $"New Game in Slot {selectedSlot}" : $"Continue Slot {selectedSlot}", ButtonWidth, Begin);
-        if (selected != null) AddButton(confirmingErase ? "Click again to erase" : "Erase Slot", ButtonWidth, Erase);
+        if (selected != null) AddButton(confirmingErase ? "Press again to erase" : "Erase Slot", ButtonWidth, Erase);
         AddButton("Back", ButtonWidth, Back);
 
         StartMenuRows.FitColumn(transform, template, SlotWidth, Spacing);

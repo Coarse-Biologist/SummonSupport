@@ -30,7 +30,7 @@ public class HostOptionsView
                 if (!confirming)
                 {
                     confirming = true;
-                    removeButton.text = $"Click again to remove {playerName}";
+                    removeButton.text = $"Press again to remove {playerName}";
                     return;
                 }
                 // Their newest character is saved as they go (see NetworkPlayer.RemovePlayerAfterSaving).

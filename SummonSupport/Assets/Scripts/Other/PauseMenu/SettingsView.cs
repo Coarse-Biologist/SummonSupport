@@ -1,3 +1,4 @@
+using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -20,8 +21,12 @@ public class SettingsView
 
     private void ShowControls()
     {
-        panel.Info.Clear();
-        panel.Info.text = "Ability 1: Left Mouse Click  /   Right Bumper \nAbility 2: Right mouse Click   /   Left Bumper\n Ability 3: E   /   Right Trigger\n Ability 4: F   /   Left Trigger\n Ability 5: Q   /   Y (Triangle)\n Ability 6: 1   /   B (Circle)\n Command Minion: Mouse Wheel   /   Press Right Thumbstick \n Command Minions Follow Player: X   /   D-Pad Down\n Interact: Z   /   D-Pad up\n";
+        panel.ShowFresh();
+        StringBuilder controls = new("Move: {Move}\nDash: {Dash}\n");
+        for (int slot = 0; slot < PlayerAbilityHandler.SlotCount; slot++)
+            controls.Append($"Ability {slot + 1}: {PlayerAbilityHandler.SlotPrompts[slot]}\n");
+        controls.Append("Command Minion: {CommandMinion}\nMinions Follow Player: {MinionFollowPlayer}\nInteract: {Interact}\nPause: {TogglePauseGame}");
+        panel.Info.SetPrompt(controls.ToString());
     }
 
     private void ShowJoinCode()
@@ -94,7 +99,7 @@ public class SettingsView
                 if (needsConfirm && !confirming)
                 {
                     confirming = true;
-                    slotButton.text = $"Click again to overwrite slot {slotNumber}";
+                    slotButton.text = $"Press again to overwrite slot {slotNumber}";
                     return;
                 }
                 saving = true;

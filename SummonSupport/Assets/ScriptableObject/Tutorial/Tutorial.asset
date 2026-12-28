@@ -17,7 +17,7 @@ MonoBehaviour:
   steps:
   - name: Look around
     lines: []
-    hint: 'Look around   (WASD)'
+    hint: 'Look around   ({Move})'
     goal: 10
     marker: Remains
   - name: Go closer
@@ -31,7 +31,7 @@ MonoBehaviour:
     lines:
     - byPlayer: 1
       text: 'A spider?.. it''s the size of a dog!'
-    hint: 'Z to gather its remains'
+    hint: '{Interact} to gather its remains'
     goal: 2
     marker: Remains
   - name: Pick up the parts
@@ -48,7 +48,7 @@ MonoBehaviour:
     lines:
     - byPlayer: 1
       text: 'Let''s take a look at this little wretch...'
-    hint: 'Z to use the bench'
+    hint: '{Interact} to use the bench'
     goal: 4
     marker: Bench
   - name: Craft a minion
@@ -71,12 +71,12 @@ MonoBehaviour:
     lines:
     - byPlayer: 0
       text: 'Your minion follows you, and fights for you.'
-    hint: 'C or Mouse wheel   send your minion where you aim'
+    hint: '{CommandMinion}   send your minion where you aim'
     goal: 7
     marker: 
   - name: Call it back
     lines: []
-    hint: 'X   call it back'
+    hint: '{MinionFollowPlayer}   call it back'
     goal: 8
     marker: 
   - name: Upgrading

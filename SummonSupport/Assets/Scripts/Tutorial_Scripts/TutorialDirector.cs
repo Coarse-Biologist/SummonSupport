@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 ///
 /// The hint is GamePlayUI's TutorialHint. While a line is shown the player
 /// stands still and has the cursor (over the bench, the bench keeps both), and the rest of the game UI fades out.
-/// The hint gives way while an interaction prompt is up in the world, which already says the same (e.g. "Z: Gather").
+/// The hint gives way while an interaction prompt is up in the world, which already says the same (e.g. "{Interact}: Gather").
 /// </summary>
 public class TutorialDirector : MonoBehaviour
 {
@@ -23,7 +23,7 @@ public class TutorialDirector : MonoBehaviour
     [Tooltip("The path out to the first village; opened by the last step.")]
     [SerializeField] private SceneExit exit;
     [Tooltip("Shown in place of a Craft Minion step's hint while the bench is closed.")]
-    [SerializeField] private string openBenchHint = "Z to use the bench";
+    [SerializeField] private string openBenchHint = "{Interact} to use the bench";
 
     // The game UI that fades out while the dialogue box shows a line (GamePlayUI.uxml), and how long the fade takes.
     private static readonly string[] FadedUINames = { "MainUI", "CreatureBars", "CraftingUI" };
@@ -35,6 +35,7 @@ public class TutorialDirector : MonoBehaviour
 
     private DialogueBox dialogue;
     private Label hintLabel;
+    private string shownHint;
     private readonly List<VisualElement> fadedUI = new();
 
     private int stepIndex = -1;
@@ -255,7 +256,11 @@ public class TutorialDirector : MonoBehaviour
     {
         if (hintLabel == null) return;
         bool shown = !string.IsNullOrEmpty(hint);
-        if (shown && hintLabel.text != hint) hintLabel.text = hint;
+        if (shown && shownHint != hint)
+        {
+            shownHint = hint;
+            hintLabel.SetPrompt(hint);
+        }
         DisplayStyle display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         if (hintLabel.style.display != display) hintLabel.style.display = display;
     }

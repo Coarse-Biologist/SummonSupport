@@ -9,7 +9,7 @@ public enum TutorialGoal
     None,
     /// <summary>Walking up to the step's marker (TutorialMarker.Reach).</summary>
     Reach,
-    /// <summary>Gathering the remains of the dead creature (TutorialRemains): Z beside it.</summary>
+    /// <summary>Gathering the remains of the dead creature (TutorialRemains): Interact beside it.</summary>
     GatherRemains,
     /// <summary>Picking up every part the remains left.</summary>
     PickUpParts,
@@ -19,9 +19,9 @@ public enum TutorialGoal
     CraftMinion,
     /// <summary>Leaving the bench.</summary>
     LeaveBench,
-    /// <summary>Sending a minion somewhere (C or the mouse wheel button).</summary>
+    /// <summary>Sending a minion somewhere (CommandMinion).</summary>
     CommandMinion,
-    /// <summary>Calling the minions back (X).</summary>
+    /// <summary>Calling the minions back (MinionFollowPlayer).</summary>
     CallMinion,
     /// <summary>Walking out along the path, to the village (SceneExit).</summary>
     LeaveArea,
@@ -61,7 +61,7 @@ public class Tutorial_SO : ScriptableObject
         public string name = "";
         [Tooltip("Shown one after another in the dialogue box when the step starts, each with Continue.")]
         public List<Line> lines = new();
-        [Tooltip("The short instruction shown on screen until the goal is done. Empty: none.")]
+        [Tooltip("The short instruction shown on screen until the goal is done. Empty: none. Name controls by their action in braces, e.g. {Interact}: the player reads what it is bound to.")]
         public string hint = "";
         public TutorialGoal goal = TutorialGoal.None;
         [Tooltip("The id of the TutorialMarker that glows while the step is open, and that Reach walks up to. Empty: none.")]
@@ -85,23 +85,23 @@ public class Tutorial_SO : ScriptableObject
 
     public List<Step> steps = new()
     {
-        new("Look around", TutorialGoal.See, "Look around   (WASD)", TutorialMarker.Remains),
+        new("Look around", TutorialGoal.See, "Look around   ({Move})", TutorialMarker.Remains),
         new("Go closer", TutorialGoal.Reach, "", TutorialMarker.Remains,
             new Line("What in the devil is that?...")),
-        new("Find the creature", TutorialGoal.GatherRemains, "Z to gather its remains", TutorialMarker.Remains,
+        new("Find the creature", TutorialGoal.GatherRemains, "{Interact} to gather its remains", TutorialMarker.Remains,
             new Line("A spider?.. it's the size of a dog!")),
         new("Pick up the parts", TutorialGoal.PickUpParts, "Pick up the parts", TutorialMarker.Remains),
         new("Back to the bench", TutorialGoal.Reach, "Bring them to your workbench", TutorialMarker.Bench),
-        new("Use the bench", TutorialGoal.UseBench, "Z to use the bench", TutorialMarker.Bench,
+        new("Use the bench", TutorialGoal.UseBench, "{Interact} to use the bench", TutorialMarker.Bench,
             new Line("Let's take a look at this little wretch...")),
         new("Craft a minion", TutorialGoal.CraftMinion, "", "",
             new Line("The creature has some strange organs I have never seen before... and what is this?... a biological battery?"),
             new Line("I can make something with this... or someone.")),
         new("Leave the bench", TutorialGoal.LeaveBench, "Leave the bench   (Quit)", "",
             new Line("It lives...")),
-        new("Command it", TutorialGoal.CommandMinion, "C or Mouse wheel   send your minion where you aim", "",
+        new("Command it", TutorialGoal.CommandMinion, "{CommandMinion}   send your minion where you aim", "",
             new Line("Your minion follows you, and fights for you.", byPlayer: false)),
-        new("Call it back", TutorialGoal.CallMinion, "X   call it back", ""),
+        new("Call it back", TutorialGoal.CallMinion, "{MinionFollowPlayer}   call it back", ""),
         new("Upgrading", TutorialGoal.None, "", "",
             new Line("Better parts make better minions. At the bench: Minions  >  Upgrade.", byPlayer: false)),
         new("To the village", TutorialGoal.LeaveArea, "Follow the path to the village", TutorialMarker.Exit,

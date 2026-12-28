@@ -15,7 +15,6 @@ public class AbilityUI_Handler : MonoBehaviour
     private VisualElement root;
     private Dictionary<int, ProgressBar> ProgressBarDict = new();
     private Dictionary<int, Ability> abilityIntProgressBarDict = new();
-    private Dictionary<ProgressBar, string> ProgressBarButtonNameDict = new();
 
 
 
@@ -41,9 +40,8 @@ public class AbilityUI_Handler : MonoBehaviour
         {
             Instance = this;
         }
-
-        EnsureSetUp();
     }
+    // Not in Awake: another player's copy wakes before NetworkPlayer disables it, and would clear the local player's bar.
     void Start()
     {
         if (!EnsureSetUp()) Debug.LogWarning("AbilityUI_Handler has no UIDocument yet; the ability bar will be set up when one exists.");
@@ -69,6 +67,8 @@ public class AbilityUI_Handler : MonoBehaviour
 
         EventDeclarer.NewAbilityUI?.AddListener(SetAbilitySlot);
 
+        InputPrompts.Changed += ShowSlots;
+        ShowSlots();
     }
     void OnDisable()
     {
@@ -77,6 +77,7 @@ public class AbilityUI_Handler : MonoBehaviour
 
         EventDeclarer.NewAbilityUI?.RemoveListener(SetAbilitySlot);
 
+        InputPrompts.Changed -= ShowSlots;
     }
     private void GetAllProgressBars()
     {
@@ -110,59 +111,43 @@ public class AbilityUI_Handler : MonoBehaviour
         abilityIntProgressBarDict.Add(4, null);
         abilityIntProgressBarDict.Add(5, null);
 
-        ProgressBarButtonNameDict.Add(ProgressBarL1, "(1)");
-        ProgressBarButtonNameDict.Add(ProgressBarL2, "(2)");
-        ProgressBarButtonNameDict.Add(ProgressBarL3, "(3)");
-        ProgressBarButtonNameDict.Add(ProgressBarL4, "(Q)");
-        ProgressBarButtonNameDict.Add(ProgressBarL5, "(E)");
-        ProgressBarButtonNameDict.Add(ProgressBarL6, "(F)");
-
     }
 
     private void Setup()
     {
         ProgressBarDict.Clear();
         abilityIntProgressBarDict.Clear();
-        ProgressBarButtonNameDict.Clear();
         GetAllProgressBars();
         InitializeProgressBarDict();
         isSetUp = true;
+        ShowSlots();
     }
     #endregion
 
     #region Ability slot changed invoke response
     public void SetAbilitySlot(int slotIndex, Ability ability)
     {
-
         if (ability == null || !EnsureSetUp() || !abilityIntProgressBarDict.ContainsKey(slotIndex)) return;
-        else
-        {
-            foreach (KeyValuePair<int, Ability> intAbilityKVP in abilityIntProgressBarDict)
-            {
-                int slot = intAbilityKVP.Key;
-                if (intAbilityKVP.Value == ability) ProgressBarDict[slot].title = ProgressBarButtonNameDict[ProgressBarDict[slot]];
-            }
 
-            //remove ability from previous location, if it has one. (avoid double slotting)
-            abilityIntProgressBarDict[slotIndex] = ability; // set ability to the slot
-            SetAbilityIcon(slotIndex, ability);
-
-        }
+        // An ability is only ever in one slot: it leaves the one it was in.
+        for (int slot = 0; slot < PlayerAbilityHandler.SlotCount; slot++)
+            if (abilityIntProgressBarDict[slot] == ability) abilityIntProgressBarDict[slot] = null;
+        abilityIntProgressBarDict[slotIndex] = ability;
+        ShowSlots();
     }
 
-    private void SetAbilityIcon(int slotIndex, Ability ability)
+    // Each slot's bar shows its ability and the control that uses it, on the device in use (InputPrompts).
+    private void ShowSlots()
     {
-        if (ability == null)
-            return;
-
-        if (ProgressBarDict.TryGetValue(slotIndex, out ProgressBar bar))
+        if (!isSetUp || uiDoc == null) return;
+        foreach (KeyValuePair<int, ProgressBar> slotBar in ProgressBarDict)
         {
-            bar.title = $"{ability.Name} {ProgressBarButtonNameDict[bar]}";
-            bar.style.backgroundImage = new StyleBackground(ability.Icon);
+            Ability ability = abilityIntProgressBarDict[slotBar.Key];
+            string control = InputPrompts.Fill(PlayerAbilityHandler.SlotPrompts[slotBar.Key]);
+            slotBar.Value.title = ability != null ? $"{ability.Name} ({control})" : $"({control})";
+            slotBar.Value.style.backgroundImage = ability != null ? new StyleBackground(ability.Icon) : StyleKeyword.Null;
         }
-
     }
-
 
     private void AbilityUsed(int index)
     {

@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 /// "CreatureBars" element of GamePlayUI.uxml, instead of a world-space canvas per creature. Bars are pooled: a creature
 /// takes one while it is enabled and gives it back when disabled. Each frame every bar is moved to the screen position
 /// of its creature's head; a bar only moves by its transform, so following its creature costs no layout. A bar also
-/// carries its creature's interaction prompt (e.g. "Z: Talk"), above the bars. Every interactable shows its prompt here
+/// carries its creature's interaction prompt (e.g. "{Interact}: Talk", see InputPrompts), above the bars. Every interactable shows its prompt here
 /// (ShowPrompt): a being with bars over them, anything else (doors, chests, the bench, notes) on a bar of its own that
 /// shows only the prompt. Looks: CreatureBars.uss.
 /// </summary>
@@ -226,7 +226,7 @@ public class CreatureBarOverlay : MonoBehaviour
             if (string.IsNullOrEmpty(text)) text = null;
             if (text == promptText) return;
             promptText = text;
-            if (text != null) prompt.text = text;
+            if (text != null) prompt.SetPrompt(text);
             prompt.style.display = text != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
 

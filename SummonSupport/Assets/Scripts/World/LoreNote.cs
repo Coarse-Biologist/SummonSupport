@@ -14,14 +14,14 @@ public class LoreNote : MonoBehaviour, I_Interactable
 
     public void Interact(GameObject interactor)
     {
-        // Interact repeats while Z is held: the text shows once, until it has been read.
+        // Interact repeats while it is held: the text shows once, until it has been read.
         DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
         if (string.IsNullOrEmpty(text) || box == null || box.IsSaying(this)) return;
         HideInteractionOption();
         box.Say(this, Heading, text);
     }
 
-    public void ShowInteractionOption() => CreatureBarOverlay.ShowPrompt(transform, Vector3.up * 1.2f, "Z: Read");
+    public void ShowInteractionOption() => CreatureBarOverlay.ShowPrompt(transform, Vector3.up * 1.2f, "{Interact}: Read");
 
     public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
 

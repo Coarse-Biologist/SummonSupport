@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The dead creature the tutorial's player finds: Z beside it gathers its remains, which fall around it as parts to
+/// The dead creature the tutorial's player finds: Interact beside it gathers its remains, which fall around it as parts to
 /// pick up and bring to the bench. It gives exactly <see cref="parts"/>, enough to craft a first minion (a minion needs
 /// 10 Organ Mass and 10 Core Power at the bench).
 /// Needs a trigger collider, the reach of the interaction.
@@ -13,7 +13,7 @@ public class TutorialRemains : MonoBehaviour, I_Interactable
     [SerializeField] private List<AlchemyLoot> parts = new() { AlchemyLoot.HulkingOrgans, AlchemyLoot.WretchedOrgans, AlchemyLoot.HulkingCore, AlchemyLoot.PowerfulCore };
     [Tooltip("The element the parts carry (None: no element).")]
     [SerializeField] private Element element = Element.None;
-    [SerializeField] private string interactionText = "Z: Gather";
+    [SerializeField] private string interactionText = "{Interact}: Gather";
     [Tooltip("Where the parts fall, around this (empty: the remains' own position).")]
     [SerializeField] private Transform dropPoint;
 

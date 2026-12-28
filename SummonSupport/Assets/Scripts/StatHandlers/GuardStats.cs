@@ -231,7 +231,7 @@ public class GuardStats : LivingBeing, I_Downable, I_Interactable
     {
         promptShown = true;
         if (Dead) return;
-        CreatureBarOverlay.ShowPrompt(transform, Vector3.zero, OnDuty && !AskedByLocalPlayer ? "No time!" : AskedByLocalPlayer ? "Z: withdraw" : "Z: summon");
+        CreatureBarOverlay.ShowPrompt(transform, Vector3.zero, OnDuty && !AskedByLocalPlayer ? "No time!" : AskedByLocalPlayer ? "{Interact}: withdraw" : "{Interact}: summon");
     }
 
     public void HideInteractionOption()

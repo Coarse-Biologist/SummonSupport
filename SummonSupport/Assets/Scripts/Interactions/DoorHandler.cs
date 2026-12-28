@@ -22,7 +22,7 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
     private readonly NetworkVariable<Element> sharedRequisite = new();
 
     private int readyCooldownTime = 1;
-    private float nextToggleTime; // this machine: stops a held Z from toggling (or asking the host) again straight away
+    private float nextToggleTime; // this machine: stops a held Interact from toggling (or asking the host) again straight away
     private float nextHostToggleTime; // host: the cooldown that counts online, so two players can't toggle at once
     private bool localPlayerInRange; // whether the local player is being shown this door's prompt
 
@@ -165,9 +165,9 @@ public class DoorHandler : NetworkBehaviour, I_Interactable
 
     private string PromptText()
     {
-        if (Open) return "Z: Close";
-        if (!Locked) return "Z: Open";
-        return elementalRequisite != Element.None ? $"Z: Open ({AffinityToOpen} {elementalRequisite})" : "Locked";
+        if (Open) return "{Interact}: Close";
+        if (!Locked) return "{Interact}: Open";
+        return elementalRequisite != Element.None ? $"{{Interact}}: Open ({AffinityToOpen} {elementalRequisite})" : "Locked";
     }
 
     void HandleOpen(bool teleportLocalPlayer)

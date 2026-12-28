@@ -8,10 +8,17 @@ public class PlayerAbilityHandler : AbilityHandler
     PlayerInputActions inputActions;
     public static Ability DashAbility { private set; get; }
     private LivingBeing playerStats;
-    /// <summary>The player's ability slots: 1, 2, 3, Q, E and F.</summary>
     public const int SlotCount = 6;
-    /// <summary>Each slot's key binding, by slot number.</summary>
-    public static readonly string[] SlotNames = { "1", "2", "3", "Q", "E", "F" };
+    /// <summary>The input action that uses each slot, by slot number, as texts name it (see InputPrompts).</summary>
+    public static readonly string[] SlotPrompts =
+    {
+        $"{{{nameof(PlayerInputActions.PlayerActions.Ability1)}}}",
+        $"{{{nameof(PlayerInputActions.PlayerActions.Ability2)}}}",
+        $"{{{nameof(PlayerInputActions.PlayerActions.Ability3)}}}",
+        $"{{{nameof(PlayerInputActions.PlayerActions.AbilityQ)}}}",
+        $"{{{nameof(PlayerInputActions.PlayerActions.AbilityE)}}}",
+        $"{{{nameof(PlayerInputActions.PlayerActions.AbilityF)}}}",
+    };
 
     /// <summary>Raised when what is in this player's slots changed (e.g. so its potion belt can follow).</summary>
     public event System.Action SlotsChanged;

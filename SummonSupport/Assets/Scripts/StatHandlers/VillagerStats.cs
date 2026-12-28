@@ -329,7 +329,7 @@ public class VillagerStats : LivingBeing, I_Downable, I_Interactable
     public void ShowInteractionOption()
     {
         if (Dead || Mood == VillagerMood.Hiding) return;
-        CreatureBarOverlay.ShowPrompt(transform, Vector3.zero, "Z: Talk");
+        CreatureBarOverlay.ShowPrompt(transform, Vector3.zero, "{Interact}: Talk");
     }
 
     public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
