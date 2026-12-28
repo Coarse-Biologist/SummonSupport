@@ -263,7 +263,7 @@ Branch: `claude/boss-ai-1a9e71` (from the villagers' commit on `Crew/12-26/Start
 | `AIChaseState` | `Scripts/AI_States` | Gained `ChaseMovement` (chase or strafe), dodging, and the attack interval as a setting (`SetStyle`). Any creature could use them; only bosses do now. |
 | `AIPoolHealState` | `Scripts/AI_States` | Walking to a pool of its element and healing there. |
 | `AIPeacefulState` | `Scripts/AI_States` | A boss ignores hostiles outside its arena and, idle, waits at the arena's centre. |
-| `TelegraphAbility` (*Create > Abilities > Telegraphed Ability*) | `Scripts/ScriptableObject/Abilities_Scripts` | The telegraphed attacks: where they land, their sizes, wind-up, count and scatter; the hit. |
+| `TelegraphAbility` (*Create > Abilities > Telegraphed Ability*) | `Scripts/ScriptableObject/Abilities_Scripts` | The telegraphed attacks: where they land, their sizes, wind-up, count and scatter; the hit, and what falls onto their circles (the players' meteors are these too: Design_Meteors.md). |
 | `TelegraphIndicator` | `Scripts/Abilities` | The warning on the ground: pooled meshes (circle, cone, line) with `Material/Telegraph/Telegraph.shader` (material `Resources/TelegraphIndicator.mat`), filling over the wind-up; `TelegraphArea` (what it covers). |
 | `TerrainPool` | `Scripts/World` | Pools now know their element and heal what thrives on it (and still harm what does not, if the biome says so). `TerrainPool.All` for the bosses to find them. |
 | Arena | `WorldLayout.LayOutArena`, `WorldTerrain` (arena region and pools), `WorldGenerator` (region *Bosses*: `BossFor`, `SpawnBoss`; arena ground and walls; the arena's gate) | Lays out, builds and fills the arena; travel onward starts from the arena's gate. |
