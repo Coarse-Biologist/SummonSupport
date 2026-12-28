@@ -20,7 +20,7 @@ using UnityEngine.UIElements;
 /// what it can afford, presses "All ready", supports its minions in the storm (orders, heals, and attacks if it knows any),
 /// picks up loot, revives the other player, and does so again until every storm is cleared, everyone is down, or
 /// -mpPlayMinutes have passed. The host logs who dealt the storm's damage (DAMAGE lines): minions, guards or players. -mpElement is the element it starts with (Heat for the
-/// host, Cold for a client). Every machine logs PLAY lines: what its player does and has, and how things stand and move there.
+/// host, Cold for a client), -mpDifficulty (host or offline) the game's difficulty (e.g. Master; Novice if left out). Every machine logs PLAY lines: what its player does and has, and how things stand and move there.
 /// </summary>
 public partial class MultiplayerSmokeTest
 {
@@ -51,6 +51,7 @@ public partial class MultiplayerSmokeTest
         string minutes = ArgValue(args, "-mpPlayMinutes");
         if (!string.IsNullOrEmpty(minutes)) float.TryParse(minutes, out playMinutes);
         playElement = Enum.TryParse(ArgValue(args, "-mpElement"), out Element element) ? element : role == "client" ? Element.Cold : Element.Heat;
+        if (role != "client" && Enum.TryParse(ArgValue(args, "-mpDifficulty"), out Difficulty difficulty)) GameSession.Begin(GameSession.NoSlot, difficulty, null);
         CharacterSelection.Confirm(new CharacterCreationData($"{role} {playElement}", playElement));
     }
 
