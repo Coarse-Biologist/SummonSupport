@@ -184,6 +184,8 @@ public class PlayerMovement : MovementScript
     public void SetUsingUI(bool isUsing)
     {
         usingUI = isUsing;
+        // Online the game goes on meanwhile, so a player who was walking stops instead of sliding on.
+        if (isUsing) rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
     }
     #endregion
 

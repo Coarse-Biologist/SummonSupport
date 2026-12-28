@@ -80,7 +80,7 @@ public partial class MultiplayerSmokeTest
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         keys = InputSystem.AddDevice<Keyboard>("SmokeKeyboard");
         orbit = FindFirstObjectByType<CinemachineOrbitalFollow>();
-        if (orbit.TryGetComponent(out CinemachineInputAxisController mouseLook)) mouseLook.enabled = false;
+        if (orbit.TryGetComponent(out CinemachineInputAxisController mouseLook)) Destroy(mouseLook);
 
         Log($"PLAY new character: {Me.Name} level={Me.Progression.CurrentLevel} skillPoints={Me.Progression.SkillPoints} hp={Me.MaxHP:F0} power={Me.MaxPower:F0} {Potential()} " +
             $"knowledge={AlchemyInventory.Local.GetElementalKnowledge(playElement)} affinity={Me.GetAffinity(playElement):F0} minions={AlchemyHandler.Instance.activeMinions.Count} abilities=[{Known()}]");
@@ -88,7 +88,7 @@ public partial class MultiplayerSmokeTest
         if (NetworkSession.IsAuthority)
         {
             CombatStatHandler.HitDealt += CountHit;
-            EventDeclarer.EnemyDefeated?.AddListener(CountDefeat);
+            EventDeclarer.EnemyDefeated?.AddListener(NoteDefeat);
             StartCoroutine(CountOtherLosses());
         }
 
@@ -140,7 +140,7 @@ public partial class MultiplayerSmokeTest
         for (int tries = 0; !bench.InUse && tries < 5; tries++) yield return Hold(Key.Z, 0.3f);
         if (!bench.InUse)
         {
-            Log($"PLAY FAIL could not use the bench from {Vector3.Distance(Me.transform.position, bench.transform.position):F1} m; ready anyway");
+            Log($"PLAY FAIL could not use the bench from {Vector3.Distance(Me.transform.position, bench.transform.position):F1} m; ready anyway. In reach: {InReach()}");
             VillageStorms.Instance.ReadyUp();
             yield break;
         }
@@ -287,17 +287,17 @@ public partial class MultiplayerSmokeTest
             if (wasDown) Log($"PLAY back up with {Me.GetAttribute(AttributeType.CurrentHitpoints):F0} hp");
             wasDown = false;
 
-            PlayerStats fallen = FindObjectsByType<PlayerStats>(FindObjectsSortMode.None).FirstOrDefault(p => p != Me && p.Dead);
-            if (fallen != null)
+            PlayerStats downed = FindObjectsByType<PlayerStats>(FindObjectsSortMode.None).FirstOrDefault(p => p != Me && p.Dead);
+            if (downed != null)
             {
-                yield return WalkTo(() => fallen.transform.position, 1.5f, 15f, "to revive");
+                yield return WalkTo(() => downed.transform.position, 1.5f, 15f, "to revive");
                 goal = "reviving";
                 Press(Key.Z);
-                for (float wait = 0f; wait < 7f && fallen != null && fallen.Dead && !Me.Dead; wait += Time.unscaledDeltaTime) yield return null;
-                if (fallen != null && !fallen.Dead)
+                for (float wait = 0f; wait < 7f && downed != null && downed.Dead && !Me.Dead; wait += Time.unscaledDeltaTime) yield return null;
+                if (downed != null && !downed.Dead)
                 {
                     revives++;
-                    Log($"PLAY revived {fallen.Name}");
+                    Log($"PLAY revived {downed.Name}");
                 }
                 continue;
             }
@@ -541,6 +541,10 @@ public partial class MultiplayerSmokeTest
 
     private static string Side(LivingBeing being) => being == null ? "nobody" : being is PlayerStats ? $"player:{being.Name}" : being.GetType().Name;
 
+    // A being falls inside its last hit, before that hit is told of, so its defeat is counted a frame later (CountOtherLosses).
+    private static readonly List<LivingBeing> fallen = new();
+    private static void NoteDefeat(LivingBeing enemy) => fallen.Add(enemy);
+
     private static void CountDefeat(LivingBeing enemy)
     {
         string side = lastHitBy.GetValueOrDefault(enemy, "no hit");
@@ -553,6 +557,8 @@ public partial class MultiplayerSmokeTest
         while (true)
         {
             yield return null;
+            foreach (LivingBeing enemy in fallen) CountDefeat(enemy);
+            fallen.Clear();
             foreach (EnemyStats enemy in FindObjectsByType<EnemyStats>(FindObjectsSortMode.None))
             {
                 float now = enemy.GetAttribute(AttributeType.CurrentHitpoints);
@@ -600,6 +606,11 @@ public partial class MultiplayerSmokeTest
 
     private static string Potential() =>
         $"organs={AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.OrganMass)} core={AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)} ether={AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.EtherDensity)}";
+
+    // What the interact key could act on, the last being the one it does.
+    private static string InReach() => string.Join(", ", ((System.Collections.IEnumerable)typeof(InteractHandler)
+        .GetField("interactablesInRange", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+        .GetValue(Me.GetComponent<InteractHandler>())).Cast<object>().Select(i => i is Component c && c != null ? $"{c.name} ({i.GetType().Name})" : "gone"));
 
     private static string Known() => string.Join(",", Me.abilityHandler.Abilities.Select(a => a.Name));
 

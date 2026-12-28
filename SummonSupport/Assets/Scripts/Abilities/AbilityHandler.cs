@@ -86,7 +86,7 @@ public class AbilityHandler : MonoBehaviour
     /// </summary>
     protected bool CastAbility(Ability ability, Vector3 targetPosition, Quaternion rotation)
     {
-        if (PauseGameHandler.paused) return false;
+        if (PauseGameHandler.TimeStopped) return false;
         if (!HasCastAuthority) return false; // this copy only replays casts sent by its owner
 
         bool usedAbility = PerformCast(ability, targetPosition, rotation, null, chosenTargets, out bool targetsChosen);

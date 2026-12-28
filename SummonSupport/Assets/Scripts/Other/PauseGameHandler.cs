@@ -17,7 +17,11 @@ public class PauseGameHandler : NetworkBehaviour
     private bool menuBuilt;
 
     public static PauseGameHandler Instance { private set; get; }
+    /// <summary>Whether the local player is in a menu that holds them still: the pause menu or an alchemy bench. Online the game goes on around a player at a bench (see TimeStopped).</summary>
     public static bool paused { private set; get; } = false;
+    /// <summary>Whether the game stands still here. Online only the shared pause menu (and the death screen) stops it, for everyone.</summary>
+    public static bool TimeStopped => Time.timeScale == 0f;
+    private static bool PausedForEveryone => Instance != null && Instance.IsSpawned && Instance.sharedPaused.Value;
     public static bool RecentlyPaused { private set; get; } = false;
     public static WaitForSeconds RecentlyPausedDuration { private set; get; } = new WaitForSeconds(.1f);
 
@@ -151,8 +155,13 @@ public class PauseGameHandler : NetworkBehaviour
     /// <summary>Opens or closes the pause menu on this machine. pausedBy names who paused, for online sessions.</summary>
     public static void ApplyPauseMenu(bool open, string pausedBy)
     {
-        // A player at an alchemy bench already has their own pause and cursor; leave them in it.
-        if (PlayerStats.Instance != null && PlayerStats.Instance.TryGetComponent(out PlayerMovement movement) && movement.usingUI) return;
+        // A player at an alchemy bench already has their own pause and cursor; leave them in it, but the game stops with everyone's.
+        if (PlayerStats.Instance != null && PlayerStats.Instance.TryGetComponent(out PlayerMovement movement) && movement.usingUI)
+        {
+            if (open) PauseTime();
+            else if (NetworkSession.IsOnline) ResumeTime();
+            return;
+        }
         if (open)
         {
             EventDeclarer.PauseGame?.Invoke();
@@ -164,6 +173,12 @@ public class PauseGameHandler : NetworkBehaviour
             EventDeclarer.UnpauseGame?.Invoke();
             EventDeclarer.HidePauseScreen?.Invoke();
         }
+    }
+
+    /// <summary>The local player left a screen of their own (the bench): if the game was paused for everyone meanwhile, they get the pause menu too.</summary>
+    public static void ShowSharedPause()
+    {
+        if (PausedForEveryone) ApplyPauseMenu(true, Instance.sharedPausedBy.Value.ToString());
     }
 
     static public void ShowPauseScreen()
@@ -202,9 +217,8 @@ public class PauseGameHandler : NetworkBehaviour
         paused = true;
         RecentlyPaused = true;
 
-        PauseTime();
-
-
+        // Time is shared online: one player at a bench must not stop it on their machine, least of all on the host's.
+        if (!NetworkSession.IsOnline || PausedForEveryone) PauseTime();
     }
     public static void PauseTime()
     {
@@ -254,7 +268,7 @@ public class PauseGameHandler : NetworkBehaviour
         paused = false;
 
         Instance.StartCoroutine(Instance.NotRecentlyPaused());
-        ResumeTime();
+        if (!PausedForEveryone) ResumeTime();
     }
 
 

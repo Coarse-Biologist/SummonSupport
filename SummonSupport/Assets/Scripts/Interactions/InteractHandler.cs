@@ -65,6 +65,8 @@ public class InteractHandler : MonoBehaviour
             CancelInvoke(nameof(AttemptInteraction));
             return;
         }
+        // In a menu the key does nothing: online time goes on there, and holding it would open the bench again and again.
+        if (PauseGameHandler.paused) return;
         if (inputActions.Player.Interact.IsPressed()) Current.Interact(gameObject);
     }
 

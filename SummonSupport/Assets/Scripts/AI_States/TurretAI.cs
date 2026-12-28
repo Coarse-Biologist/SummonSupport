@@ -26,7 +26,7 @@ public class TurretAI : MonoBehaviour
 
     private void Update()
     {
-        if (!NetworkSession.IsAuthority || turret.Dead || turret.Ability == null || PauseGameHandler.paused) return;
+        if (!NetworkSession.IsAuthority || turret.Dead || turret.Ability == null || PauseGameHandler.TimeStopped) return;
         if (Time.time < nextShotTime) return;
 
         LivingBeing target = FindTarget(turret.Ability);

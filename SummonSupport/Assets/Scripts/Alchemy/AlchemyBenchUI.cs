@@ -100,7 +100,10 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     void Update()
     {
-        if (inUse && MenuNavigation.CancelPressedThisFrame()) Back();
+        if (!inUse) return;
+        // Online the game goes on around the bench (PauseGameHandler), so its user can fall there.
+        if (PlayerStats.Instance == null || PlayerStats.Instance.Dead) QuitAlchemyUI();
+        else if (MenuNavigation.CancelPressedThisFrame()) Back();
     }
 
     #endregion
@@ -122,7 +125,6 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
         if (!player.TryGetComponent(out PlayerAbilityHandler abilityHandler)) return;
         PlayerAbilityHandler = abilityHandler;
-        Time.timeScale = 0f;
         inUse = true;
 
         HideInteractionOption();
@@ -145,6 +147,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         if (TryGetComponent(out AlchemyObjectInteraction potions)) potions.PutPotionsAway();
 
         TogglePlayerUsingUI(false);
+        PauseGameHandler.ShowSharedPause();
     }
 
     private void TogglePlayerUsingUI(bool isUsing, AnimationControllerScript anim = null)
