@@ -26,7 +26,7 @@ public enum TargetShape
 public enum TargetOrder
 {
     Nearest,
-    /// <summary>Closest to the aim direction first.</summary>
+    /// <summary>Closest to the aim direction first, seen from above.</summary>
     MostCentral,
     /// <summary>Emptiest first: lowest share of the query's Pool (see LivingBeing.GetPoolShare).</summary>
     LowestPoolShare,
@@ -242,6 +242,8 @@ public static class Targeting
         return Vector3.Angle(facing, toTarget) <= query.Angle * .5f;
     }
 
+    private static float FlatAngle(Vector3 a, Vector3 b) => Vector3.Angle(Vector3.ProjectOnPlane(a, Vector3.up), Vector3.ProjectOnPlane(b, Vector3.up));
+
     private static void Order(List<LivingBeing> beings, in TargetQuery query)
     {
         if (beings.Count < 2) return;
@@ -253,7 +255,8 @@ public static class Targeting
                 beings.Sort((a, b) => (a.transform.position - origin).sqrMagnitude.CompareTo((b.transform.position - origin).sqrMagnitude));
                 break;
             case TargetOrder.MostCentral:
-                beings.Sort((a, b) => Vector3.Angle(direction, a.transform.position - origin).CompareTo(Vector3.Angle(direction, b.transform.position - origin)));
+                // Heights aside: aims are level, so counting them would put whoever is farthest away first.
+                beings.Sort((a, b) => FlatAngle(direction, a.transform.position - origin).CompareTo(FlatAngle(direction, b.transform.position - origin)));
                 break;
             case TargetOrder.LowestPoolShare:
                 AttributeType pool = query.Pool;

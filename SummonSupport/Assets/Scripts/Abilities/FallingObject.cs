@@ -24,7 +24,7 @@ public class FallingObject : MonoBehaviour
         drop.startTime = Time.time + Mathf.Max(0f, delay);
         drop.seconds = Mathf.Max(0.05f, seconds);
         drop.scale = scale;
-        drop.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
+        drop.transform.SetPositionAndRotation(from, Quaternion.LookRotation(from - to)); // its flames stream back the way it came
     }
 
     private void Update()
