@@ -37,6 +37,9 @@ Unity 6000.2.1, URP, Input System 1.14, NGO 2.14, uGUI 2.0.
 - **Back navigation.** Back is two flags (`inUse`, `onDefaultScreen`). B / Circle always returns to the main screen, never to the parent screen.
 - **Shared plumbing.** Open and close (cursor, pause, `UsingUI`, animation) are repeated here and in `PauseGameHandler`.
 
+- **Pausing.** Offline the bench stops the game. Online it holds only its user: the game goes on around them, and only the shared pause menu stops it, for everyone.
+- **Same names.** Minions that share a name are numbered wherever the player picks one (`AlchemyHandler.LabelOf`).
+
 ### Pause menu (`PauseGameHandler`, `PauseMenuPanel`, `*View`)
 - **Already the better pattern.** One panel object, plus one small class per screen (`QuestsView`, `StatsView`, `InventoryView`, `SettingsView`, `HostOptionsView`).
 - **Static state.** `PauseGameHandler` keeps every element in static fields.

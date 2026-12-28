@@ -154,7 +154,8 @@ URP Lit ground. The system does not depend on new art.
 Enemies **march on the village along the paths, one direction at a time** (`VillageStorms`, run by the host):
 
 1. The storms' order is shuffled. After `FirstStormDelay` (balance settings), the first path's storm gathers
-   near its room (`PathLayout.StormSpawn`) and marches on the village in waves.
+   near its room (`PathLayout.StormSpawn`) and marches on the village in waves. A creature fights what it meets on
+   the way and then marches on (`AIPeacefulState.MarchOn`), so a storm always reaches the village.
 2. When every creature of that storm is defeated, a quiet countdown appears at the top of the screen
    ("Storm from the north-east in 23"), lasting `StormCountdown`. Then the next direction marches.
 3. With more players or a higher difficulty, several directions can march at once:
