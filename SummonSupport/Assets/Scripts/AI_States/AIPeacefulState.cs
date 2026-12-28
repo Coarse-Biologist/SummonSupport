@@ -221,9 +221,18 @@ public class AIPeacefulState : AIState
         if (Relationships.Between(stateHandler.livingBeing, being) != Relation.Hostile) return false;
         // A guard keeping watch fights only what comes into its village.
         if (guard != null && !guard.MayFight(being)) return false;
+        // A minion stays by its player, who supports it (an attack order never gets here: see CheckTargetInRange).
+        if (stateHandler.livingBeing is MinionStats && !NearItsPlayer(being)) return false;
         // A boss fights only what comes into its arena.
         if (boss != null && !boss.MayFight(being)) return false;
         return (being.transform.position - transform.position).sqrMagnitude <= range * range;
+    }
+
+    private bool NearItsPlayer(LivingBeing being)
+    {
+        float distance = BalanceSettings_SO.Current.MinionFightDistance;
+        LivingBeing leader = stateHandler.playerStats;
+        return distance <= 0f || leader == null || (being.transform.position - leader.transform.position).sqrMagnitude <= distance * distance;
     }
 
     private static bool IsAlive(LivingBeing being)

@@ -70,6 +70,10 @@ public class BalanceSettings_SO : ScriptableObject
 
     [Tooltip("How much bigger a Greater Minion is than a small one (2 = twice the size), on top of its body scale.")]
     [SerializeField, Min(0.1f)] private float greaterMinionScale = 2f;
+
+    [Tooltip("Metres from its player within which a minion picks fights by itself, so it stays where its player can support it. " +
+             "It gives up a target that gets farther away. An attack order is carried out anywhere. 0: no limit.")]
+    [SerializeField, Min(0)] private float minionFightDistance = 25f;
     #endregion
 
     #region Knowledge
@@ -639,6 +643,7 @@ public class BalanceSettings_SO : ScriptableObject
     public int AffinityToSlotElement => affinityToSlotElement;
     public int GreaterMinionThreshold => greaterMinionThreshold;
     public float GreaterMinionScale => greaterMinionScale;
+    public float MinionFightDistance => minionFightDistance;
 
     public float CraftingKnowledgeRate => craftingKnowledgeRate;
     public int KnowledgePerLuckyDefeat => knowledgePerLuckyDefeat;
