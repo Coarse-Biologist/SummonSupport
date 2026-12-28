@@ -191,6 +191,16 @@ public class GameCatalog : ScriptableObject
         return craftable;
     }
 
+    /// <summary>Whether the bench has an elemental ability of this kind that a level 1 player can learn (healing kinds don't count).</summary>
+    public bool HasStarterAttack(AbilityCategory kind)
+    {
+        if (ElementalEntries == null) return false;
+        foreach (ElementCategories category in ElementalEntries)
+            foreach (Ability ability in category.Abilities)
+                if (ability != null && ability.Category == kind && Ability.GetCoreCraftingCost(ability) <= LevelUpHandler.CraftingPowerScalar) return true;
+        return false;
+    }
+
     /// <summary>The element's melee ability, or null if the element has none.</summary>
     public Ability MeleeAbilityFor(Element element)
     {
