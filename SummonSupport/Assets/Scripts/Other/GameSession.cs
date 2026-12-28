@@ -17,8 +17,9 @@ public static class GameSession
     private static SaveData pendingHostCharacter;
     // The loaded save's quest progress, taken by the level's QuestHandler when it starts.
     private static QuestProgressData pendingQuestProgress;
-    // The kinds of ability the party can craft; they stay with the game from level to level.
-    private static readonly List<AbilityCategory> craftableCategories = new();
+    // What notes taught the party; it stays with the game from level to level.
+    private static readonly List<NoteLesson> lessons = new();
+    private static int noteSeed;
     // Every other player's character, by player id: from the loaded save, then the newest copy each player sent.
     private static readonly Dictionary<string, PlayerSaveRecord> guestRecords = new();
     private static readonly Dictionary<ulong, string> playerIdsByClient = new();
@@ -32,7 +33,8 @@ public static class GameSession
 
         pendingHostCharacter = loadedSave.HostRecord?.data;
         pendingQuestProgress = loadedSave.quests;
-        craftableCategories.AddRange(loadedSave.craftableCategories);
+        lessons.AddRange(loadedSave.lessons);
+        noteSeed = loadedSave.noteSeed;
         foreach (PlayerSaveRecord record in loadedSave.players)
             if (!record.isHost && !string.IsNullOrEmpty(record.playerId)) guestRecords[record.playerId] = record;
     }
@@ -43,7 +45,8 @@ public static class GameSession
         Difficulty = null;
         pendingHostCharacter = null;
         pendingQuestProgress = null;
-        craftableCategories.Clear();
+        lessons.Clear();
+        noteSeed = 0;
         guestRecords.Clear();
         playerIdsByClient.Clear();
         QuestHandler.ResetProgress(); // quests belong to one game, so the next one starts without them
@@ -90,15 +93,22 @@ public static class GameSession
         return progress;
     }
 
-    /// <summary>
-    /// Host or offline: the kinds of ability the party has learned to craft, for the save and the next level. In a level,
-    /// every machine asks AlchemyHandler.CanCraft.
-    /// </summary>
-    public static IReadOnlyList<AbilityCategory> CraftableCategories => craftableCategories;
+    /// <summary>Host or offline: what notes taught the party, for the save and the next level (PartyLessons is the one to ask in a level).</summary>
+    public static IReadOnlyList<NoteLesson> Lessons => lessons;
 
-    public static void AddCraftableCategory(AbilityCategory category)
+    public static void AddLesson(NoteLesson lesson) => lessons.Add(lesson);
+
+    /// <summary>
+    /// Host or offline: decides what the notes of this game teach. It is saved, and does not change with the world, so
+    /// loading a save does not roll them again.
+    /// </summary>
+    public static int NoteSeed
     {
-        if (!craftableCategories.Contains(category)) craftableCategories.Add(category);
+        get
+        {
+            if (noteSeed == 0) noteSeed = new System.Random().Next(1, int.MaxValue);
+            return noteSeed;
+        }
     }
 
     public static IEnumerable<PlayerSaveRecord> GuestRecords => guestRecords.Values;
@@ -158,10 +168,11 @@ public static class GameSession
         pendingHostCharacter = save?.HostRecord?.data;
         pendingQuestProgress = save?.quests;
         QuestHandler.ResetProgress();
-        craftableCategories.Clear();
+        lessons.Clear();
         guestRecords.Clear();
         if (save == null) return;
-        craftableCategories.AddRange(save.craftableCategories);
+        lessons.AddRange(save.lessons);
+        noteSeed = save.noteSeed;
         foreach (PlayerSaveRecord record in save.players)
             if (!record.isHost && !string.IsNullOrEmpty(record.playerId)) guestRecords[record.playerId] = record;
     }

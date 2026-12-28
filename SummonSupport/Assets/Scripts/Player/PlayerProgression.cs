@@ -14,6 +14,8 @@ public class PlayerProgression : MonoBehaviour
     [field: SerializeField] public float CurrentXP { private set; get; } = 0;
     [field: SerializeField] public float MaxXP { private set; get; } = 100;
     [field: SerializeField] public int SkillPoints { private set; get; } = 100;
+    /// <summary>How many of the party's skill point lessons (PartyImprovement.SkillPoints) this player has had their points for.</summary>
+    public int SkillPointLessonsReceived { private set; get; }
     /// <summary>Current or maximum XP changed.</summary>
     public event Action XpChanged;
 
@@ -86,6 +88,21 @@ public class PlayerProgression : MonoBehaviour
     public void SetSkillPoints(int value)
     {
         SkillPoints = value;
+    }
+    public void SetSkillPointLessonsReceived(int count)
+    {
+        SkillPointLessonsReceived = count;
+    }
+    /// <summary>
+    /// Local player: gives the points of the party's skill point lessons they have not had yet: a new one, or those from
+    /// before they joined. Runs when the lessons change and when the character is loaded or made.
+    /// </summary>
+    public void ReceiveSkillPointLessons()
+    {
+        int missing = PartyLessons.Count(PartyImprovement.SkillPoints) - SkillPointLessonsReceived;
+        if (missing <= 0) return;
+        SkillPointLessonsReceived += missing;
+        SkillPoints += Mathf.RoundToInt(missing * BalanceSettings_SO.Current.ImprovementAmount(PartyImprovement.SkillPoints));
     }
     /// <summary>The skill points these bench upgrades cost (see LevelUpHandler.UpgradeCost).</summary>
     public static int UpgradeCost(Dictionary<LevelRewards, int> upgrades)

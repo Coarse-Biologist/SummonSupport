@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// Learning a new ability for core power (AlchemyHandler.ConcoctAbility). It offers the kinds of ability the party can
-/// craft (AlchemyHandler.CanCraft), and says which kinds they still have to find a handwritten note for.
+/// craft (PartyLessons.CanCraft), and says which kinds they still have to find a handwritten note for.
 /// </summary>
 public class AbilityConcoctScreen : BenchScreen
 {
@@ -31,17 +31,17 @@ public class AbilityConcoctScreen : BenchScreen
         foreach (Ability ability in GameCatalog.Current.CraftableAbilities())
         {
             if (known.Contains(ability)) continue;
-            if (!AlchemyHandler.Instance.CanCraft(ability.Category)) locked.Add(ability.Category);
+            if (!PartyLessons.CanCraft(ability.Category)) locked.Add(ability.Category);
             else if (!offered.Contains(ability)) hidden++;
         }
-        offered.RemoveWhere(ability => !AlchemyHandler.Instance.CanCraft(ability.Category));
+        offered.RemoveWhere(ability => !PartyLessons.CanCraft(ability.Category));
         string lockedText = locked.Count > 0
             ? $"\nYou cannot craft these kinds of ability yet: {string.Join(", ", locked)}. Handwritten notes in the villages, the elemental rooms and the boss arenas teach them."
             : "";
 
         if (offered.Count == 0)
         {
-            if (hidden == 0 && locked.Count > 0 && !GameCatalog.Current.CraftableAbilities().Any(ability => AlchemyHandler.Instance.CanCraft(ability.Category)))
+            if (hidden == 0 && locked.Count > 0 && !GameCatalog.Current.CraftableAbilities().Any(ability => PartyLessons.CanCraft(ability.Category)))
             {
                 Bench.SetInstructionsText($"You cannot craft any kind of ability yet. Look for handwritten notes in the villages, the elemental rooms and the boss arenas: each can teach your party one of these: {string.Join(", ", locked)}.");
                 return;

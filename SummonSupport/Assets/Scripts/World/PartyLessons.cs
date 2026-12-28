@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Unity.Netcode;
+
+/// <summary>
+/// What handwritten notes taught the party (NoteLesson): the kinds of ability it can craft and its improvements. Shared by
+/// everyone, the same on every machine, and saved with the game (GameSession.Lessons).
+///
+/// The first player to read a note that can teach teaches everyone; later readers read the same. The host decides what it
+/// teaches. A client gets every lesson when it joins, then each new one.
+/// It is on the AlchemySystems prefab, one in each level.
+/// </summary>
+public class PartyLessons : NetworkBehaviour
+{
+    public static PartyLessons Instance { get; private set; }
+
+    private readonly List<NoteLesson> lessons = new();
+    // How often each improvement was taught, by its number: damage and healing ask on every hit.
+    private readonly int[] improvementCounts = new int[Enum.GetValues(typeof(PartyImprovement)).Length];
+    // Client: the notes the local player is reading, until the host says what they teach.
+    private readonly Dictionary<NotePlace, Action<NoteLesson>> notesBeingRead = new();
+
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+        SetLessons(GameSession.Lessons);
+    }
+
+    public override void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        base.OnDestroy();
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        base.OnNetworkSpawn();
+        if (!IsServer) RequestLessonsRpc();
+    }
+
+    #region What the party knows
+    /// <summary>
+    /// Whether the party has learned to craft this kind of ability: the one rule for what the bench offers and teaches.
+    /// It starts with none. Knowing an ability of a kind is not enough, and combining needs no more than knowing both abilities.
+    /// </summary>
+    public static bool CanCraft(AbilityCategory category) => Instance != null && Instance.lessons.Exists(lesson => lesson.Category == category);
+
+    /// <summary>How many times the improvement was taught.</summary>
+    public static int Count(PartyImprovement improvement) => Instance != null ? Instance.improvementCounts[(int)improvement] : 0;
+
+    /// <summary>What the improvement multiplies: 1 without it, 1.2 after two lessons of 10%.</summary>
+    public static float Multiplier(PartyImprovement improvement) =>
+        1f + Count(improvement) * BalanceSettings_SO.Current.ImprovementAmount(improvement) / 100f;
+
+    /// <summary>Everything the party learned from notes, a line each.</summary>
+    public static string Describe()
+    {
+        StringBuilder text = new();
+        if (Instance != null)
+            foreach (NoteLesson lesson in Instance.lessons) text.AppendLine(lesson.Describe());
+        return text.ToString();
+    }
+    #endregion
+
+    #region Reading notes
+    /// <summary>
+    /// The local player reads the note in this place. onRead gets what it teaches, which may be nothing; for a client, once
+    /// the host has answered.
+    /// </summary>
+    public void ReadNote(NotePlace place, Action<NoteLesson> onRead)
+    {
+        if (TryGetLesson(place, out NoteLesson lesson)) onRead(lesson);
+        else if (NetworkSession.IsAuthority) onRead(TeachFrom(place, NetworkManager.ServerClientId));
+        else if (notesBeingRead.TryAdd(place, onRead)) ReadNoteRpc(place);
+    }
+
+    private bool TryGetLesson(NotePlace place, out NoteLesson lesson)
+    {
+        int index = lessons.FindIndex(known => known.Place.Equals(place));
+        lesson = index >= 0 ? lessons[index] : default;
+        return index >= 0;
+    }
+
+    // Host or offline: what the note teaches, taught to everyone if it is new.
+    private NoteLesson TeachFrom(NotePlace place, ulong readerClientId)
+    {
+        if (TryGetLesson(place, out NoteLesson lesson)) return lesson; // two players read it at once
+        lesson = NoteLesson.Draw(GameSession.NoteSeed, place, CanCraft);
+        if (!lesson.Teaches) return lesson;
+
+        GameSession.AddLesson(lesson);
+        AddLesson(lesson, readerClientId == NetworkManager.ServerClientId);
+        if (NetworkSession.IsOnline) LessonRpc(lesson, readerClientId);
+        return lesson;
+    }
+
+    // The reader sees it in the note; everyone else is told.
+    private void AddLesson(NoteLesson lesson, bool readHere)
+    {
+        if (TryGetLesson(lesson.Place, out _)) return;
+        lessons.Add(lesson);
+        LessonsChanged();
+        DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
+        if (!readHere && box != null) box.Say(lesson, "Your party read a handwritten note", LoreNote.LessonText(lesson));
+    }
+
+    private void SetLessons(IEnumerable<NoteLesson> all)
+    {
+        lessons.Clear();
+        lessons.AddRange(all);
+        LessonsChanged();
+    }
+
+    private void LessonsChanged()
+    {
+        Array.Clear(improvementCounts, 0, improvementCounts.Length);
+        foreach (NoteLesson lesson in lessons) improvementCounts[(int)lesson.Improvement]++;
+        if (PlayerStats.Instance != null) PlayerStats.Instance.Progression.ReceiveSkillPointLessons();
+    }
+    #endregion
+
+    #region Network
+    [Rpc(SendTo.Server)]
+    private void ReadNoteRpc(NotePlace place, RpcParams rpcParams = default)
+    {
+        ulong reader = rpcParams.Receive.SenderClientId;
+        NoteReadRpc(place, TeachFrom(place, reader), RpcTarget.Single(reader, RpcTargetUse.Temp));
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void NoteReadRpc(NotePlace place, NoteLesson lesson, RpcParams rpcParams = default)
+    {
+        if (notesBeingRead.Remove(place, out Action<NoteLesson> onRead)) onRead(lesson);
+    }
+
+    [Rpc(SendTo.NotServer)]
+    private void LessonRpc(NoteLesson lesson, ulong readerClientId) => AddLesson(lesson, readerClientId == NetworkManager.LocalClientId);
+
+    [Rpc(SendTo.Server)]
+    private void RequestLessonsRpc(RpcParams rpcParams = default)
+    {
+        AllLessonsRpc(lessons.ToArray(), RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void AllLessonsRpc(NoteLesson[] all, RpcParams rpcParams = default) => SetLessons(all);
+    #endregion
+}

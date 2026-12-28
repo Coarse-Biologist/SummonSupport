@@ -68,20 +68,24 @@ public class AlchemyInventory : MonoBehaviour
         if (index >= 0) knowledge[index] = new ElementKnowledge { elementType = element, value = Mathf.Max(0, value) };
     }
 
-    public void IncrementElementalKnowledge(Element element, int amount)
+    /// <summary>
+    /// Every gain of knowledge comes through here, so the party's knowledge improvement applies to all of them. Returns how
+    /// much was gained. The fraction the improvement leaves over is rounded by chance, so it counts for small gains too.
+    /// </summary>
+    public int IncrementElementalKnowledge(Element element, int amount)
     {
-        if (element == Element.None) return;
-        SetElementalKnowledge(element, GetElementalKnowledge(element) + amount);
-        Debug.Log($"element {element} knowledge gained: {amount}");
+        if (element == Element.None) return 0;
+        int gained = GeneralFunctions.RoundByChance(amount * PartyLessons.Multiplier(PartyImprovement.KnowledgeGain));
+        SetElementalKnowledge(element, GetElementalKnowledge(element) + gained);
+        Debug.Log($"element {element} knowledge gained: {gained}");
+        return gained;
     }
 
     /// <summary>Teaches the element what a craft with this potential does; returns how much. Without an element it teaches nothing.</summary>
     public int GainKnowledge(Element element, Dictionary<CraftingPotential, int> usedPotential)
     {
         if (element == Element.None) return 0;
-        int total = KnowledgeFromCraft(usedPotential);
-        IncrementElementalKnowledge(element, total);
-        return total;
+        return IncrementElementalKnowledge(element, KnowledgeFromCraft(usedPotential));
     }
 
     /// <summary>Knowledge a craft gives each of its elements: a share (KnowledgeGainRate) of all the potential used.</summary>

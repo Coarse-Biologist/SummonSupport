@@ -82,7 +82,8 @@ public static class SaveHandler
             sceneName = SceneManager.GetActiveScene().name,
             difficulty = CurrentDifficulty(),
             quests = QuestHandler.BuildProgress(),
-            craftableCategories = new List<AbilityCategory>(GameSession.CraftableCategories)
+            lessons = new List<NoteLesson>(GameSession.Lessons),
+            noteSeed = GameSession.NoteSeed
         };
         save.players.Add(new PlayerSaveRecord
         {
@@ -192,6 +193,7 @@ public static class SaveHandler
         saveData.player.levelData.currentXp = (int)stats.Progression.CurrentXP;
         saveData.player.levelData.maxXp = (int)stats.Progression.MaxXP;
         saveData.player.levelData.skillPoints = stats.Progression.SkillPoints;
+        saveData.player.levelData.skillPointLessonsReceived = stats.Progression.SkillPointLessonsReceived;
         saveData.player.levelData.controllableMinions = stats.TotalControlllableMinions;
     }
 
@@ -248,6 +250,8 @@ public static class SaveHandler
         stats.Progression.SetMaxXp(data.levelData.maxXp);
         stats.Progression.SetXp(data.levelData.currentXp);
         stats.Progression.SetSkillPoints(data.levelData.skillPoints);
+        stats.Progression.SetSkillPointLessonsReceived(data.levelData.skillPointLessonsReceived);
+        stats.Progression.ReceiveSkillPointLessons();
         if (data.levelData.controllableMinions >= 0) stats.SetControllableMinions(data.levelData.controllableMinions);
 
         foreach (int index in data.abilityData.knownAbilities)

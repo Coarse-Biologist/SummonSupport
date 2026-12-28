@@ -56,6 +56,7 @@ public static class CharacterCreationPipeline
                 Debug.LogError($"[CharacterCreation] {step.GetType().Name} failed: {e}");
             }
         }
+        player.Progression.ReceiveSkillPointLessons();
         CharacterCreated?.Invoke(context);
     }
 

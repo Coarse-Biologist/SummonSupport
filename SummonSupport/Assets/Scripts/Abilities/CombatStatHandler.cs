@@ -112,6 +112,16 @@ public static class CombatStatHandler
         {
             context.Damage *= caster.DamageScale;
             context.DamageOverTime *= caster.DamageScale;
+            // What the party learned from notes helps everyone on its side, as ability mods do.
+            if (Relationships.IsPlayerSide(caster.CharacterTag))
+            {
+                float damageLearned = PartyLessons.Multiplier(PartyImprovement.Damage);
+                float healingLearned = PartyLessons.Multiplier(PartyImprovement.Healing);
+                context.Damage *= damageLearned;
+                context.DamageOverTime *= damageLearned;
+                context.Heal *= healingLearned;
+                context.HealOverTime *= healingLearned;
+            }
         }
         return context;
     }

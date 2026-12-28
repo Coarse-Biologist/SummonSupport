@@ -212,20 +212,26 @@ The difficulty picked at game start still adds creatures and levels, as before.
 - **`LoreNote`** (it replaced the lore tablets): handwritten notes lying in the villages, the elemental rooms and the
   boss arenas, read in the dialogue box. Every machine places its own from the seed. The owner writes their text:
   `Notes` on each `Biome_SO` (rooms), and `Notes` and `ArenaNotes` per village in `Resources/Lore`.
-- **What notes teach** (`NoteLesson`, `AlchemyHandler.ReadNote`):
-  - A new character knows only First-Aid (the player prefab's abilities), and the party can craft no kind of ability at
-    all, Melee included. Each ability class is one kind (`AbilityCategory`, 10 of them).
-  - One note in each elemental room, boss arena and village may teach a kind, with the chances `roomNoteChance`,
-    `bossNoteChance` and `villageNoteChance` in the balance settings (all 100% to begin with). It is the place's first
-    note, so a place without a written note teaches nothing. It says what it teaches in purple after its text.
-  - The first time it is read, it teaches the whole party a kind nobody knows yet, and it says the same to whoever reads
-    it later. Which one is random by the note's own seed: the chance is 1 / (average `AbilityStrength` of the kind) ^
-    `strongCategoryRarity`. Once every kind is known, notes only tell their lore.
-  - The host decides and tells every machine; players who join later get what the party knows. It is saved with the
-    session (`SessionSaveData.craftableCategories`), not with a character. A save from before this has none; its players
-    keep the abilities they know. A loaded game has a new world, so new notes.
-  - The bench offers only the kinds the party can craft and names the others; `AlchemyHandler.ConcoctAbility` refuses
-    them. Combining only needs both abilities known.
+- **What notes teach** (`PartyLessons` on the AlchemySystems prefab, `NoteLesson`). All numbers are in the balance
+  settings, under *Notes*.
+  - The first note of each elemental room, boss arena and village can teach the whole party something, with a chance per
+    sort of place (`roomNoteChance` 75%, `bossNoteChance` and `villageNoteChance` 100%). It says what in purple after its
+    text. A place without a written note teaches nothing.
+  - **Kinds of ability.** A new character knows only First-Aid, and the party can craft no kind of ability, Melee
+    included (`AbilityCategory`, 10 kinds, one for each ability class). A note teaches a kind nobody can craft yet; the
+    chance of each is 1 / (average `AbilityStrength` of the kind) ^ `strongCategoryRarity`. The bench offers only what
+    the party can craft and names the rest; `AlchemyHandler.ConcoctAbility` refuses them.
+  - **Improvements** (`PartyImprovement`): ether, organ and core efficiency, knowledge gain, damage, healing and skill
+    points. They add up each time they are taught. They come once every kind of ability is known, or earlier by
+    `noteImprovementChance`. `improvementAmounts` and `improvementWeights` set what each gives and how likely it is.
+    Whatever an improvement changes asks `PartyLessons.Multiplier`. Damage and healing count for the whole players' side
+    (players, minions, guards), as ability mods do. Skill points go to each player once, also to those who join later.
+  - **Once per game.** A lesson belongs to its place (`NotePlace`: the Heat room, village 2...), not to the world. Each
+    teaches once per save, though a loaded game has a new world; read again, it says the same. The rolls come from the
+    game's own saved seed (`GameSession.NoteSeed`), so loading does not roll them again.
+  - The host decides and tells every machine; players who join later get everything. It is saved with the session
+    (`SessionSaveData.lessons`). Older saves start with nothing learned; their players keep the abilities they know.
+  - The pause menu's Inventory has a page of what was learned.
 
 ## 5a. Tuning the generation
 

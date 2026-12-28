@@ -14,6 +14,14 @@ public static class GeneralFunctions
     }
 
 
+    /// <summary>Rounds up as often as the fraction says (2.3: 3 in 30% of cases, else 2), so many small amounts add up right.</summary>
+    public static int RoundByChance(float value)
+    {
+        // A whole number can be a hair off after multiplying.
+        int whole = Mathf.FloorToInt(value + 0.0001f);
+        return UnityEngine.Random.value < value - whole ? whole + 1 : whole;
+    }
+
     public static string GetCleanEnumString<Enum>(Enum modEnum)
     {
         return System.Text.RegularExpressions.Regex.Replace(modEnum.ToString(), "(?<!^)([A-Z])", " $1");

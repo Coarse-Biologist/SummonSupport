@@ -1,4 +1,4 @@
-/// <summary>The pause menu's Inventory screen: each press shows the next of crafting potential, elemental knowledge, tools and quest progress.</summary>
+/// <summary>The pause menu's Inventory screen: each press shows the next of crafting potential, elemental knowledge, tools, what notes taught and quest progress.</summary>
 public class InventoryView
 {
     private readonly PauseMenuPanel panel;
@@ -15,8 +15,9 @@ public class InventoryView
             0 => $"Alchemy Inventory:\n {(inventory != null ? inventory.GetCraftingPotentialString() : "")}\n",
             1 => $"Your Elemental Knowledge:\n {(inventory != null ? inventory.GetElementalKnowlegdeString() : "")}\n",
             2 => $"Known Alchemy Tools:\n {(inventory != null ? inventory.GetKnownToolsString() : "")}\n",
+            3 => $"Learned from notes:\n {PartyLessons.Describe()}\n",
             _ => $"Quest progress:\n {QuestHandler.GetQuestCompletionStats()}\n"
         };
-        page = (page + 1) % 4;
+        page = (page + 1) % 5;
     }
 }

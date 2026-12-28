@@ -19,8 +19,10 @@ public class SessionSaveData
     public List<PlayerSaveRecord> players = new();
     // Quests are shared by everyone in the session (see QuestHandler). Older saves without it start with no progress.
     public QuestProgressData quests = new();
-    // The kinds of ability notes taught the party to craft (see AlchemyHandler.ReadNote). Older saves without it start with none.
-    public List<AbilityCategory> craftableCategories = new();
+    // What notes taught the party, and from where (see PartyLessons). Older saves without it start with nothing learned.
+    public List<NoteLesson> lessons = new();
+    /// <summary>Decides what this game's notes teach (GameSession.NoteSeed). 0 in older saves: a new one is drawn.</summary>
+    public int noteSeed;
 
     public PlayerSaveRecord HostRecord => players.Find(p => p.isHost);
 }
@@ -73,6 +75,7 @@ public class PlayerLevelData
     public int maxXp;
     public int level;
     public int skillPoints;
+    public int skillPointLessonsReceived;
     /// <summary>How many minions the player may control. -1 in saves made before it was saved: then the prefab's value stays.</summary>
     public int controllableMinions = -1;
 }

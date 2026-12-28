@@ -105,8 +105,7 @@ public class LootSpawnHandler : MonoBehaviour
         if (strongestElement == Element.None) return; // an enemy without an element teaches nothing
         if (RollsKnowledge(value))
         {
-            int knowledge = Balance.KnowledgePerLuckyDefeat;
-            AlchemyInventory.Local.IncrementElementalKnowledge(strongestElement, knowledge);
+            int knowledge = AlchemyInventory.Local.IncrementElementalKnowledge(strongestElement, Balance.KnowledgePerLuckyDefeat);
             FloatingInfoHandler.Instance.DisplayGoldenLetters($"+{knowledge} {strongestElement} knowledge!", 1.5f);
         }
     }

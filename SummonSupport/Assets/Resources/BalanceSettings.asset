@@ -118,7 +118,6 @@ MonoBehaviour:
   benchCorePerPlayerLevel: 100
   beamLearnCostMultiplier: 4
   learnCorePerStrength: 2
-  strongCategoryRarity: 1
   playerUpgradeCosts: 000000000100000001000000010000000100000001000000000000000a0000000100000001000000
   combinedCostScalar: 1.5
   combinedCastScalar: 1
@@ -129,9 +128,6 @@ MonoBehaviour:
   roomUpgrades: 1
   roomAbilityMods: 1
   roomTools: 1
-  roomNoteChance: 1
-  bossNoteChance: 1
-  villageNoteChance: 1
   firstStormDelay: 300
   stormCountdown: 300
   stormAllReadyCountdown: 5
@@ -143,6 +139,29 @@ MonoBehaviour:
   stormPathShare: 0.5
   returnTripCreatures: 4
   pathRoamStride: 15
+  roomNoteChance: 0.75
+  bossNoteChance: 1
+  villageNoteChance: 1
+  strongCategoryRarity: 0.5
+  noteImprovementChance: 0
+  improvementAmounts:
+  - 0
+  - 10
+  - 10
+  - 10
+  - 10
+  - 5
+  - 5
+  - 1
+  improvementWeights:
+  - 0
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
   guardsPerPath: 1
   guardsAtCenter: 2
   guardPostInset: 0.8

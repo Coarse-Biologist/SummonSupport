@@ -28,7 +28,9 @@ public class AlchemyHandler : NetworkBehaviour
     public static float RecycleExchangeRate => Balance.RecycleReturnShare * ToolBonus;
     public static float KnowledgeGainRate => Balance.CraftingKnowledgeRate * ToolBonus;
     /// <summary>Max hitpoints a crafted minion gains per point of organ mass.</summary>
-    public static float HealthScalar => Balance.HealthPerOrganMass * ToolBonus;
+    public static float HealthScalar => Balance.HealthPerOrganMass * ToolBonus * PartyLessons.Multiplier(PartyImprovement.OrganEfficiency);
+    /// <summary>Max power a crafted minion gains per point of core power.</summary>
+    public static float PowerScalar => PartyLessons.Multiplier(PartyImprovement.CoreEfficiency);
     public static int ElementThreshhold => Balance.ElementalMinionAffinity;
 
 
@@ -56,13 +58,6 @@ public class AlchemyHandler : NetworkBehaviour
             return;
         }
         Instance = this;
-        foreach (AbilityCategory category in GameSession.CraftableCategories) lessons.Add(new NoteLesson(NoteLesson.NoNote, category));
-    }
-
-    public override void OnNetworkSpawn()
-    {
-        base.OnNetworkSpawn();
-        if (!IsServer) RequestLessonsRpc();
     }
 
     void OnEnable()
@@ -267,23 +262,22 @@ public class AlchemyHandler : NetworkBehaviour
     }
     private int HandleCoreUse(MinionStats stats, int value)
     {
-        int powerUpgrade = 0;
+        int powerUpgrade = Mathf.RoundToInt(value * PowerScalar);
 
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.CorePowerUsed, value); //#TODO this should be elswehere
         AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.CorePower, -value);
-        stats.ChangeAttribute(AttributeType.MaxPower, value);
-        stats.ChangeHealthRegeneration(value / (float)ManaToRegenRatio);
-        powerUpgrade += value;
+        stats.ChangeAttribute(AttributeType.MaxPower, powerUpgrade);
+        stats.ChangeHealthRegeneration(powerUpgrade / (float)ManaToRegenRatio);
 
         return powerUpgrade;
     }
     /// <summary>
     /// Affinity a crafted minion gains in one of the craft's elements: the ether used, scaled by the crafter's knowledge
-    /// of that element (100 knowledge = full value) and shared between the craft's elements.
+    /// of that element (100 knowledge = full value) and by the party's ether efficiency.
     /// </summary>
     public static int EtherAffinityGain(int etherUsed, int knowledge)
     {
-        return (int)(etherUsed * (knowledge * Balance.KnowledgeToAffinity) + 1);
+        return (int)(etherUsed * (knowledge * Balance.KnowledgeToAffinity) * PartyLessons.Multiplier(PartyImprovement.EtherEfficiency) + 1);
     }
 
     // How much of the ether a minion can use: none without an element, and no more than fills its affinity in it.
@@ -385,92 +379,6 @@ public class AlchemyHandler : NetworkBehaviour
         AlterMinionByElement(minionStats);
         return new MinionUpgrade(health, power, affinity, etherUsed);
     }
-    #region What the party can craft
-    // The kinds of ability the party can craft, the same on every machine. The host (or single player) adds to them and
-    // keeps them for the save (GameSession); a client gets them all when it joins, then each new one.
-    private readonly List<NoteLesson> lessons = new();
-    // Client: the notes the local player is reading, until the host says what they teach.
-    private readonly Dictionary<int, Action<AbilityCategory>> notesBeingRead = new();
-
-    /// <summary>
-    /// Whether the party has learned to craft this kind of ability: the one rule for what the bench offers and teaches.
-    /// It starts with none; handwritten notes teach them. Knowing an ability of a kind is not enough, and combining needs
-    /// no more than knowing both abilities.
-    /// </summary>
-    public bool CanCraft(AbilityCategory category) => lessons.Exists(lesson => lesson.Category == category);
-
-    /// <summary>
-    /// The local player reads a note that can teach. The first time it is read it teaches the whole party a kind of
-    /// ability it cannot craft yet; after that it says the same to everyone. onRead gets that kind, or None if the party
-    /// could already craft every kind; for a client, once the host has answered.
-    /// </summary>
-    public void ReadNote(int note, Action<AbilityCategory> onRead)
-    {
-        if (TryGetLesson(note, out AbilityCategory taught)) onRead(taught);
-        else if (NetworkSession.IsAuthority) onRead(TeachFromNote(note, NetworkManager.ServerClientId));
-        else if (notesBeingRead.TryAdd(note, onRead)) ReadNoteRpc(note);
-    }
-
-    private bool TryGetLesson(int note, out AbilityCategory category)
-    {
-        int index = lessons.FindIndex(lesson => lesson.Note == note);
-        category = index >= 0 ? lessons[index].Category : AbilityCategory.None;
-        return index >= 0;
-    }
-
-    // Host or offline: what the note teaches, taught to everyone if it is new.
-    private AbilityCategory TeachFromNote(int note, ulong readerClientId)
-    {
-        if (TryGetLesson(note, out AbilityCategory taught)) return taught; // two players read it at once
-        taught = NoteLesson.Pick(note, CanCraft);
-        if (taught == AbilityCategory.None) return taught;
-
-        NoteLesson lesson = new(note, taught);
-        GameSession.AddCraftableCategory(taught);
-        AddLesson(lesson, readerClientId == NetworkManager.ServerClientId);
-        if (NetworkSession.IsOnline) LessonRpc(lesson, readerClientId);
-        return taught;
-    }
-
-    // The reader sees it in the note; everyone else is told.
-    private void AddLesson(NoteLesson lesson, bool readHere)
-    {
-        if (CanCraft(lesson.Category)) return;
-        lessons.Add(lesson);
-        DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
-        if (!readHere && box != null) box.Say(lesson, "Your party read a handwritten note", LoreNote.LessonText(lesson.Category));
-    }
-
-    [Rpc(SendTo.Server)]
-    private void ReadNoteRpc(int note, RpcParams rpcParams = default)
-    {
-        ulong reader = rpcParams.Receive.SenderClientId;
-        NoteReadRpc(note, TeachFromNote(note, reader), RpcTarget.Single(reader, RpcTargetUse.Temp));
-    }
-
-    [Rpc(SendTo.SpecifiedInParams)]
-    private void NoteReadRpc(int note, AbilityCategory taught, RpcParams rpcParams = default)
-    {
-        if (notesBeingRead.Remove(note, out Action<AbilityCategory> onRead)) onRead(taught);
-    }
-
-    [Rpc(SendTo.NotServer)]
-    private void LessonRpc(NoteLesson lesson, ulong readerClientId) => AddLesson(lesson, readerClientId == NetworkManager.LocalClientId);
-
-    [Rpc(SendTo.Server)]
-    private void RequestLessonsRpc(RpcParams rpcParams = default)
-    {
-        AllLessonsRpc(lessons.ToArray(), RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
-    }
-
-    [Rpc(SendTo.SpecifiedInParams)]
-    private void AllLessonsRpc(NoteLesson[] all, RpcParams rpcParams = default)
-    {
-        lessons.Clear();
-        lessons.AddRange(all);
-    }
-    #endregion
-
     #region Concocting and combining abilities
     /// <summary>Teaches the local player an ability for its core power crafting cost. Returns whether it did, and what happened.</summary>
     public static bool ConcoctAbility(Ability ability, out string result)
@@ -480,7 +388,7 @@ public class AlchemyHandler : NetworkBehaviour
             result = $"You already know {ability.Name}. Nothing was spent.";
             return false;
         }
-        if (!Instance.CanCraft(ability.Category))
+        if (!PartyLessons.CanCraft(ability.Category))
         {
             result = $"{ability.Name} not learned. You cannot craft {ability.Category} abilities yet: look for a handwritten note that teaches it. Nothing was spent.";
             return false;

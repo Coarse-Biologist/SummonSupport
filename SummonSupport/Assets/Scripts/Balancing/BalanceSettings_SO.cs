@@ -214,10 +214,6 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Suggestion only (ability_strength.csv, SuggestedLearnCost), not yet what the bench charges: Core Power to learn " +
              "an ability per point of its strength (times the beam multiplier above for beams). 2 puts Slash (strength 50) at 100, level 1.")]
     [SerializeField, Min(0)] private float learnCorePerStrength = 2f;
-    [Tooltip("How much rarer handwritten notes teach the stronger kinds of ability (projectile, aura, beam...; a kind's strength is the " +
-             "average AbilityStrength of the abilities of it the bench teaches, times the beam multiplier above for beams). A kind's chance is 1 / strength ^ this: 0 makes " +
-             "every kind equally likely, 1 makes one twice as strong half as likely, 2 a quarter.")]
-    [SerializeField, Range(0, 4)] private float strongCategoryRarity = 1f;
     #endregion
 
     #region Player upgrades
@@ -263,15 +259,6 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Alchemy tools each player not yet owning them gets from a room chest.")]
     [SerializeField, Min(0)] private int roomTools = 1;
 
-    [Header("World: notes that teach a kind of ability")]
-    [Tooltip("Chance that a note in an elemental path's end room teaches the party to craft a kind of ability (1 = 100%). " +
-             "One note a room at most, and only where the biome has a note written.")]
-    [SerializeField, Range(0, 1)] private float roomNoteChance = 1f;
-    [Tooltip("Chance that a note in a village's boss arena teaches the party to craft a kind of ability (1 = 100%). One note an arena at most.")]
-    [SerializeField, Range(0, 1)] private float bossNoteChance = 1f;
-    [Tooltip("Chance that a note lying about a village teaches the party to craft a kind of ability (1 = 100%, 0: village notes are only lore). One note a village at most.")]
-    [SerializeField, Range(0, 1)] private float villageNoteChance = 1f;
-
     [Header("World: storms")]
     [Tooltip("Seconds before a village's first storm marches.")]
     [SerializeField, Min(0)] private float firstStormDelay = 300f;
@@ -293,6 +280,45 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private int returnTripCreatures = 4;
     [Tooltip("How far along its path a creature roaming it walks on between pauses, at most, in metres.")]
     [SerializeField, Min(1)] private float pathRoamStride = 15f;
+    #endregion
+
+    #region Notes: what they teach
+    [Header("Notes: chance to teach (the first note of each place; where none is written, nothing)")]
+    [Tooltip("Chance that the note in an elemental path's end room teaches the party something (1 = 100%).")]
+    [SerializeField, Range(0, 1)] private float roomNoteChance = 0.75f;
+    [Tooltip("Chance that the note in a village's boss arena teaches the party something (1 = 100%).")]
+    [SerializeField, Range(0, 1)] private float bossNoteChance = 1f;
+    [Tooltip("Chance that the note lying about a village teaches the party something (1 = 100%, 0: village notes are only lore).")]
+    [SerializeField, Range(0, 1)] private float villageNoteChance = 1f;
+
+    [Header("Notes: kinds of ability")]
+    [Tooltip("How much rarer notes teach the stronger kinds of ability (projectile, aura, beam...; a kind's strength is the average " +
+             "AbilityStrength of the abilities of it the bench teaches, times the beam learn cost multiplier for beams). A kind's " +
+             "chance is 1 / strength ^ this: 0 makes every kind equally likely, 1 makes one twice as strong half as likely.")]
+    [SerializeField, Range(0, 4)] private float strongCategoryRarity = 0.5f;
+
+    [Header("Notes: improvements")]
+    [Tooltip("Chance that a note that teaches gives an improvement while there are kinds of ability left to learn. " +
+             "0: improvements only come once the party can craft every kind; 1: the party never learns kinds of ability.")]
+    [SerializeField, Range(0, 1)] private float noteImprovementChance = 0f;
+    [Tooltip("What one lesson of each improvement gives, in percent (10 = 10% more; two of them, 20%). Skill Points: points for each player. " +
+             "Percentages already learned change with this.")]
+    [SerializeField, Min(0), NamedByEnum(typeof(PartyImprovement))] private float[] improvementAmounts = DefaultImprovementAmounts();
+    [Tooltip("How likely each improvement is beside the others: 2 comes twice as often as 1, 0 never.")]
+    [SerializeField, Min(0), NamedByEnum(typeof(PartyImprovement))] private float[] improvementWeights = DefaultImprovementWeights();
+
+    private static float[] DefaultImprovementAmounts() => FitToEnum<float>(null, typeof(PartyImprovement), DefaultImprovementAmount);
+    private static float[] DefaultImprovementWeights() => FitToEnum<float>(null, typeof(PartyImprovement), DefaultImprovementWeight);
+
+    private static float DefaultImprovementAmount(int improvement) => (PartyImprovement)improvement switch
+    {
+        PartyImprovement.None => 0f,
+        PartyImprovement.Damage or PartyImprovement.Healing => 5f,
+        PartyImprovement.SkillPoints => 1f,
+        _ => 10f,
+    };
+
+    private static float DefaultImprovementWeight(int improvement) => improvement == (int)PartyImprovement.None ? 0f : 1f;
     #endregion
 
     #region Village: guards
@@ -581,6 +607,8 @@ public class BalanceSettings_SO : ScriptableObject
         statusEffectDurations = FitToEnum(statusEffectDurations, typeof(StatusEffectType), type => DefaultStatusEffectDuration((StatusEffectType)type));
         statusEffectModCosts = FitToEnum(statusEffectModCosts, typeof(StatusEffectCategory), DefaultStatusEffectModCost);
         playerUpgradeCosts = FitToEnum(playerUpgradeCosts, typeof(LevelRewards), DefaultPlayerUpgradeCost);
+        improvementAmounts = FitToEnum(improvementAmounts, typeof(PartyImprovement), DefaultImprovementAmount);
+        improvementWeights = FitToEnum(improvementWeights, typeof(PartyImprovement), DefaultImprovementWeight);
     }
 
     // The array with one entry per value of the enum: missing entries are added at their default (defaultAt(index)).
@@ -655,7 +683,6 @@ public class BalanceSettings_SO : ScriptableObject
             ? playerUpgradeCosts[(int)reward]
             : DefaultPlayerUpgradeCost((int)reward);
     public float LearnCorePerStrength => learnCorePerStrength;
-    public float StrongCategoryRarity => strongCategoryRarity;
 
     public float CombinedCostScalar => combinedCostScalar;
     public float CombinedCastScalar => combinedCastScalar;
@@ -667,9 +694,21 @@ public class BalanceSettings_SO : ScriptableObject
     public int RoomUpgrades => roomUpgrades;
     public int RoomAbilityMods => roomAbilityMods;
     public int RoomTools => roomTools;
-    public float RoomNoteChance => roomNoteChance;
-    public float BossNoteChance => bossNoteChance;
-    public float VillageNoteChance => villageNoteChance;
+
+    /// <summary>Chance that the note in such a place teaches something.</summary>
+    public float NoteChance(NotePlaceKind place) => place switch
+    {
+        NotePlaceKind.Room => roomNoteChance,
+        NotePlaceKind.BossArena => bossNoteChance,
+        NotePlaceKind.Village => villageNoteChance,
+        _ => 0f,
+    };
+    public float StrongCategoryRarity => strongCategoryRarity;
+    public float NoteImprovementChance => noteImprovementChance;
+    /// <summary>What one lesson of the improvement gives: percent, or skill points.</summary>
+    public float ImprovementAmount(PartyImprovement improvement) => improvementAmounts[(int)improvement];
+    public float ImprovementWeight(PartyImprovement improvement) => improvementWeights[(int)improvement];
+
     public float FirstStormDelay => firstStormDelay;
     public float StormCountdown => stormCountdown;
     public float StormAllReadyCountdown => stormAllReadyCountdown;
