@@ -337,11 +337,11 @@ public partial class MultiplayerSmokeTest
                 strafe = new[] { Key.A, Key.D, Key.None }[UnityEngine.Random.Range(0, 3)];
             }
             HashSet<Key> wanted = new();
-            bool blocked = distance > 5f && Physics.Linecast(Me.abilityHandler.abilitySpawn.transform.position, aim, out RaycastHit wall, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            bool blocked = distance > 1.5f && Physics.Linecast(Me.abilityHandler.abilitySpawn.transform.position, aim, out RaycastHit wall, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                            && wall.collider.GetComponentInParent<LivingBeing>() == null;
             if (blocked)
             {
-                yield return WalkTo(() => enemy != null ? enemy.transform.position : here, reach, 1.5f, "round to an enemy");
+                yield return WalkTo(() => enemy != null ? enemy.transform.position : here, 1f, 1.5f, "round to an enemy");
                 continue;
             }
             if (distance > reach) wanted.Add(Key.W);
@@ -614,7 +614,7 @@ public partial class MultiplayerSmokeTest
             float nearest = enemies.Length == 0 ? -1f : enemies.Min(e => Vector3.Distance(e.transform.position, Me.transform.position));
             string others = string.Join(" ", FindObjectsByType<PlayerStats>(FindObjectsSortMode.None).Where(p => p != Me).Select(p => $"other[{p.Name} hp={p.GetAttribute(AttributeType.CurrentHitpoints):F0}/{p.MaxHP:F0} power={p.GetAttribute(AttributeType.CurrentPower):F0} dead={p.Dead}]"));
             Log($"PLAY t={Time.realtimeSinceStartup:F0} '{goal}' hp={Me.GetAttribute(AttributeType.CurrentHitpoints):F0}/{Me.MaxHP:F0} power={Me.GetAttribute(AttributeType.CurrentPower):F0}/{Me.MaxPower:F0} level={Me.Progression.CurrentLevel} xp={Me.Progression.CurrentXP:F0} {Potential()} " +
-                $"enemies={enemies.Length} nearest={nearest:F0} creaturesMoved={moved}/{before.Count} timeScale={Time.timeScale} serverTime+{serverNow - serverTime:F1} pos={Me.transform.position:F0} minions={AlchemyHandler.Instance.activeMinions.Count(m => m != null && !m.Dead)} countdown='{StormCountdownText()}' {others}");
+                $"enemies={enemies.Length} nearest={nearest:F0} creaturesMoved={moved}/{before.Count} timeScale={Time.timeScale} serverTime+{serverNow - serverTime:F1} pos={Me.transform.position:F0} casts={casts} minions={AlchemyHandler.Instance.activeMinions.Count(m => m != null && !m.Dead)}/{AlchemyHandler.Instance.activeMinions.Count} huntedBy={enemies.Count(e => e.TryGetComponent(out AIStateHandler hunter) && hunter.target == Me)} countdown='{StormCountdownText()}' {others}");
         }
     }
 
