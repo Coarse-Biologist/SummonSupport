@@ -547,6 +547,7 @@ public class AlchemyHandler : NetworkBehaviour
 
             activeMinions.Add(minion);
             EventDeclarer.NewMinionAdded?.Invoke(minion);
+            if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.RefreshMinionBars();
         }
     }
     /// <summary>What the player reads for one of their minions: its name, numbered where others share it, so they can be told apart.</summary>
@@ -566,8 +567,7 @@ public class AlchemyHandler : NetworkBehaviour
 
     public void RemoveActiveMinion(MinionStats minion)
     {
-        activeMinions.Remove(minion);
-
+        if (activeMinions.Remove(minion) && PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.RefreshMinionBars();
     }
 
     #endregion

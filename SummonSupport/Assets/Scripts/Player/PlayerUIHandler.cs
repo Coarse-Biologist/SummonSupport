@@ -353,7 +353,12 @@ public class PlayerUIHandler : MonoBehaviour
     private void OnMinionResourceChanged(LivingBeing minion, AttributeType attributeType)
     {
         if (attributeType != AttributeType.CurrentHitpoints && attributeType != AttributeType.MaxHitpoints) return;
-        // All of them: a minion that came, went or changed its name changes the others' numbers (AlchemyHandler.LabelOf).
+        RefreshMinionBars();
+    }
+
+    /// <summary>All of them: a minion that came, went or changed its name changes the others' numbers (AlchemyHandler.LabelOf).</summary>
+    public void RefreshMinionBars()
+    {
         foreach ((LivingBeing shown, ProgressBar hpBar) in HPDict)
             if (shown != null) ShowMinionHitpoints(hpBar, shown);
     }

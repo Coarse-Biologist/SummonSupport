@@ -9,18 +9,20 @@ public class InteractHandler : MonoBehaviour
 
     private PlayerInputActions inputActions;
 
-    // The one Interact uses, and whose prompt shows: the nearest in range, so a villager or minion walking past doesn't
-    // take the key from the bench the player stands at.
+    // The one Interact uses, and whose prompt shows: of those in range, the one the player is nearest to and faces, so a
+    // villager or minion walking past, or standing at the bench too, doesn't take the key from the bench the player looks at.
     private I_Interactable current;
-    private const float SwitchMargin = 0.5f; // metres nearer another has to be to take over, so two as near don't flicker
+    private const float SwitchMargin = 0.3f; // metres better another has to be to take over, so two as good don't flicker
+    private const float BehindPenalty = 4f; // metres farther something straight behind the player counts than something ahead
 
     private void ChooseCurrent()
     {
+        if (PauseGameHandler.paused) return; // in a menu nothing changes hands and no prompt comes up
         I_Interactable nearest = IsUsable(current) && interactablesInRange.Contains(current) ? current : null;
-        float best = nearest != null ? DistanceTo(nearest) - SwitchMargin : float.MaxValue;
+        float best = nearest != null ? Remoteness(nearest) - SwitchMargin : float.MaxValue;
         foreach (I_Interactable interactable in interactablesInRange)
         {
-            float distance = IsUsable(interactable) ? DistanceTo(interactable) : float.MaxValue;
+            float distance = IsUsable(interactable) ? Remoteness(interactable) : float.MaxValue;
             if (distance >= best) continue;
             best = distance;
             nearest = interactable;
@@ -31,11 +33,24 @@ public class InteractHandler : MonoBehaviour
         if (current != null) current.ShowInteractionOption();
     }
 
-    private float DistanceTo(I_Interactable interactable)
+    // How far its body's edge is (a wide bench is nearer than its middle), and more the further round the player would have to turn.
+    private float Remoteness(I_Interactable interactable)
     {
-        Vector3 offset = ((Component)interactable).transform.position - transform.position;
-        offset.y = 0f;
-        return offset.magnitude;
+        Component thing = (Component)interactable;
+        Vector3 here = transform.position;
+        Vector3 toMiddle = thing.transform.position - here;
+        toMiddle.y = 0f;
+        float distance = toMiddle.magnitude;
+        foreach (Collider body in thing.GetComponentsInChildren<Collider>())
+        {
+            if (body.isTrigger || !body.enabled) continue;
+            Vector3 toEdge = body.bounds.ClosestPoint(here) - here;
+            toEdge.y = 0f;
+            distance = Mathf.Min(distance, toEdge.magnitude);
+        }
+        Vector3 ahead = transform.forward;
+        ahead.y = 0f;
+        return distance + BehindPenalty * Vector3.Angle(ahead, toMiddle) / 180f;
     }
 
     void OnEnable()
@@ -74,7 +89,7 @@ public class InteractHandler : MonoBehaviour
 
         RemoveDestroyed();
         ChooseCurrent();
-        if (current == null) CancelInvoke(nameof(AttemptInteraction));
+        if (interactablesInRange.Count == 0) CancelInvoke(nameof(AttemptInteraction));
     }
 
     void OnDestroy()
@@ -86,13 +101,13 @@ public class InteractHandler : MonoBehaviour
     {
         RemoveDestroyed();
         ChooseCurrent();
-        if (!enabled || current == null)
+        if (!enabled || interactablesInRange.Count == 0)
         {
             CancelInvoke(nameof(AttemptInteraction));
             return;
         }
         // In a menu the key does nothing: online time goes on there, and holding it would open the bench again and again.
-        if (PauseGameHandler.paused) return;
+        if (PauseGameHandler.paused || !IsUsable(current)) return;
         if (inputActions.Player.Interact.IsPressed()) current.Interact(gameObject);
     }
 
