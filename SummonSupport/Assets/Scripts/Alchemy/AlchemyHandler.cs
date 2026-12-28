@@ -130,8 +130,8 @@ public class AlchemyHandler : NetworkBehaviour
     {
         if (unusedEther <= 0) return "";
         return element == Element.None
-            ? $"\nThe {unusedEther} ether was not used, because no element was chosen. You kept it."
-            : $"\n{unusedEther} ether was not used: {minionName}'s {element} affinity is full. You kept it.";
+            ? $"\nThe {unusedEther} ether was retained, because no element was chosen."
+            : $"\nThe {unusedEther} ether was retained, because {minionName}'s {element} affinity is full.";
     }
     #endregion
 
