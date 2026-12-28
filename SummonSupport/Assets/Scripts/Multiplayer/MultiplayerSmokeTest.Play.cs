@@ -135,6 +135,7 @@ public partial class MultiplayerSmokeTest
     private IEnumerator UseTheBench(int visit)
     {
         AlchemyBenchUI bench = Nearest(FindObjectsByType<AlchemyBenchUI>(FindObjectsSortMode.None), Me.transform.position);
+        yield return ReviveMinions();
         yield return CollectLoot(45f);
         yield return WalkTo(() => bench.transform.position, 2.2f, 60f, "to the bench");
         for (int tries = 0; !bench.InUse && tries < 5; tries++) yield return Hold(Key.Z, 0.3f);
@@ -413,6 +414,19 @@ public partial class MultiplayerSmokeTest
         yield return null;
         yield return null;
         Press(also.ToArray());
+    }
+
+    private static IEnumerator ReviveMinions()
+    {
+        foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions.Where(m => m != null && m.Dead).ToArray())
+        {
+            yield return WalkTo(() => minion != null ? minion.transform.position : Me.transform.position, 1.2f, 25f, "to a fallen minion");
+            goal = "reviving a minion";
+            Press(Key.Z);
+            for (float wait = 0f; wait < 7f && minion != null && minion.Dead && VillageStorms.Instance.CountingDown; wait += Time.unscaledDeltaTime) yield return null;
+            Press();
+            Log($"PLAY revived minion {(minion != null ? minion.Name : "gone")}: {(minion != null && !minion.Dead ? "yes" : $"NO, in reach: {InReach()}")}");
+        }
     }
 
     private static IEnumerator CollectLoot(float within)
