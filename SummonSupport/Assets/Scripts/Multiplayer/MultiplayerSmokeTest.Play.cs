@@ -58,6 +58,8 @@ public partial class MultiplayerSmokeTest
     {
         Application.logMessageReceived += CountProblems;
         EventDeclarer.PlayerDead?.AddListener(_ => partyDown = true);
+        // Offline a level up opens the pause menu: this player reads it and resumes.
+        EventDeclarer.PlayerLevelUp?.AddListener(_ => { if (role == "offline") StartCoroutine(ResumeAfterLevelUp()); });
         if (role == "offline") SceneManager.LoadScene(scene);
         else if (role == "host")
         {
@@ -138,6 +140,13 @@ public partial class MultiplayerSmokeTest
         foreach (KeyValuePair<string, int> problem in problems.OrderByDescending(p => p.Value)) Log($"PLAY PROBLEM x{problem.Value} {problem.Key}");
         // The host stays a little, so a client ends by itself.
         yield return new WaitForSecondsRealtime(role == "host" ? 15f : 5f);
+    }
+
+    private static IEnumerator ResumeAfterLevelUp()
+    {
+        yield return new WaitForSecondsRealtime(2f);
+        PauseGameHandler.RequestPauseMenu(false);
+        Log($"PLAY levelled up to {Me.Progression.CurrentLevel}: timeScale after Resume={Time.timeScale}");
     }
 
     #region At the bench
