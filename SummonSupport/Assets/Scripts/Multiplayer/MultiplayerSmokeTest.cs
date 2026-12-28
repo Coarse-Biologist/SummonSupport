@@ -31,7 +31,7 @@ using UnityEngine.UIElements;
 /// every machine sends its player into the boss arena behind it. The host keeps the players alive, shoots at the boss
 /// (for its dodges), and brings its hitpoints down through each stage (holding it low enough for a while to heal in a
 /// pool), then defeats it and checks the arena's gate opens. Every machine logs BOSS lines: the fight's stage, the
-/// boss bar it shows, the telegraphs it sees, and (host) what the boss did: its stages, summons, dodges and pool heals.
+/// boss bar it shows, the telegraphs it sees, the meteor its own player drops on the boss now and then, and (host) what the boss did: its stages, summons, dodges and pool heals.
 /// With -mpTravel as well, the party then travels on through the arena's gate.
 ///
 /// -mpNotes (with a generated world): the host or offline player reads the first village's note, which teaches a kind of
@@ -57,6 +57,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
     private static bool bossScreenShot;
     private static int telegraphsSeen;
     private static readonly HashSet<TelegraphIndicator> telegraphsShowing = new();
+    private static readonly Dictionary<string, int> telegraphsBy = new();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Init()
@@ -108,6 +109,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
         {
             StartCoroutine(EnterTheArena());
             StartCoroutine(CountTelegraphs());
+            StartCoroutine(DropMeteors());
             Application.logMessageReceived += MirrorBossLog;
         }
 
@@ -529,7 +531,34 @@ public class MultiplayerSmokeTest : MonoBehaviour
         return lowest;
     }
 
-    // Every machine: counts the telegraphs it is shown.
+    // Every machine: while the boss fights, its player casts a meteor at it as if by its slot's key, so the target it
+    // picks goes to the other machines. Logs what that player's machine sees of it: the circle, the rock and the harm.
+    private static IEnumerator DropMeteors()
+    {
+        const int Slot = 1;
+        while (true)
+        {
+            yield return new WaitForSecondsRealtime(4f);
+            BossStats boss = BossStats.All.FirstOrDefault();
+            PlayerStats player = PlayerStats.Instance;
+            if (boss == null || !boss.InFight || boss.Dead || player == null || player.abilityHandler is not PlayerAbilityHandler hand) continue;
+            Ability meteor = GameCatalog.Current.CraftableAbilities().FirstOrDefault(a => a.name == "Meteor_Heat");
+            hand.TryLearnAbility(meteor);
+            if (hand.GetSlotOf(meteor) != Slot) hand.SlotAbility(Slot, meteor);
+            player.transform.rotation = Quaternion.LookRotation(Flat(boss.transform.position - player.transform.position));
+            float hitpoints = boss.GetAttribute(AttributeType.CurrentHitpoints);
+            Vector3 bossAt = boss.transform.position;
+            hand.OnAbility2(default);
+            TelegraphIndicator circle = TelegraphIndicator.Active.FirstOrDefault(t => t.Caster == player);
+            string where = circle != null ? $"circle {Vector3.Distance(Flat(circle.transform.position), Flat(bossAt)):F1} m from the boss" : $"no circle (boss {Vector3.Distance(bossAt, player.transform.position):F0} m away)";
+            yield return new WaitForSeconds(0.6f);
+            int rocks = FindObjectsByType<FallingObject>(FindObjectsSortMode.None).Length;
+            yield return new WaitForSeconds(0.6f);
+            Log($"BOSS meteor by {role}: {where}, rocks falling {rocks}, boss hp {hitpoints:F0} -> {(boss != null ? boss.GetAttribute(AttributeType.CurrentHitpoints) : 0f):F0}");
+        }
+    }
+
+    // Every machine: counts the telegraphs it is shown, and logs the first few of each caster.
     private static IEnumerator CountTelegraphs()
     {
         List<TelegraphIndicator> ended = new();
@@ -540,7 +569,10 @@ public class MultiplayerSmokeTest : MonoBehaviour
                 if (telegraphsShowing.Add(telegraph))
                 {
                     telegraphsSeen++;
-                    if (telegraphsSeen <= 3) Log($"BOSS telegraph shown: {telegraph.AbilityName} by {telegraph.Caster?.Name} at {telegraph.transform.position:F1}");
+                    string seen = $"{telegraph.AbilityName} by {(telegraph.Caster != null ? telegraph.Caster.name + telegraph.Caster.GetInstanceID() : "")}";
+                    telegraphsBy.TryGetValue(seen, out int count);
+                    telegraphsBy[seen] = count + 1;
+                    if (count < 3) Log($"BOSS telegraph shown: {telegraph.AbilityName} by {telegraph.Caster?.Name} at {telegraph.transform.position:F1}");
                 }
             ended.Clear();
             foreach (TelegraphIndicator telegraph in telegraphsShowing)
