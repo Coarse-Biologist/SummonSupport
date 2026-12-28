@@ -16,9 +16,10 @@ using UnityEngine.UIElements;
 /// <summary>
 /// -mpPlay: every machine's player plays the first village as a new character would, with its real stats, through a
 /// keyboard of the test's own (walking, casting and interacting go through the game's input) and the bench's own buttons:
-/// it reads the village's note (the host, or offline), spends its skill point, learns and slots what it can afford,
-/// presses "All ready", fights the storm, picks up loot, revives the other player, and does so again until every storm is
-/// cleared, everyone is down, or -mpPlayMinutes have passed. -mpElement is the element it starts with (Heat for the
+/// it reads the village's note (the host, or offline), spends its skill point, crafts or upgrades a minion, learns and slots
+/// what it can afford, presses "All ready", supports its minions in the storm (orders, heals, and attacks if it knows any),
+/// picks up loot, revives the other player, and does so again until every storm is cleared, everyone is down, or
+/// -mpPlayMinutes have passed. The host logs who dealt the storm's damage (DAMAGE lines): minions, guards or players. -mpElement is the element it starts with (Heat for the
 /// host, Cold for a client). Every machine logs PLAY lines: what its player does and has, and how things stand and move there.
 /// </summary>
 public partial class MultiplayerSmokeTest
@@ -33,12 +34,13 @@ public partial class MultiplayerSmokeTest
     private static string goal = "starting";
     private static Vector3? lookAt;
     private static bool partyDown;
-    private static int casts, downs, revives, stuckCount;
+    private static int casts, supports, downs, revives, stuckCount;
     private static readonly Dictionary<string, int> problems = new();
 
     // The keys of slots 2 to 5; the mouse buttons (0 and 1) are not used, so a real mouse can't get in the way.
     private static readonly Key[] SlotKeys = { Key.None, Key.None, Key.Digit1, Key.Q, Key.E, Key.F };
     private const int HealSlot = 5;
+    private const int SupportSlot = 4;
 
     private static PlayerStats Me => PlayerStats.Instance;
 
@@ -83,6 +85,12 @@ public partial class MultiplayerSmokeTest
         Log($"PLAY new character: {Me.Name} level={Me.Progression.CurrentLevel} skillPoints={Me.Progression.SkillPoints} hp={Me.MaxHP:F0} power={Me.MaxPower:F0} {Potential()} " +
             $"knowledge={AlchemyInventory.Local.GetElementalKnowledge(playElement)} affinity={Me.GetAffinity(playElement):F0} minions={AlchemyHandler.Instance.activeMinions.Count} abilities=[{Known()}]");
         StartCoroutine(PlayStatus());
+        if (NetworkSession.IsAuthority)
+        {
+            CombatStatHandler.HitDealt += CountHit;
+            EventDeclarer.EnemyDefeated?.AddListener(CountDefeat);
+            StartCoroutine(CountOtherLosses());
+        }
 
         // The note teaches the whole party.
         LoreNote note = FindObjectsByType<LoreNote>(FindObjectsSortMode.None).FirstOrDefault(n => n.Place.IsFirstOfGame);
@@ -117,7 +125,7 @@ public partial class MultiplayerSmokeTest
         Press();
         goal = "done";
         Log($"PLAY RESULT storms={storm} partyDown={partyDown} level={Me.Progression.CurrentLevel} xp={Me.Progression.CurrentXP:F0}/{Me.Progression.MaxXP:F0} skillPoints={Me.Progression.SkillPoints} {Potential()} " +
-            $"casts={casts} timesDown={downs} revivedOthers={revives} stuck={stuckCount} villagersDead={VillagerStats.All.Count(v => v.Dead)}/{VillagerStats.All.Count} guardsDown={GuardStats.All.Count(g => g.Dead)}/{GuardStats.All.Count}");
+            $"casts={casts} supports={supports} timesDown={downs} revivedOthers={revives} stuck={stuckCount} villagersDead={VillagerStats.All.Count(v => v.Dead)}/{VillagerStats.All.Count} guardsDown={GuardStats.All.Count(g => g.Dead)}/{GuardStats.All.Count}");
         foreach (KeyValuePair<string, int> problem in problems.OrderByDescending(p => p.Value)) Log($"PLAY PROBLEM x{problem.Value} {problem.Key}");
         // The host stays a little, so a client ends by itself.
         yield return new WaitForSecondsRealtime(role == "host" ? 15f : 5f);
@@ -127,7 +135,7 @@ public partial class MultiplayerSmokeTest
     private IEnumerator UseTheBench(int visit)
     {
         AlchemyBenchUI bench = Nearest(FindObjectsByType<AlchemyBenchUI>(FindObjectsSortMode.None), Me.transform.position);
-        yield return CollectLoot(25f);
+        yield return CollectLoot(45f);
         yield return WalkTo(() => bench.transform.position, 2.2f, 60f, "to the bench");
         for (int tries = 0; !bench.InUse && tries < 5; tries++) yield return Hold(Key.Z, 0.3f);
         if (!bench.InUse)
@@ -146,6 +154,10 @@ public partial class MultiplayerSmokeTest
             yield return Click("Confirm");
             Log($"PLAY bench: {BenchText()}");
         }
+        yield return Click("Minions");
+        yield return AlchemyHandler.Instance.HasRoomForMinion ? CraftMinion() : UpgradeMinion();
+        yield return Click("Back"); // of the screen
+        yield return Click("Back"); // of the minion menu
         yield return Click("Abilities");
         yield return Click("Concoct");
         if (visit == 1) Log($"PLAY bench offers: {string.Join(", ", ButtonTexts().Where(t => GameCatalog.Current.CraftableAbilities().Any(a => a.Name == t)))}");
@@ -165,6 +177,41 @@ public partial class MultiplayerSmokeTest
         Log($"PLAY said ready for storm {visit}: atBench={bench.InUse} timeScale={Time.timeScale}");
     }
 
+    // A new minion from all the organs and ether, and the least core power, which the abilities need.
+    private static IEnumerator CraftMinion()
+    {
+        yield return Click("Craft");
+        yield return AddParts(0.1f);
+        yield return Click("Confirm");
+        Log($"PLAY bench craft: {BenchText()}");
+    }
+
+    // The organs, the ether and half the core power go into the weakest minion.
+    private static IEnumerator UpgradeMinion()
+    {
+        yield return Click("Upgrade");
+        MinionStats weakest = AlchemyHandler.Instance.activeMinions.Where(m => m != null && !m.Dead).OrderBy(m => m.MaxHP).FirstOrDefault();
+        if (weakest == null) yield break;
+        yield return Click($"Upgrade {weakest.Name}");
+        yield return AddParts(0.5f);
+        yield return Click("Confirm");
+        Log($"PLAY bench upgrade: {BenchText()} ({weakest.Name}: hp={weakest.MaxHP:F0} power={weakest.MaxPower:F0} {playElement}={weakest.GetAffinity(playElement)})");
+    }
+
+    private static IEnumerator AddParts(float coreShare)
+    {
+        foreach (CraftingPotential part in (CraftingPotential[])Enum.GetValues(typeof(CraftingPotential)))
+        {
+            int have = AlchemyInventory.Local.GetCraftingPotential(part);
+            int use = part == CraftingPotential.CorePower ? Mathf.Max(AlchemyHandler.PotentialStep, Mathf.RoundToInt(have * coreShare)) : have;
+            for (int added = AlchemyHandler.PotentialStep; added <= use && added <= have; added += AlchemyHandler.PotentialStep) yield return Click(GeneralFunctions.GetCleanEnumString(part), 0.05f);
+        }
+        Toggle element = UI_DocHandler.Instance.ui.rootVisualElement.Q("CraftingUI").Query<Toggle>().ToList().FirstOrDefault(t => t.text == playElement.ToString());
+        if (element == null) Log($"PLAY FAIL the bench offers no {playElement} for the minion");
+        else element.value = true;
+        yield return new WaitForSecondsRealtime(0.2f);
+    }
+
     // The dearest attack this player can afford, else a heal it doesn't have; null if nothing (or nothing is offered).
     private static Ability WantedAbility()
     {
@@ -176,16 +223,17 @@ public partial class MultiplayerSmokeTest
             .FirstOrDefault(a => a.AbilityTypeTag == AbilityTypeTag.DebuffsTarget || !Me.abilityHandler.Abilities.Any(k => k.Category == a.Category && k.AbilityTypeTag != AbilityTypeTag.DebuffsTarget));
     }
 
-    // First-Aid on F, attacks on 1, Q and E (as the Set Slot screen does it).
+    // First-Aid on F, another support ability on E, attacks on 1 and Q (as the Set Slot screen does it).
     private static void SlotWhatIKnow()
     {
         List<Ability> known = Me.abilityHandler.Abilities;
-        Ability heal = known.FirstOrDefault(a => a.AbilityTypeTag != AbilityTypeTag.DebuffsTarget);
-        if (heal != null) EventDeclarer.SlotChanged?.Invoke(HealSlot, heal);
+        Ability[] support = known.Where(a => a.AbilityTypeTag != AbilityTypeTag.DebuffsTarget).ToArray();
+        if (support.Length > 0) EventDeclarer.SlotChanged?.Invoke(HealSlot, support[0]);
+        if (support.Length > 1) EventDeclarer.SlotChanged?.Invoke(SupportSlot, support[^1]);
         int slot = 2;
         foreach (Ability attack in known.Where(a => a.AbilityTypeTag == AbilityTypeTag.DebuffsTarget).OrderByDescending(Ability.GetCoreCraftingCost))
         {
-            if (slot >= HealSlot) break;
+            if (slot >= SupportSlot) break;
             EventDeclarer.SlotChanged?.Invoke(slot++, attack);
         }
         Log($"PLAY slots: {string.Join(", ", Me.abilityHandler.SlottedAbilities.Where(s => s.ability != null).Select(s => $"{s.slot}={s.ability.Name}"))}");
@@ -196,7 +244,7 @@ public partial class MultiplayerSmokeTest
     private static string BenchText() => UI_DocHandler.Instance.ui.rootVisualElement.Q("CraftingUI").Q<Label>("CraftingResults")?.text.Replace("\n", " | ");
 
     // Presses a bench button as a controller or the Enter key does.
-    private static IEnumerator Click(string text)
+    private static IEnumerator Click(string text, float wait = 0.4f)
     {
         Button button = Buttons().LastOrDefault(b => b.text == text) ?? Buttons().LastOrDefault(b => b.text.StartsWith(text));
         if (button == null) Log($"PLAY FAIL no button '{text}' among [{string.Join(", ", ButtonTexts())}]");
@@ -206,7 +254,7 @@ public partial class MultiplayerSmokeTest
             submit.target = button;
             button.SendEvent(submit);
         }
-        yield return new WaitForSecondsRealtime(0.4f);
+        yield return new WaitForSecondsRealtime(wait);
     }
     #endregion
 
@@ -219,6 +267,7 @@ public partial class MultiplayerSmokeTest
         Vector3 center = WorldGenerator.Instance.Layout.Villages[0].Center;
         float nextStrafe = 0f;
         Key strafe = Key.None;
+        float nextOrder = 0f;
         while (!VillageStorms.Instance.CountingDown && Time.realtimeSinceStartup < end && !partyDown
                && GateDoor(WorldGenerator.Instance, onward: true, arena: false) is DoorHandler gate && gate.Locked)
         {
@@ -256,7 +305,7 @@ public partial class MultiplayerSmokeTest
             Vector3 here = Me.transform.position;
             EnemyStats enemy = Enemies().OrderBy(e => Vector3.Distance(e.transform.position, here)).FirstOrDefault();
             float distance = enemy != null ? Vector3.Distance(enemy.transform.position, here) : float.MaxValue;
-            Ability[] attacks = Enumerable.Range(2, HealSlot - 2).Select(s => Me.abilityHandler.GetAbilityInSlot(s)).ToArray();
+            Ability[] attacks = Enumerable.Range(2, SupportSlot - 2).Select(s => Me.abilityHandler.GetAbilityInSlot(s)).ToArray();
             bool melee = attacks.Any(a => a != null) && attacks.All(a => a == null || a.Category == AbilityCategory.Melee);
             float reach = melee ? 3f : 16f;
             if (enemy == null || distance > 45f)
@@ -301,8 +350,31 @@ public partial class MultiplayerSmokeTest
             // One tap at a time, once it faces the enemy.
             bool facing = Vector3.Angle(Flat(Me.transform.forward), Flat(aim - here)) < 6f;
             if (Me.GetPoolShare(AttributeType.CurrentHitpoints) < 0.6f && CanCast(HealSlot)) yield return Tap(HealSlot, wanted);
+            else if (HurtAlly(here) is LivingBeing hurt && (CanCast(SupportSlot) || CanCast(HealSlot)))
+            {
+                // Turn to the ally and support it.
+                goal = $"supporting {hurt.Name}";
+                Press();
+                for (float turning = 0f; turning < 0.6f && hurt != null; turning += Time.deltaTime)
+                {
+                    lookAt = hurt.transform.position + Vector3.up;
+                    if (Vector3.Angle(Flat(Me.transform.forward), Flat(hurt.transform.position - Me.transform.position)) < 6f) break;
+                    yield return null;
+                }
+                float before = hurt != null ? hurt.GetAttribute(AttributeType.CurrentHitpoints) : 0f;
+                yield return Tap(CanCast(SupportSlot) ? SupportSlot : HealSlot, wanted);
+                supports++;
+                yield return new WaitForSeconds(0.5f);
+                if (hurt != null && supports <= 12) Log($"PLAY supported {hurt.Name}: hp {before:F0} -> {hurt.GetAttribute(AttributeType.CurrentHitpoints):F0}");
+                continue;
+            }
+            else if (Time.time > nextOrder && distance < 20f && facing && AlchemyHandler.Instance.activeMinions.Count > 0)
+            {
+                nextOrder = Time.time + 6f;
+                wanted.Add(Key.C);
+            }
             else if (facing)
-                for (int slot = 2; slot < HealSlot; slot++)
+                for (int slot = 2; slot < SupportSlot; slot++)
                     if (CanCast(slot) && distance <= Mathf.Max(2.5f, Me.abilityHandler.GetAbilityInSlot(slot).Range))
                     {
                         yield return Tap(slot, wanted);
@@ -312,8 +384,15 @@ public partial class MultiplayerSmokeTest
         }
         Press();
         lookAt = null;
+        LogDamage(storm, Time.realtimeSinceStartup - start);
         Log($"PLAY storm {storm} over for this player after {Time.realtimeSinceStartup - start:F0}s: hp={Me.GetAttribute(AttributeType.CurrentHitpoints):F0} power={Me.GetAttribute(AttributeType.CurrentPower):F0} casts={casts} level={Me.Progression.CurrentLevel}");
     }
+
+    // The worst hurt minion or player near this one.
+    private static LivingBeing HurtAlly(Vector3 here) =>
+        FindObjectsByType<LivingBeing>(FindObjectsSortMode.None)
+            .Where(b => b != Me && !b.Dead && (b is MinionStats || b is PlayerStats) && b.GetPoolShare(AttributeType.CurrentHitpoints) < 0.7f && Vector3.Distance(b.transform.position, here) < 18f)
+            .OrderBy(b => b.GetPoolShare(AttributeType.CurrentHitpoints)).FirstOrDefault();
 
     private static IEnumerable<EnemyStats> Enemies() => FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).Where(e => e is not BossStats && !e.Dead);
 
@@ -437,6 +516,63 @@ public partial class MultiplayerSmokeTest
         orbit.HorizontalAxis.Value = orbit.HorizontalAxis.ClampValue(orbit.HorizontalAxis.Value + turn);
         float pitch = Mathf.DeltaAngle(view.eulerAngles.x, Quaternion.LookRotation(toTarget).eulerAngles.x);
         orbit.VerticalAxis.Value = orbit.VerticalAxis.ClampValue(orbit.VerticalAxis.Value + Mathf.Clamp(pitch, -40f * Time.deltaTime, 40f * Time.deltaTime));
+    }
+    #endregion
+
+    #region Damage
+    // Host or offline: what each side dealt in hits since the last storm, and what else enemies lost (damage over time, pools).
+    private static readonly Dictionary<string, float> dealtBy = new();
+    private static readonly Dictionary<string, float> tookBy = new();
+    private static readonly Dictionary<string, int> defeatsBy = new();
+    private static readonly Dictionary<LivingBeing, string> lastHitBy = new();
+    private static readonly Dictionary<EnemyStats, float> enemyHitpoints = new();
+    private static float enemyLoss, defeatedHitpoints;
+
+    private static void CountHit(LivingBeing caster, LivingBeing target, float dealt)
+    {
+        if (target is EnemyStats)
+        {
+            string side = Side(caster);
+            dealtBy[side] = dealtBy.GetValueOrDefault(side) + dealt;
+            lastHitBy[target] = side;
+        }
+        else if (caster is EnemyStats) tookBy[Side(target)] = tookBy.GetValueOrDefault(Side(target)) + dealt;
+    }
+
+    private static string Side(LivingBeing being) => being == null ? "nobody" : being is PlayerStats ? $"player:{being.Name}" : being.GetType().Name;
+
+    private static void CountDefeat(LivingBeing enemy)
+    {
+        string side = lastHitBy.GetValueOrDefault(enemy, "no hit");
+        defeatsBy[side] = defeatsBy.GetValueOrDefault(side) + 1;
+        defeatedHitpoints += enemy.MaxHP;
+    }
+
+    private static IEnumerator CountOtherLosses()
+    {
+        while (true)
+        {
+            yield return null;
+            foreach (EnemyStats enemy in FindObjectsByType<EnemyStats>(FindObjectsSortMode.None))
+            {
+                float now = enemy.GetAttribute(AttributeType.CurrentHitpoints);
+                if (enemyHitpoints.TryGetValue(enemy, out float before) && now < before) enemyLoss += before - now;
+                enemyHitpoints[enemy] = now;
+            }
+        }
+    }
+
+    private static void LogDamage(int storm, float seconds)
+    {
+        if (!NetworkSession.IsAuthority) return;
+        float hits = dealtBy.Values.Sum();
+        string Listed(Dictionary<string, float> amounts) => string.Join(" ", amounts.OrderByDescending(d => d.Value).Select(d => $"{d.Key}={d.Value:F0}"));
+        Log($"DAMAGE storm {storm} in {seconds:F0}s: hits [{Listed(dealtBy)}] all enemy losses={enemyLoss:F0} (over time and other={Mathf.Max(0f, enemyLoss - hits):F0}) = {enemyLoss / Mathf.Max(1f, seconds):F1} per second; " +
+            $"defeated [{string.Join(" ", defeatsBy.Select(d => $"{d.Key}={d.Value}"))}] with {defeatedHitpoints:F0} hp; enemies dealt [{Listed(tookBy)}]");
+        dealtBy.Clear();
+        tookBy.Clear();
+        defeatsBy.Clear();
+        enemyLoss = defeatedHitpoints = 0f;
     }
     #endregion
 

@@ -15,6 +15,9 @@ public static class CombatStatHandler
 {
     // doesnt use or recognize percentage based damage
 
+    /// <summary>A hit took this much from a target (overshield and hitpoints): its caster (may be null), the target, the amount. Host or offline; damage over time is not in it.</summary>
+    public static event Action<LivingBeing, LivingBeing, float> HitDealt;
+
     /// <summary>One application of an effect package, with the values after mods.</summary>
     private sealed class EffectContext
     {
@@ -165,6 +168,7 @@ public static class CombatStatHandler
         }
 
         float dealt = TakeDamage(context.Target, context.Ability.PhysicalType, harm);
+        HitDealt?.Invoke(context.Caster, context.Target, dealt);
         // Syphon gives the caster what was actually taken from the target.
         if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon && context.Caster != null && !context.Caster.Dead)
             Restore(context.Caster, AttributeType.CurrentHitpoints, dealt);
