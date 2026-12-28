@@ -1,49 +1,29 @@
-using System.Collections.Generic;
-
 /// <summary>Crafting a new minion from crafting potential and an element (AlchemyHandler.HandleCraftingResults).</summary>
 public class MinionCraftScreen : CraftingPotentialScreen
 {
     public MinionCraftScreen(AlchemyBenchUI bench) : base(bench) { }
 
+    protected override string Making => "Crafting";
+
     public override void Show()
     {
+        ClearSelection();
         if (!AlchemyHandler.Instance.HasRoomForMinion)
         {
-            Bench.SetInstructionsText(AlchemyHandler.NoMinionRoomMessage);
+            Bench.ShowResult(false, AlchemyHandler.NoMinionRoomMessage);
             return;
         }
-        ShowCraftingInfo();
+        Bench.SetInstructionsText("Organs contribute to health, Core Power to mana and ability slots, and Ether to their elemental strength.\n" +
+                                  "You must at least use cores and organs in order to craft a minion.");
         ShowPotentialAndElementChoices();
         Bench.CreateButton("Confirm", Bench.ActionsPanel, Craft);
-        Bench.CreateButton("Clear Selection", Bench.ActionsPanel, () =>
-        {
-            ClearSelection();
-            Bench.Redraw();
-        });
+        Bench.CreateButton("Clear Selection", Bench.ActionsPanel, Bench.Redraw);
     }
 
     private void Craft()
     {
-        string results = AlchemyHandler.Instance.HandleCraftingResults(selectedPotential, selectedElement, Bench.MinionSpawnPosition);
-        ClearSelection();
-        Bench.Redraw();
-        Bench.SetInstructionsText(results);
-    }
-
-    private void ShowCraftingInfo()
-    {
-        Bench.SetInstructionsText("Organs contribute to health, Core Power to mana and ability slots, and Ether to their elemental strength.");
-        Bench.SetInstructionsText("\nYou must at least use cores and organs in order to craft a minion.", true);
-
-        string craftingInfo = "";
-        bool someIngredientsPresent = false;
-        foreach (KeyValuePair<CraftingPotential, int> selected in selectedPotential)
-        {
-            if (selected.Value <= 0) continue;
-            craftingInfo += $"{GeneralFunctions.GetCleanEnumString(selected.Key)}: {selected.Value}. ";
-            someIngredientsPresent = true;
-        }
-        if (someIngredientsPresent) craftingInfo += "\nSelected Ingredients: ";
-        Bench.SetInstructionsText(craftingInfo, true);
+        bool crafted = AlchemyHandler.Instance.HandleCraftingResults(selectedPotential, selectedElement, Bench.MinionSpawnPosition, out string result);
+        if (crafted) Bench.Redraw();
+        Bench.ShowResult(crafted, result);
     }
 }

@@ -75,8 +75,10 @@ public class AlchemyInventory : MonoBehaviour
         Debug.Log($"element {element} knowledge gained: {amount}");
     }
 
+    /// <summary>Teaches the element what a craft with this potential does; returns how much. Without an element it teaches nothing.</summary>
     public int GainKnowledge(Element element, Dictionary<CraftingPotential, int> usedPotential)
     {
+        if (element == Element.None) return 0;
         int total = KnowledgeFromCraft(usedPotential);
         IncrementElementalKnowledge(element, total);
         return total;

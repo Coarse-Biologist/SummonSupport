@@ -104,22 +104,22 @@ public class PlayerProgression : MonoBehaviour
             switch (LevelUpHandler.ChoiceFor(upgrade.Key))
             {
                 case LevelRewardChoice.Element when element == Element.None:
-                    return "Choose the element for the elemental upgrades.";
+                    return "Nothing bought yet. Choose an element for the elemental upgrades.";
                 case LevelRewardChoice.PhysicalType when physical == PhysicalType.None:
-                    return "Choose the physical type to raise the resistance to.";
+                    return "Nothing bought yet. Choose a physical type for the resistance.";
             }
         }
         return null;
     }
 
     /// <summary>
-    /// Buys bench upgrades with skill points. Buys nothing and returns false if they cost more than the player has,
-    /// or a choice they need is missing (see MissingChoice).
+    /// Buys bench upgrades with skill points. Buys nothing and returns false if none are chosen, they cost more than
+    /// the player has, or a choice they need is missing (see MissingChoice).
     /// </summary>
     public bool TryBuyUpgrades(Dictionary<LevelRewards, int> upgrades, Element element, PhysicalType physical)
     {
         int cost = UpgradeCost(upgrades);
-        if (cost > SkillPoints || MissingChoice(upgrades, element, physical) != null) return false;
+        if (cost <= 0 || cost > SkillPoints || MissingChoice(upgrades, element, physical) != null) return false;
         SkillPoints -= cost;
         GainLevelRewards(upgrades, element, physical);
         return true;

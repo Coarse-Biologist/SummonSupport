@@ -56,12 +56,12 @@ public class AbilitySlotScreen : BenchScreen
     }
 
     /// <summary>Draws the slots again after one changed, with the result in the instructions.</summary>
-    private void ShowResult(string message)
+    private void ShowResult(bool succeeded, string message)
     {
         selectedAbility = null;
         selectedSlot = -1;
         Bench.Redraw();
-        Bench.SetInstructionsText(message);
+        Bench.ShowResult(succeeded, message);
     }
 
     private string SlotOverviewText()
@@ -80,7 +80,7 @@ public class AbilitySlotScreen : BenchScreen
     {
         if (selectedAbility == null)
         {
-            Bench.SetInstructionsText("Select an ability first.");
+            Bench.ShowResult(false, "Nothing slotted. Select an ability first.");
             return;
         }
 
@@ -89,39 +89,56 @@ public class AbilitySlotScreen : BenchScreen
             if (selectedAbility is DashAbility dashAbility)
             {
                 PlayerAbilityHandler.SetDashAbility(dashAbility);
-                ShowResult($"{selectedAbility.Name} will be used when dashing.");
+                ShowResult(true, $"{selectedAbility.Name} will be used when dashing.");
                 return;
             }
             if (selectedSlot < 0)
             {
-                Bench.SetInstructionsText("Select a slot first.");
+                Bench.ShowResult(false, "Nothing slotted. Select a slot first.");
                 return;
             }
+            string placed = PlacedText();
             EventDeclarer.SlotChanged?.Invoke(selectedSlot, selectedAbility);
-            ShowResult($"{selectedAbility.Name} slotted in slot {SlotName(selectedSlot)}.");
+            ShowResult(true, placed);
         }
         else if (CreatureHandler != null)
         {
             if (selectedSlot < 0)
             {
-                Bench.SetInstructionsText("Select a slot first.");
+                Bench.ShowResult(false, "Nothing slotted. Select a slot first.");
                 return;
             }
-            ShowResult(CreatureHandler.SlotAbility(selectedAbility, selectedSlot, out string reason)
-                ? $"{being.Name} will now use {selectedAbility.Name} in slot {SlotName(selectedSlot)}."
-                : reason);
+            string placed = PlacedText();
+            bool slotted = CreatureHandler.SlotAbility(selectedAbility, selectedSlot, out string reason);
+            ShowResult(slotted, slotted ? placed : reason);
         }
+    }
+
+    /// <summary>What putting the selected ability in the selected slot does; asked before it is done.</summary>
+    private string PlacedText()
+    {
+        string slotName = SlotName(selectedSlot);
+        string owner = IsPlayer ? "" : $"{being.Name}'s ";
+        int oldSlot = being.abilityHandler.GetSlotOf(selectedAbility);
+        if (oldSlot == selectedSlot) return $"{selectedAbility.Name} is already in {owner}slot {slotName}.";
+
+        Ability replaced = being.abilityHandler.GetAbilityInSlot(selectedSlot);
+        string placed = oldSlot >= 0
+            ? $"{selectedAbility.Name} moved from {owner}slot {SlotName(oldSlot)} to {slotName}"
+            : $"{selectedAbility.Name} is now in {owner}slot {slotName}";
+        return replaced != null ? $"{placed}, replacing {replaced.Name}." : $"{placed}.";
     }
 
     private void EmptySlot()
     {
         if (selectedSlot < 0)
         {
-            Bench.SetInstructionsText("Select the slot you would like to empty.");
+            Bench.ShowResult(false, "Nothing emptied. Select a slot first.");
             return;
         }
         string slotName = SlotName(selectedSlot);
-        ShowResult(CreatureHandler.UnslotAbility(selectedSlot) ? $"Slot {slotName} emptied." : $"Slot {slotName} is already empty.");
+        bool emptied = CreatureHandler.UnslotAbility(selectedSlot);
+        ShowResult(emptied, emptied ? $"Slot {slotName} emptied." : $"Slot {slotName} is already empty.");
     }
 
     private int SlotCount()
@@ -192,7 +209,7 @@ public class AbilitySlotScreen : BenchScreen
     {
         selectedAbility = ability;
         if (!IsPlayer && CreatureHandler != null && !CreatureHandler.CanSlot(ability, out string reason))
-            Bench.SetInstructionsText(reason);
+            Bench.ShowResult(false, reason);
         else if (ability is DashAbility && IsPlayer)
             Bench.SetInstructionsText($"Confirm if you would like {ability.Name} to be used upon dashing.");
         else if (selectedSlot >= 0)

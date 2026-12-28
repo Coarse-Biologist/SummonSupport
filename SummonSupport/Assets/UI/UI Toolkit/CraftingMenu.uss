@@ -275,6 +275,19 @@
     background-color: rgba(0, 0, 0, 0.35);
 }
 
+/* The bench's text: instructions, and what a choice did or why it did nothing (AlchemyBenchUI.ShowResult). */
+#CraftingResults {
+    color: rgb(255, 255, 255);
+}
+
+#CraftingResults.bench-text--success {
+    color: rgb(140, 224, 120);
+}
+
+#CraftingResults.bench-text--refusal {
+    color: rgb(255, 128, 108);
+}
+
 /* Info areas (the bench's instructions, the pause menu's Info), FittedLabels: their text is sized in code to fill the area. */
 .info-text {
     white-space: pre-wrap;

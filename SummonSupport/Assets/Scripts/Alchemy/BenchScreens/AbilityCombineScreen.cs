@@ -71,7 +71,7 @@ public class AbilityCombineScreen : BenchScreen
         }
         if (combo == null)
         {
-            Bench.SetInstructionsText(reason);
+            Bench.ShowResult(false, reason);
             return;
         }
 
@@ -102,12 +102,12 @@ public class AbilityCombineScreen : BenchScreen
     {
         if (!AlchemyHandler.CombineAbilities(comboFirst, comboSecond, comboOrder, out string result))
         {
-            Bench.SetInstructionsText(result);
+            Bench.ShowResult(false, result);
             return;
         }
         ClearSelection();
         Bench.Redraw();
-        Bench.SetInstructionsText(result);
+        Bench.ShowResult(true, result);
     }
 
     private void ClearSelection()

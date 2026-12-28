@@ -31,6 +31,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private const string BenchButtonClass = "bench-button";
     private const string SmallBenchButtonClass = "bench-button--small";
     private const string SelectedButtonClass = "menu-button--selected";
+    private const string SuccessTextClass = "bench-text--success";
+    private const string RefusalTextClass = "bench-text--refusal";
     private const string ChoiceToggleClass = "menu-toggle";
     private const string RowClass = "bench-row";
     private const string RowHeaderClass = "bench-row__header";
@@ -350,11 +352,22 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     #region Panel helpers for the screens
 
+    /// <summary>What the player can do now, in the usual colour. add: after what is already there.</summary>
     public void SetInstructionsText(string words, bool add = false)
     {
-        instructions.style.display = DisplayStyle.Flex;
         if (add) instructions.text += words;
-        else instructions.SetPrompt(words);
+        else ShowText(words, null);
+    }
+
+    /// <summary>Says what the player's choice did (succeeded), or why it did nothing, each in its own colour (CraftingMenu.uss).</summary>
+    public void ShowResult(bool succeeded, string words) => ShowText(words, succeeded ? SuccessTextClass : RefusalTextClass);
+
+    private void ShowText(string words, string resultClass)
+    {
+        instructions.style.display = DisplayStyle.Flex;
+        instructions.EnableInClassList(SuccessTextClass, resultClass == SuccessTextClass);
+        instructions.EnableInClassList(RefusalTextClass, resultClass == RefusalTextClass);
+        instructions.SetPrompt(words);
     }
 
     /// <summary> Button widths, as a share of their panel's width. </summary>
@@ -393,6 +406,13 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     /// <summary> Visually marks a button as the current selection (e.g. the chosen ability slot). </summary>
     public static void SetButtonHighlighted(Button button, bool highlighted) => button.EnableInClassList(SelectedButtonClass, highlighted);
+
+    /// <summary> Marks the button as the one chosen among those beside it. </summary>
+    public static void HighlightOnly(Button button)
+    {
+        foreach (VisualElement beside in button.parent.Children())
+            if (beside is Button other) SetButtonHighlighted(other, other == button);
+    }
 
     /// <summary>
     /// One toggle per choice in the list panel, of which at most one is on. onChanged gets the choice turned on, or

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 /// <summary>
 /// Buying a mod for one of the player's or their minions' abilities: an attribute (AbilityModHandler.BuyMod), or a
@@ -33,21 +34,24 @@ public class AbilityModScreen : BenchScreen
         });
 
         // A combined ability is modded through its parts.
-        foreach (Ability ability in Bench.PlayerAbilityHandler.Abilities)
-            if (ability is not CombinedAbility) AddAbilityButton(ability);
+        AddAbilityButtons("Your abilities", Bench.PlayerAbilityHandler.Abilities);
         foreach (LivingBeing minion in AlchemyHandler.Instance.activeMinions)
             if (minion.TryGetComponent(out CreatureAbilityHandler creatureAbilityHandler))
-                foreach (Ability ability in creatureAbilityHandler.Abilities)
-                    if (ability is not CombinedAbility) AddAbilityButton(ability);
+                AddAbilityButtons($"{minion.Name}'s abilities", creatureAbilityHandler.Abilities);
     }
 
-    private void AddAbilityButton(Ability ability)
+    private void AddAbilityButtons(string title, List<Ability> abilities)
     {
-        Bench.CreateButton(ability.Name, Bench.ListPanel, () =>
+        VisualElement row = Bench.CreateButtonRow(Bench.ListPanel, title);
+        foreach (Ability ability in abilities)
         {
-            selectedAbility = ability;
-            ShowModOptions();
-        });
+            if (ability is CombinedAbility) continue;
+            Bench.CreateButton(ability.Name, row, () =>
+            {
+                selectedAbility = ability;
+                ShowModOptions();
+            });
+        }
     }
 
     /// <summary>The selected ability's attributes that can be improved, and the categories of status effect it can take, in place of the list of abilities.</summary>
@@ -62,11 +66,14 @@ public class AbilityModScreen : BenchScreen
         {
             foreach (AbilityModTypes modType in ModHandler.GetModableAttributes(selectedAbility))
             {
-                Bench.CreateButton(GeneralFunctions.GetCleanEnumString(modType), Bench.ListPanel, () =>
+                Button button = Bench.CreateButton(GeneralFunctions.GetCleanEnumString(modType), Bench.ListPanel);
+                AlchemyBenchUI.SetButtonHighlighted(button, modType == selectedModType);
+                button.clicked += () =>
                 {
                     SelectModType(modType);
+                    AlchemyBenchUI.HighlightOnly(button);
                     Bench.SetInstructionsText($"The {GeneralFunctions.GetCleanEnumString(modType)} of {selectedAbility.Name} can be improved for {AbilityModHandler.GetModCost(modType)} core power. You currently have {CorePower}.");
-                });
+                };
             }
             // Each category of status effect the ability takes is bought on its own.
             foreach (StatusEffectCategory category in System.Enum.GetValues(typeof(StatusEffectCategory)))
@@ -97,7 +104,12 @@ public class AbilityModScreen : BenchScreen
             foreach (StatusEffects statusEffect in statusEffects)
             {
                 bool owned = ModHandler.HasStatusEffect(selectedAbility, statusEffect);
-                Bench.CreateButton(owned ? $"{statusEffect.Name} (added)" : statusEffect.Name, Bench.ListPanel, () => SelectStatusEffect(statusEffect));
+                Button button = Bench.CreateButton(owned ? $"{statusEffect.Name} (added)" : statusEffect.Name, Bench.ListPanel);
+                button.clicked += () =>
+                {
+                    SelectStatusEffect(statusEffect);
+                    AlchemyBenchUI.HighlightOnly(button);
+                };
             }
         });
     }
@@ -117,8 +129,16 @@ public class AbilityModScreen : BenchScreen
 
     private void Modify()
     {
-        if (selectedAbility == null || ModHandler == null) return;
-        if (selectedStatusEffect != null) Bench.SetInstructionsText(ModHandler.BuyStatusEffect(selectedAbility, selectedStatusEffect));
-        else if (selectedModType != AbilityModTypes.None) Bench.SetInstructionsText(ModHandler.BuyMod(selectedAbility, selectedModType));
+        if (ModHandler == null) return;
+        if (selectedAbility == null)
+        {
+            Bench.ShowResult(false, "Nothing modified. Select an ability first.");
+            return;
+        }
+        bool modified = false;
+        string result = $"Nothing modified. Select what to add to {selectedAbility.Name} first.";
+        if (selectedStatusEffect != null) modified = ModHandler.BuyStatusEffect(selectedAbility, selectedStatusEffect, out result);
+        else if (selectedModType != AbilityModTypes.None) modified = ModHandler.BuyMod(selectedAbility, selectedModType, out result);
+        Bench.ShowResult(modified, result);
     }
 }

@@ -9,9 +9,6 @@ using UnityEngine.UIElements;
 /// </summary>
 public abstract class CraftingPotentialScreen : BenchScreen
 {
-    /// <summary>How much crafting potential one press of a potential's button adds.</summary>
-    private const int PotentialStep = 10;
-
     protected readonly Dictionary<CraftingPotential, int> selectedPotential = new()
     {
         { CraftingPotential.OrganMass, 0 },
@@ -21,6 +18,9 @@ public abstract class CraftingPotentialScreen : BenchScreen
     protected Element selectedElement = Element.None;
 
     protected CraftingPotentialScreen(AlchemyBenchUI bench) : base(bench) { }
+
+    /// <summary>What the chosen potential is for, as the start of a sentence, e.g. "Crafting".</summary>
+    protected abstract string Making { get; }
 
     protected void ClearSelection()
     {
@@ -41,20 +41,31 @@ public abstract class CraftingPotentialScreen : BenchScreen
                 Button button = Bench.CreateButton($"{GeneralFunctions.GetCleanEnumString(potential)} : {entry.value}", Bench.ListPanel);
                 button.clicked += () => AddPotential(button, potential);
             }
-            Bench.AddElementToggles(needsKnowledge: true, element => selectedElement = element);
+            Bench.AddElementToggles(needsKnowledge: true, element =>
+            {
+                selectedElement = element;
+                ShowSelection();
+            });
         });
     }
 
     private void AddPotential(Button button, CraftingPotential potential)
     {
         int available = AlchemyInventory.Local.GetCraftingPotential(potential);
-        if (selectedPotential[potential] + PotentialStep > available) return;
-        selectedPotential[potential] += PotentialStep;
-        button.text = $"{GeneralFunctions.GetCleanEnumString(potential)} : {selectedPotential[potential]} / {available} ";
+        string potentialName = GeneralFunctions.GetCleanEnumString(potential);
+        if (selectedPotential[potential] + AlchemyHandler.PotentialStep > available)
+        {
+            Bench.ShowResult(false, $"No more {potentialName.ToLower()} to add. You have {available}, and it is added {AlchemyHandler.PotentialStep} at a time.");
+            return;
+        }
+        selectedPotential[potential] += AlchemyHandler.PotentialStep;
+        button.text = $"{potentialName} : {selectedPotential[potential]} / {available} ";
+        ShowSelection();
+    }
 
-        string text = "Currently selected crafting potential:";
-        foreach (KeyValuePair<CraftingPotential, int> selected in selectedPotential)
-            text += $"\n{GeneralFunctions.GetCleanEnumString(selected.Key)} : {selected.Value}";
-        Bench.SetInstructionsText(text);
+    private void ShowSelection()
+    {
+        string element = selectedElement != Element.None ? selectedElement.ToString() : "none";
+        Bench.SetInstructionsText($"{Making} with {AlchemyHandler.PotentialText(selectedPotential)}. Element: {element}.");
     }
 }

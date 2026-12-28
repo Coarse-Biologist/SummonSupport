@@ -18,20 +18,24 @@ public class PlayerUpgradeScreen : BenchScreen
 
     public override void Show()
     {
-        Bench.SetInstructionsText($"Use skill-points to purchase upgrades. \nYou have {Progression.SkillPoints} skill-points.");
+        Bench.SetInstructionsText($"Use skill points to purchase upgrades.\nYou have {Progression.SkillPoints} skill points.");
         Bench.CreateButton("Confirm", Bench.ActionsPanel, Confirm);
-        Bench.CreateButton("Clear Selection", Bench.ActionsPanel, ClearSelection);
+        Bench.CreateButton("Clear Selection", Bench.ActionsPanel, () =>
+        {
+            ClearSelection();
+            Bench.SetInstructionsText($"Selection cleared. You have {Progression.SkillPoints} skill points.");
+        });
 
         elementTogglesShown = false;
         physicalTypeTogglesShown = false;
         foreach (LevelRewards reward in LevelUpHandler.PurchasableUpgrades)
         {
             int price = LevelUpHandler.UpgradeCost(reward);
-            Bench.CreateButton($"{LevelUpHandler.RewardsDescriptionDict[reward]} ({price} skill-points)", Bench.ListPanel, () =>
+            Bench.CreateButton($"{LevelUpHandler.RewardsDescriptionDict[reward]} ({price} skill points)", Bench.ListPanel, () =>
             {
                 // The player may raise any element's affinity or knowledge, known or not; crafting needs knowledge of the element.
+                if (!TryAddUpgrade(reward)) return;
                 ShowChoiceToggles(reward);
-                AddUpgrade(reward);
                 ShowSelection();
             });
         }
@@ -72,26 +76,60 @@ public class PlayerUpgradeScreen : BenchScreen
         });
     }
 
-    private void AddUpgrade(LevelRewards reward)
+    private bool TryAddUpgrade(LevelRewards reward)
     {
         int price = LevelUpHandler.UpgradeCost(reward);
-        if (selectedUpgradeCost + price > Progression.SkillPoints) return;
+        int remaining = Progression.SkillPoints - selectedUpgradeCost;
+        if (price > remaining)
+        {
+            Bench.ShowResult(false, $"{UpgradeName(reward)} not added. It costs {price} skill points; you have {remaining} left to spend.");
+            return false;
+        }
         selectedUpgradeCost += price;
         selectedUpgrades[reward] += 1;
+        return true;
     }
 
     private void Confirm()
     {
+        if (selectedUpgradeCost == 0)
+        {
+            Bench.ShowResult(false, "Nothing bought. Select an upgrade first.");
+            return;
+        }
         string missingChoice = PlayerProgression.MissingChoice(selectedUpgrades, selectedElement, selectedPhysicalType);
         if (missingChoice != null)
         {
-            Bench.SetInstructionsText(missingChoice);
+            Bench.ShowResult(false, missingChoice);
             return;
         }
-        Bench.SetInstructionsText(Progression.TryBuyUpgrades(selectedUpgrades, selectedElement, selectedPhysicalType)
-            ? $"Upgrade successful! \nYou have {Progression.SkillPoints} skill-points."
-            : $"Those upgrades cost {PlayerProgression.UpgradeCost(selectedUpgrades)} skill-points. You have {Progression.SkillPoints}.");
+        int cost = selectedUpgradeCost;
+        bool bought = Progression.TryBuyUpgrades(selectedUpgrades, selectedElement, selectedPhysicalType);
+        Bench.ShowResult(bought, bought
+            ? $"Bought: {SelectedUpgradesText()}. Spent {cost} skill points; {Progression.SkillPoints} left."
+            : $"Nothing bought. Those upgrades cost {cost} skill points; you have {Progression.SkillPoints}.");
         ClearSelection();
+    }
+
+    // The rewards' descriptions cheer ("+1% Maximum health!"), which doesn't fit inside a sentence.
+    private static string UpgradeName(LevelRewards reward) => LevelUpHandler.RewardsDescriptionDict[reward].TrimEnd('!');
+
+    // E.g. "+1% Maximum health x 2, +10 Elemental affinity (Fire)".
+    private string SelectedUpgradesText()
+    {
+        List<string> upgrades = new();
+        foreach (KeyValuePair<LevelRewards, int> upgrade in selectedUpgrades)
+        {
+            if (upgrade.Value == 0) continue;
+            string choice = LevelUpHandler.ChoiceFor(upgrade.Key) switch
+            {
+                LevelRewardChoice.Element => $" ({selectedElement})",
+                LevelRewardChoice.PhysicalType => $" ({selectedPhysicalType})",
+                _ => "",
+            };
+            upgrades.Add(UpgradeName(upgrade.Key) + choice + (upgrade.Value > 1 ? $" x {upgrade.Value}" : ""));
+        }
+        return string.Join(", ", upgrades);
     }
 
     private void ClearSelection()
@@ -102,7 +140,7 @@ public class PlayerUpgradeScreen : BenchScreen
 
     private void ShowSelection()
     {
-        string text = $"Select upgrades. Remaining Skill-Points: {Progression.SkillPoints - selectedUpgradeCost}. Currently selected upgrades:";
+        string text = $"Select upgrades. Remaining skill points: {Progression.SkillPoints - selectedUpgradeCost}. Currently selected upgrades:";
         foreach (KeyValuePair<LevelRewards, int> upgrade in selectedUpgrades)
         {
             if (upgrade.Value == 0) continue;

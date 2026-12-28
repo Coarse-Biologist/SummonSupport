@@ -70,46 +70,68 @@ public class AlchemyHandler : NetworkBehaviour
     #region Crafting Minion
 
     #region HandleCraftingResults
-    /// <summary>
-    /// Crafts a minion and spawns it by the alchemy bench.
-    /// </summary>
-    /// <param name="combinedPotential">The selected ingredient types.</param>
-    /// <param name="elementList">The list of elements which the ether will affect.</param>
+    /// <summary>How much of a crafting potential the bench puts into a minion at a time.</summary>
+    public const int PotentialStep = 10;
+
+    /// <summary>Crafts a minion and spawns it by the alchemy bench. Returns whether it did.</summary>
+    /// <param name="combinedPotential">How much of each crafting potential goes in.</param>
+    /// <param name="element">The element the ether goes to; without one the ether is kept.</param>
     /// <param name="spawnPos">Where the minion appears: by the bench it was crafted at.</param>
-    /// <returns> A description string of the resuls of crafting.</returns>
-    /// 
-    public string HandleCraftingResults(Dictionary<CraftingPotential, int> combinedPotential, Element element, Vector3 spawnPos)
+    /// <param name="result">What happened, or why nothing did, for the player.</param>
+    public bool HandleCraftingResults(Dictionary<CraftingPotential, int> combinedPotential, Element element, Vector3 spawnPos, out string result)
     {
-        string craftingResults = "";
-
-        if (!HasRoomForMinion) return NoMinionRoomMessage;
-        if (combinedPotential[CraftingPotential.OrganMass] <= 0 || combinedPotential[CraftingPotential.CorePower] <= 0)
-            return "A minion needs both organ mass and core power.";
-        if (!AlchemyInventory.Local.CanAfford(combinedPotential))
-            return "You do not have enough crafting potential for that combination.";
-        // The potential is spent as the minion is built (UpgradeMinion), so ether its affinity cannot take is kept.
-
-        if (combinedPotential.Keys.Count > 0)
+        if (!HasRoomForMinion)
         {
-            if (minionPrefab != null)
-            {
-                if (NetworkSession.IsOnline) return RequestNetworkCraft(combinedPotential, element, spawnPos);
-
-                craftedMinion = Instantiate(minionPrefab, spawnPos, Quaternion.identity);
-                MinionStats minionStats = craftedMinion.GetComponent<MinionStats>();
-                craftingResults += UpgradeMinion(minionStats, combinedPotential, element);
-
-                AddActiveMinion(minionStats);
-
-                int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
-
-                EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
-
-                craftingResults += $"You have gained {knowledgeGain} alchemic knowledge.\n";
-            }
-            else throw new Exception($"Minion prefab was null when trying to craft minion");
+            result = NoMinionRoomMessage;
+            return false;
         }
-        return craftingResults;
+        if (combinedPotential[CraftingPotential.OrganMass] <= 0 || combinedPotential[CraftingPotential.CorePower] <= 0)
+        {
+            result = $"No minion crafted. It needs at least {PotentialStep} organ mass and {PotentialStep} core power.";
+            return false;
+        }
+        if (!AlchemyInventory.Local.CanAfford(combinedPotential))
+        {
+            result = "No minion crafted. You do not have enough crafting potential for that combination.";
+            return false;
+        }
+        if (minionPrefab == null) throw new Exception($"Minion prefab was null when trying to craft minion");
+
+        // The potential is spent as the minion is built (UpgradeMinion), so ether its affinity cannot take is kept.
+        if (NetworkSession.IsOnline)
+        {
+            result = RequestNetworkCraft(combinedPotential, element, spawnPos);
+            return true;
+        }
+
+        int knowledgeBefore = AlchemyInventory.Local.GetElementalKnowledge(element);
+        craftedMinion = Instantiate(minionPrefab, spawnPos, Quaternion.identity);
+        MinionStats minionStats = craftedMinion.GetComponent<MinionStats>();
+        MinionUpgrade built = UpgradeMinion(minionStats, combinedPotential, element);
+        AddActiveMinion(minionStats);
+        int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
+        EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
+
+        int slots = minionStats.GetComponent<CreatureAbilityHandler>().MaxAbilitySlots;
+        result = $"{minionStats.Name} crafted: {minionStats.MaxHP:0} health, {minionStats.MaxPower:0} power, {slots} ability slot{(slots == 1 ? "" : "s")}.";
+        if (minionStats.IsGreaterForm) result += "\nIt has grown into a Greater Minion!";
+        result += KnowledgeNote(element, AlchemyInventory.Local.GetElementalKnowledge(element) - knowledgeBefore);
+        result += UnusedEtherNote(minionStats.Name, element, combinedPotential[CraftingPotential.EtherDensity] - built.EtherUsed);
+        return true;
+    }
+
+    // What a craft taught, on a line of its own.
+    private static string KnowledgeNote(Element element, int knowledgeGain) => element == Element.None
+        ? "\nNo knowledge gained, because no element was chosen."
+        : $"\nYou gained {knowledgeGain} {element} knowledge.";
+
+    // Why some of the ether put in was not used, on a line of its own; empty if all of it was.
+    private static string UnusedEtherNote(string minionName, Element element, int unusedEther)
+    {
+        if (unusedEther <= 0) return "";
+        return element == Element.None
+            ? $"\nThe {unusedEther} ether was not used, because no element was chosen. You kept it."
+            : $"\n{unusedEther} ether was not used: {minionName}'s {element} affinity is full. You kept it.";
     }
     #endregion
 
@@ -125,7 +147,8 @@ public class AlchemyHandler : NetworkBehaviour
 
         int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
-        return $"Your minion is taking shape by the bench.\nYou have gained {knowledgeGain} alchemic knowledge.\n";
+        string result = "Your minion is taking shape by the bench." + KnowledgeNote(element, knowledgeGain);
+        return element == Element.None ? result + UnusedEtherNote("", element, combinedPotential[CraftingPotential.EtherDensity]) : result;
     }
 
     /// <summary>Host side: spawns a crafted minion that belongs to the player who asked for it.</summary>
@@ -157,33 +180,53 @@ public class AlchemyHandler : NetworkBehaviour
         if (!pendingCrafts.TryGetValue(requestId, out var craft)) return;
         pendingCrafts.Remove(requestId);
 
-        string results = UpgradeMinion(minionStats, craft.potential, craft.element);
+        UpgradeMinion(minionStats, craft.potential, craft.element);
         AddActiveMinion(minionStats);
-        Debug.Log($"Crafted {minionStats.Name}:\n{results}");
         if (FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.DisplayGoldenLetters($"{minionStats.Name} has been crafted!", 2f);
     }
 
-    public static void HandleMinionRecycling(MinionStats minionStats)
+    /// <summary>
+    /// What recycling the minion gives back: a share (RecycleExchangeRate) of what crafting added on top of a fresh minion.
+    /// </summary>
+    public static Dictionary<CraftingPotential, int> RecycleReturn(MinionStats minionStats)
     {
-        if (minionStats == null) throw new SystemException("Minionstats is null when trying to recycle a minion");
-        EventDeclarer.MinionRecycled?.Invoke(minionStats.gameObject);
-
-        // What crafting added on top of a fresh minion is what recycling gives back (a share of it).
         MinionStats fresh = Instance != null && Instance.minionPrefab != null ? Instance.minionPrefab.GetComponent<MinionStats>() : null;
         float minionPower = Mathf.Max(0f, minionStats.MaxPower - (fresh != null ? fresh.MaxPower : 100f));
         float minionHP = Mathf.Max(0f, minionStats.MaxHP - (fresh != null ? fresh.MaxHP : 100f));
         float minionAffinity = Mathf.Max(0, GetCombinedElementValues(minionStats));
+        return new()
+        {
+            { CraftingPotential.OrganMass, (int)(minionHP * RecycleExchangeRate) },
+            { CraftingPotential.CorePower, (int)(minionPower * RecycleExchangeRate) }, //This should all scale in a more satosfying way
+            { CraftingPotential.EtherDensity, (int)(minionAffinity * RecycleExchangeRate) },
+        };
+    }
 
-        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.CorePower, (int)(minionPower * RecycleExchangeRate)); //This should all scale in a more satosfying way
-        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.EtherDensity, (int)(minionAffinity * RecycleExchangeRate));
-        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.OrganMass, (int)(minionHP * RecycleExchangeRate));
+    /// <summary>Recycles one of the local player's minions, which gives back its RecycleReturn. Returns what happened.</summary>
+    public string HandleMinionRecycling(MinionStats minionStats)
+    {
+        if (minionStats == null) throw new SystemException("Minionstats is null when trying to recycle a minion");
+        EventDeclarer.MinionRecycled?.Invoke(minionStats.gameObject);
+
+        Dictionary<CraftingPotential, int> gained = RecycleReturn(minionStats);
+        foreach (KeyValuePair<CraftingPotential, int> potential in gained)
+            AlchemyInventory.Local.AlterCraftingPotential(potential.Key, potential.Value);
+        string result = $"{minionStats.Name} was recycled. You gained {PotentialText(gained)}.";
 
         // Recycled minions are gone for good (not knocked down). Online, the host runs the minion, so it removes it.
+        // It is only destroyed later (the end of the frame, or the host's answer), but it is no longer the player's.
+        RemoveActiveMinion(minionStats);
         if (NetworkSession.IsOnline && !NetworkSession.IsAuthority && minionStats.TryGetComponent(out NetworkCreature networkCreature) && networkCreature.IsSpawned)
             networkCreature.RequestRecycle();
         else
             minionStats.TrueDeath();
+        return result;
     }
+
+    /// <summary>Amounts of crafting potential as the player reads them: "20 organ mass, 10 core power and 0 ether".</summary>
+    public static string PotentialText(Dictionary<CraftingPotential, int> potential) =>
+        $"{potential[CraftingPotential.OrganMass]} organ mass, {potential[CraftingPotential.CorePower]} core power and {potential[CraftingPotential.EtherDensity]} ether";
+
     private static int GetCombinedElementValues(MinionStats stats)
     {
         int combinedAffinity = 0;
@@ -235,25 +278,23 @@ public class AlchemyHandler : NetworkBehaviour
         return (int)(etherUsed * (knowledge * Balance.KnowledgeToAffinity) + 1);
     }
 
-    private int HandleEtherUse(MinionStats stats, int value, Element element)
+    private int HandleEtherUse(MinionStats stats, int value, Element element, out int etherUsed)
     {
-        if (element == Element.None) return 0;
+        etherUsed = 0;
+        if (element == Element.None || value <= 0) return 0;
         Debug.Log($"trying to upgrade {stats.Name} {element} affinity by {value}");
 
-
-        int elementUpgrade = 0;
 
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.EtherDensityUsed, value); // #TODO this ought be elswhere
 
         int moddedValue = EtherAffinityGain(value, AlchemyInventory.Local.GetElementalKnowledge(element));
         int surplus = stats.ChangeAffinity(element, moddedValue);
-        elementUpgrade += moddedValue;
-        value -= surplus;
+        value = Mathf.Max(0, value - surplus);
         AlchemyInventory.Local.IncrementElementalKnowledge(element, (int)(Balance.CraftingKnowledgeRate * value));
         AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.EtherDensity, -value);
 
-
-        return elementUpgrade;
+        etherUsed = value;
+        return moddedValue - surplus;
     }
 
     /// <summary>Whether the local player has room for another minion.</summary>
@@ -262,53 +303,95 @@ public class AlchemyHandler : NetworkBehaviour
 
     /// <summary>
     /// Upgrades one of the local player's minions with crafting potential at the bench. Ether past what the minion's
-    /// affinity can still take is not used. Returns what happened.
+    /// affinity can still take, or without an element, is not used. Returns whether anything was upgraded.
     /// </summary>
-    public string HandleUpgradeResults(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element)
+    /// <param name="result">What happened, or why nothing did, for the player.</param>
+    public bool HandleUpgradeResults(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element, out string result)
     {
+        string name = minionStats.Name;
+        int etherOffered = potentialUsed[CraftingPotential.EtherDensity];
+        int etherRoom = element == Element.None ? 0 : Math.Max(0, LivingBeing.MaxAffinity - minionStats.GetBaseAffinity(element));
         Dictionary<CraftingPotential, int> potential = new(potentialUsed);
-        int etherRoom = LivingBeing.MaxAffinity - minionStats.GetBaseAffinity(element);
-        potential[CraftingPotential.EtherDensity] = Math.Min(etherRoom, potential[CraftingPotential.EtherDensity]);
+        potential[CraftingPotential.EtherDensity] = Math.Min(etherRoom, etherOffered);
+
+        if (potential.Values.Sum() <= 0)
+        {
+            result = etherOffered > 0
+                ? $"{name} was not upgraded.{UnusedEtherNote(name, element, etherOffered)}"
+                : $"{name} was not upgraded. Add ingredients first.";
+            return false;
+        }
         if (!AlchemyInventory.Local.CanAfford(potential))
-            return "You do not have enough crafting potential for that combination.";
-        return UpgradeMinion(minionStats, potential, element);
+        {
+            result = $"{name} was not upgraded. You do not have enough crafting potential for that combination.";
+            return false;
+        }
+
+        bool wasGreater = minionStats.IsGreaterForm;
+        MinionUpgrade upgrade = UpgradeMinion(minionStats, potential, element);
+        List<string> gains = new();
+        if (upgrade.Health > 0) gains.Add($"+{upgrade.Health} health");
+        if (upgrade.Power > 0) gains.Add($"+{upgrade.Power} power");
+        if (upgrade.Affinity > 0) gains.Add($"+{upgrade.Affinity} {element} affinity");
+        result = $"{name} upgraded: {string.Join(", ", gains)}.";
+        if (minionStats.Name != name) result += $"\nIt is now called {minionStats.Name}.";
+        if (minionStats.IsGreaterForm && !wasGreater) result += "\nIt has grown into a Greater Minion!";
+        result += UnusedEtherNote(name, element, etherOffered - upgrade.EtherUsed);
+        return true;
+    }
+
+    /// <summary>What crafting potential did for a minion (UpgradeMinion).</summary>
+    public readonly struct MinionUpgrade
+    {
+        public readonly int Health;
+        public readonly int Power;
+        public readonly int Affinity;
+        public readonly int EtherUsed;
+
+        public MinionUpgrade(int health, int power, int affinity, int etherUsed)
+        {
+            Health = health;
+            Power = power;
+            Affinity = affinity;
+            EtherUsed = etherUsed;
+        }
     }
 
     /// <summary>Builds a minion up with crafting potential, spending it from the local player's inventory.</summary>
-    public string UpgradeMinion(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element)
+    public MinionUpgrade UpgradeMinion(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element)
     {
-        string upgradeResults = "";
-        int healthUpgrade = 0;
-        int powerUpgrade = 0;
-        int elementUpgrade = 0;
+        int health = HandleOrganUse(minionStats, potentialUsed[CraftingPotential.OrganMass]);
+        int power = HandleCoreUse(minionStats, potentialUsed[CraftingPotential.CorePower]);
+        int affinity = HandleEtherUse(minionStats, potentialUsed[CraftingPotential.EtherDensity], element, out int etherUsed);
 
-        healthUpgrade += HandleOrganUse(minionStats, potentialUsed[CraftingPotential.OrganMass]);
-        powerUpgrade += HandleCoreUse(minionStats, potentialUsed[CraftingPotential.CorePower]);
-
-        elementUpgrade += HandleEtherUse(minionStats, potentialUsed[CraftingPotential.EtherDensity], element);
-
-        upgradeResults += $"Health upgraded by {healthUpgrade} \n";
-        upgradeResults += $"Power upgraded by {powerUpgrade} \n";
-        upgradeResults += $"Elemental affinity upgraded by {elementUpgrade} \n";
         minionStats.RestoreResources();
         AddAbilitiesToCraftedMinion(minionStats);
         AlterMinionByElement(minionStats);
-        if (minionStats.IsGreaterForm) upgradeResults += "It has grown into a Greater Minion!\n";
-
-        return upgradeResults;
+        return new MinionUpgrade(health, power, affinity, etherUsed);
     }
     #region Concocting and combining abilities
-    /// <summary>Teaches the local player an ability for its core power crafting cost. Returns what happened.</summary>
-    public static string ConcoctAbility(Ability ability)
+    /// <summary>Teaches the local player an ability for its core power crafting cost. Returns whether it did, and what happened.</summary>
+    public static bool ConcoctAbility(Ability ability, out string result)
     {
+        if (PlayerStats.Instance.abilityHandler.Abilities.Contains(ability))
+        {
+            result = $"You already know {ability.Name}. Nothing was spent.";
+            return false;
+        }
+
         int price = Ability.GetCoreCraftingCost(ability);
+        int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
         if (!AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price))
-            return $"You do not have sufficient core resources to concoct {ability.Name}.";
+        {
+            result = $"{ability.Name} not learned. It costs {price} core power; you have {corePower}.";
+            return false;
+        }
 
         // Minions don't learn here: on the Slot screen a minion can use any ability of an element it has enough
         // affinity in (CreatureAbilityHandler.CanSlot).
         EventDeclarer.PlayerLearnedAbility?.Invoke(ability);
-        return $"You have concocted the ability {ability.name} with {price} core power!";
+        result = $"You learned {ability.Name} for {price} core power. {corePower - price} left. Place it in a slot under Set Slot.";
+        return true;
     }
 
     /// <summary>

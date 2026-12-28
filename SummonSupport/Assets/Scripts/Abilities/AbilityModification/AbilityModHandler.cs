@@ -278,36 +278,40 @@ public class AbilityModHandler : NetworkBehaviour
     }
 
 
-    /// <summary>Local player: buys an attribute mod for core power (see ModCosts) and has it made on every machine. Returns what happened.</summary>
-    public string BuyMod(Ability ability, AbilityModTypes modType)
+    /// <summary>Local player: buys an attribute mod for core power (see ModCosts) and has it made on every machine. Returns whether it did, and what happened.</summary>
+    public bool BuyMod(Ability ability, AbilityModTypes modType, out string result)
     {
         int price = GetModCost(modType);
-        if (!TryPay(price, out string refusal)) return refusal;
+        if (!TryPay(price, out result)) return false;
         RequestModAttribute(ability, modType, GetModIncrementValue(modType));
-        return $"You have modified the {GeneralFunctions.GetCleanEnumString(modType)} of {ability.Name} by {GetModIncrementValue(modType)} at the cost of {price} core power.";
+        result = $"You have modified the {GeneralFunctions.GetCleanEnumString(modType)} of {ability.Name} by {GetModIncrementValue(modType)} at the cost of {price} core power.";
+        return true;
     }
 
     /// <summary>
     /// Local player: buys the status effect for the ability, at its category's price (balance settings), and has it
     /// added on every machine. Nothing is paid for one the ability already causes or whose category it does not take.
-    /// Returns what happened.
+    /// Returns whether it did, and what happened.
     /// </summary>
-    public string BuyStatusEffect(Ability ability, StatusEffects effect)
+    public bool BuyStatusEffect(Ability ability, StatusEffects effect, out string result)
     {
-        if (effect == null) return $"Select a status effect for {ability.Name}.";
-        if (!GameCatalog.Takes(ability, effect.Category)) return $"{ability.Name} cannot take a {GeneralFunctions.GetCleanEnumString(effect.Category).ToLower()}.";
-        if (HasStatusEffect(ability, effect)) return $"{ability.Name} already causes {effect.Name}.";
+        result = effect == null ? $"Select a status effect for {ability.Name}."
+            : !GameCatalog.Takes(ability, effect.Category) ? $"{ability.Name} cannot take a {GeneralFunctions.GetCleanEnumString(effect.Category).ToLower()}."
+            : HasStatusEffect(ability, effect) ? $"{ability.Name} already causes {effect.Name}. Nothing was spent."
+            : null;
+        if (result != null) return false;
         int price = BalanceSettings_SO.Current.StatusEffectModCost(effect.Category);
-        if (!TryPay(price, out string refusal)) return refusal;
+        if (!TryPay(price, out result)) return false;
         RequestAddStatusEffect(ability, effect);
-        return $"{ability.Name} now causes {effect.Name}, at the cost of {price} core power.";
+        result = $"{ability.Name} now causes {effect.Name}, at the cost of {price} core power.";
+        return true;
     }
 
     private static bool TryPay(int price, out string refusal)
     {
         refusal = null;
         if (AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price)) return true;
-        refusal = $"That costs {price} core power. You have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}.";
+        refusal = $"Nothing modified. That costs {price} core power. You have {AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)}.";
         return false;
     }
 

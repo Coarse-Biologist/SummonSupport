@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 /// <summary>Putting more crafting potential and an element into one of the player's minions (AlchemyHandler.HandleUpgradeResults).</summary>
 public class MinionUpgradeScreen : CraftingPotentialScreen
 {
@@ -7,18 +5,22 @@ public class MinionUpgradeScreen : CraftingPotentialScreen
 
     public MinionUpgradeScreen(AlchemyBenchUI bench) : base(bench) { }
 
+    protected override string Making => $"Upgrading {minionToUpgrade.Name}";
+
     public override void Show()
     {
+        ClearSelection();
+        minionToUpgrade = null;
+        if (AlchemyHandler.Instance.activeMinions.Count == 0)
+        {
+            Bench.SetInstructionsText("You have no minions to upgrade. Craft one first.");
+            return;
+        }
+        Bench.SetInstructionsText("Which minion would you like to upgrade?");
         foreach (MinionStats minion in AlchemyHandler.Instance.activeMinions)
             Bench.CreateButton($"Upgrade {minion.Name}", Bench.ListPanel, () => SelectMinion(minion));
-        ShowUpgradeInfo();
         Bench.CreateButton("Confirm", Bench.ActionsPanel, Upgrade);
-        Bench.CreateButton("Clear Selection", Bench.ActionsPanel, () =>
-        {
-            ClearSelection();
-            minionToUpgrade = null;
-            Bench.Redraw();
-        });
+        Bench.CreateButton("Clear Selection", Bench.ActionsPanel, Bench.Redraw);
     }
 
     private void SelectMinion(MinionStats minion)
@@ -30,18 +32,13 @@ public class MinionUpgradeScreen : CraftingPotentialScreen
 
     private void Upgrade()
     {
-        if (minionToUpgrade == null) return;
-        string results = AlchemyHandler.Instance.HandleUpgradeResults(minionToUpgrade, selectedPotential, selectedElement);
-        ClearSelection();
-        Bench.Redraw();
-        Bench.SetInstructionsText(results);
-    }
-
-    private void ShowUpgradeInfo()
-    {
-        string text = "Which Minion would you like to upgrade?\nAllocated Crafting Potential: ";
-        foreach (KeyValuePair<CraftingPotential, int> selected in selectedPotential)
-            if (selected.Value > 0) text += $"\n{selected.Key}: {selected.Value}. ";
-        Bench.SetInstructionsText(text);
+        if (minionToUpgrade == null)
+        {
+            Bench.ShowResult(false, "Nothing upgraded. Select a minion first.");
+            return;
+        }
+        bool upgraded = AlchemyHandler.Instance.HandleUpgradeResults(minionToUpgrade, selectedPotential, selectedElement, out string result);
+        if (upgraded) Bench.Redraw();
+        Bench.ShowResult(upgraded, result);
     }
 }
