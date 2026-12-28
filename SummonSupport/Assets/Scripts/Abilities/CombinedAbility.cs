@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -24,7 +25,8 @@ public enum ComboPhase
 
 /// <summary>
 /// Two abilities fused at the alchemy bench into one, which takes one slot and is cast with one key. Both parts fire
-/// in the same frame (see AbilityHandler.ActivateComboParts), each with its own targeting and mods.
+/// in the same frame, except that a combo that moves first fires its other part once the caster has arrived (see
+/// ActivateParts). Each part has its own targeting and mods.
 ///
 /// A combo is not an asset. It is fully described by its two parts and its order, so every machine and every save
 /// builds the same one from its id (see IdBase), and one instance is shared by everyone who knows it.
@@ -237,15 +239,40 @@ public class CombinedAbility : Ability
     }
 
     /// <summary>
-    /// Fires both parts without a handler, for code that only has the caster (e.g. an ability set off by another one).
-    /// Casts go through AbilityHandler, which also plays the lead part's animation and each part's sound.
+    /// Fires both parts on their own, for an ability set off by another one. Casts go through AbilityHandler, which also
+    /// plays the lead part's animation and each part's sound.
     /// </summary>
-    public override bool Activate(CastContext cast)
+    public override bool Activate(CastContext cast) => ActivateParts(cast, null);
+
+    /// <summary>
+    /// Fires both parts in the activation order. "Move, then cast" with a movement that takes time (a teleport, a
+    /// charge) holds the other part back until the caster has arrived, and aims it from there. If the caster doesn't
+    /// move (no one to teleport to), the other part fires right away. Returns whether any part did something; a part
+    /// that waits counts through the movement it waits for.
+    /// </summary>
+    /// <param name="partUsed">Called for each part that did something, when it did, or null.</param>
+    public bool ActivateParts(CastContext cast, Action<Ability> partUsed)
     {
-        bool used = false;
-        foreach (Ability part in activationOrder)
-            used |= part.Activate(cast);
-        return used;
+        Ability lead = activationOrder[0];
+        Ability other = activationOrder[1];
+        bool otherWaits = Order == ComboOrder.MoveThenCast && lead is TeleportAbility or ChargeAbility;
+        if (!otherWaits)
+        {
+            bool leadUsed = ActivatePart(lead, cast, partUsed);
+            return ActivatePart(other, cast, partUsed) || leadUsed;
+        }
+
+        LivingBeing caster = cast.Caster;
+        CastContext move = new(caster, cast.Rotation, aimPoint =>
+            caster.abilityHandler.ContinueCast(aimPoint, arrival => ActivatePart(other, arrival, partUsed)));
+        return ActivatePart(lead, move, partUsed) || ActivatePart(other, cast, partUsed);
+    }
+
+    private static bool ActivatePart(Ability part, CastContext cast, Action<Ability> partUsed)
+    {
+        if (!part.Activate(cast)) return false;
+        partUsed?.Invoke(part);
+        return true;
     }
 
     public override string DisplayAbilityInfo()

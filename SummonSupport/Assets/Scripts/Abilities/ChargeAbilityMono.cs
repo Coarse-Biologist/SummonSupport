@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -12,6 +13,7 @@ public class ChargeAbilityMono : MonoBehaviour
     private Vector3 startLoc;
     private AbilityHandler abilityHandler;
     private LivingBeing caster;
+    private Action<Vector3> arrived;
     private WaitForSeconds chargeTickRate = new WaitForSeconds(.1f);
     private GameObject trailEffect;
     [field: SerializeField] public float SpeedBoost { private set; get; } = 10;
@@ -22,8 +24,10 @@ public class ChargeAbilityMono : MonoBehaviour
     private const float ChargeFieldOfViewKick = 10f;
     private const float ChargeFieldOfViewSettle = .6f;
 
-    public void Charge(LivingBeing casterStats, ChargeAbility assignedAbility)
+    /// <param name="onArrived">Null, or what waits for the charge to end (see CastContext.Arrived).</param>
+    public void Charge(LivingBeing casterStats, ChargeAbility assignedAbility, Action<Vector3> onArrived = null)
     {
+        arrived = onArrived;
         Debug.Log($"caster = {casterStats}. Assigned ability = {assignedAbility}");
         GameObject user = transform.parent.gameObject;
         chargeAbility = assignedAbility;
@@ -131,6 +135,11 @@ public class ChargeAbilityMono : MonoBehaviour
             abilityHandler.anim.PlayLayerOnce("ChargeEnd", AnimationControllerScript.MovementLayer);
         ToggleStuckInAbilityAnimation(transform.parent.gameObject, false);
         Destroy(gameObject);
+
+        // Raised once, however many colliders end the charge in the same step.
+        Action<Vector3> onArrived = arrived;
+        arrived = null;
+        onArrived?.Invoke(caster.transform.position + caster.transform.forward * 10f);
     }
 
 

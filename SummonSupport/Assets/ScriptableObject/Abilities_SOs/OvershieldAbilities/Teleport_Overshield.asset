@@ -35,7 +35,7 @@ MonoBehaviour:
       <ValueType>k__BackingField: 0
       <Resource>k__BackingField: 1
     <Damage>k__BackingField:
-      <Value>k__BackingField: 50
+      <Value>k__BackingField: 0
     <DamageOverTime>k__BackingField:
       <Value>k__BackingField: 0
     <AttributeUp>k__BackingField:

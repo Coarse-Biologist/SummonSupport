@@ -222,24 +222,46 @@ public class AbilityHandler : MonoBehaviour
 
 
     /// <summary>
-    /// Fires a combined ability's parts in the same frame, in its activation order (buffs, then strikes, with the
-    /// movement part first or last; see CombinedAbility). Only the lead part animates (the combo's CastAnimation is
-    /// the lead part's); each part plays its own sound and cast effect. Cost and cooldown are the combo's own, paid
-    /// once by CastAbility; the parts' cooldowns are left alone. The combo counts as used if any part did something.
-    /// Combos never hold beams (see CombinedAbility.CanCombine).
+    /// Fires a combined ability's parts in its activation order (see CombinedAbility.ActivateParts). Only the lead part
+    /// animates (the combo's CastAnimation is the lead part's); each part plays its own sound and cast effect when it
+    /// fires. Cost and cooldown are the combo's own, paid once by CastAbility; the parts' cooldowns are left alone. The
+    /// combo counts as used if any part did something. Combos never hold beams (see CombinedAbility.CanCombine).
     /// </summary>
     private bool ActivateComboParts(CombinedAbility combo, CastContext context)
     {
-        bool used = false;
-        Transform spawn = abilitySpawn != null ? abilitySpawn.transform : null;
-        foreach (Ability part in combo.ActivationOrder)
+        return combo.ActivateParts(context, part =>
         {
-            if (!part.Activate(context)) continue;
-            used = true;
             PlayCastSound(part);
-            AbilityVfx.Cast(part, statsHandler, spawn);
+            AbilityVfx.Cast(part, statsHandler, abilitySpawn != null ? abilitySpawn.transform : null);
+        });
+    }
+
+    /// <summary>
+    /// Runs the part of a cast that waited for this being to move (see CastContext.Arrived), aimed from where it now
+    /// stands at <paramref name="aimPoint"/>. The cast is paid and shared already, and every machine that replays it
+    /// gets here on its own. Nothing happens if this being died on the way.
+    /// </summary>
+    public void ContinueCast(Vector3 aimPoint, System.Action<CastContext> cast)
+    {
+        if (statsHandler == null || statsHandler.Dead) return;
+
+        Vector3 direction = Vector3.ProjectOnPlane(aimPoint - transform.position, Vector3.up);
+        if (direction.sqrMagnitude < 0.01f) direction = Vector3.ProjectOnPlane(transform.forward, Vector3.up); // on top of the target
+        Transform spawn = abilitySpawn != null ? abilitySpawn.transform : transform;
+
+        Aim previousAim = castAim;
+        bool wasCasting = casting;
+        castAim = new Aim(spawn.position, direction, aimPoint);
+        casting = true;
+        try
+        {
+            cast(new CastContext(statsHandler, Quaternion.LookRotation(castAim.Direction)));
         }
-        return used;
+        finally
+        {
+            casting = wasCasting;
+            castAim = previousAim;
+        }
     }
 
     /// <summary>Switches a beam on, or off if it is on. Returns true when it was switched on (which costs power).</summary>

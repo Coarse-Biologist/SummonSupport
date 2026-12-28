@@ -15,7 +15,7 @@ public class ChargeAbility : Ability
         LivingBeing casterStats = cast.Caster;
         if (casterStats.abilityHandler.Charging) return false; // one charge at a time
         GameObject instance = Instantiate(chargeMonoObject, casterStats.transform.position, Quaternion.identity, casterStats.transform);
-        instance.GetComponent<ChargeAbilityMono>().Charge(casterStats, this);
+        instance.GetComponent<ChargeAbilityMono>().Charge(casterStats, this, cast.Arrived);
         return true;
     }
 }

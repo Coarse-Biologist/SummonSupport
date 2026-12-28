@@ -29,14 +29,15 @@ public class TeleportAbility : Ability
         if (validTargets.Count == 0) return false;
 
         if (ActivateOnUse != null) ActivateOnUse.Activate(new CastContext(casterStats));
-        CoroutineManager.Instance.StartCustomCoroutine(TeleportToTargets(casterStats, validTargets));
+        CoroutineManager.Instance.StartCustomCoroutine(TeleportToTargets(casterStats, validTargets, cast));
         return true;
     }
 
 
-    private IEnumerator TeleportToTargets(LivingBeing casterStats, List<LivingBeing> targets)
+    private IEnumerator TeleportToTargets(LivingBeing casterStats, List<LivingBeing> targets, CastContext cast)
     {
         float activationDelay = GetActivationDelay(casterStats);
+        LivingBeing reached = null;
 
         foreach (LivingBeing target in targets)
         {
@@ -46,10 +47,17 @@ public class TeleportAbility : Ability
                 Instantiate(EffectOnActivate, casterStats.transform.position, Quaternion.identity, casterStats.transform);
 
             yield return new WaitForSeconds(activationDelay);
+            if (casterStats == null) yield break;
+            if (target == null) continue; // gone during the delay
 
             casterStats.transform.position = Vector3.Lerp(casterStats.transform.position, target.transform.position, .8f);
+            reached = target;
             ApplyArrivalEffects(casterStats, target);
         }
+
+        // Also when every target was gone: what waits for the arrival was paid for with the cast.
+        if (casterStats != null)
+            cast.Arrived?.Invoke(reached != null ? reached.transform.position : casterStats.transform.position + cast.Rotation * Vector3.forward * 10f);
     }
 
     private float GetActivationDelay(LivingBeing casterStats)
@@ -61,14 +69,12 @@ public class TeleportAbility : Ability
 
     private void ApplyArrivalEffects(LivingBeing casterStats, LivingBeing target)
     {
-        // Child abilities own their own effect packages, so do not apply this ability's effects twice.
-        if (ActivateOnArrive != null)
-        {
-            ActivateOnArrive.Activate(new CastContext(casterStats));
-            return;
-        }
+        // The mods of a teleport with an arrival ability belong to that ability (AbilityModHandler.GetModTarget), which
+        // applies them; applying them to the teleport's own effects too would count them twice.
+        bool ownsMods = ActivateOnArrive == null;
+        CombatStatHandler.HandleEffectPackage(this, casterStats, target, TargetEffects, applyMods: ownsMods);
+        CombatStatHandler.HandleEffectPackage(this, casterStats, casterStats, SelfEffects, applyMods: ownsMods);
 
-        CombatStatHandler.HandleEffectPackage(this, casterStats, target, TargetEffects);
-        CombatStatHandler.HandleEffectPackage(this, casterStats, casterStats, SelfEffects);
+        if (ActivateOnArrive != null) ActivateOnArrive.Activate(new CastContext(casterStats));
     }
 }

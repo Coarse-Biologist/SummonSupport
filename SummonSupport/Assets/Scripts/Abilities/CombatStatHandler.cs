@@ -43,7 +43,8 @@ public static class CombatStatHandler
     }
 
     /// <param name="holder">Optional: the package's lasting effects last while it holds the target instead of for the ability's duration.</param>
-    public static void HandleEffectPackage(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage, IEffectHolder holder = null)
+    /// <param name="applyMods">False for the listed values only: when the ability's mods belong to another ability of the same cast, which applies them.</param>
+    public static void HandleEffectPackage(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage, IEffectHolder holder = null, bool applyMods = true)
     {
         // Every machine replays every cast (see NetworkCombatant), but only the host's copy changes networked beings.
         // Clients' copies of the ability are visual only.
@@ -53,7 +54,7 @@ public static class CombatStatHandler
             RecordAttacker(caster, target);
         }
 
-        EffectContext context = CreateContext(ability, caster, target, effectPackage, holder);
+        EffectContext context = CreateContext(ability, caster, target, effectPackage, holder, applyMods);
 
         PlayImpactSound(ability, target);
 
@@ -78,7 +79,7 @@ public static class CombatStatHandler
             ApplyTempChange(context, tempChange);
     }
 
-    private static EffectContext CreateContext(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage, IEffectHolder holder)
+    private static EffectContext CreateContext(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage, IEffectHolder holder, bool applyMods)
     {
         EffectContext context = new()
         {
@@ -97,13 +98,16 @@ public static class CombatStatHandler
         };
 
         // Mods are the players' (see ResolvedAbility), so enemies' abilities don't get them.
-        ResolvedAbility mods = ResolvedAbility.For(ability, caster);
-        context.StatusEffects.AddRange(ResolvedAbility.StatusEffectsFor(ability, caster));
-        context.Damage += mods.Damage;
-        context.DamageOverTime += mods.DamageOverTime;
-        context.Heal += mods.Heal;
-        context.HealOverTime += mods.HealOverTime;
-        context.Duration += mods.Duration;
+        if (applyMods)
+        {
+            ResolvedAbility mods = ResolvedAbility.For(ability, caster);
+            context.StatusEffects.AddRange(ResolvedAbility.StatusEffectsFor(ability, caster));
+            context.Damage += mods.Damage;
+            context.DamageOverTime += mods.DamageOverTime;
+            context.Heal += mods.Heal;
+            context.HealOverTime += mods.HealOverTime;
+            context.Duration += mods.Duration;
+        }
         if (caster != null)
         {
             context.Damage *= caster.DamageScale;

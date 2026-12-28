@@ -3,7 +3,8 @@
 Branch: `claude/concoct_combine` (based on `Crew/Multiplayer_Start_Claude_Pro`)
 
 At the alchemy bench, **Abilities → Combine** fuses two of the player's known abilities into one new ability.
-The combined ability takes **one slot**, is cast with **one key**, and fires **both parts in the same frame**.
+The combined ability takes **one slot**, is cast with **one key**, and fires **both parts in the same frame**
+(unless it moves the caster first, see below).
 Players and minions can both use it.
 
 ## Costs (`BalanceSettings_SO`, header "Combined abilities")
@@ -32,10 +33,9 @@ Players and minions can both use it.
   combo's full cast cost fits in their max power. When casting, they need the full combined cost, just as for any
   other ability (`HasPowerFor`).
 
-## Activation order: one frame, sorted
+## Activation order: sorted
 
-`AbilityHandler.HandleCombinedAbility` runs both parts through the normal per-type handlers within one
-`CastAbility`. Cost, cooldown, ionization and network sharing happen **once, for the combo**. The combo counts as
+`CombinedAbility.ActivateParts` activates both parts within one `CastAbility`. Cost, cooldown, ionization and network sharing happen **once, for the combo**. The combo counts as
 used if either part did something.
 
 Within that frame the parts are sorted by phase (`CombinedAbility.GetPhase`):
@@ -44,6 +44,8 @@ Within that frame the parts are sorted by phase (`CombinedAbility.GetPhase`):
 2. **Strike:** everything else aimed at a target or area.
 3. **Reposition:** teleport, dash, charge. They fire **first or last**, chosen at the bench:
    - *Move, then cast*: the default for teleports. Blink, then strike from where you arrive.
+     With a teleport or a charge the other part waits until the movement is over, then is aimed from there (at the
+     being teleported to, or straight ahead after a charge). If there is no one to teleport to, it fires at once.
    - *Cast, then move*: the default for dashes and charges. Fire from where you stand while you move away.
    Without a movement part, order changes nothing and the choice is not shown.
 
