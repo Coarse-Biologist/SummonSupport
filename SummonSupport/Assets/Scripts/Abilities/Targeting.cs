@@ -189,6 +189,16 @@ public static class Targeting
         return RayReaches(from, centre - side * bounds.extents.x * .8f, target, viewer);
     }
 
+    /// <summary>
+    /// The ground under (or a little over) a point, whatever stands there; the point itself if there is none within reach.
+    /// </summary>
+    public static Vector3 GroundAt(Vector3 point)
+    {
+        const float Above = 3f, Below = 30f; // from above, so it also finds a slope that rises over the point
+        int mask = LayerMask.GetMask("Default", "Map", "AbilityIgnore");
+        return Physics.Raycast(point + Vector3.up * Above, Vector3.down, out RaycastHit hit, Above + Below, mask, QueryTriggerInteraction.Ignore) ? hit.point : point;
+    }
+
     private static bool RayReaches(Vector3 from, Vector3 point, LivingBeing target, LivingBeing viewer)
     {
         Vector3 toPoint = point - from;

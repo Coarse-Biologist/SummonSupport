@@ -67,8 +67,8 @@ MonoBehaviour:
   <CastAnimation>k__BackingField: 2
   <ObjectToSpawn>k__BackingField: {fileID: 7005297686067651364, guid: 85859a04212b16e449e495748cba629d,
     type: 3}
-  <SpawnOffset>k__BackingField: {x: 0, y: 90, z: 0}
-  <RotationOffset>k__BackingField: 0
+  <SpawnOffset>k__BackingField: {x: 0, y: 0, z: 0}
+  <RotationOffset>k__BackingField: 90
   Radius: 1
   <IsDecaying>k__BackingField: 1
   <LeaveRotation>k__BackingField: 0

@@ -25,8 +25,7 @@ public class ConjureAbility : Ability
 
     [field: Header("Tracking Settings"), Tooltip("in seconds")]
     [field: SerializeField] public bool SpawnsOnTarget { get; protected set; } = false;
-    [field: SerializeField] public bool SeeksTarget { get; protected set; } = false;
-    [field: SerializeField] public float Speed { get; private set; } = 2f;
+    [field: SerializeField, Tooltip("How fast its splits (a mod) fly to their targets.")] public float Speed { get; private set; } = 2f;
     [field: SerializeField] public float SearchRadius { get; private set; } = 10f;
 
     protected Transform CurrentAuraGroup { get; set; }
@@ -109,7 +108,8 @@ public class ConjureAbility : Ability
         Quaternion facing = Quaternion.Euler(0f, casterStats.transform.eulerAngles.y, 0f);
         Vector3 newSpawnOffset = facing * (SpawnOffset + Vector3.right * (iterator - 1));
         Transform auraParent = GetAuraGroup(casterStats);
-        GameObject spawnedObject = Instantiate(ObjectToSpawn, SpawnLoc + newSpawnOffset, newRotation, auraParent);
+        Vector3 onGround = Targeting.GroundAt(SpawnLoc + Vector3.ProjectOnPlane(newSpawnOffset, Vector3.up)) + Vector3.up * newSpawnOffset.y;
+        GameObject spawnedObject = Instantiate(ObjectToSpawn, onGround, newRotation, auraParent);
 
         Aura auraInChildren = spawnedObject.GetComponentInChildren<Aura>();
         if (auraInChildren != null)

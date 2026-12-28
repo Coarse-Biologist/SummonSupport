@@ -75,3 +75,8 @@ MonoBehaviour:
   <Count>k__BackingField: 3
   <Scatter>k__BackingField: 6
   <Stagger>k__BackingField: 0.3
+  <FallingPrefab>k__BackingField: {fileID: 1142077846852881211, guid: 92f7eebcf2302cd4b95a8d2467921c88,
+    type: 3}
+  <FallSeconds>k__BackingField: 0.8
+  <FallHeight>k__BackingField: 14
+  <FallSideways>k__BackingField: 8

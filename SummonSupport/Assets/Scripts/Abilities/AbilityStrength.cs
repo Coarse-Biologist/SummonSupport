@@ -171,6 +171,7 @@ public static class AbilityStrength
         {
             case AuraAbility:
             case ConjureAbility and not DashAbility:
+            case TelegraphAbility:
                 return area;
             case MeleeAbility melee:
                 return melee.Shape == AreaOfEffectShape.Sphere ? area : 1f;

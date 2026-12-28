@@ -9,12 +9,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6f72222c874821e41bccb5f49eee621c, type: 3}
+  m_Script: {fileID: 11500000, guid: 8cc022cdc14c5ba408e6e1f0942442ed, type: 3}
   m_Name: Meteor_Heat
   m_EditorClassIdentifier: 
   <Id>k__BackingField: 7
   <Name>k__BackingField: Meteor
-  <Description>k__BackingField: Summons a meteor which seeks enemies
+  <Description>k__BackingField: Drops a meteor on an enemy, hitting everyone around it.
   <Icon>k__BackingField: {fileID: 8095344145157262792, guid: c3bce2abce0ec0e47ba9c908fd690f04,
     type: 3}
   <Cooldown>k__BackingField: 5
@@ -61,14 +61,19 @@ MonoBehaviour:
   <OnHitEffect>k__BackingField: {fileID: 1847413739128325886, guid: 704913a3a10ed9a45bdca983af7ed99f,
     type: 3}
   <Sounds>k__BackingField: {fileID: 0}
-  <ObjectToSpawn>k__BackingField: {fileID: 1142077846852881211, guid: 92f7eebcf2302cd4b95a8d2467921c88,
+  <CastAnimation>k__BackingField: 2
+  category: 4
+  <Placement>k__BackingField: 0
+  <WindUp>k__BackingField: 0.9
+  <Radius>k__BackingField: 3.5
+  <Length>k__BackingField: 12
+  <Angle>k__BackingField: 60
+  <Width>k__BackingField: 3
+  <Count>k__BackingField: 1
+  <Scatter>k__BackingField: 4
+  <Stagger>k__BackingField: 0.25
+  <FallingPrefab>k__BackingField: {fileID: 1142077846852881211, guid: 92f7eebcf2302cd4b95a8d2467921c88,
     type: 3}
-  <SpawnOffset>k__BackingField: {x: 0, y: 10, z: 0}
-  <RotationOffset>k__BackingField: 0
-  Radius: 1
-  <IsDecaying>k__BackingField: 0
-  <LeaveRotation>k__BackingField: 0
-  <SpawnsOnTarget>k__BackingField: 1
-  <SeeksTarget>k__BackingField: 1
-  <Speed>k__BackingField: 20
-  <SearchRadius>k__BackingField: 50
+  <FallSeconds>k__BackingField: 0.8
+  <FallHeight>k__BackingField: 14
+  <FallSideways>k__BackingField: 8

@@ -23,12 +23,10 @@ public class Aura : MonoBehaviour, IEffectHolder
     private Collider capsuleCollider;
 
     private LivingBeing target;
-    private ConjureAbility ConjureAbility = null;
     private ParticleSystem ps;
     private float radius = 0;
     private float speed = 1;
     private float duration;
-    private int maxPierce = 3;
     private int pierceMod = 0;
     private int effectiveMaxPierce = int.MaxValue;
     private int piercedAlready = 0;
@@ -48,7 +46,7 @@ public class Aura : MonoBehaviour, IEffectHolder
     /// once its last aura is gone.
     /// </summary>
     /// <param name="followCaster">True for auras that move with their caster (an aura ability); false for objects
-    /// placed in the world (conjured traps, walls, meteors), whose group stays where it is.</param>
+    /// placed in the world (conjured traps, walls), whose group stays where it is.</param>
     public static Transform CreateAuraGroup(LivingBeing caster, Ability ability, bool followCaster)
     {
         if (caster == null || ability == null) return null;
@@ -85,9 +83,7 @@ public class Aura : MonoBehaviour, IEffectHolder
 
         StartSplitSeek();
 
-        effectiveMaxPierce = ConjureAbility != null && ConjureAbility.SeeksTarget
-            ? maxPierce
-            : (pierceMod > 0 ? pierceMod : int.MaxValue);
+        effectiveMaxPierce = pierceMod > 0 ? pierceMod : int.MaxValue;
 
         AlterApparentRadius();
 
@@ -118,14 +114,8 @@ public class Aura : MonoBehaviour, IEffectHolder
     {
         if (ability is ConjureAbility conjureAbility)
         {
-            ConjureAbility = conjureAbility;
             radius = conjureAbility.Radius;
             speed = conjureAbility.Speed;
-            // Splits with no valid target stay where they spawned instead of flying back to the caster.
-            if (conjureAbility.SeeksTarget && (splitAlready <= 0 || target != null))
-            {
-                StartCoroutine(SeekTarget(target));
-            }
         }
     }
     public void SetAuraStats(LivingBeing caster, LivingBeing target, Ability ability)
@@ -157,16 +147,13 @@ public class Aura : MonoBehaviour, IEffectHolder
         radius += mods.Size;
         speed += mods.Speed;
         pierceMod = Mathf.Max(0, mods.MaxPierce);
-        maxPierce += pierceMod;
         maxSplit = Mathf.Max(0, mods.MaxSplit);
     }
 
     private void StartSplitSeek()
     {
-        if (splitAlready <= 0 || target == null) return;
-        // Conjure abilities that seek already started their own coroutine.
-        if (ConjureAbility != null && ConjureAbility.SeeksTarget) return;
-        StartCoroutine(SeekTarget(target));
+        // Splits with no valid target stay where they spawned.
+        if (splitAlready > 0 && target != null) StartCoroutine(SeekTarget(target));
     }
 
     private void Activate()
@@ -274,11 +261,6 @@ public class Aura : MonoBehaviour, IEffectHolder
 
     private IEnumerator SeekTarget(LivingBeing target)
     {
-        if (target == null)
-        {
-            target = caster;
-        }
-
         bool usesRigidbody = TryGetComponent(out Rigidbody rb);
 
         while (target != null)
