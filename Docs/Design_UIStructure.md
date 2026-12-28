@@ -6,7 +6,7 @@ Unity 6000.2.1, URP, Input System 1.14, NGO 2.14, uGUI 2.0.
 
 ### One UI Toolkit document for HUD and menus
 - **Asset and holder.** `GamePlayUI.uxml` is the single screen-space `UIDocument`, held by `UI_DocHandler`.
-- **Contents.** It holds the HUD (`MainUI`: ability slots, resource bars, minion bars, quest text, dialogue), the bench (`CraftingUI`: four panels) and the pause menu (`PauseMenu`).
+- **Contents.** It holds the HUD (`MainUI`: ability slots, resource bars, minion bars), the bench (`CraftingUI`: four panels) and the pause menu (`PauseMenu`). Everything said, and quest news, is in one dialogue box on the right (`DialogueOverlay`, `DialogueBox.cs`): it goes by itself after a moment, and the pause menu lists the active quests.
 - **Styling.** Almost every element is styled inline in the UXML (`style="…"`).
 - **Style sheets.** There are two:
   - `CraftingMenu.uss`: `.button`, `.buttonPrefab`, `.toggle`, `.ElementToggle`, controller focus.

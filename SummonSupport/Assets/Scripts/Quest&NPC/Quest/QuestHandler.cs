@@ -152,7 +152,7 @@ public class QuestHandler : NetworkBehaviour
             RecordBaseline(quest);
             if (SendsToClients) QuestStartedRpc(quest.name);
         }
-        if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowQuestInfo(quest);
+        ShowQuest(quest);
     }
 
     public void HandleQuestCompleted(Quest_SO quest)
@@ -164,18 +164,25 @@ public class QuestHandler : NetworkBehaviour
             questBaselines.Remove(quest);
             if (!CompletedQuests.Contains(quest)) CompletedQuests.Add(quest);
             if (SendsToClients) QuestCompletedRpc(quest.name);
-            if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowCompletedQuestInfo(quest);
             GrantCompletionRewards(quest);
             ShowCompleted(quest);
         }
     }
+    /// <summary>Shows a quest and how far along it is in the dialogue box, for a while. The pause menu always has it.</summary>
+    public static void ShowQuest(Quest_SO quest) => ShowInBox(quest, "Quest", GetQuestInfo(quest).TrimEnd());
+
     // The finished quest in the dialogue box: its name, and what its completion says.
     private static void ShowCompleted(Quest_SO quest)
     {
-        DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
-        if (box == null) return;
         string text = string.IsNullOrWhiteSpace(quest.CompletionString) ? quest.QuestName : $"{quest.QuestName}\n{quest.CompletionString}";
-        box.Say(quest, "Quest completed", text);
+        ShowInBox(quest, "Quest completed", text);
+    }
+
+    // Newer news of a quest takes the place of older.
+    private static void ShowInBox(Quest_SO quest, string title, string text)
+    {
+        DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
+        if (box != null) box.SayLatest(quest, title, text);
     }
 
     // Runs on every machine for its own player, so everyone in the game gets the rewards.
@@ -224,16 +231,17 @@ public class QuestHandler : NetworkBehaviour
     {
         foreach (Quest_SO activeQuest in ActiveQuests.ToList())
         {
-            PlayerUIHandler.Instance.ShowQuestInfo(activeQuest);
-
             bool complete = CheckQuestCompletion(activeQuest);
             if (complete)
             {
                 EventDeclarer.QuestCompleted?.Invoke(activeQuest);
                 CheckForNextQuest(activeQuest);
             }
+            else if (Counts(activeQuest, updatedQuest)) ShowQuest(activeQuest);
         }
     }
+    private static bool Counts(Quest_SO quest, RepeatableAccomplishments accomplishment) => quest.IntQuestReqs.Exists(req => req.quest == accomplishment);
+
     private void CheckForNextQuest(Quest_SO completedQuest)
     {
         foreach (Questline_Pair pair in Questline_Chain)
@@ -269,14 +277,14 @@ public class QuestHandler : NetworkBehaviour
     public static string GetQuestInfo(Quest_SO quest)
     {
         string info = $"{quest.QuestName}\n";
-        info += $"{quest.PresentationString}\n";
+        if (quest.PresentationString != quest.QuestName) info += $"{quest.PresentationString}\n";
         foreach (var req in quest.IntQuestReqs)
         {
             info += $"{GeneralFunctions.GetCleanEnumString<RepeatableAccomplishments>(req.quest)}: {GetQuestProgress(quest, req.quest)}/{req.reps}\n";
         }
         foreach (var req in quest.BoolQuestReqs)
         {
-            info += $"{GeneralFunctions.GetCleanEnumString<BoolAccomplishments>(req)}: {CompletedBoolQuests.Contains(req)}\n";
+            info += $"{GeneralFunctions.GetCleanEnumString<BoolAccomplishments>(req)}: {(CompletedBoolQuests.Contains(req) ? "done" : "not yet")}\n";
         }
         return info;
     }
@@ -322,8 +330,11 @@ public class QuestHandler : NetworkBehaviour
         foreach (Quest_SO activeQuest in ActiveQuests.ToList())
         {
             if (!activeQuest.BoolQuestReqs.Contains(accomplishment)) continue;
-            if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowQuestInfo(activeQuest);
-            if (!CheckQuestCompletion(activeQuest)) continue;
+            if (!CheckQuestCompletion(activeQuest))
+            {
+                ShowQuest(activeQuest);
+                continue;
+            }
             EventDeclarer.QuestCompleted?.Invoke(activeQuest);
             CheckForNextQuest(activeQuest);
         }
@@ -468,9 +479,8 @@ public class QuestHandler : NetworkBehaviour
     public static void ApplyQuestCount(RepeatableAccomplishments accomplishment, int count)
     {
         QuestRepTracker[accomplishment] = count;
-        if (PlayerUIHandler.Instance == null) return;
         foreach (Quest_SO quest in ActiveQuests)
-            if (quest.IntQuestReqs.Exists(req => req.quest == accomplishment)) PlayerUIHandler.Instance.ShowQuestInfo(quest);
+            if (Counts(quest, accomplishment)) ShowQuest(quest);
     }
 
     // Every quest a level uses is loaded with it, because the level's objects refer to it.

@@ -35,7 +35,6 @@ public class PauseGameHandler : NetworkBehaviour
     private static Button HostOptionsButton;
     private static Button QuitButton;
 
-    private static VisualElement QuestInfoContainer;
     // The info panel the menu's screens (the views below) show themselves in.
     private static PauseMenuPanel panel;
     void OnEnable()
@@ -89,7 +88,6 @@ public class PauseGameHandler : NetworkBehaviour
         SettingsButton = PauseMenu.Q<Button>("Settings");
         HostOptionsButton = PauseMenu.Q<Button>("HostOptions");
         VisualElement mainUI = root.Q<VisualElement>("MainUI");
-        QuestInfoContainer = mainUI.Q<VisualElement>("QuestInfoContainer");
         #endregion
 
         // Each screen of the menu is its own view, shown in the shared info panel.
@@ -172,7 +170,7 @@ public class PauseGameHandler : NetworkBehaviour
     {
         UnityEngine.Cursor.lockState = CursorLockMode.None;   // Locks the cursor to the center of the screen
         UnityEngine.Cursor.visible = true;
-        QuestInfoContainer.style.display = DisplayStyle.None;
+        UI_DocHandler.Instance.Dialogue?.HoldBack(true); // the menu's panel takes its side of the screen
         panel.Clear();
 
         PauseMenu.style.opacity = 0f;
@@ -243,7 +241,7 @@ public class PauseGameHandler : NetworkBehaviour
         UnityEngine.Cursor.lockState = CursorLockMode.Locked;   // Locks the cursor to the center of the screen
         UnityEngine.Cursor.visible = false;
         panel.Container.style.display = DisplayStyle.None;
-        QuestInfoContainer.style.display = DisplayStyle.Flex;
+        UI_DocHandler.Instance.Dialogue?.HoldBack(false);
 
         PauseMenu.SetEnabled(false);
 

@@ -5,13 +5,15 @@ using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// The dialogue box low in the middle of the screen (GamePlayUI's DialogueOverlay): who speaks and what they say,
+/// The dialogue box on the right of the screen (GamePlayUI's DialogueOverlay): who speaks and what they say,
 /// written out letter by letter; a click on the box writes the rest at once.
 /// The tutorial waits for Continue after each of its lines, with the screen dimmed behind them (Ask). Everything else
-/// said (villagers, guards, notes, the player, finished quests) is said over the game, one after another, each line
-/// going by itself a moment after it is written (Say), timed by the Lore asset (Lore_SO.Current).
+/// said (villagers, guards, notes, the player, quests) is said over the game, one after another, each line
+/// going by itself a moment after it is written (Say), timed by the Lore asset (Lore_SO.Current). News that outdates
+/// what the same speaker is saying takes its place (SayLatest).
 /// What is said can hold rich text tags (e.g. &lt;color=#B878FF&gt;), which are never seen half written.
-/// It is the game UI's (UI_DocHandler.Dialogue) and runs on the UI's clock, so it writes on while the game is paused.
+/// It is the game UI's (UI_DocHandler.Dialogue) and runs on the UI's clock. The pause menu, which uses the same side of
+/// the screen, holds it back until it closes (HoldBack).
 /// </summary>
 public class DialogueBox
 {
@@ -31,6 +33,7 @@ public class DialogueBox
     private float letterSeconds;
     private float startedAt;
     private float writtenAt = -1f;
+    private float heldSince = -1f;
     private float continueDelay; // Ask: how long after the words are written Continue can be pressed, so a held key skips nothing
     private float staySeconds;   // Say: how long the words stay up once written
     private Action onContinue;   // Ask's; null for Say
@@ -40,6 +43,7 @@ public class DialogueBox
 
     private bool Asking => onContinue != null;
     private bool Written => writtenAt >= 0f;
+    private bool HeldBack => heldSince >= 0f;
 
     /// <summary>The game UI's dialogue box, or null (with an error) if the UI has none.</summary>
     public static DialogueBox Find(VisualElement root)
@@ -88,6 +92,53 @@ public class DialogueBox
         else SayNow(speaker, speakerName, text);
     }
 
+    /// <summary>
+    /// Say, for news that outdates what the speaker said before (a quest's progress): it takes the place of what the
+    /// speaker is saying or waits to say. Under the same name the new words are simply there, not written out again.
+    /// </summary>
+    public void SayLatest(object speaker, string speakerName, string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        if (Speaker == speaker)
+        {
+            bool sameName = speakerLabel.text == speakerName;
+            SayNow(speaker, speakerName, text);
+            if (sameName) FinishWriting();
+            return;
+        }
+        for (int i = waiting.Count; i > 0; i--)
+        {
+            var line = waiting.Dequeue();
+            if (line.speaker != speaker) waiting.Enqueue(line);
+        }
+        Say(speaker, speakerName, text);
+    }
+
+    /// <summary>Takes the box off the screen, or brings it back to go on where it was.</summary>
+    public void HoldBack(bool hold)
+    {
+        if (hold == HeldBack) return;
+        if (hold)
+        {
+            heldSince = Time.unscaledTime;
+            overlay.style.display = DisplayStyle.None;
+            writing.Pause();
+            return;
+        }
+        float held = Time.unscaledTime - heldSince;
+        heldSince = -1f;
+        startedAt += held;
+        if (Written) writtenAt += held;
+        ShowIfSpeaking();
+    }
+
+    private void ShowIfSpeaking()
+    {
+        if (Speaker == null || HeldBack) return;
+        overlay.style.display = DisplayStyle.Flex;
+        writing.Resume();
+    }
+
     /// <summary>Whether the speaker is saying something in the box or waiting to.</summary>
     public bool IsSaying(object speaker)
     {
@@ -132,10 +183,9 @@ public class DialogueBox
         overlay.EnableInClassList(DimmedClass, dimmed);
         // Over the game, clicks go through the screen around the box.
         overlay.pickingMode = dimmed ? PickingMode.Position : PickingMode.Ignore;
-        overlay.style.display = DisplayStyle.Flex;
-        startedAt = Time.unscaledTime;
+        startedAt = HeldBack ? heldSince : Time.unscaledTime; // held back, its time starts when the box returns
         writtenAt = -1f;
-        writing.Resume();
+        ShowIfSpeaking();
     }
 
     // Writes the words out letter by letter; then offers Continue a moment after (Ask), or goes a while after (Say).

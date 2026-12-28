@@ -66,13 +66,12 @@ public struct NoteLesson : INetworkSerializeByMemcpy
     }
 
     /// <summary>What it taught, as the player reads it.</summary>
-    public string Describe() => Category != AbilityCategory.None ? $"You can now craft {Category} abilities." : Describe(Improvement, 1);
+    public string Describe() => Category != AbilityCategory.None ? $"You can now craft {Category} abilities." : DescribeImprovement();
 
-    /// <summary>What an improvement gives after being taught this many times, as the player reads it.</summary>
-    public static string Describe(PartyImprovement improvement, int times)
+    private string DescribeImprovement()
     {
-        string amount = (times * Balance.ImprovementAmount(improvement)).ToString("0.#");
-        return improvement switch
+        string amount = Balance.ImprovementAmount(Improvement).ToString("0.#");
+        return Improvement switch
         {
             PartyImprovement.EtherEfficiency => $"You now use ether {amount}% more efficiently.",
             PartyImprovement.KnowledgeGain => $"You now gain {amount}% more knowledge.",
@@ -83,6 +82,22 @@ public struct NoteLesson : INetworkSerializeByMemcpy
             PartyImprovement.SkillPoints => $"You gained {amount} skill point{(amount == "1" ? "" : "s")}.",
             _ => "",
         };
+    }
+
+    /// <summary>What an improvement adds up to after being taught this many times, in a few words; null for skill points, which are not lasting.</summary>
+    public static string DescribeTotal(PartyImprovement improvement, int times)
+    {
+        string name = improvement switch
+        {
+            PartyImprovement.EtherEfficiency => "Ether use efficiency",
+            PartyImprovement.KnowledgeGain => "Knowledge gain",
+            PartyImprovement.OrganEfficiency => "Organ use efficiency",
+            PartyImprovement.CoreEfficiency => "Core use efficiency",
+            PartyImprovement.Damage => "Damage",
+            PartyImprovement.Healing => "Healing",
+            _ => null,
+        };
+        return name != null ? $"{name} +{(times * Balance.ImprovementAmount(improvement)).ToString("0.#")}%" : null;
     }
 
     // The stronger a kind's abilities, the rarer it is.

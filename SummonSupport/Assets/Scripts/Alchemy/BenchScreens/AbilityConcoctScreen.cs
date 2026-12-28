@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine.UIElements;
 
 /// <summary>
@@ -24,38 +23,34 @@ public class AbilityConcoctScreen : BenchScreen
             if (!known.Contains(ability)) offered.Add(ability);
         offered.UnionWith(GameCatalog.Current.ElementalAbilitiesBelowLevel(player, player.Progression.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()));
 
-        // What is still kept from the player: kinds the party has not learned to craft, and, of the kinds they have, what
-        // needs a higher level or more knowledge.
-        SortedSet<AbilityCategory> locked = new();
+        // Kinds the party has not learned to craft are not offered, nor named. Of the kinds it has, some may need a higher
+        // level or more knowledge.
+        bool knowsAKind = false;
+        bool moreKinds = false;
         int hidden = 0;
         foreach (Ability ability in GameCatalog.Current.CraftableAbilities())
         {
-            if (known.Contains(ability)) continue;
-            if (!PartyLessons.CanCraft(ability.Category)) locked.Add(ability.Category);
-            else if (!offered.Contains(ability)) hidden++;
+            if (!PartyLessons.CanCraft(ability.Category))
+            {
+                moreKinds = true;
+                continue;
+            }
+            knowsAKind = true;
+            if (!known.Contains(ability) && !offered.Contains(ability)) hidden++;
         }
         offered.RemoveWhere(ability => !PartyLessons.CanCraft(ability.Category));
-        string lockedText = locked.Count > 0
-            ? $"\nYou cannot craft these kinds of ability yet: {string.Join(", ", locked)}. Handwritten notes in the villages, the elemental rooms and the boss arenas teach them."
-            : "";
 
         if (offered.Count == 0)
         {
-            if (hidden == 0 && locked.Count > 0 && !GameCatalog.Current.CraftableAbilities().Any(ability => PartyLessons.CanCraft(ability.Category)))
-            {
-                Bench.SetInstructionsText($"You cannot craft any kind of ability yet. Look for handwritten notes in the villages, the elemental rooms and the boss arenas: each can teach your party one of these: {string.Join(", ", locked)}.");
-                return;
-            }
-            string nothing = hidden > 0 ? "There is nothing new to learn yet. Raise your level or elemental knowledge."
-                : locked.Count > 0 ? "You already know every ability you can craft."
-                : "You already know every ability there is to learn here.";
-            Bench.SetInstructionsText(nothing + lockedText);
+            Bench.SetInstructionsText(!knowsAKind ? "You have not learned to craft abilities yet. Look for handwritten notes in the villages, the elemental rooms and the boss arenas."
+                : hidden > 0 ? "There is nothing new to learn yet. Raise your level or elemental knowledge."
+                : moreKinds ? "You already know every ability you can craft. Handwritten notes can teach you to craft more."
+                : "You already know every ability there is to learn here.");
             return;
         }
 
         string instructions = $"Select an ability to learn. You have {CorePower} core power.";
         if (hidden > 0) instructions += $"\n{hidden} more need{(hidden == 1 ? "s" : "")} a higher level or more elemental knowledge.";
-        instructions += lockedText;
         Bench.SetInstructionsText(instructions);
         foreach (Ability ability in offered) AddAbilityButton(ability);
         Bench.CreateButton("Confirm", Bench.ActionsPanel, Confirm);

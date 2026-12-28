@@ -260,16 +260,26 @@
     min-height: 40px;
 }
 
-/* The dialogue box stands low in the middle of the screen; the tutorial dims the screen behind it. */
+/* The dialogue box stands on the right of the screen, above the minions' bars; the tutorial dims the screen behind it. */
 .dialogue-overlay {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
     bottom: 0;
-    justify-content: flex-end;
-    align-items: center;
-    padding-bottom: 16%;
+    justify-content: center;
+    align-items: flex-end;
+    padding-right: 1.5%;
+    padding-bottom: 6%;
+}
+
+.dialogue-box {
+    width: 27%;
+    min-width: 300px;
+}
+
+.dialogue-box .panel__text {
+    font-size: 24px;
 }
 
 .dialogue-overlay--dimmed {

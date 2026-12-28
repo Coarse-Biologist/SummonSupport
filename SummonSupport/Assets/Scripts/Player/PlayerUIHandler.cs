@@ -28,8 +28,6 @@ public class PlayerUIHandler : MonoBehaviour
     private ProgressBar playerHealthBar;
     private ProgressBar playerPowerBar;
     private ProgressBar playerXP_Bar;
-    private VisualElement questInfoContainer;
-    private Label questInfoLabel;
     private Label stormCountdownLabel;
     private VisualElement loadingScreen;
     private Label loadingTitle;
@@ -116,8 +114,6 @@ public class PlayerUIHandler : MonoBehaviour
         playerPowerBar = resourceBarsContainer.Q<ProgressBar>("PowerBar");
         playerXP_Bar = resourceBarsContainer.Q<ProgressBar>("XP_Bar");
 
-        questInfoContainer = playerUI.Q<VisualElement>("QuestInfoContainer");
-        questInfoLabel = questInfoContainer.Q<Label>("QuestInfoLabel");
         stormCountdownLabel = playerUI.Q<Label>("StormCountdownLabel");
         loadingScreen = root.Q<VisualElement>("LoadingScreen");
         loadingTitle = loadingScreen?.Q<Label>("LoadingTitle");
@@ -134,8 +130,8 @@ public class PlayerUIHandler : MonoBehaviour
         playerUI.style.opacity = 100f;
         craftingUI.style.opacity = 100f;
 
-        // Quests can arrive before this label exists (online, a joining player is sent them as their player spawns).
-        if (QuestHandler.ActiveQuests.Count > 0) ShowQuestInfo(QuestHandler.ActiveQuests[0]);
+        // Quests can arrive before the dialogue box exists (online, a joining player is sent them as their player spawns).
+        if (QuestHandler.ActiveQuests.Count > 0) QuestHandler.ShowQuest(QuestHandler.ActiveQuests[0]);
 
         SetUpBossBar();
     }
@@ -390,13 +386,6 @@ public class PlayerUIHandler : MonoBehaviour
         playerXP_Bar.highValue = progression.MaxXP;
     }
 
-    public void ShowQuestInfo(Quest_SO quest)
-    {
-        if (questInfoLabel != null)
-        {
-            questInfoLabel.text = $"{QuestHandler.GetQuestInfo(quest)}";
-        }
-    }
     /// <summary>The quiet line at the top of the screen counting down to the next storm; null hides it.</summary>
     public void ShowStormCountdown(string text)
     {
@@ -422,14 +411,6 @@ public class PlayerUIHandler : MonoBehaviour
     private void AddActiveQuest(Quest_SO quest) => ActiveQuests.Add(quest);
     private void RemoveActiveQuest(Quest_SO quest) => ActiveQuests.Remove(quest);
 
-
-    public void ShowCompletedQuestInfo(Quest_SO quest)
-    {
-        if (questInfoLabel != null)
-        {
-            questInfoLabel.text = $"{quest.QuestName} Completed!\n {quest.CompletionString}";
-        }
-    }
 
     public void QuestLocCheckLoop()
     {
