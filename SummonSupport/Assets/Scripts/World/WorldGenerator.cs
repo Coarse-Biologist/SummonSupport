@@ -34,7 +34,8 @@ using UnityEngine.Rendering;
 /// village, a path or a room, with the height of every corner. Each region becomes one ground mesh coloured by its
 /// element's biome's Ground Gradient (the village's by Village Ground Gradient), spread over it in patches by the
 /// ground material, walls of varying height stand wherever a region meets the outside, climbing paths rise into
-/// mountains, and pools of liquid lie in the paths whose biomes have them.
+/// mountains, pools of liquid lie in the paths whose biomes have them, and fog and particles drift in them
+/// (<see cref="PathEffects"/>).
 ///
 /// In the editor, the component's context menu builds a preview of the static world (ground, walls, props, room
 /// furniture) without entering play mode; the preview is never saved into the scene.
@@ -109,6 +110,12 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField, Min(0)] private float propClearance = 1f;
     [Tooltip("How deep the band of props beyond the clearance is, in metres.")]
     [SerializeField, Min(0)] private float propSpread = 4f;
+
+    [Header("Path fog and particles")]
+    [Tooltip("How far from the camera the fog in the paths is drawn, in metres. What it looks like is set on each biome (Path fog, Path high fog).")]
+    [SerializeField, Range(20f, 200f)] private float pathFogDistance = 90f;
+    [Tooltip("How far from the camera the particles in the paths are drawn, in metres; at most as far as the fog. What they look like is set on each biome (Path particles).")]
+    [SerializeField, Range(10f, 200f)] private float pathParticleDistance = 45f;
 
     [Header("Room and gate pieces")]
     [Tooltip("Network prefab with a DoorHandler: the rooms' doors and the village gate. Its root is its hinge, at its left edge; it is DoorWidth wide.")]
@@ -291,6 +298,7 @@ public class WorldGenerator : NetworkBehaviour
         progress?.Invoke(++step / (float)steps);
         yield return null;
         BuildPools(village);
+        BuildPathEffects(village);
         progress?.Invoke(++step / (float)steps);
         yield return null;
         System.Random propRandom = new(seed);
@@ -349,6 +357,7 @@ public class WorldGenerator : NetworkBehaviour
         {
             GameObject child = transform.GetChild(i).gameObject;
             if ((child.hideFlags & HideFlags.DontSave) == 0) continue;
+            foreach (PathEffects effects in child.GetComponentsInChildren<PathEffects>(true)) effects.DestroyGenerated();
             foreach (MeshFilter filter in child.GetComponentsInChildren<MeshFilter>(true))
                 if (filter.sharedMesh != null && (filter.sharedMesh.hideFlags & HideFlags.DontSave) != 0 && !UnityEditor.EditorUtility.IsPersistent(filter.sharedMesh))
                     DestroyImmediate(filter.sharedMesh);
@@ -575,6 +584,19 @@ public class WorldGenerator : NetworkBehaviour
             trigger.height = Mathf.Max(2f * radius, 2f);
             liquid.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
             liquid.AddComponent<TerrainPool>().Configure(pool.Element, biome.PoolDamagePerSecond, radius);
+        }
+    }
+
+    // Each path's fog and particles, as its biome has them.
+    private void BuildPathEffects(VillageWorld world)
+    {
+        for (int p = 0; p < world.Layout.Paths.Count; p++)
+        {
+            PathLayout path = world.Layout.Paths[p];
+            Biome_SO biome = BiomeFor(path.Element);
+            PathEffects effects = new GameObject($"{biome.Element} path effects").AddComponent<PathEffects>();
+            effects.transform.SetParent(world.Root, false);
+            effects.Build(biome, path, world.Terrain, world.Terrain.PathRegion(p), VillageSeed(world.Layout.Index) ^ (p + 1), pathFogDistance, pathParticleDistance);
         }
     }
 

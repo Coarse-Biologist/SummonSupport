@@ -70,6 +70,47 @@ MonoBehaviour:
   <PoolColor>k__BackingField: {r: 0.45, g: 0.12, b: 0.5, a: 1}
   <PoolGlow>k__BackingField: 0.4
   <PoolDamagePerSecond>k__BackingField: 3
+  <PathFog>k__BackingField: 1
+  <FogMaterial>k__BackingField: {fileID: 2100000, guid: 7b344f5480454146ab8d006bcd3bc0ed, type: 2}
+  <FogColor>k__BackingField: {r: 0.5, g: 0.28, b: 0.55, a: 1}
+  <FogDensity>k__BackingField: 0.42
+  <FogHeight>k__BackingField: 1.2
+  <FogMaxOpacity>k__BackingField: 0.5
+  <FogEdgeFade>k__BackingField: 0.35
+  <FogPatchiness>k__BackingField: 0.75
+  <FogPatchSize>k__BackingField: 4
+  <FogDriftSpeed>k__BackingField: 0.35
+  <FogGlow>k__BackingField: 0.04
+  <HighFog>k__BackingField: 0
+  <HighFogMaterial>k__BackingField: {fileID: 2100000, guid: 8a0ab823ac124733a6b00dcbfc1c912b, type: 2}
+  <HighFogColor>k__BackingField: {r: 0.5, g: 0.3, b: 0.55, a: 1}
+  <HighFogDensity>k__BackingField: 0.05
+  <HighFogHeight>k__BackingField: 12
+  <HighFogThinning>k__BackingField: 0.45
+  <HighFogMaxOpacity>k__BackingField: 0.62
+  <HighFogClearDistance>k__BackingField: 14
+  <HighFogEdgeFade>k__BackingField: 0.4
+  <HighFogVillageFade>k__BackingField: 30
+  <HighFogPatchiness>k__BackingField: 0.55
+  <HighFogPatchSize>k__BackingField: 10
+  <HighFogDriftSpeed>k__BackingField: 0.5
+  <HighFogBrightness>k__BackingField: 2
+  <HighFogGlow>k__BackingField: 0.04
+  <PathParticles>k__BackingField: 1
+  <ParticleMaterial>k__BackingField: {fileID: 2100000, guid: bd119c8bbb2c469d8e5aa1883c78872d, type: 2}
+  <ParticleShape>k__BackingField: 2
+  <ParticleColorA>k__BackingField: {r: 0.8, g: 0.3, b: 0.85, a: 0.8}
+  <ParticleColorB>k__BackingField: {r: 0.35, g: 0.75, b: 0.45, a: 0.7}
+  <ParticleGlow>k__BackingField: 0.9
+  <ParticlesPer100m2>k__BackingField: 20
+  <ParticleSizeMin>k__BackingField: 0.07
+  <ParticleSizeMax>k__BackingField: 0.16
+  <ParticleHeight>k__BackingField: 2.5
+  <ParticleLifetime>k__BackingField: 7
+  <ParticleRiseSpeed>k__BackingField: 0.06
+  <ParticleDriftSpeed>k__BackingField: 0
+  <ParticleSway>k__BackingField: 0.7
+  <ParticleTwinkle>k__BackingField: 0.1
   <Creatures>k__BackingField:
   - {fileID: 3570037555416914556, guid: d59dad8fff71c26458f7a36f57b785c6, type: 3}
   - {fileID: 856754605309222973, guid: 3388c2193e6a56841b1082aa7f3f5844, type: 3}
