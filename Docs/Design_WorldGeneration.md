@@ -217,8 +217,7 @@ The difficulty picked at game start still adds creatures and levels, as before.
   - Every note rolls for itself: a chance to teach the whole party a kind of ability (`noteAbilityChances`), a chance to
     give it an improvement (`noteImprovementChances`), each 20% and set per sort of place (room, boss arena, village).
     The rest are only lore. A note that teaches says what in purple after its text. More written notes mean more chances.
-    The first village's first note always teaches a kind of ability (`firstNoteTeachesAbility`), and one with an attack
-    a level 1 player can learn (`GameCatalog.HasStarterAttack`: Melee, Projectile or Beam), so nobody is left without one.
+    The first village's first note always teaches a kind of ability (`firstNoteTeachesAbility`).
   - **Kinds of ability.** A new character knows only First-Aid, and the party can craft no kind of ability, Melee
     included (`AbilityCategory`, 10 kinds, one for each ability class). A note teaches a kind nobody can craft yet; the
     chance of each is 1 / (average `AbilityStrength` of the kind) ^ `strongCategoryRarity`. The bench offers only what

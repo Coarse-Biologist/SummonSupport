@@ -58,12 +58,9 @@ public struct NoteLesson : INetworkSerializeByMemcpy
         double pick = random.NextDouble();
 
         NoteLesson lesson = new() { Place = place };
-        bool first = place.IsFirstOfGame && Balance.FirstNoteTeachesAbility;
-        float abilityChance = first ? 1f : Balance.NoteAbilityChance(place.Kind);
+        float abilityChance = place.IsFirstOfGame && Balance.FirstNoteTeachesAbility ? 1f : Balance.NoteAbilityChance(place.Kind);
         if (outcome >= abilityChance + Balance.NoteImprovementChance(place.Kind)) return lesson; // only lore
-        // The first note's kind has an attack new characters can learn at once: without one they would have nothing to fight with.
-        if (first) lesson.Category = PickCategory(pick, kind => canCraft(kind) || !GameCatalog.Current.HasStarterAttack(kind));
-        if (!lesson.Teaches && outcome < abilityChance) lesson.Category = PickCategory(pick, canCraft);
+        if (outcome < abilityChance) lesson.Category = PickCategory(pick, canCraft);
         if (!lesson.Teaches) lesson.Improvement = PickImprovement(pick);
         return lesson;
     }
