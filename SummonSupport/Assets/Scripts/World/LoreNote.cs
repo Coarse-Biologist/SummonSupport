@@ -11,14 +11,15 @@ public class LoreNote : MonoBehaviour, I_Interactable
     private const string Heading = "A handwritten note";
     private const string LessonColor = "#B878FF"; // purple, light enough to read on the dialogue box
     private string text;
-    private NotePlace place;
+    /// <summary>Which note it is.</summary>
+    public NotePlace Place { get; private set; }
 
     /// <param name="note">The lore written on it.</param>
     /// <param name="place">Which note it is.</param>
     public void Write(string note, NotePlace place)
     {
         text = note;
-        this.place = place;
+        Place = place;
     }
 
     public void Interact(GameObject interactor)
@@ -30,7 +31,7 @@ public class LoreNote : MonoBehaviour, I_Interactable
 
         // Only a player learns, not a minion sent to the note.
         if (PartyLessons.Instance != null && PlayerStats.Instance != null && interactor == PlayerStats.Instance.gameObject)
-            PartyLessons.Instance.ReadNote(place, Say);
+            PartyLessons.Instance.ReadNote(Place, Say);
         else Say(default);
     }
 

@@ -33,6 +33,11 @@ using UnityEngine.UIElements;
 /// pool), then defeats it and checks the arena's gate opens. Every machine logs BOSS lines: the fight's stage, the
 /// boss bar it shows, the telegraphs it sees, and (host) what the boss did: its stages, summons, dodges and pool heals.
 /// With -mpTravel as well, the party then travels on through the arena's gate.
+///
+/// -mpNotes (with a generated world): the host or offline player reads the first village's note, which teaches a kind of
+/// ability, then the first client (offline, the player) the boss arena's, which gives a skill point. Every machine logs NOTES lines:
+/// what its party learned, its player's skill points and what its dialogue box says. A client started later, with a
+/// longer -mpDelay, should have both lessons, once. Every status line also logs the frame times.
 /// </summary>
 public class MultiplayerSmokeTest : MonoBehaviour
 {
@@ -47,6 +52,8 @@ public class MultiplayerSmokeTest : MonoBehaviour
     private static string departureState;
     private static bool loadingScreenShot;
     private static bool bossFight;
+    private static bool readNotes;
+    private static float worstFrame;
     private static bool bossScreenShot;
     private static int telegraphsSeen;
     private static readonly HashSet<TelegraphIndicator> telegraphsShowing = new();
@@ -67,6 +74,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
         if (!string.IsNullOrEmpty(holdArg)) float.TryParse(holdArg, out hold);
         travel = args.Contains("-mpTravel");
         bossFight = args.Contains("-mpBoss");
+        readNotes = args.Contains("-mpNotes");
         string travelHoldArg = ArgValue(args, "-mpTravelHold");
         if (!string.IsNullOrEmpty(travelHoldArg)) float.TryParse(travelHoldArg, out travelHold);
 
@@ -95,6 +103,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
         nm.OnClientDisconnectCallback += id => Log($"disconnect client={id} local={nm.LocalClientId} reason={nm.DisconnectReason}");
         StartCoroutine(StatusLoop(nm));
         if (travel) StartCoroutine(FollowTheParty());
+        if (readNotes) StartCoroutine(ReadNotes(nm));
         if (bossFight)
         {
             StartCoroutine(EnterTheArena());
@@ -567,6 +576,57 @@ public class MultiplayerSmokeTest : MonoBehaviour
     }
     #endregion
 
+    #region Notes
+    private static readonly NotePlace AbilityNote = NotePlace.Village(0);
+    private static readonly NotePlace SkillPointNote = NotePlace.BossArena(0);
+
+    private static IEnumerator ReadNotes(NetworkManager nm)
+    {
+        if (role != "client")
+        {
+            // A game whose arena note happens to give a skill point: the players' own, so each must get it exactly once.
+            int seed = 1;
+            while (NoteLesson.Draw(seed, SkillPointNote, _ => false).Improvement != PartyImprovement.SkillPoints) seed++;
+            GameSession.Begin(GameSession.NoSlot, Difficulty.Novice, new SessionSaveData { noteSeed = seed });
+        }
+        while (PlayerStats.Instance == null || PartyLessons.Instance == null || FindFirstObjectByType<LoreNote>() == null) yield return new WaitForSecondsRealtime(0.5f);
+        if (role == "host")
+            while (nm.ConnectedClientsIds.Count < 2) yield return new WaitForSecondsRealtime(0.5f);
+        yield return new WaitForSecondsRealtime(6f);
+        Log($"before reading: {NotesStatus()}");
+        if (role != "client")
+        {
+            Read(AbilityNote);
+            Read(AbilityNote); // Interact repeats while it is held
+        }
+        if (role == "host") yield break;
+        yield return new WaitForSecondsRealtime(6f);
+        Read(SkillPointNote);
+        yield return new WaitForSecondsRealtime(12f);
+        Read(AbilityNote);
+        Read(SkillPointNote);
+        yield return new WaitForSecondsRealtime(3f);
+        Log($"after reading both again: {NotesStatus()}");
+    }
+
+    private static void Read(NotePlace place)
+    {
+        LoreNote note = FindObjectsByType<LoreNote>(FindObjectsSortMode.None).FirstOrDefault(n => n.Place.Equals(place));
+        if (note == null) Log($"FAIL NOTES no note for {place.Kind} {place.Index}");
+        else note.Interact(PlayerStats.Instance.gameObject);
+    }
+
+    private static string NotesStatus()
+    {
+        PlayerStats player = PlayerStats.Instance;
+        string points = player == null ? "no player" : $"{player.Progression.SkillPoints} (lessons received {player.Progression.SkillPointLessonsReceived})";
+        string abilities = player == null ? "" : string.Join(",", player.abilityHandler.Abilities.Select(a => a.Name));
+        Label box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.ui.rootVisualElement?.Q<Label>("DialogueLine") : null;
+        bool saying = UI_DocHandler.Instance != null && UI_DocHandler.Instance.Dialogue?.Speaker != null;
+        return $"NOTES learned=[{PartyLessons.Describe().Trim().Replace("\r", "").Replace("\n", " | ")}] skillPoints={points} abilities=[{abilities}] box='{(saying ? box?.text : "")}'";
+    }
+    #endregion
+
     #region Travel
     // Host or offline: sends the party to the second village and back, as players would through the gates.
     private static IEnumerator LeadTheParty(NetworkManager nm)
@@ -721,13 +781,22 @@ public class MultiplayerSmokeTest : MonoBehaviour
     private static T Nearest<T>(T[] candidates, Vector3 position) where T : Component =>
         candidates.OrderBy(c => Vector3.Distance(c.transform.position, position)).FirstOrDefault();
 
+    private void Update() => worstFrame = Mathf.Max(worstFrame, Time.unscaledDeltaTime);
+
     private IEnumerator StatusLoop(NetworkManager nm)
     {
+        int lastFrame = Time.frameCount;
+        float lastTime = Time.realtimeSinceStartup;
         bool worldLogged = false;
         bool propsLogged = false;
         while (true)
         {
             yield return new WaitForSeconds(2f);
+            Log($"FRAMES average={(Time.realtimeSinceStartup - lastTime) * 1000f / Mathf.Max(1, Time.frameCount - lastFrame):F1}ms worst={worstFrame * 1000f:F0}ms");
+            lastFrame = Time.frameCount;
+            lastTime = Time.realtimeSinceStartup;
+            worstFrame = 0f;
+            if (readNotes) Log(NotesStatus());
             Log($"status listening={nm.IsListening} client={nm.IsClient} server={nm.IsServer} connected={nm.IsConnectedClient} scene={SceneManager.GetActiveScene().name}");
             WorldGenerator world = FindFirstObjectByType<WorldGenerator>();
             if (world == null || world.Layout == null) continue;

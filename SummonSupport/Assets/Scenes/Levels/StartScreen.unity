@@ -3197,7 +3197,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c9d92f7188aa174c9fdb2f921bec36a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MultiplayerMenuController
-  gameplaySceneName: Map1
+  gameplaySceneName: generatedMap1
   hostButton: {fileID: 333512458}
   joinButton: {fileID: 1812732211}
   joinCodeInput: {fileID: 1885781467}

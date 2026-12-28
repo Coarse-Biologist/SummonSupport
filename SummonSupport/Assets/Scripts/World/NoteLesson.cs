@@ -66,11 +66,13 @@ public struct NoteLesson : INetworkSerializeByMemcpy
     }
 
     /// <summary>What it taught, as the player reads it.</summary>
-    public string Describe()
+    public string Describe() => Category != AbilityCategory.None ? $"You can now craft {Category} abilities." : Describe(Improvement, 1);
+
+    /// <summary>What an improvement gives after being taught this many times, as the player reads it.</summary>
+    public static string Describe(PartyImprovement improvement, int times)
     {
-        if (Category != AbilityCategory.None) return $"You can now craft {Category} abilities.";
-        string amount = Balance.ImprovementAmount(Improvement).ToString("0.#");
-        return Improvement switch
+        string amount = (times * Balance.ImprovementAmount(improvement)).ToString("0.#");
+        return improvement switch
         {
             PartyImprovement.EtherEfficiency => $"You now use ether {amount}% more efficiently.",
             PartyImprovement.KnowledgeGain => $"You now gain {amount}% more knowledge.",

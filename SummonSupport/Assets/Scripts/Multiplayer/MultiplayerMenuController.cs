@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 public class MultiplayerMenuController : MonoBehaviour
 {
-    [SerializeField] private string gameplaySceneName = "Map1";
+    [SerializeField] private string gameplaySceneName = "generatedMap1";
     [SerializeField] private Button hostButton;
     [SerializeField] private Button joinButton;
     [SerializeField] private TMP_InputField joinCodeInput;

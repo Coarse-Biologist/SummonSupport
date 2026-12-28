@@ -53,12 +53,18 @@ public class PartyLessons : NetworkBehaviour
     public static float Multiplier(PartyImprovement improvement) =>
         1f + Count(improvement) * BalanceSettings_SO.Current.ImprovementAmount(improvement) / 100f;
 
-    /// <summary>Everything the party learned from notes, a line each.</summary>
+    /// <summary>Everything the party learned from notes: the kinds of ability on one line, then each improvement's total.</summary>
     public static string Describe()
     {
+        if (Instance == null || Instance.lessons.Count == 0) return "Nothing yet. Some handwritten notes teach your whole party.";
         StringBuilder text = new();
-        if (Instance != null)
-            foreach (NoteLesson lesson in Instance.lessons) text.AppendLine(lesson.Describe());
+        List<string> kinds = new();
+        foreach (NoteLesson lesson in Instance.lessons)
+            if (lesson.Category != AbilityCategory.None) kinds.Add(lesson.Category.ToString());
+        if (kinds.Count > 0) text.AppendLine($"You can now craft these kinds of ability: {string.Join(", ", kinds)}.");
+        foreach (PartyImprovement improvement in (PartyImprovement[])Enum.GetValues(typeof(PartyImprovement)))
+            if (improvement != PartyImprovement.None && Count(improvement) > 0)
+                text.AppendLine(NoteLesson.Describe(improvement, Count(improvement)));
         return text.ToString();
     }
     #endregion

@@ -367,7 +367,7 @@ public class PlayerUIHandler : MonoBehaviour
         float hp = minion.GetAttribute(AttributeType.CurrentHitpoints);
         hpBar.highValue = Mathf.Max(1f, minion.GetAttribute(AttributeType.MaxHitpoints));
         hpBar.value = hp;
-        hpBar.title = $"{minion.Name} HP: {hp}";
+        hpBar.title = $"{minion.Name} HP: {Mathf.CeilToInt(hp)}";
     }
 
     private void OnPlayerResourceChanged(LivingBeing player, AttributeType attributeType)

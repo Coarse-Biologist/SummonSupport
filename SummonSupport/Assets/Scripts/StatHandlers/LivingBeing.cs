@@ -318,10 +318,14 @@ public abstract class LivingBeing : MonoBehaviour
         throw new Exception("Attribute not found");
     }
 
-    /// <summary>Sets an attribute's base value. Reaching 0 hitpoints is the one way a being dies.</summary>
+    /// <summary>
+    /// Sets an attribute's base value. Reaching 0 hitpoints is the one way a being dies.
+    /// Maximums are whole numbers. The pools (hitpoints, power, overshield) keep their fractions, so small bonuses,
+    /// damage over time and slow regeneration add up instead of being rounded away at every change.
+    /// </summary>
     public void SetAttribute(AttributeType attributeType, float value)
     {
-        value = (float)Math.Floor(value);
+        if (IsModifiable(attributeType)) value = (float)Math.Floor(value);
         value = Math.Max(0, value);
         // An overshield never outgrows the hitpoints it protects.
         if (attributeType == AttributeType.Overshield) value = Math.Min(value, GetAttribute(AttributeType.MaxHitpoints));

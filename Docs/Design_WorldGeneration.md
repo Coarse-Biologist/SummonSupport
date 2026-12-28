@@ -232,7 +232,8 @@ The difficulty picked at game start still adds creatures and levels, as before.
     game's own saved seed (`GameSession.NoteSeed`), so loading does not roll them again.
   - The host decides and tells every machine; players who join later get everything. It is saved with the session
     (`SessionSaveData.lessons`). Older saves start with nothing learned; their players keep the abilities they know.
-  - The pause menu's Inventory has a page of what was learned.
+  - The pause menu's Inventory has a page of what was learned: the kinds of ability, and each improvement's total.
+  - Tested online by `MultiplayerSmokeTest -mpNotes`: the host reads one note and a client another; a late client gets both.
 
 ## 5a. Tuning the generation
 
@@ -301,7 +302,8 @@ they exist only in play.
   and the dead `MapGenerator` object in `FirstLevel3D.unity`.
 - **Players online**: `NetworkPlayerSpawner` spawns players into whichever level the host loads through Netcode
   (every such load is a gameplay level), so its own `gameplaySceneName` is gone; restarting reloads the active
-  level. The level the menu starts is `MultiplayerMenuController.gameplaySceneName` (still Map1).
+  level. The level the menu starts is `MultiplayerMenuController.gameplaySceneName` (generatedMap1, as in single player: Map1 has no
+  handwritten notes, so a party there could never learn to craft an ability).
 - **Testing online**: `MultiplayerSmokeTest` takes `-mpScene generatedMap1`; in a generated world it logs the seed
   and layout on each machine, the doors, chests, enemies and the storm countdown every 2 seconds.
 - **Scenes**: `Scenes/Levels/FirstLevel3D/generatedMap1/generatedMap1.unity` is a copy of Map1, the scene for
