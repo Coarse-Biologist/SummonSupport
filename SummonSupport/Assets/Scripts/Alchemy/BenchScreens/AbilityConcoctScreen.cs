@@ -1,9 +1,10 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Learning a new ability for core power (AlchemyHandler.ConcoctAbility). It offers the kinds of ability the player can
-/// craft (AlchemyInventory.CanCraft), and says which kinds they still have to find a handwritten note for.
+/// Learning a new ability for core power (AlchemyHandler.ConcoctAbility). It offers the kinds of ability the party can
+/// craft (AlchemyHandler.CanCraft), and says which kinds they still have to find a handwritten note for.
 /// </summary>
 public class AbilityConcoctScreen : BenchScreen
 {
@@ -23,23 +24,28 @@ public class AbilityConcoctScreen : BenchScreen
             if (!known.Contains(ability)) offered.Add(ability);
         offered.UnionWith(GameCatalog.Current.ElementalAbilitiesBelowLevel(player, player.Progression.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()));
 
-        // What is still kept from the player: kinds they have not learned to craft, and, of the kinds they have, what
+        // What is still kept from the player: kinds the party has not learned to craft, and, of the kinds they have, what
         // needs a higher level or more knowledge.
         SortedSet<AbilityCategory> locked = new();
         int hidden = 0;
         foreach (Ability ability in GameCatalog.Current.CraftableAbilities())
         {
             if (known.Contains(ability)) continue;
-            if (!AlchemyInventory.Local.CanCraft(ability.Category)) locked.Add(ability.Category);
+            if (!AlchemyHandler.Instance.CanCraft(ability.Category)) locked.Add(ability.Category);
             else if (!offered.Contains(ability)) hidden++;
         }
-        offered.RemoveWhere(ability => !AlchemyInventory.Local.CanCraft(ability.Category));
+        offered.RemoveWhere(ability => !AlchemyHandler.Instance.CanCraft(ability.Category));
         string lockedText = locked.Count > 0
-            ? $"\nYou cannot craft these kinds of ability yet: {string.Join(", ", locked)}. Handwritten notes in the villages and the elemental rooms teach them."
+            ? $"\nYou cannot craft these kinds of ability yet: {string.Join(", ", locked)}. Handwritten notes in the villages, the elemental rooms and the boss arenas teach them."
             : "";
 
         if (offered.Count == 0)
         {
+            if (hidden == 0 && locked.Count > 0 && !GameCatalog.Current.CraftableAbilities().Any(ability => AlchemyHandler.Instance.CanCraft(ability.Category)))
+            {
+                Bench.SetInstructionsText($"You cannot craft any kind of ability yet. Look for handwritten notes in the villages, the elemental rooms and the boss arenas: each can teach your party one of these: {string.Join(", ", locked)}.");
+                return;
+            }
             string nothing = hidden > 0 ? "There is nothing new to learn yet. Raise your level or elemental knowledge."
                 : locked.Count > 0 ? "You already know every ability you can craft."
                 : "You already know every ability there is to learn here.";

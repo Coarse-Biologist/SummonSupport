@@ -129,6 +129,9 @@ MonoBehaviour:
   roomUpgrades: 1
   roomAbilityMods: 1
   roomTools: 1
+  roomNoteChance: 1
+  bossNoteChance: 1
+  villageNoteChance: 1
   firstStormDelay: 300
   stormCountdown: 300
   stormAllReadyCountdown: 5

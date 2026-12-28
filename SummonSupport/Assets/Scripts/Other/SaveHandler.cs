@@ -81,7 +81,8 @@ public static class SaveHandler
             saveTime = now,
             sceneName = SceneManager.GetActiveScene().name,
             difficulty = CurrentDifficulty(),
-            quests = QuestHandler.BuildProgress()
+            quests = QuestHandler.BuildProgress(),
+            craftableCategories = new List<AbilityCategory>(GameSession.CraftableCategories)
         };
         save.players.Add(new PlayerSaveRecord
         {

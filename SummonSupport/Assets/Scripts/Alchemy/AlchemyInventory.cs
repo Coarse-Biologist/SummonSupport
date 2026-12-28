@@ -5,7 +5,7 @@ using SummonSupportEvents;
 using UnityEngine;
 
 /// <summary>
-/// A player's alchemy: crafting potential, elemental knowledge, tools and the kinds of ability they can craft. One per player, on the player prefab.
+/// A player's alchemy: crafting potential, elemental knowledge and tools. One per player, on the player prefab.
 ///
 /// Only the local player's inventory is live (<see cref="Local"/>): every machine works with its own player's,
 /// which is saved and loaded with that player's character (SaveHandler). Other players' copies on a machine keep
@@ -29,10 +29,6 @@ public class AlchemyInventory : MonoBehaviour
 
     [Tooltip("On the prefab: tools a new character starts with. In Play mode: the live values.")]
     [SerializeField] private List<AlchemyTool> knownTools = new();
-
-    [Tooltip("On the prefab: the kinds of ability a new character can craft at the bench; handwritten notes teach the others. " +
-             "Add more to test crafting. In Play mode: the live values.")]
-    [SerializeField] private List<AbilityCategory> craftableCategories = new() { AbilityCategory.Melee };
     #endregion
 
     /// <summary>The local player's inventory, or null when there is no local player (e.g. on the start screen).</summary>
@@ -189,34 +185,15 @@ public class AlchemyInventory : MonoBehaviour
     }
     #endregion
 
-    #region Kinds of ability
-    /// <summary>
-    /// Whether the player has learned to craft this kind of ability. The one rule for what the bench teaches
-    /// (AlchemyHandler.ConcoctAbility) and offers. Combining needs no more than knowing both abilities.
-    /// </summary>
-    public bool CanCraft(AbilityCategory category) => craftableCategories.Contains(category);
-
-    /// <summary>From now on the player can craft this kind of ability (a handwritten note taught it, see NoteLesson).</summary>
-    public void LearnCategory(AbilityCategory category)
-    {
-        if (category != AbilityCategory.None && !CanCraft(category)) craftableCategories.Add(category);
-    }
-    #endregion
-
     #region Saving
     public void WriteTo(AlchemyData data)
     {
         data.ElementalKnowledge = new List<ElementKnowledge>(knowledge);
         data.PlayerCraftingPotential = new List<CraftingPotentialDict>(craftingPotential);
         data.KnownTools = new List<AlchemyTool>(knownTools);
-        data.CraftableCategories = new List<AbilityCategory>(craftableCategories);
     }
 
-    /// <summary>
-    /// Replaces the whole inventory with a saved one; anything the save doesn't mention is empty. The player's abilities
-    /// are loaded first: a save made before kinds of ability had to be learned names none, so the player keeps the ones a
-    /// new character starts with and gets those of the abilities they know.
-    /// </summary>
+    /// <summary>Replaces the whole inventory with a saved one; anything the save doesn't mention is empty.</summary>
     public void LoadFrom(AlchemyData data)
     {
         for (int i = 0; i < knowledge.Count; i++) knowledge[i] = new ElementKnowledge { elementType = knowledge[i].elementType, value = 0 };
@@ -226,17 +203,6 @@ public class AlchemyInventory : MonoBehaviour
         foreach (ElementKnowledge saved in data.ElementalKnowledge) SetElementalKnowledge(saved.elementType, saved.value);
         foreach (CraftingPotentialDict saved in data.PlayerCraftingPotential) SetCraftingPotential(saved.craftingPotential, saved.value);
         foreach (AlchemyTool tool in data.KnownTools) if (!knownTools.Contains(tool)) knownTools.Add(tool);
-
-        if (data.CraftableCategories.Count > 0)
-        {
-            craftableCategories.Clear();
-            foreach (AbilityCategory category in data.CraftableCategories) LearnCategory(category);
-        }
-        else
-        {
-            foreach (Ability ability in GetComponent<PlayerAbilityHandler>().Abilities)
-                if (ability != null) LearnCategory(ability.Category);
-        }
 
         ApplyTestOverrides();
         if (IsLocal) ApplyToolScaling();

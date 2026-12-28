@@ -1,5 +1,5 @@
 /// <summary>
-/// The kinds of ability a player learns to craft (AlchemyInventory.CanCraft): each ability class has its own
+/// The kinds of ability the party learns to craft (AlchemyHandler.CanCraft): each ability class has its own
 /// (Ability.Category). The names are what the player reads ("You can now craft Aura abilities.").
 /// Saves store the numbers, so they never change.
 /// </summary>

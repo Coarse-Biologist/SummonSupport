@@ -212,18 +212,19 @@ The difficulty picked at game start still adds creatures and levels, as before.
 - **`LoreNote`** (it replaced the lore tablets): handwritten notes lying in the villages, the elemental rooms and the
   boss arenas, read in the dialogue box. Every machine places its own from the seed. The owner writes their text:
   `Notes` on each `Biome_SO` (rooms), and `Notes` and `ArenaNotes` per village in `Resources/Lore`.
-- **What notes teach** (`NoteLesson`):
-  - A new character knows only First-Aid (the player prefab's abilities) and can craft only Melee abilities
-    (`craftableCategories` of its `AlchemyInventory`). Each ability class is one `AbilityCategory`.
-  - Each village and room note teaches its reader one more kind, one they cannot craft yet, and says so in purple
-    after its text. Arena notes teach nothing. Once a player can craft every kind, notes only tell.
-  - The kind is random, by the note's own seed: its chance is 1 / (average `AbilityStrength` of the kind) ^
-    `strongCategoryRarity` in the balance settings. As no lesson is a repeat, 9 notes teach everything; a world
-    with one note per village and room has 19.
-  - Every player reads for themselves, and what they learn is saved with their character. The generator remembers what
-    each note taught, so it teaches once, also after its village is built again. A loaded game has a new world, so new notes.
-  - A save from before this keeps Melee and the kinds of the abilities its player knows.
-  - The bench offers only the kinds the player can craft and names the others; `AlchemyHandler.ConcoctAbility` refuses
+- **What notes teach** (`NoteLesson`, `AlchemyHandler.ReadNote`):
+  - A new character knows only First-Aid (the player prefab's abilities), and the party can craft no kind of ability at
+    all, Melee included. Each ability class is one kind (`AbilityCategory`, 10 of them).
+  - One note in each elemental room, boss arena and village may teach a kind, with the chances `roomNoteChance`,
+    `bossNoteChance` and `villageNoteChance` in the balance settings (all 100% to begin with). It is the place's first
+    note, so a place without a written note teaches nothing. It says what it teaches in purple after its text.
+  - The first time it is read, it teaches the whole party a kind nobody knows yet, and it says the same to whoever reads
+    it later. Which one is random by the note's own seed: the chance is 1 / (average `AbilityStrength` of the kind) ^
+    `strongCategoryRarity`. Once every kind is known, notes only tell their lore.
+  - The host decides and tells every machine; players who join later get what the party knows. It is saved with the
+    session (`SessionSaveData.craftableCategories`), not with a character. A save from before this has none; its players
+    keep the abilities they know. A loaded game has a new world, so new notes.
+  - The bench offers only the kinds the party can craft and names the others; `AlchemyHandler.ConcoctAbility` refuses
     them. Combining only needs both abilities known.
 
 ## 5a. Tuning the generation

@@ -263,6 +263,15 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Alchemy tools each player not yet owning them gets from a room chest.")]
     [SerializeField, Min(0)] private int roomTools = 1;
 
+    [Header("World: notes that teach a kind of ability")]
+    [Tooltip("Chance that a note in an elemental path's end room teaches the party to craft a kind of ability (1 = 100%). " +
+             "One note a room at most, and only where the biome has a note written.")]
+    [SerializeField, Range(0, 1)] private float roomNoteChance = 1f;
+    [Tooltip("Chance that a note in a village's boss arena teaches the party to craft a kind of ability (1 = 100%). One note an arena at most.")]
+    [SerializeField, Range(0, 1)] private float bossNoteChance = 1f;
+    [Tooltip("Chance that a note lying about a village teaches the party to craft a kind of ability (1 = 100%, 0: village notes are only lore). One note a village at most.")]
+    [SerializeField, Range(0, 1)] private float villageNoteChance = 1f;
+
     [Header("World: storms")]
     [Tooltip("Seconds before a village's first storm marches.")]
     [SerializeField, Min(0)] private float firstStormDelay = 300f;
@@ -658,6 +667,9 @@ public class BalanceSettings_SO : ScriptableObject
     public int RoomUpgrades => roomUpgrades;
     public int RoomAbilityMods => roomAbilityMods;
     public int RoomTools => roomTools;
+    public float RoomNoteChance => roomNoteChance;
+    public float BossNoteChance => bossNoteChance;
+    public float VillageNoteChance => villageNoteChance;
     public float FirstStormDelay => firstStormDelay;
     public float StormCountdown => stormCountdown;
     public float StormAllReadyCountdown => stormAllReadyCountdown;

@@ -200,7 +200,6 @@ MonoBehaviour:
   - craftingPotential: 2
     value: 10
   knownTools: 
-  craftableCategories: 01000000
 --- !u!114 &8215957815775318066
 MonoBehaviour:
   m_ObjectHideFlags: 0

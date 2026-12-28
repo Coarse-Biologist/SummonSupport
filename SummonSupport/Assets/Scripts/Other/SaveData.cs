@@ -19,6 +19,8 @@ public class SessionSaveData
     public List<PlayerSaveRecord> players = new();
     // Quests are shared by everyone in the session (see QuestHandler). Older saves without it start with no progress.
     public QuestProgressData quests = new();
+    // The kinds of ability notes taught the party to craft (see AlchemyHandler.ReadNote). Older saves without it start with none.
+    public List<AbilityCategory> craftableCategories = new();
 
     public PlayerSaveRecord HostRecord => players.Find(p => p.isHost);
 }
@@ -150,6 +152,4 @@ public class AlchemyData
     public List<SS_Structs.CraftingPotentialDict> PlayerCraftingPotential = new();
     public List<SS_Structs.ElementKnowledge> ElementalKnowledge = new();
     public List<AlchemyTool> KnownTools = new();
-    /// <summary>The kinds of ability the player can craft. Empty in saves made before they had to be learned (see AlchemyInventory.LoadFrom).</summary>
-    public List<AbilityCategory> CraftableCategories = new();
 }

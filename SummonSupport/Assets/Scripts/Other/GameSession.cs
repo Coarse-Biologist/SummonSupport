@@ -17,6 +17,8 @@ public static class GameSession
     private static SaveData pendingHostCharacter;
     // The loaded save's quest progress, taken by the level's QuestHandler when it starts.
     private static QuestProgressData pendingQuestProgress;
+    // The kinds of ability the party can craft; they stay with the game from level to level.
+    private static readonly List<AbilityCategory> craftableCategories = new();
     // Every other player's character, by player id: from the loaded save, then the newest copy each player sent.
     private static readonly Dictionary<string, PlayerSaveRecord> guestRecords = new();
     private static readonly Dictionary<ulong, string> playerIdsByClient = new();
@@ -30,6 +32,7 @@ public static class GameSession
 
         pendingHostCharacter = loadedSave.HostRecord?.data;
         pendingQuestProgress = loadedSave.quests;
+        craftableCategories.AddRange(loadedSave.craftableCategories);
         foreach (PlayerSaveRecord record in loadedSave.players)
             if (!record.isHost && !string.IsNullOrEmpty(record.playerId)) guestRecords[record.playerId] = record;
     }
@@ -40,6 +43,7 @@ public static class GameSession
         Difficulty = null;
         pendingHostCharacter = null;
         pendingQuestProgress = null;
+        craftableCategories.Clear();
         guestRecords.Clear();
         playerIdsByClient.Clear();
         QuestHandler.ResetProgress(); // quests belong to one game, so the next one starts without them
@@ -84,6 +88,17 @@ public static class GameSession
         QuestProgressData progress = pendingQuestProgress;
         pendingQuestProgress = null;
         return progress;
+    }
+
+    /// <summary>
+    /// Host or offline: the kinds of ability the party has learned to craft, for the save and the next level. In a level,
+    /// every machine asks AlchemyHandler.CanCraft.
+    /// </summary>
+    public static IReadOnlyList<AbilityCategory> CraftableCategories => craftableCategories;
+
+    public static void AddCraftableCategory(AbilityCategory category)
+    {
+        if (!craftableCategories.Contains(category)) craftableCategories.Add(category);
     }
 
     public static IEnumerable<PlayerSaveRecord> GuestRecords => guestRecords.Values;
@@ -143,8 +158,10 @@ public static class GameSession
         pendingHostCharacter = save?.HostRecord?.data;
         pendingQuestProgress = save?.quests;
         QuestHandler.ResetProgress();
+        craftableCategories.Clear();
         guestRecords.Clear();
         if (save == null) return;
+        craftableCategories.AddRange(save.craftableCategories);
         foreach (PlayerSaveRecord record in save.players)
             if (!record.isHost && !string.IsNullOrEmpty(record.playerId)) guestRecords[record.playerId] = record;
     }
