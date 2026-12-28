@@ -1,0 +1,484 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using SummonSupportEvents;
+using Unity.Cinemachine;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+/// <summary>
+/// -mpPlay: every machine's player plays the first village as a new character would, with its real stats, through a
+/// keyboard of the test's own (walking, casting and interacting go through the game's input) and the bench's own buttons:
+/// it reads the village's note (the host, or offline), spends its skill point, learns and slots what it can afford,
+/// presses "All ready", fights the storm, picks up loot, revives the other player, and does so again until every storm is
+/// cleared, everyone is down, or -mpPlayMinutes have passed. -mpElement is the element it starts with (Heat for the
+/// host, Cold for a client). Every machine logs PLAY lines: what its player does and has, and how things stand and move there.
+/// </summary>
+public partial class MultiplayerSmokeTest
+{
+    private static bool play;
+    private static float playMinutes = 15f;
+    private static Element playElement;
+
+    private static Keyboard keys;
+    private static readonly HashSet<Key> held = new();
+    private static CinemachineOrbitalFollow orbit;
+    private static string goal = "starting";
+    private static Vector3? lookAt;
+    private static bool partyDown;
+    private static int casts, downs, revives, stuckCount;
+    private static readonly Dictionary<string, int> problems = new();
+
+    // The keys of slots 2 to 5; the mouse buttons (0 and 1) are not used, so a real mouse can't get in the way.
+    private static readonly Key[] SlotKeys = { Key.None, Key.None, Key.Digit1, Key.Q, Key.E, Key.F };
+    private const int HealSlot = 5;
+
+    private static PlayerStats Me => PlayerStats.Instance;
+
+    private static void ReadPlayArguments(string[] args)
+    {
+        play = args.Contains("-mpPlay");
+        if (!play) return;
+        string minutes = ArgValue(args, "-mpPlayMinutes");
+        if (!string.IsNullOrEmpty(minutes)) float.TryParse(minutes, out playMinutes);
+        playElement = Enum.TryParse(ArgValue(args, "-mpElement"), out Element element) ? element : role == "client" ? Element.Cold : Element.Heat;
+        CharacterSelection.Confirm(new CharacterCreationData($"{role} {playElement}", playElement));
+    }
+
+    private IEnumerator PlayTheVillage(NetworkManager nm)
+    {
+        Application.logMessageReceived += CountProblems;
+        EventDeclarer.PlayerDead?.AddListener(_ => partyDown = true);
+        if (role == "offline") SceneManager.LoadScene(scene);
+        else if (role == "host")
+        {
+            nm.StartHost();
+            yield return new WaitForSecondsRealtime(3f);
+            nm.SceneManager.LoadScene(scene, LoadSceneMode.Single);
+        }
+        else
+        {
+            yield return new WaitForSecondsRealtime(clientDelay);
+            nm.StartClient();
+        }
+
+        while (Me == null || VillageStorms.Instance == null || PartyLessons.Instance == null || FindFirstObjectByType<AlchemyBenchUI>() == null
+               || WorldGenerator.Instance == null || WorldGenerator.Instance.Layout == null || (role == "host" && nm.ConnectedClientsIds.Count < 2))
+            yield return new WaitForSecondsRealtime(0.5f);
+        yield return new WaitForSecondsRealtime(6f);
+
+        // A keyboard of the test's own, heard though the window isn't in front.
+        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        keys = InputSystem.AddDevice<Keyboard>("SmokeKeyboard");
+        orbit = FindFirstObjectByType<CinemachineOrbitalFollow>();
+        if (orbit.TryGetComponent(out CinemachineInputAxisController mouseLook)) mouseLook.enabled = false;
+
+        Log($"PLAY new character: {Me.Name} level={Me.Progression.CurrentLevel} skillPoints={Me.Progression.SkillPoints} hp={Me.MaxHP:F0} power={Me.MaxPower:F0} {Potential()} " +
+            $"knowledge={AlchemyInventory.Local.GetElementalKnowledge(playElement)} affinity={Me.GetAffinity(playElement):F0} minions={AlchemyHandler.Instance.activeMinions.Count} abilities=[{Known()}]");
+        StartCoroutine(PlayStatus());
+
+        // The note teaches the whole party.
+        LoreNote note = FindObjectsByType<LoreNote>(FindObjectsSortMode.None).FirstOrDefault(n => n.Place.IsFirstOfGame);
+        if (role != "client" && note != null)
+        {
+            yield return WalkTo(() => note.transform.position, 1.2f, 40f, "to the note");
+            yield return Hold(Key.Z, 0.3f);
+        }
+        for (float wait = 0f; !KnowsAKind() && wait < 60f; wait += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+        Log($"PLAY {NotesStatus()}");
+
+        float end = Time.realtimeSinceStartup + playMinutes * 60f;
+        bool begun = false;
+        int storm = 0;
+        while (Time.realtimeSinceStartup < end && !partyDown)
+        {
+            if (VillageStorms.Instance.CountingDown)
+            {
+                begun = true;
+                storm++;
+                yield return UseTheBench(storm);
+                for (float wait = 0f; VillageStorms.Instance.CountingDown && wait < 90f; wait += 0.25f) yield return new WaitForSecondsRealtime(0.25f);
+                if (VillageStorms.Instance.CountingDown) Log("PLAY FAIL the storm did not come though this player was ready");
+            }
+            else if (begun && GateDoor(WorldGenerator.Instance, onward: true, arena: false) is DoorHandler gate && !gate.Locked)
+            {
+                Log($"PLAY every storm is cleared after {storm}");
+                break;
+            }
+            else yield return FightTheStorm(storm, end);
+        }
+        Press();
+        goal = "done";
+        Log($"PLAY RESULT storms={storm} partyDown={partyDown} level={Me.Progression.CurrentLevel} xp={Me.Progression.CurrentXP:F0}/{Me.Progression.MaxXP:F0} skillPoints={Me.Progression.SkillPoints} {Potential()} " +
+            $"casts={casts} timesDown={downs} revivedOthers={revives} stuck={stuckCount} villagersDead={VillagerStats.All.Count(v => v.Dead)}/{VillagerStats.All.Count} guardsDown={GuardStats.All.Count(g => g.Dead)}/{GuardStats.All.Count}");
+        foreach (KeyValuePair<string, int> problem in problems.OrderByDescending(p => p.Value)) Log($"PLAY PROBLEM x{problem.Value} {problem.Key}");
+        // The host stays a little, so a client ends by itself.
+        yield return new WaitForSecondsRealtime(role == "host" ? 15f : 5f);
+    }
+
+    #region At the bench
+    private IEnumerator UseTheBench(int visit)
+    {
+        AlchemyBenchUI bench = Nearest(FindObjectsByType<AlchemyBenchUI>(FindObjectsSortMode.None), Me.transform.position);
+        yield return CollectLoot(25f);
+        yield return WalkTo(() => bench.transform.position, 2.2f, 60f, "to the bench");
+        for (int tries = 0; !bench.InUse && tries < 5; tries++) yield return Hold(Key.Z, 0.3f);
+        if (!bench.InUse)
+        {
+            Log($"PLAY FAIL could not use the bench from {Vector3.Distance(Me.transform.position, bench.transform.position):F1} m; ready anyway");
+            VillageStorms.Instance.ReadyUp();
+            yield break;
+        }
+        goal = "at the bench";
+        yield return new WaitForSecondsRealtime(6f); // reading; the PLAY lines show how the rest of the world goes on
+
+        if (Me.Progression.SkillPoints > 0)
+        {
+            yield return Click("Player");
+            yield return Click("+1 Power per second");
+            yield return Click("Confirm");
+            Log($"PLAY bench: {BenchText()}");
+        }
+        yield return Click("Abilities");
+        yield return Click("Concoct");
+        if (visit == 1) Log($"PLAY bench offers: {string.Join(", ", ButtonTexts().Where(t => GameCatalog.Current.CraftableAbilities().Any(a => a.Name == t)))}");
+        while (WantedAbility() is Ability wanted)
+        {
+            yield return Click(wanted.Name);
+            yield return Click("Confirm");
+            Log($"PLAY bench: {BenchText()}");
+            if (!Me.abilityHandler.Abilities.Contains(wanted)) break;
+        }
+        SlotWhatIKnow();
+        yield return Click("Back");
+        yield return Click("Back");
+        ScreenShot($"bench{visit}");
+        yield return new WaitForSecondsRealtime(0.5f);
+        yield return Click("All ready");
+        Log($"PLAY said ready for storm {visit}: atBench={bench.InUse} timeScale={Time.timeScale}");
+    }
+
+    // The dearest attack this player can afford, else a heal it doesn't have; null if nothing (or nothing is offered).
+    private static Ability WantedAbility()
+    {
+        HashSet<string> offered = ButtonTexts().ToHashSet();
+        int core = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
+        return GameCatalog.Current.CraftableAbilities()
+            .Where(a => offered.Contains(a.Name) && !Me.abilityHandler.Abilities.Contains(a) && Ability.GetCoreCraftingCost(a) <= core && a is not DashAbility)
+            .OrderByDescending(a => a.AbilityTypeTag == AbilityTypeTag.DebuffsTarget).ThenByDescending(Ability.GetCoreCraftingCost)
+            .FirstOrDefault(a => a.AbilityTypeTag == AbilityTypeTag.DebuffsTarget || !Me.abilityHandler.Abilities.Any(k => k.Category == a.Category && k.AbilityTypeTag != AbilityTypeTag.DebuffsTarget));
+    }
+
+    // First-Aid on F, attacks on 1, Q and E (as the Set Slot screen does it).
+    private static void SlotWhatIKnow()
+    {
+        List<Ability> known = Me.abilityHandler.Abilities;
+        Ability heal = known.FirstOrDefault(a => a.AbilityTypeTag != AbilityTypeTag.DebuffsTarget);
+        if (heal != null) EventDeclarer.SlotChanged?.Invoke(HealSlot, heal);
+        int slot = 2;
+        foreach (Ability attack in known.Where(a => a.AbilityTypeTag == AbilityTypeTag.DebuffsTarget).OrderByDescending(Ability.GetCoreCraftingCost))
+        {
+            if (slot >= HealSlot) break;
+            EventDeclarer.SlotChanged?.Invoke(slot++, attack);
+        }
+        Log($"PLAY slots: {string.Join(", ", Me.abilityHandler.SlottedAbilities.Where(s => s.ability != null).Select(s => $"{s.slot}={s.ability.Name}"))}");
+    }
+
+    private static List<Button> Buttons() => UI_DocHandler.Instance.ui.rootVisualElement.Q("CraftingUI").Query<Button>().ToList();
+    private static IEnumerable<string> ButtonTexts() => Buttons().Select(b => b.text);
+    private static string BenchText() => UI_DocHandler.Instance.ui.rootVisualElement.Q("CraftingUI").Q<Label>("CraftingResults")?.text.Replace("\n", " | ");
+
+    // Presses a bench button as a controller or the Enter key does.
+    private static IEnumerator Click(string text)
+    {
+        Button button = Buttons().LastOrDefault(b => b.text == text) ?? Buttons().LastOrDefault(b => b.text.StartsWith(text));
+        if (button == null) Log($"PLAY FAIL no button '{text}' among [{string.Join(", ", ButtonTexts())}]");
+        else
+        {
+            using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+            submit.target = button;
+            button.SendEvent(submit);
+        }
+        yield return new WaitForSecondsRealtime(0.4f);
+    }
+    #endregion
+
+    #region Fighting
+    private IEnumerator FightTheStorm(int storm, float end)
+    {
+        float start = Time.realtimeSinceStartup;
+        bool wasDown = false;
+        bool pictured = false;
+        Vector3 center = WorldGenerator.Instance.Layout.Villages[0].Center;
+        float nextStrafe = 0f;
+        Key strafe = Key.None;
+        while (!VillageStorms.Instance.CountingDown && Time.realtimeSinceStartup < end && !partyDown
+               && GateDoor(WorldGenerator.Instance, onward: true, arena: false) is DoorHandler gate && gate.Locked)
+        {
+            yield return null;
+            if (Me.Dead)
+            {
+                if (!wasDown)
+                {
+                    downs++;
+                    Log($"PLAY down after {Time.realtimeSinceStartup - start:F0}s of storm {storm}");
+                }
+                wasDown = true;
+                goal = "down";
+                Press();
+                continue;
+            }
+            if (wasDown) Log($"PLAY back up with {Me.GetAttribute(AttributeType.CurrentHitpoints):F0} hp");
+            wasDown = false;
+
+            PlayerStats fallen = FindObjectsByType<PlayerStats>(FindObjectsSortMode.None).FirstOrDefault(p => p != Me && p.Dead);
+            if (fallen != null)
+            {
+                yield return WalkTo(() => fallen.transform.position, 1.5f, 15f, "to revive");
+                goal = "reviving";
+                Press(Key.Z);
+                for (float wait = 0f; wait < 7f && fallen != null && fallen.Dead && !Me.Dead; wait += Time.unscaledDeltaTime) yield return null;
+                if (fallen != null && !fallen.Dead)
+                {
+                    revives++;
+                    Log($"PLAY revived {fallen.Name}");
+                }
+                continue;
+            }
+
+            Vector3 here = Me.transform.position;
+            EnemyStats enemy = Enemies().OrderBy(e => Vector3.Distance(e.transform.position, here)).FirstOrDefault();
+            float distance = enemy != null ? Vector3.Distance(enemy.transform.position, here) : float.MaxValue;
+            Ability[] attacks = Enumerable.Range(2, HealSlot - 2).Select(s => Me.abilityHandler.GetAbilityInSlot(s)).ToArray();
+            bool melee = attacks.Any(a => a != null) && attacks.All(a => a == null || a.Category == AbilityCategory.Melee);
+            float reach = melee ? 3f : 16f;
+            if (enemy == null || distance > 45f)
+            {
+                // Nothing near: wait where the storm comes to, or go out to what is left once it stays away.
+                bool longWait = Time.realtimeSinceStartup - start > 60f;
+                Vector3 destination = enemy != null && longWait ? enemy.transform.position : center + Vector3.right * 5f;
+                if (Vector3.Distance(Flat(destination), Flat(here)) > 6f) yield return WalkTo(() => destination, 5f, 4f, enemy != null && longWait ? "out to the enemies" : "to the village centre");
+                else
+                {
+                    goal = "waiting for enemies";
+                    Press();
+                }
+                continue;
+            }
+
+            goal = $"fighting {enemy.Name} at {distance:F0} m";
+            Vector3 aim = enemy.TryGetComponent(out Collider body) ? body.bounds.center : enemy.transform.position + Vector3.up;
+            lookAt = aim;
+            if (!pictured && distance < 14f)
+            {
+                pictured = true;
+                ScreenShot($"storm{storm}");
+            }
+            if (Time.time > nextStrafe)
+            {
+                nextStrafe = Time.time + UnityEngine.Random.Range(1f, 2.5f);
+                strafe = new[] { Key.A, Key.D, Key.None }[UnityEngine.Random.Range(0, 3)];
+            }
+            HashSet<Key> wanted = new();
+            bool blocked = distance > 5f && Physics.Linecast(Me.abilityHandler.abilitySpawn.transform.position, aim, out RaycastHit wall, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                           && wall.collider.GetComponentInParent<LivingBeing>() == null;
+            if (blocked)
+            {
+                yield return WalkTo(() => enemy != null ? enemy.transform.position : here, reach, 1.5f, "round to an enemy");
+                continue;
+            }
+            if (distance > reach) wanted.Add(Key.W);
+            else if (!melee && distance < 7f) wanted.Add(Key.S);
+            if (strafe != Key.None && !melee) wanted.Add(strafe);
+
+            // One tap at a time, once it faces the enemy.
+            bool facing = Vector3.Angle(Flat(Me.transform.forward), Flat(aim - here)) < 6f;
+            if (Me.GetPoolShare(AttributeType.CurrentHitpoints) < 0.6f && CanCast(HealSlot)) yield return Tap(HealSlot, wanted);
+            else if (facing)
+                for (int slot = 2; slot < HealSlot; slot++)
+                    if (CanCast(slot) && distance <= Mathf.Max(2.5f, Me.abilityHandler.GetAbilityInSlot(slot).Range))
+                    {
+                        yield return Tap(slot, wanted);
+                        break;
+                    }
+            Press(wanted.ToArray());
+        }
+        Press();
+        lookAt = null;
+        Log($"PLAY storm {storm} over for this player after {Time.realtimeSinceStartup - start:F0}s: hp={Me.GetAttribute(AttributeType.CurrentHitpoints):F0} power={Me.GetAttribute(AttributeType.CurrentPower):F0} casts={casts} level={Me.Progression.CurrentLevel}");
+    }
+
+    private static IEnumerable<EnemyStats> Enemies() => FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).Where(e => e is not BossStats && !e.Dead);
+
+    private static float[] lastTap = new float[SlotKeys.Length];
+    private static bool CanCast(int slot)
+    {
+        Ability ability = Me.abilityHandler.GetAbilityInSlot(slot);
+        if (ability == null || Time.time < lastTap[slot] + Mathf.Max(0.8f, ability.Cooldown)) return false;
+        if (ability is BeamAbility beam && Me.abilityHandler.ActiveBeams.Contains(beam)) return false;
+        return Me.abilityHandler.HasPowerFor(ability);
+    }
+
+    private static IEnumerator Tap(int slot, HashSet<Key> also)
+    {
+        lastTap[slot] = Time.time;
+        casts++;
+        Press(also.Append(SlotKeys[slot]).ToArray());
+        yield return null;
+        yield return null;
+        Press(also.ToArray());
+    }
+
+    private static IEnumerator CollectLoot(float within)
+    {
+        HashSet<Component> tried = new();
+        for (int i = 0; i < 25; i++)
+        {
+            Component loot = FindObjectsByType<LootableAlchemyMaterial>(FindObjectsSortMode.None).Cast<Component>()
+                .Where(l => !tried.Contains(l) && Vector3.Distance(l.transform.position, Me.transform.position) < within)
+                .OrderBy(l => Vector3.Distance(l.transform.position, Me.transform.position)).FirstOrDefault();
+            if (loot == null || !VillageStorms.Instance.CountingDown) break;
+            tried.Add(loot);
+            yield return WalkTo(() => loot != null ? loot.transform.position : Me.transform.position, 0.4f, 6f, "to loot");
+            if (loot != null)
+            {
+                yield return new WaitForSecondsRealtime(0.4f); // online the host answers
+                if (loot != null) Log($"PLAY FAIL loot {loot.name} not picked up from {Vector3.Distance(loot.transform.position, Me.transform.position):F1} m (height {loot.transform.position.y - Me.transform.position.y:F1})");
+            }
+        }
+        if (tried.Count > 0) Log($"PLAY went for {tried.Count} loot: {Potential()}");
+    }
+    #endregion
+
+    #region Moving
+    // Walks by the NavMesh with W held, looking where it goes, until within reach (or the time is up).
+    private static IEnumerator WalkTo(Func<Vector3> destination, float reach, float seconds, string why)
+    {
+        goal = why;
+        NavMeshPath path = new();
+        float start = Time.realtimeSinceStartup;
+        float replan = 0f;
+        Vector3 stuckFrom = Me.transform.position;
+        float stuckSince = start;
+        Vector3 next = destination();
+        while (Time.realtimeSinceStartup - start < seconds && !Me.Dead)
+        {
+            Vector3 here = Me.transform.position;
+            if (Vector3.Distance(Flat(here), Flat(destination())) <= reach) break;
+            if (Time.realtimeSinceStartup > replan)
+            {
+                replan = Time.realtimeSinceStartup + 0.4f;
+                next = destination();
+                if (NavMesh.SamplePosition(here, out NavMeshHit from, 4f, NavMesh.AllAreas) && NavMesh.SamplePosition(next, out NavMeshHit to, 6f, NavMesh.AllAreas)
+                    && NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, path))
+                    foreach (Vector3 corner in path.corners.Skip(1))
+                        if (Vector3.Distance(Flat(corner), Flat(here)) > 0.7f)
+                        {
+                            next = corner;
+                            break;
+                        }
+            }
+            lookAt = new Vector3(next.x, here.y + 1f, next.z);
+            bool facing = Vector3.Angle(Flat(Me.transform.forward), Flat(next - here)) < 25f;
+            if (facing) Press(Key.W);
+            else Press();
+            if (Vector3.Distance(here, stuckFrom) > 0.5f)
+            {
+                stuckFrom = here;
+                stuckSince = Time.realtimeSinceStartup;
+            }
+            else if (Time.realtimeSinceStartup - stuckSince > 3f)
+            {
+                stuckCount++;
+                if (stuckCount <= 10) Log($"PLAY stuck at {here:F1} going {why} ({Vector3.Distance(here, destination()):F1} m to go)");
+                Press(Key.S, UnityEngine.Random.value < 0.5f ? Key.A : Key.D);
+                yield return new WaitForSecondsRealtime(0.6f);
+                stuckSince = Time.realtimeSinceStartup;
+            }
+            yield return null;
+        }
+        Press();
+        lookAt = null;
+    }
+
+    private static IEnumerator Hold(Key key, float seconds)
+    {
+        Press(key);
+        yield return new WaitForSecondsRealtime(seconds);
+        Press();
+        yield return new WaitForSecondsRealtime(0.3f);
+    }
+
+    // Holds down exactly these keys.
+    private static void Press(params Key[] pressed)
+    {
+        if (keys == null || held.SetEquals(pressed)) return;
+        held.Clear();
+        held.UnionWith(pressed);
+        InputSystem.QueueStateEvent(keys, new KeyboardState(pressed));
+    }
+
+    // Turns the camera, as the mouse would, until its middle is on what the player looks at.
+    private void LateUpdate()
+    {
+        if (!play || orbit == null || !lookAt.HasValue || Camera.main == null || Me == null || Time.timeScale == 0f) return;
+        Transform view = Camera.main.transform;
+        Vector3 toTarget = lookAt.Value - view.position;
+        // From the player for the turn (the camera is behind it), from the camera for the height.
+        float yaw = Mathf.DeltaAngle(view.eulerAngles.y, Quaternion.LookRotation(Flat(lookAt.Value - Me.transform.position) + Vector3.forward * 0.001f).eulerAngles.y);
+        float turn = Mathf.Clamp(yaw, -360f * Time.deltaTime, 360f * Time.deltaTime);
+        orbit.HorizontalAxis.Value = orbit.HorizontalAxis.ClampValue(orbit.HorizontalAxis.Value + turn);
+        float pitch = Mathf.DeltaAngle(view.eulerAngles.x, Quaternion.LookRotation(toTarget).eulerAngles.x);
+        orbit.VerticalAxis.Value = orbit.VerticalAxis.ClampValue(orbit.VerticalAxis.Value + Mathf.Clamp(pitch, -40f * Time.deltaTime, 40f * Time.deltaTime));
+    }
+    #endregion
+
+    #region What the logs tell
+    // In real time, so it goes on while the game stands still: how far everything here moved tells whether it does.
+    private static IEnumerator PlayStatus()
+    {
+        Dictionary<LivingBeing, Vector3> before = new();
+        while (true)
+        {
+            before.Clear();
+            foreach (LivingBeing being in FindObjectsByType<LivingBeing>(FindObjectsSortMode.None)) before[being] = being.transform.position;
+            double serverTime = NetworkSession.IsOnline ? NetworkManager.Singleton.ServerTime.Time : Time.timeAsDouble;
+            yield return new WaitForSecondsRealtime(2f);
+            if (Me == null) continue;
+            int moved = before.Count(b => b.Key != null && b.Key is not PlayerStats && Vector3.Distance(b.Key.transform.position, b.Value) > 0.05f);
+            double serverNow = NetworkSession.IsOnline ? NetworkManager.Singleton.ServerTime.Time : Time.timeAsDouble;
+            EnemyStats[] enemies = Enemies().ToArray();
+            float nearest = enemies.Length == 0 ? -1f : enemies.Min(e => Vector3.Distance(e.transform.position, Me.transform.position));
+            string others = string.Join(" ", FindObjectsByType<PlayerStats>(FindObjectsSortMode.None).Where(p => p != Me).Select(p => $"other[{p.Name} hp={p.GetAttribute(AttributeType.CurrentHitpoints):F0}/{p.MaxHP:F0} power={p.GetAttribute(AttributeType.CurrentPower):F0} dead={p.Dead}]"));
+            Log($"PLAY t={Time.realtimeSinceStartup:F0} '{goal}' hp={Me.GetAttribute(AttributeType.CurrentHitpoints):F0}/{Me.MaxHP:F0} power={Me.GetAttribute(AttributeType.CurrentPower):F0}/{Me.MaxPower:F0} level={Me.Progression.CurrentLevel} xp={Me.Progression.CurrentXP:F0} {Potential()} " +
+                $"enemies={enemies.Length} nearest={nearest:F0} creaturesMoved={moved}/{before.Count} timeScale={Time.timeScale} serverTime+{serverNow - serverTime:F1} pos={Me.transform.position:F0} minions={AlchemyHandler.Instance.activeMinions.Count(m => m != null && !m.Dead)} countdown='{StormCountdownText()}' {others}");
+        }
+    }
+
+    private static string Potential() =>
+        $"organs={AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.OrganMass)} core={AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower)} ether={AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.EtherDensity)}";
+
+    private static string Known() => string.Join(",", Me.abilityHandler.Abilities.Select(a => a.Name));
+
+    private static bool KnowsAKind() => ((AbilityCategory[])Enum.GetValues(typeof(AbilityCategory))).Any(PartyLessons.CanCraft);
+
+    private static void CountProblems(string message, string stackTrace, LogType type)
+    {
+        if (type == LogType.Log) return;
+        string line = $"{type}: {message.Split('\n')[0]}";
+        bool isNew = !problems.TryGetValue(line, out int count);
+        problems[line] = count + 1;
+        if (isNew && type != LogType.Warning) Log($"PLAY {line} | {stackTrace.Replace("\n", " < ")}");
+    }
+
+    private static void ScreenShot(string name) =>
+        ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"{name}-{role}.png"));
+    #endregion
+}

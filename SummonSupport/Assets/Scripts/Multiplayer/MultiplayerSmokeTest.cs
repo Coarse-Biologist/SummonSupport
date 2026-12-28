@@ -38,8 +38,10 @@ using UnityEngine.UIElements;
 /// ability, then the first client (offline, the player) the boss arena's, which gives a skill point. Every machine logs NOTES lines:
 /// what its party learned, its player's skill points and what its dialogue box says. A client started later, with a
 /// longer -mpDelay, should have both lessons, once. Every status line also logs the frame times.
+///
+/// -mpPlay (with a generated world): every machine's player plays the first village's storms (MultiplayerSmokeTest.Play).
 /// </summary>
-public class MultiplayerSmokeTest : MonoBehaviour
+public partial class MultiplayerSmokeTest : MonoBehaviour
 {
     private static string role;
     private static string logPath;
@@ -76,6 +78,7 @@ public class MultiplayerSmokeTest : MonoBehaviour
         travel = args.Contains("-mpTravel");
         bossFight = args.Contains("-mpBoss");
         readNotes = args.Contains("-mpNotes");
+        ReadPlayArguments(args);
         string travelHoldArg = ArgValue(args, "-mpTravelHold");
         if (!string.IsNullOrEmpty(travelHoldArg)) float.TryParse(travelHoldArg, out travelHold);
 
@@ -113,7 +116,12 @@ public class MultiplayerSmokeTest : MonoBehaviour
             Application.logMessageReceived += MirrorBossLog;
         }
 
-        if (bossFight && role != "client")
+        if (play)
+        {
+            yield return PlayTheVillage(nm);
+            Report(nm);
+        }
+        else if (bossFight && role != "client")
         {
             if (role == "offline") SceneManager.LoadScene(scene);
             else
