@@ -16,8 +16,11 @@ public struct NotePlace : IEquatable<NotePlace>, INetworkSerializeByMemcpy
     public NotePlaceKind Kind;
     /// <summary>The room's element, or the village's index.</summary>
     public int Index;
-    /// <summary>Its entry in the place's list of notes.</summary>
+    /// <summary>Which of the notes written for the place it is, from 0.</summary>
     public int Number;
+
+    /// <summary>The first note of the first village, which a new party finds before it has fought its way anywhere.</summary>
+    public bool IsFirstOfGame => Kind == NotePlaceKind.Village && Index == 0 && Number == 0;
 
     public static NotePlace Room(Element element) => new() { Kind = NotePlaceKind.Room, Index = (int)element };
     public static NotePlace BossArena(int village) => new() { Kind = NotePlaceKind.BossArena, Index = village };
@@ -55,7 +58,7 @@ public struct NoteLesson : INetworkSerializeByMemcpy
         double pick = random.NextDouble();
 
         NoteLesson lesson = new() { Place = place };
-        float abilityChance = Balance.NoteAbilityChance(place.Kind);
+        float abilityChance = place.IsFirstOfGame && Balance.FirstNoteTeachesAbility ? 1f : Balance.NoteAbilityChance(place.Kind);
         if (outcome >= abilityChance + Balance.NoteImprovementChance(place.Kind)) return lesson; // only lore
         if (outcome < abilityChance) lesson.Category = PickCategory(pick, canCraft);
         if (!lesson.Teaches) lesson.Improvement = PickImprovement(pick);

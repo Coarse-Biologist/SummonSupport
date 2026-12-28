@@ -902,9 +902,8 @@ public class WorldGenerator : NetworkBehaviour
     {
         if (notes == null) return;
         List<Vector3> placed = new();
-        for (place.Number = 0; place.Number < notes.Length; place.Number++)
+        foreach (string note in notes)
         {
-            string note = notes[place.Number];
             if (string.IsNullOrWhiteSpace(note)) continue;
             bool found = false;
             for (int attempt = 0; attempt < NoteTries && !found; attempt++)
@@ -919,6 +918,7 @@ public class WorldGenerator : NetworkBehaviour
                 Instantiate(notePrefab, OnGround(world, spot), lying, world.Root).GetComponent<LoreNote>().Write(note, place);
             }
             if (!found) Debug.LogWarning($"[World] village {world.Layout.Index + 1}: no room for a note near {center}; it is left out.", this);
+            place.Number++;
         }
     }
 

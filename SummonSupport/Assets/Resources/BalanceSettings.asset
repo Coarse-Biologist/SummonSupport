@@ -147,6 +147,7 @@ MonoBehaviour:
   - 0.2
   - 0.2
   - 0.2
+  firstNoteTeachesAbility: 1
   strongCategoryRarity: 0.5
   improvementAmounts:
   - 0

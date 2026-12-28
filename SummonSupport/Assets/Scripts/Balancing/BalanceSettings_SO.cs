@@ -290,6 +290,9 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Chance that a note gives the party an improvement, by where it lies (0.2 = 20%), beside the chance of a kind of ability.")]
     [SerializeField, Range(0, 1), NamedByEnum(typeof(NotePlaceKind))] private float[] noteImprovementChances = DefaultNoteChances();
 
+    [Tooltip("The first village's first note always teaches a kind of ability, whatever its chance, so no party goes far without one.")]
+    [SerializeField] private bool firstNoteTeachesAbility = true;
+
     private static float[] DefaultNoteChances() => FitToEnum<float>(null, typeof(NotePlaceKind), DefaultNoteChance);
     private static float DefaultNoteChance(int place) => 0.2f;
 
@@ -700,6 +703,7 @@ public class BalanceSettings_SO : ScriptableObject
     public float NoteAbilityChance(NotePlaceKind place) => noteAbilityChances[(int)place];
     /// <summary>Chance that a note in such a place gives an improvement.</summary>
     public float NoteImprovementChance(NotePlaceKind place) => noteImprovementChances[(int)place];
+    public bool FirstNoteTeachesAbility => firstNoteTeachesAbility;
     public float StrongCategoryRarity => strongCategoryRarity;
     /// <summary>What one lesson of the improvement gives: percent, or skill points.</summary>
     public float ImprovementAmount(PartyImprovement improvement) => improvementAmounts[(int)improvement];
