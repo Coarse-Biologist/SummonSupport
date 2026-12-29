@@ -311,6 +311,9 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("The first village's first note always teaches a kind of ability, whatever its chance, so no party goes far without one.")]
     [SerializeField] private bool firstNoteTeachesAbility = true;
 
+    [Tooltip("Knowledge of its element that each element's note (in its room, or in the village its path leaves from) gives every player, once per game. 0: none.")]
+    [SerializeField, Min(0)] private int elementNoteKnowledge = 20;
+
     private static float[] DefaultNoteChances() => FitToEnum<float>(null, typeof(NotePlaceKind), DefaultNoteChance);
     private static float DefaultNoteChance(int place) => 0.2f;
 
@@ -722,6 +725,8 @@ public class BalanceSettings_SO : ScriptableObject
     public float NoteAbilityChance(NotePlaceKind place) => noteAbilityChances[(int)place];
     /// <summary>Chance that a note in such a place gives an improvement.</summary>
     public float NoteImprovementChance(NotePlaceKind place) => noteImprovementChances[(int)place];
+    /// <summary>Knowledge of its element that an element's note gives every player.</summary>
+    public int ElementNoteKnowledge => elementNoteKnowledge;
     public bool FirstNoteTeachesAbility => firstNoteTeachesAbility;
     public float StrongCategoryRarity => strongCategoryRarity;
     /// <summary>What one lesson of the improvement gives: percent, or skill points.</summary>

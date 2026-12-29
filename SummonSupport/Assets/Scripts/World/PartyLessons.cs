@@ -49,6 +49,9 @@ public class PartyLessons : NetworkBehaviour
     /// <summary>How many times the improvement was taught.</summary>
     public static int Count(PartyImprovement improvement) => Instance != null ? Instance.improvementCounts[(int)improvement] : 0;
 
+    /// <summary>How many of the element's notes the party has read; each gives every player knowledge of it, once.</summary>
+    public static int ElementNotesRead(Element element) => Instance != null ? Instance.lessons.FindAll(lesson => lesson.Place.Element == element).Count : 0;
+
     /// <summary>What the improvement multiplies: 1 without it, 1.2 after two lessons of 10%.</summary>
     public static float Multiplier(PartyImprovement improvement) =>
         1f + Count(improvement) * BalanceSettings_SO.Current.ImprovementAmount(improvement) / 100f;
@@ -122,7 +125,9 @@ public class PartyLessons : NetworkBehaviour
     {
         Array.Clear(improvementCounts, 0, improvementCounts.Length);
         foreach (NoteLesson lesson in lessons) improvementCounts[(int)lesson.Improvement]++;
-        if (PlayerStats.Instance != null) PlayerStats.Instance.Progression.ReceiveSkillPointLessons();
+        if (PlayerStats.Instance == null) return;
+        PlayerStats.Instance.Progression.ReceiveSkillPointLessons();
+        PlayerStats.Instance.Alchemy.ReceiveElementNotes();
     }
     #endregion
 

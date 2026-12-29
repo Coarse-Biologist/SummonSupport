@@ -222,13 +222,15 @@ The difficulty picked at game start still adds creatures and levels, as before.
     ability mods on their own abilities.
 - **`LoreNote`** (it replaced the lore tablets): handwritten notes lying in the villages, the elemental rooms and the
   boss arenas, read in the dialogue box. Every machine places its own from the seed. The owner writes their text:
-  `Notes` on each `Biome_SO` (rooms), and `Notes` and `ArenaNotes` per village in `Resources/Lore`.
+  `Notes` (rooms) and `VillageNotes` (the village the element's path leaves from) on each `Biome_SO`, and `Notes` and `ArenaNotes` per village in `Resources/Lore`.
 - **What notes teach** (`PartyLessons` on the AlchemySystems prefab, `NoteLesson`). All numbers are in the balance
   settings, under *Notes*.
   - Every note rolls for itself: a chance to teach the whole party a kind of ability (`noteAbilityChances`), a chance to
-    give it an improvement (`noteImprovementChances`), each 20% and set per sort of place (room, boss arena, village).
+    give it an improvement (`noteImprovementChances`), each 20% and set per sort of place (room, boss arena, village, element's village note).
     The rest are only lore. A note that teaches says what in purple after its text. More written notes mean more chances.
     The first village's first note always teaches a kind of ability (`firstNoteTeachesAbility`).
+  - Every element's note (in its room or its village) also gives each player `elementNoteKnowledge` (20) knowledge of the
+    element, once per game, late joiners included (`AlchemyInventory.ReceiveElementNotes`).
   - **Kinds of ability.** A new character knows only First-Aid, and the party can craft no kind of ability, Melee
     included (`AbilityCategory`, 10 kinds, one for each ability class). A note teaches a kind nobody can craft yet; the
     chance of each is 1 / (average `AbilityStrength` of the kind) ^ `strongCategoryRarity`. The bench offers only what

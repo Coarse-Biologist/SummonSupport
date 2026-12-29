@@ -36,6 +36,7 @@ public class AlchemyInventory : MonoBehaviour
 
     public bool IsLocal => Local == this;
     public IReadOnlyList<ElementKnowledge> Knowledge => knowledge;
+    private readonly Dictionary<Element, int> elementNotesReceived = new(); // see ReceiveElementNotes
     public IReadOnlyList<CraftingPotentialDict> CraftingPotentials => craftingPotential;
     public IReadOnlyList<AlchemyTool> KnownTools => knownTools;
 
@@ -69,7 +70,7 @@ public class AlchemyInventory : MonoBehaviour
     }
 
     /// <summary>
-    /// Every gain of knowledge comes through here, so the party's knowledge improvement applies to all of them. Returns how
+    /// Every gain of knowledge but the notes' comes through here, so the party's knowledge improvement applies to all of them. Returns how
     /// much was gained. The fraction the improvement leaves over is rounded by chance, so it counts for small gains too.
     /// </summary>
     public int IncrementElementalKnowledge(Element element, int amount)
@@ -80,6 +81,28 @@ public class AlchemyInventory : MonoBehaviour
         Debug.Log($"element {element} knowledge gained: {gained}");
         return gained;
     }
+
+    /// <summary>
+    /// Local player: gives the knowledge of the party's element notes they have not had yet: a new one, or those from
+    /// before they joined. Runs when the lessons change and when the character is loaded or made. It is the amount
+    /// the note says, without the knowledge improvement.
+    /// </summary>
+    public void ReceiveElementNotes()
+    {
+        foreach (Element element in System.Enum.GetValues(typeof(Element)))
+        {
+            if (element == Element.None) continue;
+            elementNotesReceived.TryGetValue(element, out int received);
+            int missing = PartyLessons.ElementNotesRead(element) - received;
+            if (missing <= 0) continue;
+            elementNotesReceived[element] = received + missing;
+            SetElementalKnowledge(element, GetElementalKnowledge(element) + missing * BalanceSettings_SO.Current.ElementNoteKnowledge);
+        }
+    }
+
+    /// <summary>How much of the player's knowledge of the element came from the party's notes.</summary>
+    public int KnowledgeFromNotes(Element element) =>
+        elementNotesReceived.TryGetValue(element, out int received) ? received * BalanceSettings_SO.Current.ElementNoteKnowledge : 0;
 
     /// <summary>Teaches the element what a craft with this potential does; returns how much. Without an element it teaches nothing.</summary>
     public int GainKnowledge(Element element, Dictionary<CraftingPotential, int> usedPotential)
@@ -195,6 +218,8 @@ public class AlchemyInventory : MonoBehaviour
     public void WriteTo(AlchemyData data)
     {
         data.ElementalKnowledge = new List<ElementKnowledge>(knowledge);
+        data.ElementNotesReceived = new List<ElementKnowledge>();
+        foreach (KeyValuePair<Element, int> notes in elementNotesReceived) data.ElementNotesReceived.Add(new ElementKnowledge { elementType = notes.Key, value = notes.Value });
         data.PlayerCraftingPotential = new List<CraftingPotentialDict>(craftingPotential);
         data.KnownTools = new List<AlchemyTool>(knownTools);
     }
@@ -205,13 +230,17 @@ public class AlchemyInventory : MonoBehaviour
         for (int i = 0; i < knowledge.Count; i++) knowledge[i] = new ElementKnowledge { elementType = knowledge[i].elementType, value = 0 };
         for (int i = 0; i < craftingPotential.Count; i++) craftingPotential[i] = new CraftingPotentialDict { craftingPotential = craftingPotential[i].craftingPotential, value = 0 };
         knownTools.Clear();
+        elementNotesReceived.Clear();
 
         foreach (ElementKnowledge saved in data.ElementalKnowledge) SetElementalKnowledge(saved.elementType, saved.value);
+        foreach (ElementKnowledge notes in data.ElementNotesReceived) elementNotesReceived[notes.elementType] = notes.value;
         foreach (CraftingPotentialDict saved in data.PlayerCraftingPotential) SetCraftingPotential(saved.craftingPotential, saved.value);
         foreach (AlchemyTool tool in data.KnownTools) if (!knownTools.Contains(tool)) knownTools.Add(tool);
 
         ApplyTestOverrides();
-        if (IsLocal) ApplyToolScaling();
+        if (!IsLocal) return;
+        ApplyToolScaling();
+        ReceiveElementNotes();
     }
     #endregion
 

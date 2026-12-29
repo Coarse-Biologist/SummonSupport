@@ -148,6 +148,10 @@ public class Biome_SO : ScriptableObject
     [field: Tooltip("Handwritten notes lying about this element's room, one for each. Write only the lore: the game adds what a note teaches, if it does (in purple, e.g. \"You can now craft Aura abilities.\") after it.")]
     [field: SerializeField, TextArea(3, 10)] public string[] Notes { get; private set; } = new string[0];
 
+    [field: Header("Village")]
+    [field: Tooltip("Handwritten notes lying about the village this element's path leaves from, one for each, besides the village's own (Lore asset). Write only the lore, as for the room's.")]
+    [field: SerializeField, TextArea(3, 10)] public string[] VillageNotes { get; private set; } = new string[0];
+
     [field: Header("Villagers")]
     [field: Tooltip("What villagers say of this element, and only that, in the villages its path leaves from. Each villager there says one line, dealt from these, the lore of the village's other paths and the Lore asset's lines (its village's Villager Lines, and Any Village Lines for all else).")]
     [field: SerializeField, TextArea(2, 6)] public string[] VillagerLore { get; private set; } = new string[0];

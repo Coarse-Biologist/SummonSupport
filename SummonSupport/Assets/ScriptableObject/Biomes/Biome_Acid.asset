@@ -118,4 +118,6 @@ MonoBehaviour:
   <PhysicalType>k__BackingField: 3
   <Notes>k__BackingField:
   - "Someone's research notes...\n\nThe acid of the blood:\npH = 6.1 + log([HCO\u2083\u207b] / (0.03 \u00b7 pCO\u2082))\n\nWhence: CO\u2082 + H\u2082O \u21cc H\u207a + HCO\u2083\u207b\nK = [H\u207a] \u00b7 [HCO\u2083\u207b] / [CO\u2082]\nSolve for [H\u207a], take \u2212log of both sides.\nThe blood holds 0.03 mmol/L of CO\u2082 per mmHg.\n24 / (0.03 \u00b7 40) = 20, so pH = 7.4"
+  <VillageNotes>k__BackingField:
+  - "Some of my old research notes...\n\npH of a buffer (Henderson-Hasselbalch):\npH = pK\u2090 + log([A\u207b] / [HA])\n\nWhence: HA \u21cc H\u207a + A\u207b\nK\u2090 = [H\u207a] \u00b7 [A\u207b] / [HA]\nSolve for [H\u207a]:\n[H\u207a] = K\u2090 \u00b7 [HA] / [A\u207b]\nTake \u2212log of both sides:\n\u2212log[H\u207a] = \u2212log K\u2090 + log([A\u207b] / [HA])\nBy definition pH = \u2212log[H\u207a] and pK\u2090 = \u2212log K\u2090.\nAt [A\u207b] = [HA] the log is 0 and pH = pK\u2090."
   <VillagerLore>k__BackingField: []

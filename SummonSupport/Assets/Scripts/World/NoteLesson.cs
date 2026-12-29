@@ -7,6 +7,8 @@ public enum NotePlaceKind
     Room = 0,
     BossArena = 1,
     Village = 2,
+    /// <summary>In the village an element's path leaves from (Biome_SO.VillageNotes).</summary>
+    ElementVillage = 3,
 }
 
 /// <summary>Which note it is: where it lies, and which of the notes written for that place. They are the same in every world of a game, so each teaches only once.</summary>
@@ -14,7 +16,7 @@ public enum NotePlaceKind
 public struct NotePlace : IEquatable<NotePlace>, INetworkSerializeByMemcpy
 {
     public NotePlaceKind Kind;
-    /// <summary>The room's element, or the village's index.</summary>
+    /// <summary>The element whose note it is (Room, ElementVillage), or the village's index.</summary>
     public int Index;
     /// <summary>Which of the notes written for the place it is, from 0.</summary>
     public int Number;
@@ -22,7 +24,11 @@ public struct NotePlace : IEquatable<NotePlace>, INetworkSerializeByMemcpy
     /// <summary>The first note of the first village, which a new party finds before it has fought its way anywhere.</summary>
     public bool IsFirstOfGame => Kind == NotePlaceKind.Village && Index == 0 && Number == 0;
 
+    /// <summary>The element it is about, of which it gives knowledge; None for the notes of a village or a boss arena.</summary>
+    public Element Element => Kind is NotePlaceKind.Room or NotePlaceKind.ElementVillage ? (Element)Index : Element.None;
+
     public static NotePlace Room(Element element) => new() { Kind = NotePlaceKind.Room, Index = (int)element };
+    public static NotePlace ElementVillage(Element element) => new() { Kind = NotePlaceKind.ElementVillage, Index = (int)element };
     public static NotePlace BossArena(int village) => new() { Kind = NotePlaceKind.BossArena, Index = village };
     public static NotePlace Village(int village) => new() { Kind = NotePlaceKind.Village, Index = village };
 
@@ -32,7 +38,8 @@ public struct NotePlace : IEquatable<NotePlace>, INetworkSerializeByMemcpy
 }
 
 /// <summary>
-/// What a note taught the party: to craft a kind of ability, or an improvement; neither if it teaches nothing.
+/// What a note taught the party: to craft a kind of ability, or an improvement, or neither; and, if it is an element's
+/// note, knowledge of that element (AlchemyInventory.ReceiveElementNotes).
 /// PartyLessons keeps them, and they are saved with the game.
 /// </summary>
 [Serializable]
@@ -44,7 +51,9 @@ public struct NoteLesson : INetworkSerializeByMemcpy
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
-    public bool Teaches => Category != AbilityCategory.None || Improvement != PartyImprovement.None;
+    public bool Teaches => TeachesByChance || GivesKnowledge;
+    private bool TeachesByChance => Category != AbilityCategory.None || Improvement != PartyImprovement.None;
+    private bool GivesKnowledge => Place.Element != Element.None && Balance.ElementNoteKnowledge > 0;
 
     /// <summary>
     /// What this note teaches a party that can craft these kinds of ability, by the chances in the balance settings: a kind
@@ -61,12 +70,18 @@ public struct NoteLesson : INetworkSerializeByMemcpy
         float abilityChance = place.IsFirstOfGame && Balance.FirstNoteTeachesAbility ? 1f : Balance.NoteAbilityChance(place.Kind);
         if (outcome >= abilityChance + Balance.NoteImprovementChance(place.Kind)) return lesson; // only lore
         if (outcome < abilityChance) lesson.Category = PickCategory(pick, canCraft);
-        if (!lesson.Teaches) lesson.Improvement = PickImprovement(pick);
+        if (!lesson.TeachesByChance) lesson.Improvement = PickImprovement(pick);
         return lesson;
     }
 
     /// <summary>What it taught, as the player reads it.</summary>
-    public string Describe() => Category != AbilityCategory.None ? $"You can now craft {Category} abilities." : DescribeImprovement();
+    public string Describe()
+    {
+        string taught = Category != AbilityCategory.None ? $"You can now craft {Category} abilities." : DescribeImprovement();
+        if (!GivesKnowledge) return taught;
+        string knowledge = $"You gained {Balance.ElementNoteKnowledge} {Place.Element} knowledge.";
+        return taught.Length > 0 ? $"{taught} {knowledge}" : knowledge;
+    }
 
     private string DescribeImprovement()
     {

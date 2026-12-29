@@ -879,9 +879,10 @@ public class WorldGenerator : NetworkBehaviour
     private const int NoteTries = 30;
     private const int NoteSeedSalt = 0x4e07e5;
 
-    // What each machine places itself: the handwritten notes lying about the village (inside its cottages' ring), its
-    // rooms (round their chests) and its boss arena (round the boss, out of its pools). Scattered from the village's
-    // seed, they lie in the same places for everyone. On the flat test plane, only the village's.
+    // What each machine places itself: the handwritten notes lying about the village (inside its cottages' ring; its own and
+    // those of its paths' elements), its rooms (round their chests) and its boss arena (round the boss, out of its
+    // pools). Scattered from the village's seed, they lie in the same places for everyone. On the flat test plane, only
+    // the village's.
     // Each may teach the party something (PartyLessons).
     private void PlaceNotes(VillageWorld world)
     {
@@ -889,19 +890,22 @@ public class WorldGenerator : NetworkBehaviour
         VillageLayout village = world.Layout;
         System.Random random = new(VillageSeed(village.Index) ^ NoteSeedSalt);
         Lore_SO.VillageLore lore = VillageLore(village.Index);
-        ScatterNotes(world, lore?.Notes, village.Center, NoteVillageCenter, village.Radius * Balance.HouseRingInset - NoteWallClearance, random, NotePlace.Village(village.Index));
+        List<Vector3> inVillage = new();
+        float villageReach = village.Radius * Balance.HouseRingInset - NoteWallClearance;
+        ScatterNotes(world, lore?.Notes, village.Center, NoteVillageCenter, villageReach, random, NotePlace.Village(village.Index), inVillage);
+        foreach (PathLayout path in village.Paths)
+            ScatterNotes(world, BiomeFor(path.Element)?.VillageNotes, village.Center, NoteVillageCenter, villageReach, random, NotePlace.ElementVillage(path.Element), inVillage);
         if (world.Terrain == null) return;
         foreach (PathLayout path in village.Paths)
-            ScatterNotes(world, BiomeFor(path.Element)?.Notes, path.RoomCenter, NoteChestClearance, shape.RoomSize * 0.5f - NoteWallClearance, random, NotePlace.Room(path.Element));
-        ScatterNotes(world, lore?.ArenaNotes, village.ArenaCenter, village.ArenaRadius * 0.3f, village.ArenaRadius - NoteWallClearance * 3f, random, NotePlace.BossArena(village.Index));
+            ScatterNotes(world, BiomeFor(path.Element)?.Notes, path.RoomCenter, NoteChestClearance, shape.RoomSize * 0.5f - NoteWallClearance, random, NotePlace.Room(path.Element), new());
+        ScatterNotes(world, lore?.ArenaNotes, village.ArenaCenter, village.ArenaRadius * 0.3f, village.ArenaRadius - NoteWallClearance * 3f, random, NotePlace.BossArena(village.Index), new());
     }
 
-    // Notes on the ground between two distances from a centre, each at a seeded spot apart from the others and out of
-    // the pools, turned every which way.
-    private void ScatterNotes(VillageWorld world, string[] notes, Vector3 center, float nearest, float farthest, System.Random random, NotePlace place)
+    // Notes on the ground between two distances from a centre, each at a seeded spot apart from the others (those
+    // already placed there, to which it adds them) and out of the pools, turned every which way.
+    private void ScatterNotes(VillageWorld world, string[] notes, Vector3 center, float nearest, float farthest, System.Random random, NotePlace place, List<Vector3> placed)
     {
         if (notes == null) return;
-        List<Vector3> placed = new();
         foreach (string note in notes)
         {
             if (string.IsNullOrWhiteSpace(note)) continue;

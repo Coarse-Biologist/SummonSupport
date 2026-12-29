@@ -2,9 +2,9 @@ using UnityEngine;
 
 /// <summary>
 /// A handwritten note lying on the ground in a room, a village or a boss arena (WorldGenerator scatters them from
-/// Biome_SO.Notes and the Lore asset), read with the interact key in the dialogue box. Every machine places its own
+/// Biome_SO.Notes and VillageNotes, and the Lore asset), read with the interact key in the dialogue box. Every machine places its own
 /// from the world's seed, and reading one shows only for the reader.
-/// By chance, some also teach the whole party something (PartyLessons.ReadNote), which it says in purple after the written text.
+/// An element's note gives every player knowledge of it, once. By chance, some notes also teach the whole party something (PartyLessons.ReadNote), which it says in purple after the written text.
 /// </summary>
 public class LoreNote : MonoBehaviour, I_Interactable
 {

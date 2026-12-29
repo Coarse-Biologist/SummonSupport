@@ -119,5 +119,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 2
   <Notes>k__BackingField:
-  - "Someone's research notes...\n\nThe pull of salt on water:\n\u03a0 = c \u00b7 R \u00b7 T\n\nWhence: solutes lower the water's potential by R \u00b7 T \u00b7 x, where x is their share.\nPressure raises it by \u03a0 \u00b7 V\u2098, V\u2098 being the volume of a mole of water.\nAt rest both are equal, and x / V\u2098 \u2248 c\nBlood, 0.3 mol/L at 310 K:\n\u03a0 = 0.3 \u00b7 0.082 \u00b7 310 \u2248 7.6 atm"
+  - "Someone's research notes...\n\nOsmotic pressure: \u03a0 = c \u00b7 R \u00b7 T\nWhence: solutes lower the chemical potential of water by R \u00b7 T \u00b7 x, pressure raises it by \u03a0 \u00b7 V\u2098. At equilibrium x / V\u2098 \u2248 c\nBlood, 0.3 mol/L at 310 K: \u03a0 \u2248 7.6 atm\n\n2H\u2082O \u21cc H\u2083O\u207a + OH\u207b\n[H\u2083O\u207a] \u00b7 [OH\u207b] = 10\u207b\u00b9\u2074, so pH = 7\nHeating: Q = m \u00b7 C \u00b7 \u0394T, C = 4.18 J/(g \u00b7 K)\nMelting: 334 J/g. Boiling: 2257 J/g\nDensest at 4\u00b0C: \u03c1 = 1 g/mL = 55.5 mol/L\nCapillary rise: h = 2\u03b3 \u00b7 cos \u03b8 / (\u03c1 \u00b7 g \u00b7 r)\nSurface tension \u03b3 = 0.072 N/m\nViscosity \u03b7 = 0.89 mPa \u00b7 s\nPermittivity \u03b5\u1d63 = 78.4 (at 25\u00b0C)"
   <VillagerLore>k__BackingField: []

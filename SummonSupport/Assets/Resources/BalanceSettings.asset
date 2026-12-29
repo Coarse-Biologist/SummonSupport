@@ -151,11 +151,14 @@ MonoBehaviour:
   - 0.2
   - 0.2
   - 0.2
+  - 0.2
   noteImprovementChances:
   - 0.2
   - 0.2
   - 0.2
+  - 0.2
   firstNoteTeachesAbility: 1
+  elementNoteKnowledge: 20
   strongCategoryRarity: 0.5
   improvementAmounts:
   - 0

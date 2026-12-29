@@ -57,6 +57,7 @@ public static class CharacterCreationPipeline
             }
         }
         player.Progression.ReceiveSkillPointLessons();
+        player.Alchemy.ReceiveElementNotes();
         CharacterCreated?.Invoke(context);
     }
 

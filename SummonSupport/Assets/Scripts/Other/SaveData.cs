@@ -154,5 +154,7 @@ public class AlchemyData
 {
     public List<SS_Structs.CraftingPotentialDict> PlayerCraftingPotential = new();
     public List<SS_Structs.ElementKnowledge> ElementalKnowledge = new();
+    // How many of the party's notes of each element this player has had the knowledge of. Older saves without it: none yet.
+    public List<SS_Structs.ElementKnowledge> ElementNotesReceived = new();
     public List<AlchemyTool> KnownTools = new();
 }

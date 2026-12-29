@@ -685,6 +685,13 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         {
             Read(AbilityNote);
             Read(AbilityNote); // Interact repeats while it is held
+            // An element's notes, which every player gets knowledge from.
+            foreach (NotePlace place in FindObjectsByType<LoreNote>(FindObjectsSortMode.None).Select(note => note.Place).Where(place => place.Element != Element.None).ToList())
+                if (place.Kind == NotePlaceKind.ElementVillage || place.Element == WorldGenerator.Instance.Layout.Villages[0].Paths[0].Element)
+                {
+                    Read(place);
+                    Log($"NOTES read {place.Kind} {place.Element} {place.Number}");
+                }
         }
         if (role == "host") yield break;
         yield return new WaitForSecondsRealtime(6f);
@@ -701,19 +708,27 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
     private static IEnumerator ShowEveryNote()
     {
         List<string> notes = Lore_SO.Current.Villages.SelectMany(village => village.Notes).ToList();
-        notes.AddRange(Resources.FindObjectsOfTypeAll<Biome_SO>().OrderBy(biome => biome.Element).SelectMany(biome => biome.Notes));
+        notes.AddRange(Resources.FindObjectsOfTypeAll<Biome_SO>().OrderBy(biome => biome.Element).SelectMany(biome => biome.VillageNotes.Concat(biome.Notes)));
         VisualElement root = UI_DocHandler.Instance.ui.rootVisualElement;
         while (UI_DocHandler.Instance.Dialogue.Speaker != null) yield return new WaitForSecondsRealtime(0.5f);
         object reader = new();
+        string longestLesson = LoreNote.LessonText(new NoteLesson { Place = NotePlace.Room(Element.Electricity), Improvement = PartyImprovement.EtherEfficiency });
+        // Said twice, it is simply there rather than written out.
+        void Show(string text)
+        {
+            UI_DocHandler.Instance.Dialogue.SayLatest(reader, "A handwritten note", text);
+            UI_DocHandler.Instance.Dialogue.SayLatest(reader, "A handwritten note", text);
+        }
         for (int i = 0; i < notes.Count; i++)
         {
-            // Said twice, it is simply there rather than written out.
-            UI_DocHandler.Instance.Dialogue.SayLatest(reader, "A handwritten note", notes[i]);
-            UI_DocHandler.Instance.Dialogue.SayLatest(reader, "A handwritten note", notes[i]);
-            yield return new WaitForSecondsRealtime(0.4f);
+            // Measured with the longest lesson a note can end in; the picture shows it as it is written.
+            Show(notes[i] + " " + longestLesson);
+            yield return new WaitForSecondsRealtime(0.2f);
             Rect box = root.Q<VisualElement>("DialogueBox").worldBound;
             bool fits = box.yMin >= 0f && box.yMax <= root.worldBound.yMax;
-            Log($"NOTES picture {i}: box {box.yMin:F0} to {box.yMax:F0} of {root.worldBound.yMax:F0}{(fits ? "" : " FAIL it does not fit the screen")}");
+            Log($"NOTES picture {i}: with a lesson, box {box.yMin:F0} to {box.yMax:F0} of {root.worldBound.yMax:F0}{(fits ? "" : " FAIL it does not fit the screen")}");
+            Show(notes[i]);
+            yield return new WaitForSecondsRealtime(0.3f);
             ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"note-{i:00}.png"));
             yield return new WaitForSecondsRealtime(0.2f);
         }
@@ -733,7 +748,8 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         string abilities = player == null ? "" : string.Join(",", player.abilityHandler.Abilities.Select(a => a.Name));
         Label box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.ui.rootVisualElement?.Q<Label>("DialogueLine") : null;
         bool saying = UI_DocHandler.Instance != null && UI_DocHandler.Instance.Dialogue?.Speaker != null;
-        return $"NOTES learned=[{PartyLessons.Describe().Trim().Replace("\r", "").Replace("\n", " | ")}] skillPoints={points} abilities=[{abilities}] box='{(saying ? box?.text : "")}'";
+        string knowledge = AlchemyInventory.Local == null ? "" : AlchemyInventory.Local.GetElementalKnowlegdeString().Trim().Replace("\n", " | ");
+        return $"NOTES knowledge=[{knowledge}] learned=[{PartyLessons.Describe().Trim().Replace("\r", "").Replace("\n", " | ")}] skillPoints={points} abilities=[{abilities}] box='{(saying ? box?.text : "")}'";
     }
     #endregion
 
