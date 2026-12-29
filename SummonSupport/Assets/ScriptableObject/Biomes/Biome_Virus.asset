@@ -118,5 +118,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 1
   <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Virus room.)'
+  - "Someone's research notes...\n\nWhen a plague dies out:\nR<sub>0</sub> = b / g\nImmune share needed: 1 \u2212 1/R<sub>0</sub>\n\nWhence: S is the share that can still fall ill, I the sick.\ndI/dt = b \u00b7 S \u00b7 I \u2212 g \u00b7 I\nIt shrinks once b \u00b7 S is less than g, so once S is less than 1/R<sub>0</sub>.\nIf each infects 15, 93 of 100 must be immune."
   <VillagerLore>k__BackingField: []

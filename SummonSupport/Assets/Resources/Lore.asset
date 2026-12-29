@@ -16,27 +16,30 @@ MonoBehaviour:
   - VillagerLines:
     - '(Placeholder: what villagers of village 1 say of the story so far.)'
     Notes:
-    - '(Placeholder: a handwritten note lying about village 1.)'
+    - "Some of my old research notes...\n\nBlood pumped by the heart:\nQ = VO<sub>2</sub> / (C<sub>a</sub> \u2212 C<sub>v</sub>)\n\nWhence: no oxygen is lost on the way. What the body uses is what the blood brings less what it takes back:\nVO<sub>2</sub> = Q \u00b7 C<sub>a</sub> \u2212 Q \u00b7 C<sub>v</sub>\nAt rest: 250 mL/min / (0.20 \u2212 0.15) = 5000 mL/min\nAll of our blood, once a minute."
+    - "Some of my old research notes...\n\nFlow through a vessel:\nQ = pi \u00b7 P \u00b7 R<sup>4</sup> / (8 \u00b7 n \u00b7 L)\nn: how thick the blood is\n\nWhence: pressure on a core of radius r equals the drag around it:\nP \u00b7 pi \u00b7 r<sup>2</sup> = -n \u00b7 2 \u00b7 pi \u00b7 r \u00b7 L \u00b7 dv/dr\nv = P \u00b7 (R<sup>2</sup> \u2212 r<sup>2</sup>) / (4 \u00b7 n \u00b7 L)\nSum v over all rings, 2 \u00b7 pi \u00b7 r \u00b7 dr.\nHalf the radius, a sixteenth of the flow."
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 1.)'
   - VillagerLines:
     - '(Placeholder: what villagers of village 2 say of the story so far.)'
     Notes:
-    - '(Placeholder: a handwritten note lying about village 2.)'
+    - "Some of my old research notes...\n\nBlood cleaned by the kidneys:\nC = U \u00b7 V / P\nU, P: how much is in urine and in plasma\nV: urine per minute\n\nWhence: for what is only filtered, never taken back, in = out:\nC \u00b7 P = U \u00b7 V\nCreatinine comes close: 100 \u00b7 1.2 / 1 = 120 mL/min"
+    - "Some of my old research notes...\n\nOxygen held by the blood:\nY = p<sup>n</sup> / (P<sub>50</sub><sup>n</sup> + p<sup>n</sup>)\n\nWhence: Hb + nO<sub>2</sub> = Hb(O<sub>2</sub>)<sub>n</sub>\nK = [Hb] \u00b7 p<sup>n</sup> / [Hb(O<sub>2</sub>)<sub>n</sub>]\nY is the bound share: p<sup>n</sup> / (K + p<sup>n</sup>)\nAt Y = 1/2, K = P<sub>50</sub><sup>n</sup>\nP<sub>50</sub> = 27 mmHg, n = 2.7:\nLungs, p = 100: 97%\nFlesh, p = 40: 74%"
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 2.)'
   - VillagerLines:
     - '(Placeholder: what villagers of village 3 say of the story so far.)'
     Notes:
-    - '(Placeholder: a handwritten note lying about village 3.)'
+    - "Some of my old research notes...\n\nStrain in the wall of the heart:\ns = P \u00b7 r / (2 \u00b7 h)\nh: how thick the wall is\n\nWhence: cut the chamber in half. Pressure pushes the halves apart, the wall holds them:\nP \u00b7 pi \u00b7 r<sup>2</sup> = s \u00b7 2 \u00b7 pi \u00b7 r \u00b7 h\nSolve for s.\nA widened heart strains more for the same beat. So it thickens."
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 3.)'
   - VillagerLines:
     - '(Placeholder: what villagers of village 4 say of the story so far.)'
     Notes:
-    - '(Placeholder: a handwritten note lying about village 4.)'
+    - "Some of my old research notes...\n\nWhat seeps from the smallest vessels:\nJ = K \u00b7 ((P<sub>c</sub> \u2212 P<sub>i</sub>) \u2212 s \u00b7 (O<sub>c</sub> \u2212 O<sub>i</sub>))\nP: pressure. O: the pull of proteins. c: inside, i: outside. s: how well the wall holds proteins\n\nWhence: flow follows the net push.\nWith P<sub>i</sub>, O<sub>i</sub> near 0 and s near 1:\nEntering: 35 \u2212 25 = +10, out\nLeaving: 15 \u2212 25 = -10, back in"
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 4.)'
+  <RequiredVillagerQuotes>k__BackingField: []
   <AnyVillageLines>k__BackingField:
   - Your eyes tired from reading or weeping?
   - "Well aren\u2019t ye a rare find in these parts?"

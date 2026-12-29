@@ -694,6 +694,30 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         Read(SkillPointNote);
         yield return new WaitForSecondsRealtime(3f);
         Log($"after reading both again: {NotesStatus()}");
+        if (role == "offline") yield return ShowEveryNote();
+    }
+
+    // Every note written for the villages and the elements' rooms, whole in the dialogue box: a picture of each, and whether it fits the screen.
+    private static IEnumerator ShowEveryNote()
+    {
+        List<string> notes = Lore_SO.Current.Villages.SelectMany(village => village.Notes).ToList();
+        notes.AddRange(Resources.FindObjectsOfTypeAll<Biome_SO>().OrderBy(biome => biome.Element).SelectMany(biome => biome.Notes));
+        string lesson = $" {LoreNote.LessonText(new NoteLesson { Category = AbilityCategory.Projectile })}"; // the longest a note gets
+        VisualElement root = UI_DocHandler.Instance.ui.rootVisualElement;
+        while (UI_DocHandler.Instance.Dialogue.Speaker != null) yield return new WaitForSecondsRealtime(0.5f);
+        object reader = new();
+        for (int i = 0; i < notes.Count; i++)
+        {
+            // Said twice, it is simply there rather than written out.
+            UI_DocHandler.Instance.Dialogue.SayLatest(reader, "A handwritten note", notes[i] + lesson);
+            UI_DocHandler.Instance.Dialogue.SayLatest(reader, "A handwritten note", notes[i] + lesson);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Rect box = root.Q<VisualElement>("DialogueBox").worldBound;
+            bool fits = box.yMin >= 0f && box.yMax <= root.worldBound.yMax;
+            Log($"NOTES picture {i}: box {box.yMin:F0} to {box.yMax:F0} of {root.worldBound.yMax:F0}{(fits ? "" : " FAIL it does not fit the screen")}");
+            ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"note-{i:00}.png"));
+            yield return new WaitForSecondsRealtime(0.2f);
+        }
     }
 
     private static void Read(NotePlace place)

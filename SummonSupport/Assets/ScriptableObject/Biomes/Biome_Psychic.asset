@@ -116,5 +116,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 3
   <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Psychic room.)'
+  - "Someone's research notes...\n\nWhat the mind makes of the world:\np = k \u00b7 ln(S / S<sub>0</sub>)\n\nWhence: we notice a change only as a share of what is there already:\ndp = k \u00b7 dS / S\nIntegrate: p = k \u00b7 ln S + C\nAt S<sub>0</sub> nothing is felt, p = 0, so C = -k \u00b7 ln S<sub>0</sub>\nTo feel twice as much, S / S<sub>0</sub> must be squared."
   <VillagerLore>k__BackingField: []

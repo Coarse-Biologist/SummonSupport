@@ -132,5 +132,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 1
   <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Poison room.)'
+  - "Someone's research notes...\n\nPoison against antidote, both after one receptor:\nr = 1 + [B] / K<sub>B</sub>\nr: how many times the dose of poison is needed once the antidote B is given.\n\nWhence: the share of receptors the poison A holds is\n[A] / ([A] + K<sub>A</sub> \u00b7 (1 + [B] / K<sub>B</sub>))\nThe same share means the same harm, so [A] must grow by 1 + [B] / K<sub>B</sub>."
   <VillagerLore>k__BackingField: []

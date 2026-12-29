@@ -2,11 +2,12 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// The story the villages tell: what villagers of any village may say, and village by village what they say of the
-/// party's progress and the notes lying about the village and its boss arena; and the villagers' names. What villagers say of the elements, and the notes in
-/// the elements' rooms, are the biomes' (Biome_SO.VillagerLore, Biome_SO.Notes).
-/// A village's villagers each say one line, dealt from its village's lines, the lines of any village and the lore of
-/// the elements of its paths.
+/// The story the villages tell: what villagers of every village must say, what those of any village may say, and village
+/// by village what they say of the party's progress and the notes lying about the village and its boss arena; and the
+/// villagers' names. What villagers say of the elements, and the notes in the elements' rooms, are the biomes'
+/// (Biome_SO.VillagerLore, Biome_SO.Notes).
+/// A village's villagers each say one line: the required quotes first, the rest dealt from its village's lines, the
+/// lines of any village and the lore of the elements of its paths.
 /// It also holds what each alchemy tool says when it is examined (LootableTool), and sets how fast whatever is said in the dialogue box is written out (DialogueBox.Say).
 /// </summary>
 [CreateAssetMenu(fileName = ResourceName, menuName = "World/Lore")]
@@ -53,6 +54,9 @@ public class Lore_SO : ScriptableObject
 
     [field: Tooltip("One per village, in the order the party reaches them: village 1 first.")]
     [field: SerializeField] public VillageLore[] Villages { get; private set; } = new VillageLore[0];
+
+    [field: Tooltip("What must be said in every village: its villagers are dealt these before any other line. Each villager says one line, so keep them fewer than a village has villagers (Balance, World Shape: Villagers Min).")]
+    [field: SerializeField, TextArea(2, 6)] public string[] RequiredVillagerQuotes { get; private set; } = new string[0];
 
     [field: Tooltip("What villagers may say in any village, whatever the party has done and whichever elements are about. Dealt together with the village's own lines and those of its paths' elements.")]
     [field: SerializeField, TextArea(2, 6)] public string[] AnyVillageLines { get; private set; } = new string[0];

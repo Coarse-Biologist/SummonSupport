@@ -124,5 +124,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 1
   <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Fungi room.)'
+  - "Someone's research notes...\n\nHow fast the yeast's ferment works:\nv = V \u00b7 [S] / (K + [S])\n\nWhence: E + S = ES -> E + P\nES forms as fast as it is lost:\nk<sub>1</sub>[E][S] = (k<sub>-1</sub> + k<sub>2</sub>)[ES]\nK = (k<sub>-1</sub> + k<sub>2</sub>) / k<sub>1</sub> = [E][S] / [ES]\nPut in [E] = [E<sub>total</sub>] \u2212 [ES], and v = k<sub>2</sub>[ES], V = k<sub>2</sub>[E<sub>total</sub>].\nAt [S] = K it runs at half its best."
   <VillagerLore>k__BackingField: []

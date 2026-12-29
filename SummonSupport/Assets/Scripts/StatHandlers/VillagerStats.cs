@@ -17,12 +17,13 @@ public enum VillagerMood
 
 /// <summary>
 /// Which line a villager says (WorldGenerator.VillagerLineText): one of its village's own lines of the story so far
-/// (Source None: Lore_SO, Villager Lines), one said in any village (Village AnyVillage: Lore_SO, Any Village Lines) or
-/// one of an element's (Biome_SO.VillagerLore).
+/// (Source None: Lore_SO, Villager Lines), one said in every village (Village EveryVillage: Lore_SO, Required
+/// Villager Quotes), one said in any (Village AnyVillage: Lore_SO, Any Village Lines) or one of an element's (Biome_SO.VillagerLore).
 /// </summary>
 public readonly struct VillagerLine : IEquatable<VillagerLine>, INetworkSerializeByMemcpy
 {
     public const int AnyVillage = -1;
+    public const int EveryVillage = -2;
     public static readonly VillagerLine None = new(-1, Element.None, -1);
 
     public readonly int Village;

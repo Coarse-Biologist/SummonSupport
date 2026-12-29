@@ -19,9 +19,12 @@ public class DialogueBox
 {
     private const long TickMilliseconds = 16;
     private const string DimmedClass = "dialogue-overlay--dimmed";
+    private const string LongClass = "dialogue-box--long";
+    private const int LongLetters = 180; // from here on, what is said gets a wider box and smaller letters to fit the screen
     private static readonly char[] TagMarks = { '<', '>' };
 
     private readonly VisualElement overlay;
+    private readonly VisualElement box;
     private readonly Label speakerLabel;
     private readonly Label lineLabel;
     private readonly Button continueButton;
@@ -61,6 +64,7 @@ public class DialogueBox
     private DialogueBox(VisualElement overlay, VisualElement box, Label speakerLabel, Label lineLabel, Button continueButton)
     {
         this.overlay = overlay;
+        this.box = box;
         this.speakerLabel = speakerLabel;
         this.lineLabel = lineLabel;
         this.continueButton = continueButton;
@@ -181,6 +185,7 @@ public class DialogueBox
         continueButton.style.display = dimmed ? DisplayStyle.Flex : DisplayStyle.None;
         continueButton.style.visibility = Visibility.Hidden;
         overlay.EnableInClassList(DimmedClass, dimmed);
+        box.EnableInClassList(LongClass, letterEnds.Count >= LongLetters);
         // Over the game, clicks go through the screen around the box.
         overlay.pickingMode = dimmed ? PickingMode.Position : PickingMode.Ignore;
         startedAt = HeldBack ? heldSince : Time.unscaledTime; // held back, its time starts when the box returns

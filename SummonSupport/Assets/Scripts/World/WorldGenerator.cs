@@ -1384,28 +1384,37 @@ public class WorldGenerator : NetworkBehaviour
         home.AddVillager(villager.GetComponent<VillagerStats>());
     }
 
-    // The lines a village's villagers may say, shuffled: its own lines of the story so far and those of any village
-    // (Lore_SO), and what its paths' biomes have villagers say of their elements. Its villagers take them in turn, so none repeats until all
-    // are said.
+    // The lines a village's villagers say, in the order they are dealt: those every village must hear (Lore_SO), shuffled,
+    // then the rest, shuffled: its own lines of the story so far and those of any village (Lore_SO), and what its paths'
+    // biomes have villagers say of their elements. Its villagers take them in turn, so none repeats until all are said.
     private List<VillagerLine> VillagerLines(VillageLayout village, System.Random random)
     {
         List<VillagerLine> lines = new();
-        string[] own = VillageLore(village.Index)?.VillagerLines;
-        if (own != null)
-            for (int i = 0; i < own.Length; i++) lines.Add(new VillagerLine(village.Index, Element.None, i));
-        for (int i = 0; i < Lore_SO.Current.AnyVillageLines.Length; i++) lines.Add(new VillagerLine(VillagerLine.AnyVillage, Element.None, i));
+        AddLines(lines, Lore_SO.Current.RequiredVillagerQuotes, VillagerLine.EveryVillage, Element.None);
+        int required = lines.Count;
+        AddLines(lines, VillageLore(village.Index)?.VillagerLines, village.Index, Element.None);
+        AddLines(lines, Lore_SO.Current.AnyVillageLines, VillagerLine.AnyVillage, Element.None);
         foreach (PathLayout path in village.Paths)
+            AddLines(lines, BiomeFor(path.Element)?.VillagerLore, village.Index, path.Element);
+        Shuffle(lines, 0, required, random);
+        Shuffle(lines, required, lines.Count, random);
+        return lines;
+    }
+
+    private static void AddLines(List<VillagerLine> lines, string[] written, int village, Element source)
+    {
+        if (written == null) return;
+        for (int i = 0; i < written.Length; i++)
+            if (!string.IsNullOrWhiteSpace(written[i])) lines.Add(new VillagerLine(village, source, i));
+    }
+
+    private static void Shuffle(List<VillagerLine> lines, int from, int to, System.Random random)
+    {
+        for (int i = to - 1; i > from; i--)
         {
-            Biome_SO biome = BiomeFor(path.Element);
-            if (biome == null) continue;
-            for (int i = 0; i < biome.VillagerLore.Length; i++) lines.Add(new VillagerLine(village.Index, path.Element, i));
-        }
-        for (int i = lines.Count - 1; i > 0; i--)
-        {
-            int j = random.Next(i + 1);
+            int j = random.Next(from, i + 1);
             (lines[i], lines[j]) = (lines[j], lines[i]);
         }
-        return lines;
     }
 
     // What the villages say of the story so far is the Lore asset's (Lore_SO.Current); what they say of the elements is the biomes'.
@@ -1420,7 +1429,8 @@ public class WorldGenerator : NetworkBehaviour
     {
         if (line.Index < 0) return null;
         string[] lines = null;
-        if (line.Source == Element.None && line.Village == VillagerLine.AnyVillage) lines = Lore_SO.Current.AnyVillageLines;
+        if (line.Source == Element.None && line.Village == VillagerLine.EveryVillage) lines = Lore_SO.Current.RequiredVillagerQuotes;
+        else if (line.Source == Element.None && line.Village == VillagerLine.AnyVillage) lines = Lore_SO.Current.AnyVillageLines;
         else if (line.Source == Element.None) lines = VillageLore(line.Village)?.VillagerLines;
         else
             foreach (Biome_SO biome in biomes)

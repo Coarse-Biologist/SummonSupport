@@ -114,5 +114,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 2
   <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Cold room.)'
+  - "Someone's research notes...\n\nHow cold slows the living:\nk<sub>2</sub> / k<sub>1</sub> = Q<sup>(T2 \u2212 T1)/10</sup>\n\nWhence: Q is how much faster life runs when 10 degrees warmer.\nFrom ln k = ln A \u2212 E/(R \u00b7 T), at T and at T + 10:\nln Q = 10 \u00b7 E / (R \u00b7 T \u00b7 (T + 10))\nFor most of the body's reactions Q is 2 to 3. Ten degrees colder, half the need for air."
   <VillagerLore>k__BackingField: []

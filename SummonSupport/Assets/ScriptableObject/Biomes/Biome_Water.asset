@@ -119,5 +119,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 2
   <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Water room.)'
+  - "Someone's research notes...\n\nThe pull of salt on water:\nP = c \u00b7 R \u00b7 T\n\nWhence: solutes lower the water's potential by R \u00b7 T \u00b7 x, where x is their share.\nPressure raises it by P \u00b7 V<sub>w</sub>, V<sub>w</sub> being the volume of a mole of water.\nAt rest both are equal, and x / V<sub>w</sub> = c\nBlood, 0.3 mol/L at 310 K:\nP = 0.3 \u00b7 0.082 \u00b7 310 = 7.6 atm"
   <VillagerLore>k__BackingField: []

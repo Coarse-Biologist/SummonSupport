@@ -282,6 +282,15 @@
     font-size: 24px;
 }
 
+/* A long text, e.g. a note of equations (DialogueBox). */
+.dialogue-box--long {
+    width: 38%;
+}
+
+.dialogue-box--long .panel__text {
+    font-size: 20px;
+}
+
 .dialogue-overlay--dimmed {
     background-color: rgba(0, 0, 0, 0.35);
 }

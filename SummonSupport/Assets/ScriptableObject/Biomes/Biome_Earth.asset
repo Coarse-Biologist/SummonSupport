@@ -110,5 +110,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 2
   <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Earth room.)'
+  - "Someone's research notes...\n\nThe mineral of bone, and how acid takes it:\nCa<sub>10</sub>(PO<sub>4</sub>)<sub>6</sub>(OH)<sub>2</sub> + 8H<sup>+</sup>\n-> 10Ca<sup>2+</sup> + 6HPO<sub>4</sub><sup>2\u2212</sup> + 2H<sub>2</sub>O\n\nWhence: each PO<sub>4</sub><sup>3\u2212</sup> takes one H<sup>+</sup>: 6\nEach OH<sup>\u2212</sup> takes one H<sup>+</sup>: 2\nCharge left: 8+\nCharge right: 20 \u2212 12 = 8+\nIt balances. The bone does not."
   <VillagerLore>k__BackingField: []

@@ -115,5 +115,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 1
   <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Air room.)'
+  - "Someone's research notes...\n\nOxygen in the depths of the lung:\npO<sub>2</sub> = F \u00b7 (P \u2212 47) \u2212 pCO<sub>2</sub> / R\n\nWhence: water vapour takes 47 mmHg of every breath. Of the rest, F = 0.21 is oxygen.\nFor each CO<sub>2</sub> given off, 1/R oxygen is taken up. R = 0.8\n0.21 \u00b7 (760 \u2212 47) \u2212 40 / 0.8 = 100 mmHg"
   <VillagerLore>k__BackingField: []

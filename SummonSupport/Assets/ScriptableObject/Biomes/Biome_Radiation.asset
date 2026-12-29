@@ -116,5 +116,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 2
   <Notes>k__BackingField:
-  - '(Placeholder: a handwritten note lying in the Radiation room.)'
+  - "Someone's research notes...\n\nHow long the glow stays in a body:\n1/T = 1/T<sub>p</sub> + 1/T<sub>b</sub>\nT<sub>p</sub>: until half has decayed\nT<sub>b</sub>: until the body has shed half\n\nWhence: both take their share at once, so the rates add up: k = k<sub>p</sub> + k<sub>b</sub>\nEach k = ln 2 / T. The ln 2 falls away.\n8 days and 14 days: T = 5.1 days"
   <VillagerLore>k__BackingField: []
