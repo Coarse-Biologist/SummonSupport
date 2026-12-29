@@ -16,27 +16,52 @@ MonoBehaviour:
   - VillagerLines:
     - '(Placeholder: what villagers of village 1 say of the story so far.)'
     Notes:
-    - "Some of my old research notes...\n\nBlood pumped by the heart:\nQ = VO\u2082 / (C\u2090 \u2212 C\u1d65)\n\nWhence: no oxygen is lost on the way. What the body uses is what the blood brings less what it takes back:\nVO\u2082 = Q \u00b7 C\u2090 \u2212 Q \u00b7 C\u1d65\nAt rest: 250 / (0.20 \u2212 0.15) = 5000 mL/min\nAll of our blood, once a minute."
-    - "Some of my old research notes...\n\nFlow through a vessel:\nQ = \u03c0 \u00b7 \u0394P \u00b7 R\u2074 / (8 \u00b7 \u03b7 \u00b7 L)\n\u03b7: how thick the blood is\n\nWhence: pressure on a core of radius r equals the drag around it:\n\u0394P \u00b7 \u03c0 \u00b7 r\u00b2 = \u2212\u03b7 \u00b7 2\u03c0 \u00b7 r \u00b7 L \u00b7 dv/dr\nv = \u0394P \u00b7 (R\u00b2 \u2212 r\u00b2) / (4 \u00b7 \u03b7 \u00b7 L)\nQ = \u222b v \u00b7 2\u03c0 \u00b7 r \u00b7 dr, from 0 to R\nHalf the radius, a sixteenth of the flow."
+    - "Some of my old research notes...\n\nBlood pumped by the heart:\nQ = VO\u2082
+      / (C\u2090 \u2212 C\u1D65)\n\nWhence: oxygen is conserved and afferent flow
+      is approximately equally to efferent flow:\nVO\u2082 = Q \xB7 C\u2090 \u2212
+      Q \xB7 C\u1D65\nAt rest: 250 / (0.20 \u2212 0.15) = 5000 mL/min\nAll of our
+      blood, once a minute."
+    - "Some of my old research notes...\n\nFlow through a vessel:\nQ = \u03C0 \xB7
+      \u0394P \xB7 R\u2074 / (8 \xB7 \u03B7 \xB7 L)\n\u03B7: blood viscosity\n\nWhence:
+      pressure on a core of radius r equals the drag around it:\n\u0394P \xB7 \u03C0
+      \xB7 r\xB2 = \u2212\u03B7 \xB7 2\u03C0 \xB7 r \xB7 L \xB7 dv/dr\nv = \u0394P
+      \xB7 (R\xB2 \u2212 r\xB2) / (4 \xB7 \u03B7 \xB7 L)\nQ = \u222B v \xB7 2\u03C0
+      \xB7 r \xB7 dr, from 0 to R\nHalf the radius, a sixteenth of the flow."
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 1.)'
   - VillagerLines:
     - '(Placeholder: what villagers of village 2 say of the story so far.)'
     Notes:
-    - "Some of my old research notes...\n\nBlood cleaned by the kidneys:\nC = U \u00b7 V / P\nU, P: how much is in urine and in plasma\nV: urine per minute\n\nWhence: for what is only filtered, never taken back, in = out:\nC \u00b7 P = U \u00b7 V\nCreatinine comes close:\n100 \u00b7 1.2 / 1 = 120 mL/min"
-    - "Some of my old research notes...\n\nOxygen held by the blood:\nY = p\u207f / (P\u2085\u2080\u207f + p\u207f)\n\nWhence: Hb + nO\u2082 \u21cc Hb(O\u2082)\u2099\nK = [Hb] \u00b7 p\u207f / [Hb(O\u2082)\u2099]\nY is the bound share: p\u207f / (K + p\u207f)\nAt Y = 1/2, K = P\u2085\u2080\u207f\nP\u2085\u2080 = 27 mmHg, n = 2.7:\nLungs, p = 100: 97%\nFlesh, p = 40: 74%"
+    - "Some of my old research notes...\n\nBlood cleaned by the kidneys:\nC = U \xB7
+      V / P\nU, P: how much is in urine and in plasma\nV: urine per minute\n\nWhence:
+      for what is only filtered, never taken back, in = out:\nC \xB7 P = U \xB7 V\nCreatinine
+      comes close:\n100 \xB7 1.2 / 1 = 120 mL/min"
+    - "Some of my old research notes...\n\nOxygen held by the blood:\nY = p\u207F
+      / (P\u2085\u2080\u207F + p\u207F)\n\nWhence: Hb + nO\u2082 \u21CC Hb(O\u2082)\u2099\nK
+      = [Hb] \xB7 p\u207F / [Hb(O\u2082)\u2099]\nY is the bound share: p\u207F /
+      (K + p\u207F)\nAt Y = 1/2, K = P\u2085\u2080\u207F\nP\u2085\u2080 = 27 mmHg,
+      n = 2.7:\nLungs, p = 100: 97%\nFlesh, p = 40: 74%"
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 2.)'
   - VillagerLines:
     - '(Placeholder: what villagers of village 3 say of the story so far.)'
     Notes:
-    - "Some of my old research notes...\n\nStrain in the wall of the heart:\n\u03c3 = P \u00b7 r / (2 \u00b7 h)\nh: how thick the wall is\n\nWhence: cut the chamber in half. Pressure pushes the halves apart, the wall holds them:\nP \u00b7 \u03c0 \u00b7 r\u00b2 = \u03c3 \u00b7 2\u03c0 \u00b7 r \u00b7 h\nSolve for \u03c3.\nA widened heart strains more for the same beat. So it thickens."
+    - "Some of my old research notes...\n\nStrain in the wall of the heart:\n\u03C3
+      = P \xB7 r / (2 \xB7 h)\nh: how thick the wall is\n\nWhence: cut the chamber
+      in half. Pressure pushes the halves apart, the wall holds them:\nP \xB7 \u03C0
+      \xB7 r\xB2 = \u03C3 \xB7 2\u03C0 \xB7 r \xB7 h\nSolve for \u03C3.\nA widened
+      heart strains more for the same beat and causes thickening."
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 3.)'
   - VillagerLines:
     - '(Placeholder: what villagers of village 4 say of the story so far.)'
     Notes:
-    - "Some of my old research notes...\n\nWhat seeps from the smallest vessels:\nJ = K \u00b7 (\u0394P \u2212 \u03c3 \u00b7 \u0394\u03c0)\n\u0394P: pressure, inside less outside\n\u0394\u03c0: the pull of proteins, inside less outside\n\u03c3: how well the wall holds proteins\n\nWhence: flow follows the net push. With \u03c3 \u2248 1:\nEntering: 35 \u2212 25 = +10, out\nLeaving: 15 \u2212 25 = \u221210, back in"
+    - "Some of my old research notes...\n\nWhat seeps from the smallest vessels:\nJ
+      = K \xB7 (\u0394P \u2212 \u03C3 \xB7 \u0394\u03C0)\n\u0394P: pressure, inside
+      less outside\n\u0394\u03C0: the pull of proteins, inside less outside\n\u03C3:
+      how well the wall holds proteins\n\nWhence: flow follows the net push. With
+      \u03C3 \u2248 1:\nEntering: 35 \u2212 25 = +10, out\nLeaving: 15 \u2212 25
+      = \u221210, back in"
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 4.)'
   <RequiredVillagerQuotes>k__BackingField: []
