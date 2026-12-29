@@ -21,6 +21,8 @@ using UnityEngine.UIElements;
 /// picks up loot, revives the other player, and does so again until every storm is cleared, everyone is down, or
 /// -mpPlayMinutes have passed. The host logs who dealt the storm's damage (DAMAGE lines): minions, guards or players. -mpElement is the element it starts with (Heat for the
 /// host, Cold for a client), -mpDifficulty (host or offline) the game's difficulty (e.g. Master; Novice if left out). Every machine logs PLAY lines: what its player does and has, and how things stand and move there.
+/// -mpCommand: it also sends its minions where it looks every few seconds, with the middle mouse button, and logs and
+/// photographs (next to the log) the rings that mark the spot (COMMAND lines).
 /// </summary>
 public partial class MultiplayerSmokeTest
 {
@@ -100,6 +102,7 @@ public partial class MultiplayerSmokeTest
         Log($"PLAY new character: {Me.Name} level={Me.Progression.CurrentLevel} skillPoints={Me.Progression.SkillPoints} hp={Me.MaxHP:F0} power={Me.MaxPower:F0} {Potential()} " +
             $"knowledge={AlchemyInventory.Local.GetElementalKnowledge(playElement)} affinity={Me.GetAffinity(playElement):F0} minions={AlchemyHandler.Instance.activeMinions.Count} abilities=[{Known()}]");
         StartCoroutine(PlayStatus());
+        if (Environment.GetCommandLineArgs().Contains("-mpCommand")) StartCoroutine(CommandMinions());
         if (NetworkSession.IsAuthority)
         {
             CombatStatHandler.HitDealt += CountHit;
@@ -552,6 +555,28 @@ public partial class MultiplayerSmokeTest
         held.Clear();
         held.UnionWith(pressed);
         InputSystem.QueueStateEvent(keys, new KeyboardState(pressed));
+    }
+
+    private IEnumerator CommandMinions()
+    {
+        Mouse mouse = InputSystem.AddDevice<Mouse>("SmokeMouse");
+        for (int order = 1; ; order++)
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            if (Me == null || Me.Dead) continue;
+            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Middle));
+            yield return new WaitForSecondsRealtime(0.15f);
+            InputSystem.QueueStateEvent(mouse, new MouseState());
+            GameObject marker = GameObject.Find("VFX_CommandMarker"); // finds active ones only
+            if (order <= 40) ScreenCapture.CaptureScreenshot($"{System.IO.Path.ChangeExtension(logPath, null)}-command{order}.png");
+            Vector3 first = marker != null ? marker.transform.position : default;
+            LivingBeing marked = marker == null ? null : FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).OrderBy(e => (Flat(e.transform.position - first)).sqrMagnitude).FirstOrDefault();
+            bool onEnemy = marked != null && Flat(marked.transform.position - first).magnitude < 0.3f;
+            yield return new WaitForSecondsRealtime(0.6f);
+            string follows = marker != null && marker.activeInHierarchy && onEnemy && marked != null
+                ? $"on {marked.Name}, which moved {Flat(marked.transform.position - first).magnitude:F1} m, rings {Flat(marker.transform.position - marked.transform.position).magnitude:F2} m from it" : onEnemy ? "on an enemy, since gone" : "on a spot";
+            Log($"COMMAND {order} minions={AlchemyHandler.Instance.activeMinions.Count(m => m != null && !m.Dead)} " + (marker == null ? "no rings" : $"rings at {first} {follows}"));
+        }
     }
 
     // Turns the camera, as the mouse would, until its middle is on what the player looks at.
