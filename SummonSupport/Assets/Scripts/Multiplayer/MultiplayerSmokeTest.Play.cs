@@ -564,7 +564,7 @@ public partial class MultiplayerSmokeTest
         {
             yield return new WaitForSecondsRealtime(3f);
             if (Me == null || Me.Dead) continue;
-            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Middle));
+            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Middle));
             yield return new WaitForSecondsRealtime(0.15f);
             InputSystem.QueueStateEvent(mouse, new MouseState());
             GameObject marker = GameObject.Find("VFX_CommandMarker"); // finds active ones only
