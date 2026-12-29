@@ -295,7 +295,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         if (tool == null) yield break;
 
         tool.Interact(player.gameObject);
-        yield return new WaitForSecondsRealtime(4f);
+        yield return new WaitForSecondsRealtime(6f);
         ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"tool-message-{role}.png"));
         Log($"TOOLS examined {tool.tool}: saying={UI_DocHandler.Instance.Dialogue.IsSaying(tool)}");
         yield return new WaitForSecondsRealtime(0.5f);

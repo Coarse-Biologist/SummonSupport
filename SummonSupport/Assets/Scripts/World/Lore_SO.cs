@@ -56,7 +56,7 @@ public class Lore_SO : ScriptableObject
     [field: Tooltip("The villagers' names, picked by each villager's looks.")]
     [field: SerializeField] public string[] VillagerNames { get; private set; } = new string[0];
 
-    [Tooltip("What each alchemy tool standing in the world says when a player examines it. A tool without a message says nothing.")]
+    [Tooltip("What each alchemy tool standing in the world says when a player examines it. Write only the lore: the game adds that the tool is unlocked (in green) after it.")]
     [SerializeField] private ToolLore[] toolMessages = new ToolLore[0];
 
     /// <summary>What the tool says when it is examined, or null.</summary>

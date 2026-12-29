@@ -3,10 +3,13 @@ using UnityEngine;
 /// <summary>
 /// An alchemy tool standing in the world (dropped by an elemental room's chest: LootSpawnHandler.DropTools). The first
 /// player to touch it finds it for the whole party: everyone knows the tool from then on. It stays where it is, and can be
-/// examined with the interact key: what it says is in the Lore asset (Lore_SO.ToolMessage), shown only to who examines it.
+/// examined with the interact key: what it says is in the Lore asset (Lore_SO.ToolMessage), shown only to who examines it,
+/// followed in green by what finding it did.
 /// </summary>
 public class LootableTool : MonoBehaviour, I_LootInterface, I_Interactable
 {
+    private const string UnlockedColor = "#6BE36B"; // green, light enough to read on the dialogue box
+
     [SerializeField] public AlchemyTool tool;
 
     private string ToolName => GeneralFunctions.GetCleanEnumString(tool);
@@ -22,10 +25,10 @@ public class LootableTool : MonoBehaviour, I_LootInterface, I_Interactable
     {
         // Interact repeats while it is held: the text shows once, until it has been read.
         DialogueBox box = UI_DocHandler.Instance != null ? UI_DocHandler.Instance.Dialogue : null;
-        string message = Lore_SO.Current.ToolMessage(tool);
-        if (string.IsNullOrEmpty(message) || box == null || box.IsSaying(this)) return;
+        if (box == null || box.IsSaying(this)) return;
         HideInteractionOption();
-        box.Say(this, ToolName, message);
+        string unlocked = $"<color={UnlockedColor}>Tool unlocked: {ToolName}. Crafting efficiency increased.</color>";
+        box.Say(this, ToolName, $"{Lore_SO.Current.ToolMessage(tool)}\n\n{unlocked}".TrimStart());
     }
 
     public void ShowInteractionOption() => CreatureBarOverlay.ShowPrompt(transform, Vector3.up * 1.2f, "{Interact}: Examine");
