@@ -262,10 +262,25 @@ public class PlayerMovement : MovementScript
 
         if (target != null)
             CommandMinion.CommandMinionToAttack(target);
-        else if (Physics.Raycast(new Ray(spawn.position, adjustedForward), out RaycastHit hit, 300))
+        else if (FirstVisibleHit(new Ray(spawn.position, adjustedForward), 300, out RaycastHit hit))
         {
             CommandMinion.HandleCommand(hit);
         }
+    }
+
+    // What the ray meets first, triggers left out: quest areas and the reach of benches and doors are invisible, and
+    // minions would be sent to their edge. But a fallen one's reach counts, so it is easy to send another to revive it.
+    private static bool FirstVisibleHit(Ray ray, float range, out RaycastHit first)
+    {
+        first = default;
+        float nearest = float.MaxValue;
+        foreach (RaycastHit hit in Physics.RaycastAll(ray, range))
+        {
+            if (hit.distance >= nearest || (hit.collider.isTrigger && !hit.collider.TryGetComponent(out Revivable _))) continue;
+            nearest = hit.distance;
+            first = hit;
+        }
+        return first.collider != null;
     }
 
     private void FixedUpdate()
