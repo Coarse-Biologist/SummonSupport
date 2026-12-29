@@ -260,17 +260,20 @@ public static class AbilityVfx
     static ElementPalette MarkerPalette(LivingBeing player)
     {
         AbilityVfxSettings s = Settings;
-        float glow = s != null ? s.CommandMarkerGlow : 0.45f; // dims the colours: the palettes' own glow only goes up from bright
-        Color yellow = (s != null ? s.CommandMarkerColor : new Color(1f, 0.82f, 0.2f)) * glow;
+        float glow = s != null ? s.CommandMarkerGlow : 0.6f; // dims the colours: the palettes' own glow only goes up from bright
+        Color yellow = Dimmed(s != null ? s.CommandMarkerColor : new Color(1f, 0.82f, 0.2f), glow);
         ElementPalette palette = new(yellow, yellow, yellow, yellow, 0.5f);
         Element element = player != null ? player.GetHighestAffinity(out _, s != null ? s.CommandMarkerAffinity : 20f) : Element.None;
         GradientLibraryAsset library = SetupManager.Instance != null ? SetupManager.Instance.colorGradientLibrary : null;
         Gradient gradient = element != Element.None && library != null ? library.GetGradientByElement(element) : null;
         if (gradient == null) return palette;
-        palette.Accent = Bright(gradient.Evaluate(0.25f)) * glow;
-        palette.Light = Bright(gradient.Evaluate(0.75f)) * glow;
+        palette.Accent = Dimmed(Bright(gradient.Evaluate(0.25f)), glow);
+        palette.Light = Dimmed(Bright(gradient.Evaluate(0.75f)), glow);
         return palette;
     }
+
+    // Not its alpha, which would dissolve pixels.
+    static Color Dimmed(Color color, float by) => new(color.r * by, color.g * by, color.b * by, 1f);
 
     // Glowing parts are added to what is behind them, so a gradient's dark colours would not show: same hue, but bright.
     static Color Bright(Color color)

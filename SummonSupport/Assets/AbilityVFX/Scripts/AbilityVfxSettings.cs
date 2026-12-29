@@ -38,7 +38,7 @@ public class AbilityVfxSettings : ScriptableObject
     [Tooltip("Rings close in on the spot or creature the local player sends their minions to.")]
     public bool CommandMarker = true;
     [ColorUsage(false)] public Color CommandMarkerColor = new(1f, 0.82f, 0.2f);
-    [Tooltip("How strongly it glows.")] [Range(0.05f, 2f)] public float CommandMarkerGlow = 0.45f;
+    [Tooltip("How strongly it glows.")] [Range(0.05f, 2f)] public float CommandMarkerGlow = 0.6f;
     [Tooltip("From this affinity in the player's strongest element, two of its three rings take colours of that element's gradient.")]
     [Min(0)] public float CommandMarkerAffinity = 20f;
     [Tooltip("How far outside what they mark the rings start, in metres.")]
