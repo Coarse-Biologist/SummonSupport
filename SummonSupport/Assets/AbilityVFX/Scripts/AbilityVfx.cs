@@ -173,7 +173,7 @@ public static class AbilityVfx
         {
             lastShake = Time.time;
             float amplitude = Settings != null ? Settings.CameraShakeAmplitude : 0.35f;
-            SummonSupportEvents.EventDeclarer.ShakeCamera?.Invoke(amplitude);
+            if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.Shake(amplitude);
         }
     }
 

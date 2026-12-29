@@ -91,16 +91,16 @@ public partial class NetworkPlayer : NetworkCombatant
         StopCharacterName();
     }
 
-    // Host side: hits are worked out here, so a joined player's camera hears of theirs from the host (see CameraShakeManager).
+    // Host side: damage is worked out here, so a joined player's camera hears from the host that they were hit (see CameraShakeManager).
     private void TellOwnerOfHit(LivingBeing caster, LivingBeing target, float dealt)
     {
-        if (dealt > 0f && (caster == stats || target == stats)) ShakeForHitRpc(target == stats);
+        if (dealt > 0f && target != null && target.gameObject == gameObject) ShakeForBeingHitRpc();
     }
 
     [Rpc(SendTo.Owner, Delivery = RpcDelivery.Unreliable)]
-    private void ShakeForHitRpc(bool wasHit)
+    private void ShakeForBeingHitRpc()
     {
-        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeForHit(wasHit);
+        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeForBeingHit();
     }
 
     private void Update()

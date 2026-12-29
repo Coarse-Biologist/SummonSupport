@@ -3,17 +3,15 @@ using Unity.Cinemachine;
 using UnityEngine;
 
 /// <summary>
-/// Moves the local player's camera for effect: it shakes when a hit of theirs lands or they are hit (never at other
-/// creatures' fights), and its view widens at dashes and charges. Hits are worked out on the host, which tells a joined
-/// player about theirs (NetworkPlayer).
+/// Moves the local player's camera for effect: it shakes when they are hit and when a hit of theirs lands (AbilityVfx),
+/// never at other creatures' fights, and its view widens at dashes and charges. Damage is worked out on the host, which
+/// tells a joined player they were hit (NetworkPlayer).
 /// </summary>
 public class CameraShakeManager : MonoBehaviour
 {
-    [Tooltip("How hard the camera shakes when a hit of the local player's lands. Shakes never add up: the strongest one counts. 0: not at all.")]
-    [SerializeField, Min(0)] private float shakeOnHitting = .4f;
-    [Tooltip("How hard it shakes when the local player is hit.")]
+    [Tooltip("How hard the camera shakes when the local player is hit (0: not at all). Shakes never add up: the strongest one counts. For the player's own hits, see AbilityVfxSettings.")]
     [SerializeField, Min(0)] private float shakeOnBeingHit = 1f;
-    [Tooltip("Seconds a shake takes to die down.")]
+    [Tooltip("Seconds a shake of strength 1 takes to die down; a weaker one takes less.")]
     [SerializeField, Min(.01f)] private float shakeSeconds = .3f;
     private float shake; // now; 0: still
 
@@ -52,20 +50,19 @@ public class CameraShakeManager : MonoBehaviour
     // Host or offline, where hits are worked out.
     private void OnHit(LivingBeing caster, LivingBeing target, float dealt)
     {
-        PlayerStats player = PlayerStats.Instance;
-        if (player == null || dealt <= 0f) return;
-        if (target == player) ShakeForHit(true);
-        else if (caster == player) ShakeForHit(false);
+        if (dealt > 0f && target != null && target == PlayerStats.Instance) ShakeForBeingHit();
     }
 
-    /// <summary>Shakes the camera for a hit on the local player, or one of theirs that landed.</summary>
-    public void ShakeForHit(bool wasHit) => shake = Mathf.Max(shake, wasHit ? shakeOnBeingHit : shakeOnHitting);
+    public void ShakeForBeingHit() => Shake(shakeOnBeingHit);
+
+    /// <summary>Shakes the camera, dying down from the amplitude; a weaker shake than the one going on changes nothing.</summary>
+    public void Shake(float amplitude) => shake = Mathf.Max(shake, amplitude);
 
     private void Update()
     {
         if (cameraShaker == null || (shake <= 0f && cameraShaker.AmplitudeGain <= 0f)) return;
         cameraShaker.AmplitudeGain = shake;
-        shake = Mathf.MoveTowards(shake, 0f, Mathf.Max(shakeOnHitting, shakeOnBeingHit) / shakeSeconds * Time.deltaTime);
+        shake = Mathf.MoveTowards(shake, 0f, Time.deltaTime / shakeSeconds);
     }
 
     /// <summary>
