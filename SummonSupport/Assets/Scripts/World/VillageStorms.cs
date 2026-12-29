@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// A village's storms: the creatures of one path at a time march down it on the village. When a storm is cleared,
-/// a quiet countdown shows until the next one; with more players or a higher difficulty several paths can march at
+/// a quiet countdown shows until the next one, which is bigger (BalanceSettings_SO.StormGrowth); with more players or a higher difficulty several paths can march at
 /// once (BalanceSettings_SO.StormDirectionsAtOnce). While a storm marches the village is under attack (its guards
 /// defend it). When the last storm is cleared the village's gates unlock: the way on, and in later villages the way back.
 /// The host runs the storms; the countdown is shared, so every player sees it. Once every player has said they are ready (at an alchemy bench) the
@@ -100,6 +100,7 @@ public class VillageStorms : NetworkBehaviour
         }
 
         float delay = Balance.FirstStormDelay;
+        int stormsBefore = 0;
         List<Storm> marching = new();
         while (waiting.Count > 0)
         {
@@ -115,7 +116,12 @@ public class VillageStorms : NetworkBehaviour
 
             SetCountdown(-1, 0);
             village.SetStormMarching(true);
-            foreach (Storm storm in marching) spawner.SpawnEnemies(storm.Point);
+            foreach (Storm storm in marching)
+            {
+                storm.Point.ExtraPerWave = Balance.StormGrowth(stormsBefore, village.Index);
+                spawner.SpawnEnemies(storm.Point);
+            }
+            stormsBefore++;
             yield return new WaitUntil(() => marching.TrueForAll(storm => storm.Point.Cleared));
             village.SetStormMarching(false);
             delay = Balance.StormCountdown;

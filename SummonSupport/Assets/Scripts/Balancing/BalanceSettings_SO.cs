@@ -277,6 +277,14 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(1)] private int stormWaves = 3;
     [Tooltip("Creatures per wave of a storm, before the difficulty adds some.")]
     [SerializeField, Min(1)] private int stormCreaturesPerWave = 4;
+    [Tooltip("Creatures each wave has more than those of the village's storm before it.")]
+    [SerializeField, Min(0)] private int stormGrowthPerStorm = 1;
+    [Tooltip("Creatures each wave has more for every village before this one.")]
+    [SerializeField, Min(0)] private int stormGrowthPerVillage = 1;
+    [Tooltip("Creatures a storm has besides its waves, that start on its path close to the village as it begins, so the fight starts sooner. All of them march. 0: none.")]
+    [SerializeField, Min(0)] private int stormVanguard = 3;
+    [Tooltip("How far outside the village's edge those start, in metres along the path (never farther than where the storm gathers).")]
+    [SerializeField, Min(0)] private float stormVanguardDistance = 45f;
     [SerializeField, Min(1)] private int stormSecondsPerWave = 15;
     [Tooltip("Extra directions storms march from at once, for each player beyond the first (rounded down).")]
     [SerializeField, Min(0)] private float stormDirectionsPerExtraPlayer = 0f;
@@ -726,6 +734,8 @@ public class BalanceSettings_SO : ScriptableObject
     public int StormWaves => stormWaves;
     public int StormCreaturesPerWave => stormCreaturesPerWave;
     public int StormSecondsPerWave => stormSecondsPerWave;
+    public int StormVanguard => stormVanguard;
+    public float StormVanguardDistance => stormVanguardDistance;
     public float StormPathShare => stormPathShare;
     public int ReturnTripCreatures => returnTripCreatures;
     public float PathRoamStride => pathRoamStride;
@@ -828,6 +838,9 @@ public class BalanceSettings_SO : ScriptableObject
 
     /// <summary>A random time a strafing boss keeps circling one way, in seconds.</summary>
     public float StrafeSwitchSeconds() => UnityEngine.Random.Range(strafeSwitchSecondsMin, Mathf.Max(strafeSwitchSecondsMin, strafeSwitchSecondsMax));
+
+    /// <summary>How many creatures a storm's waves have more than Storm Creatures Per Wave, after so many storms in this village and so many villages.</summary>
+    public int StormGrowth(int stormsBefore, int villagesBefore) => stormsBefore * stormGrowthPerStorm + villagesBefore * stormGrowthPerVillage;
 
     /// <summary>How many directions a village's storms march from at once.</summary>
     public int StormDirectionsAtOnce(int players, Difficulty difficulty) =>

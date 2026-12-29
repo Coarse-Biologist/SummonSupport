@@ -988,6 +988,7 @@ public class WorldGenerator : NetworkBehaviour
             stormPoint.Configure(biome.Creatures, path.Element, 100 - biome.PhysicalShare, biome.PhysicalType,
                 Balance.StormWaves, Balance.StormCreaturesPerWave, Balance.StormSecondsPerWave, path.StormRadius, 1f, home.transform);
             stormPoint.SetRoute(route, Balance.StormPathShare);
+            stormPoint.SetVanguard(Balance.StormVanguard, VanguardSpot(village, path, route, stormPoint.transform.position));
             home.AddPathSpawn(stormPoint);
             villageStorms.Add(new VillageStorms.Storm { Point = stormPoint, Direction = path.Direction });
         }
@@ -1016,6 +1017,18 @@ public class WorldGenerator : NetworkBehaviour
         foreach (Vector3 point in path.Points)
             if (FlatDistance(point, village.Center) > outside) route.Add(OnGround(world, point));
         return route.ToArray();
+    }
+
+    // Where the creatures of a storm that start close to the village do: on the path, Storm Vanguard Distance outside the village's edge.
+    private Vector3 VanguardSpot(VillageLayout village, PathLayout path, Vector3[] route, Vector3 stormSpawn)
+    {
+        foreach (Vector3 point in route)
+        {
+            float outside = FlatDistance(point, village.Center) - village.Radius;
+            if (outside >= Balance.StormVanguardDistance)
+                return FlatDistance(point, village.Center) < FlatDistance(path.StormSpawn, village.Center) ? point : stormSpawn;
+        }
+        return stormSpawn;
     }
 
     // The creatures that come onto a path once its room's chest is opened (Return Trip Creatures), so the way back is

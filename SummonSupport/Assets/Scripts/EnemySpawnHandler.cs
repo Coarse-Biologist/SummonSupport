@@ -64,8 +64,10 @@ public class EnemySpawnHandler : MonoBehaviour
                 List<LivingBeing> marching = new();
                 List<LivingBeing> roaming = new();
 
-                List<Vector3> spawnLocs = GetSpawnLocations(spawnInfo, spawnInfo.MinimumCreaturesPerWave);
+                List<Vector3> spawnLocs = GetSpawnLocations(spawnInfo, spawnInfo.MinimumCreaturesPerWave + spawnInfo.ExtraPerWave);
                 int roamers = spawnInfo.RoamersIn(spawnLocs.Count);
+                if (i == spawnInfo.Waves) // the vanguard comes last, so none of it is picked to roam
+                    for (int v = 0; v < spawnInfo.Vanguard; v++) spawnLocs.Add(Spread(spawnInfo.VanguardSpot, spawnInfo.Radius));
                 foreach (Vector3 loc in spawnLocs)
                 {
                     GameObject SpawnedCreature = Instantiate(spawnInfo.Creatures[UnityEngine.Random.Range(0, spawnInfo.Creatures.Length)], loc, Quaternion.identity);
@@ -127,12 +129,11 @@ public class EnemySpawnHandler : MonoBehaviour
         desiredSpawns += GetNumBasedOnDifficulty();
         List<Vector3> spawnLocs = new();
         for (int i = 0; i < desiredSpawns; i++)
-        {
-            Vector3 origin = spawnInfo.SpawnSpot();
-            spawnLocs.Add(new Vector3(origin.x + GetRandomOffset(radius), origin.y, origin.z + GetRandomOffset(radius)));
-        }
+            spawnLocs.Add(Spread(spawnInfo.SpawnSpot(), radius));
         return spawnLocs;
     }
+
+    private Vector3 Spread(Vector3 origin, float radius) => new(origin.x + GetRandomOffset(radius), origin.y, origin.z + GetRandomOffset(radius));
 
     private float GetRandomOffset(float radius)
     {

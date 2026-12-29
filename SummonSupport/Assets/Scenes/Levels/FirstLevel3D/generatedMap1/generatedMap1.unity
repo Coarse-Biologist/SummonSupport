@@ -1435,7 +1435,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   <Active>k__BackingField: 0
-  <Ramping>k__BackingField: 1
+  <Ramping>k__BackingField: 0
   <RoundsSpawned>k__BackingField: 0
   <SpawnCenter>k__BackingField: {fileID: 0}
   <Difficulty>k__BackingField: 0
