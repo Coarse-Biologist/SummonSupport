@@ -263,6 +263,14 @@ public class CreatureFromMeshSetup : EditorWindow
                 report.AppendLine("No renderers found on the model: hitbox and spawn point were not fitted.");
             else
             {
+                if (bounds.min.x > 0f || bounds.max.x < 0f || bounds.min.z > 0f || bounds.max.z < 0f)
+                {
+                    // Exported away from its scene's origin: the creature would stand and be hit somewhere else than it is seen.
+                    Vector3 aside = new(bounds.center.x, 0f, bounds.center.z);
+                    modelInstance.transform.localPosition -= aside;
+                    bounds.center -= aside;
+                    report.AppendLine($"The model was exported {aside.magnitude:F1} away from its origin; moved over it.");
+                }
                 if (groundModel)
                 {
                     modelInstance.transform.localPosition -= new Vector3(0f, bounds.min.y, 0f);
