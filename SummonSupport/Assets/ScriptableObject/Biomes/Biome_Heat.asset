@@ -126,5 +126,4 @@ MonoBehaviour:
   <PhysicalType>k__BackingField: 3
   <Notes>k__BackingField:
   - "Someone's research notes...\n\nHow heat hastens a reaction:\nk = A \u00b7 e<sup>\u2212E/(RT)</sup>\nln(k<sub>2</sub>/k<sub>1</sub>) = (E/R) \u00b7 (1/T<sub>1</sub> \u2212 1/T<sub>2</sub>)\n\nWhence: only what strikes with energy E reacts. That share is e<sup>\u2212E/(RT)</sup>.\nTake ln at both temperatures and subtract. A falls away.\nT is counted from absolute zero."
-  - Your eyes tired from reading or weeping?
   <VillagerLore>k__BackingField: []
