@@ -260,14 +260,15 @@ public static class AbilityVfx
     static ElementPalette MarkerPalette(LivingBeing player)
     {
         AbilityVfxSettings s = Settings;
-        Color yellow = s != null ? s.CommandMarkerColor : new Color(1f, 0.82f, 0.2f);
-        ElementPalette palette = new(yellow, yellow, yellow, yellow, s != null ? s.CommandMarkerGlow : 0.8f);
+        float glow = s != null ? s.CommandMarkerGlow : 0.45f; // dims the colours: the palettes' own glow only goes up from bright
+        Color yellow = (s != null ? s.CommandMarkerColor : new Color(1f, 0.82f, 0.2f)) * glow;
+        ElementPalette palette = new(yellow, yellow, yellow, yellow, 0.5f);
         Element element = player != null ? player.GetHighestAffinity(out _, s != null ? s.CommandMarkerAffinity : 20f) : Element.None;
         GradientLibraryAsset library = SetupManager.Instance != null ? SetupManager.Instance.colorGradientLibrary : null;
         Gradient gradient = element != Element.None && library != null ? library.GetGradientByElement(element) : null;
         if (gradient == null) return palette;
-        palette.Accent = Bright(gradient.Evaluate(0.25f));
-        palette.Light = Bright(gradient.Evaluate(0.75f));
+        palette.Accent = Bright(gradient.Evaluate(0.25f)) * glow;
+        palette.Light = Bright(gradient.Evaluate(0.75f)) * glow;
         return palette;
     }
 

@@ -70,9 +70,9 @@ public static class VfxTemplates
     }
 
     /// <summary>Shared materials: one per (shape, pixel count, blend), created once and reused by every instance.</summary>
-    static Material GetMaterial(float shape, float pixels, bool additive, float thickness = 0.2f)
+    static Material GetMaterial(float shape, float pixels, bool additive, float thickness = 0.2f, float whiteness = 0.35f)
     {
-        string key = $"{shape}_{pixels}_{additive}_{thickness}";
+        string key = $"{shape}_{pixels}_{additive}_{thickness}_{whiteness}";
         if (materials.TryGetValue(key, out Material cached) && cached != null) return cached;
 
         Material material = new(GetShader())
@@ -84,7 +84,7 @@ public static class VfxTemplates
         material.SetFloat("_Shape", shape);
         material.SetFloat("_Pixels", pixels);
         material.SetFloat("_Bands", 3);
-        material.SetFloat("_LightMix", 0.35f);
+        material.SetFloat("_LightMix", whiteness);
         material.SetFloat("_Thickness", thickness);
         material.SetFloat("_Intensity", additive ? 2f : 1f);
         material.SetFloat("_SrcBlend", additive ? (float)BlendMode.One : (float)BlendMode.SrcAlpha);
@@ -453,7 +453,7 @@ public static class VfxTemplates
         VfxTone[] tones = { VfxTone.Mid, VfxTone.Accent, VfxTone.Light };
         for (int i = 0; i < tones.Length; i++)
         {
-            ParticleSystem ring = b.Add($"Ring{i + 1}", GetMaterial(Ring, 40, true, 0.12f), tones[i], true);
+            ParticleSystem ring = b.Add($"Ring{i + 1}", GetMaterial(Ring, 40, true, 0.12f, whiteness: 0.08f), tones[i], true);
             ring.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.Local; // flat on what it marks
             var main = ring.main;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;

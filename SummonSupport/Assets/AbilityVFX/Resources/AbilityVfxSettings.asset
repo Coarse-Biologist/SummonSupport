@@ -23,7 +23,7 @@ MonoBehaviour:
   CameraShakeAmplitude: 0.35
   CommandMarker: 1
   CommandMarkerColor: {r: 1, g: 0.82, b: 0.2, a: 1}
-  CommandMarkerGlow: 0.8
+  CommandMarkerGlow: 0.45
   CommandMarkerAffinity: 20
   CommandMarkerDistance: 1
   ParticleCountScale: 1

@@ -49,7 +49,7 @@ public static class CommandMinion
         if (Recipients().Count > 0)
         {
             LivingBeing being = hit.collider.GetComponentInParent<LivingBeing>();
-            if (being != null) AbilityVfx.MarkCommandedBeing(PlayerStats.Instance, being);
+            if (being != null && being is not HouseStats) AbilityVfx.MarkCommandedBeing(PlayerStats.Instance, being);
             else AbilityVfx.MarkCommandedPoint(PlayerStats.Instance, loc, hit.normal);
         }
 
