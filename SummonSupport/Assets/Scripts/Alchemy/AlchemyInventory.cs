@@ -172,11 +172,13 @@ public class AlchemyInventory : MonoBehaviour
     #endregion
 
     #region Tools
-    public void GainTool(AlchemyTool tool)
+    /// <summary>Adds the tool; false if it was known already.</summary>
+    public bool GainTool(AlchemyTool tool)
     {
-        if (knownTools.Contains(tool)) return;
+        if (knownTools.Contains(tool)) return false;
         knownTools.Add(tool);
         if (IsLocal) ApplyToolScaling();
+        return true;
     }
 
     /// <summary>

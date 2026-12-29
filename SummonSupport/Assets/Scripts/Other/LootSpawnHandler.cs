@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using SummonSupportEvents;
 using UnityEngine;
 
@@ -31,6 +32,8 @@ public class LootSpawnHandler : MonoBehaviour
     // Loot prefabs by the index sent over the network: ethers, then organs, then the core.
     private GameObject[] lootPrefabs;
     private const int FirstOrganIndex = 3;
+    private const float ToolDropDistance = 3f; // past the scattered loot (1.5 m) and its size
+    private const float ToolDropSpacing = 1.5f;
 
     private uint nextLootId;
     private readonly Dictionary<uint, GameObject> lootById = new();
@@ -98,6 +101,45 @@ public class LootSpawnHandler : MonoBehaviour
     {
         RollKnowledge(element, affinityValue);
         SpawnDrops(drops);
+    }
+
+    /// <summary>
+    /// Host side: stands up to <paramref name="count"/> alchemy tools on either side of <paramref name="position"/> (along
+    /// <paramref name="sideways"/>), clear of the loot dropped there. They stay at that height, without physics: a village's
+    /// ground is gone while the party is in another, and they would fall. They are picked at
+    /// random from those the host's player doesn't know and that don't wait to be found already. Online, once that player
+    /// knows them all, any tool can drop: others in the party may still lack it. Returns the drops, for the caller to share.
+    /// </summary>
+    public LootDropData[] DropTools(Vector3 position, Vector3 sideways, int count)
+    {
+        HashSet<AlchemyTool> lyingAbout = new();
+        foreach (GameObject loot in lootById.Values)
+            if (loot != null && loot.TryGetComponent(out LootableTool lying)) lyingAbout.Add(lying.tool);
+
+        List<AlchemyTool> unknown = new();
+        List<AlchemyTool> known = new();
+        foreach (AlchemyTool tool in (AlchemyTool[])System.Enum.GetValues(typeof(AlchemyTool)))
+            if (!lyingAbout.Contains(tool)) (AlchemyInventory.Local.KnownTools.Contains(tool) ? known : unknown).Add(tool);
+        List<AlchemyTool> candidates = unknown.Count == 0 && NetworkSession.IsOnline ? known : unknown;
+
+        List<LootDropData> drops = new();
+        while (drops.Count < count && candidates.Count > 0)
+        {
+            int pick = Random.Range(0, candidates.Count);
+            // One to the right, one to the left, then the next pair farther out.
+            float side = (drops.Count % 2 == 0 ? 1f : -1f) * (ToolDropDistance + drops.Count / 2 * ToolDropSpacing);
+            drops.Add(new LootDropData
+            {
+                lootId = ++nextLootId,
+                position = position + sideways * side,
+                isTool = true,
+                tool = candidates[pick],
+            });
+            candidates.RemoveAt(pick);
+        }
+        LootDropData[] dropArray = drops.ToArray();
+        SpawnDrops(dropArray);
+        return dropArray;
     }
 
     private void RollKnowledge(Element strongestElement, float value)
@@ -192,6 +234,7 @@ public class LootSpawnHandler : MonoBehaviour
 
     private GameObject SpawnDrop(LootDropData drop)
     {
+        if (drop.isTool) return SpawnTool(drop);
         if (drop.prefabIndex < 0 || drop.prefabIndex >= lootPrefabs.Length || lootPrefabs[drop.prefabIndex] == null) return null;
 
         GameObject instance = Instantiate(lootPrefabs[drop.prefabIndex], drop.position, Quaternion.identity);
@@ -228,6 +271,17 @@ public class LootSpawnHandler : MonoBehaviour
         return instance;
     }
 
+    private GameObject SpawnTool(LootDropData drop)
+    {
+        LootableTool prefab = GameCatalog.Current.ToolPrefabFor(drop.tool);
+        if (prefab == null) return null;
+        LootableTool instance = Instantiate(prefab, drop.position, Quaternion.identity);
+        instance.tool = drop.tool;
+        lootById[drop.lootId] = instance.gameObject;
+        idByLoot[instance.gameObject] = drop.lootId;
+        return instance.gameObject;
+    }
+
     /// <summary>The network id of a dropped loot object, if it was dropped by an enemy.</summary>
     public bool TryGetLootId(GameObject loot, out uint lootId)
     {
@@ -241,7 +295,8 @@ public class LootSpawnHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Removes a dropped loot object and adds it to this machine's player's inventory.
+    /// Adds a dropped loot object to this machine's player's inventory, and takes it off the ground (an alchemy tool
+    /// stays standing: LootableTool).
     /// Online, every machine calls this when any player picks the loot up.
     /// </summary>
     public void CollectLoot(uint lootId)

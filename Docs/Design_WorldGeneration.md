@@ -214,8 +214,12 @@ The difficulty picked at game start still adds creatures and levels, as before.
 - **`LootChest`** (on the room chest prefab) opens once, for everyone:
   - The host drops `RoomLootDrops` rolls of ether, organs and cores of the room's element through
     `LootSpawnHandler.DropLoot`. Defeat loot now goes through the same method.
-  - Every player present gets their own random rewards: `RoomUpgrades` bench upgrades, `RoomAbilityMods`
-    ability mods on their own abilities, and `RoomTools` alchemy tools.
+  - It also drops `RoomTools` alchemy tools the host's player doesn't know yet (`LootSpawnHandler.DropTools`), which
+    stay standing by the chest: whoever touches one, everyone knows the tool, and anyone can examine it (its message is
+    in `Resources/Lore`, *Tool Messages*). Their prefabs are made from meshes with
+    *SummonSupport > Alchemy > Set Up Tools From Meshes*; a tool without a mesh drops as the generic `ToolPrefab`.
+  - Every player present gets their own random rewards: `RoomUpgrades` bench upgrades and `RoomAbilityMods`
+    ability mods on their own abilities.
 - **`LoreNote`** (it replaced the lore tablets): handwritten notes lying in the villages, the elemental rooms and the
   boss arenas, read in the dialogue box. Every machine places its own from the seed. The owner writes their text:
   `Notes` on each `Biome_SO` (rooms), and `Notes` and `ArenaNotes` per village in `Resources/Lore`.

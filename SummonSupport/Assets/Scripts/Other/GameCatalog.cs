@@ -56,6 +56,20 @@ public class GameCatalog : ScriptableObject
     public Ability EnemyDefaultAttack;
     public ElementCategories[] EnemyEntries;
 
+    [Header("Alchemy tools")]
+    [Tooltip("What a dropped tool looks like while it has no prefab of its own.")]
+    [SerializeField] private LootableTool genericToolPrefab;
+    [Tooltip("Filled by SummonSupport > Alchemy > Set Up Tools From Meshes.")]
+    [SerializeField] private List<LootableTool> toolPrefabs = new();
+
+    /// <summary>What stands in the world for this tool: its own prefab, or the generic one (whose tool the caller sets).</summary>
+    public LootableTool ToolPrefabFor(AlchemyTool tool)
+    {
+        foreach (LootableTool prefab in toolPrefabs)
+            if (prefab != null && prefab.tool == tool) return prefab;
+        return genericToolPrefab;
+    }
+
     #endregion
 
     #region Finding the catalog

@@ -38,4 +38,45 @@ MonoBehaviour:
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 4.)'
   <VillagerNames>k__BackingField: []
+  toolMessages:
+  - Tool: 0
+    Message: 'The rim is stained in rings, one for every time someone nearly got it right.'
+  - Tool: 1
+    Message: 'Even empty, the scales lean a little. Someone weighed something here that did not want to be weighed.'
+  - Tool: 2
+    Message: 'The mercury has stopped at a temperature nothing living should have.'
+  - Tool: 3
+    Message: 'It has settled on STORM, and nothing will move it from there.'
+  - Tool: 4
+    Message: 'One drop at a time. Whoever used this was patient. Or afraid.'
+  - Tool: 5
+    Message: 'It measures amounts too small to see. Someone was certain those were the ones that mattered.'
+  - Tool: 6
+    Message: 'The line on its neck was scratched in by hand, then corrected, then corrected again.'
+  - Tool: 7
+    Message: 'The handle is worn smooth. Someone spent years looking closely, and never once looked up.'
+  - Tool: 8
+    Message: 'It is still wound tight. Whatever it was meant to set in motion has not happened yet.'
+  - Tool: 9
+    Message: 'Something was strained out of something else. Only one of the two was kept.'
+  - Tool: 10
+    Message: 'Spin anything fast enough and it comes apart into what it is made of. The scratches inside suggest it was not only used for liquids.'
+  - Tool: 11
+    Message: 'Someone was focusing light in a very very delicate way...'
+  - Tool: 12
+    Message: 'Lens upon lens upon lens. At the bottom of them all, something was looking back.'
+  - Tool: 13
+    Message: 'It shows only what scatters the light. Everything else stays dark, and there is a great deal of everything else.'
+  - Tool: 14
+    Message: 'It makes the invisible visible by the time light loses passing through it. Someone needed to see a thing without killing it first.'
+  - Tool: 15
+    Message: 'No light at all in this one. Someone wanted to see right through things.'
+  - Tool: 16
+    Message: 'Every surface, mapped in shades of grey. The last sample is still inside. It has a face.'
+  - Tool: 17
+    Message: 'Your teeth hum when you stand near it. Something inside is still listening.'
+  - Tool: 18
+    Message: 'It tears things apart to learn what they weigh. The notes beside it list ingredients. Some of them are names.'
+  - Tool: 19
+    Message: 'Colours climb the paper, each leaving the others behind. Someone was taking a creature apart, one shade at a time.'
   <BusyLine>k__BackingField: Not now! Run!

@@ -39,6 +39,9 @@ using UnityEngine.UIElements;
 /// what its party learned, its player's skill points and what its dialogue box says. A client started later, with a
 /// longer -mpDelay, should have both lessons, once. Every status line also logs the frame times.
 ///
+/// -mpTool name (offline): the player starts knowing every other alchemy tool, so the first room chest drops this
+/// one. Whoever opens a chest then walks up to its tool and examines it (TOOLS lines, and pictures next to the log).
+///
 /// -mpPlay (with a generated world): every machine's player plays the first village's storms (MultiplayerSmokeTest.Play).
 /// </summary>
 public partial class MultiplayerSmokeTest : MonoBehaviour
@@ -223,6 +226,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             Log("client started");
             yield return new WaitForSecondsRealtime(10f);
             UseSharedSystems();
+            yield return FindATool();
             yield return new WaitForSecondsRealtime(hold);
             PauseGameHandler.RequestPauseMenu(true);
             Log("client asked to pause");
@@ -246,6 +250,9 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         LootChest chest = player == null ? null : Nearest(FindObjectsByType<LootChest>(FindObjectsSortMode.None), player.transform.position);
         if (chest != null)
         {
+            if (System.Enum.TryParse(ArgValue(System.Environment.GetCommandLineArgs(), "-mpTool"), out AlchemyTool wanted))
+                foreach (AlchemyTool other in System.Enum.GetValues(typeof(AlchemyTool)))
+                    if (other != wanted) AlchemyInventory.Local.GainTool(other);
             chest.Interact(player.gameObject);
             Log($"client opened chest at {chest.transform.position}");
         }
@@ -261,6 +268,46 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             AlchemyHandler.Instance.RestoreSavedMinion(new MinionData { profile = profile, location = player.transform.position + Vector3.forward * 2f, rotation = Quaternion.identity });
             Log("client asked for a minion");
         }
+    }
+
+    // Once a room chest was opened: walks the player up to the alchemy tool it dropped, which every machine's player should
+    // then know, and examines it. It should stay where it is. Pictures of both are saved next to the log.
+    private static IEnumerator FindATool()
+    {
+        yield return new WaitForSecondsRealtime(3f); // a client waits for the host to open the chest
+        PlayerStats player = PlayerStats.Instance;
+        LootableTool tool = player == null ? null : FindFirstObjectByType<LootableTool>();
+        if (tool == null)
+        {
+            Log("TOOLS FAIL no tool to find");
+            yield break;
+        }
+        Log($"{ToolStatus()} before finding {tool.name}");
+        // From the middle of the room (the camera behind the player is inside it too), past the tool rather than in front of it.
+        LootChest chest = Nearest(FindObjectsByType<LootChest>(FindObjectsSortMode.None), tool.transform.position);
+        Vector3 outward = Vector3.Project(tool.transform.position - chest.transform.position, chest.transform.right).normalized;
+        player.GetComponent<PlayerMovement>().Teleport(tool.transform.position - outward * 0.7f - chest.transform.forward * 1.1f, Quaternion.LookRotation(outward));
+        yield return new WaitForSecondsRealtime(0.6f);
+        ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"tool-found-{role}.png"));
+        yield return new WaitForSecondsRealtime(1.4f);
+        bool known = tool != null && AlchemyInventory.Local.KnownTools.Contains(tool.tool);
+        Log($"{ToolStatus()} after finding it{(known ? "" : " FAIL it is gone or not known")}");
+        if (tool == null) yield break;
+
+        tool.Interact(player.gameObject);
+        yield return new WaitForSecondsRealtime(4f);
+        ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"tool-message-{role}.png"));
+        Log($"TOOLS examined {tool.tool}: saying={UI_DocHandler.Instance.Dialogue.IsSaying(tool)}");
+        yield return new WaitForSecondsRealtime(0.5f);
+    }
+
+    // The tools this machine's player knows and those on the ground.
+    private static string ToolStatus()
+    {
+        LootableTool[] lying = FindObjectsByType<LootableTool>(FindObjectsSortMode.None);
+        string ground = string.Join(" ", lying.Select(t => $"{t.name}={t.tool}@{t.transform.position:F1}"));
+        string known = AlchemyInventory.Local == null ? "" : string.Join(",", AlchemyInventory.Local.KnownTools);
+        return $"TOOLS known=[{known}] bonus={AlchemyHandler.ToolBonus:F2} onGround=[{ground}]";
     }
 
     // Host or offline: once a storm's enemies are about, puts one by a cottage, and logs what it goes for (the cottage,
@@ -688,6 +735,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             // Offline, the one player opens a chest and a door here.
             yield return new WaitForSecondsRealtime(3f);
             UseSharedSystems();
+            yield return FindATool();
         }
         GuardStats guard = Nearest(GuardStats.All.ToArray(), PlayerStats.Instance.transform.position);
         if (guard != null)
@@ -858,6 +906,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             LootChest[] chests = FindObjectsByType<LootChest>(FindObjectsSortMode.None);
             int creatures = FindObjectsByType<NetworkCreature>(FindObjectsSortMode.None).Count(c => c.GetComponent<EnemyStats>() != null);
             IReadOnlyList<GuardStats> guards = GuardStats.All;
+            Log(ToolStatus());
             Log($"GUARDS count={guards.Count} awake={guards.Count(g => g.GetComponent<AIStateHandler>().enabled)} onDuty={guards.Count(g => g.OnDuty)} " +
                 $"down={guards.Count(g => g.Dead)} following={guards.Count(g => g.FollowedPlayer != null)}");
             // What the enemies here are after: cottages and villagers are targets as players are.

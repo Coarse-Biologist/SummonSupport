@@ -6,10 +6,11 @@ using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
-/// The chest in an elemental room. It opens once, for everyone. The host drops loot of the room's element around it
-/// (LootSpawnHandler.DropLoot), shared with every machine like an enemy's; and every player present gets their own
-/// random rewards: bench upgrades, ability mods on their own abilities, and alchemy tools (the amounts are in the
-/// balance settings). Opening it also brings creatures onto the room's path for the way back (its return trip).
+/// The chest in an elemental room. It opens once, for everyone. The host drops loot of the room's element and alchemy
+/// tools around it (LootSpawnHandler.DropLoot, DropTools), shared with every machine like an enemy's: whoever touches
+/// one, everyone gets it. And every player present gets their own random rewards: bench upgrades and ability mods on
+/// their own abilities (the amounts are in the balance settings). Opening it also brings creatures onto the room's path
+/// for the way back (its return trip).
 /// </summary>
 public class LootChest : NetworkBehaviour, I_Interactable
 {
@@ -88,10 +89,14 @@ public class LootChest : NetworkBehaviour, I_Interactable
         if (returnTrip != null) EventDeclarer.SpawnEnemies?.Invoke(returnTrip);
     }
 
-    // Host or offline: the room's loot, around the chest.
-    private LootDropData[] DropLoot() =>
-        LootSpawnHandler.Instance.DropLoot(transform.position + transform.forward * 1.5f, element,
+    // Host or offline: the room's loot and tools, in front of the chest.
+    private LootDropData[] DropLoot()
+    {
+        Vector3 position = transform.position + transform.forward * 1.5f;
+        LootDropData[] loot = LootSpawnHandler.Instance.DropLoot(position, element,
             Balance.RoomLootAffinity, Balance.RoomLootStrength, Balance.RoomLootStrength, Balance.RoomLootDrops);
+        return loot.Concat(LootSpawnHandler.Instance.DropTools(position, transform.right, Balance.RoomTools)).ToArray();
+    }
 
     [Rpc(SendTo.NotServer)]
     private void ShareLootRpc(LootDropData[] drops) =>
@@ -134,9 +139,6 @@ public class LootChest : NetworkBehaviour, I_Interactable
         for (int i = 0; i < Balance.RoomAbilityMods; i++)
             if (TryGrantAbilityMod(player, out string mod)) gained.Add(mod);
 
-        for (int i = 0; i < Balance.RoomTools; i++)
-            if (TryGrantTool(out AlchemyTool tool)) gained.Add(GeneralFunctions.GetCleanEnumString(tool));
-
         if (gained.Count > 0) FloatingInfoHandler.Instance.DisplayGoldenLetters($"+ {string.Join(", ", gained)}", 3f);
     }
 
@@ -155,17 +157,6 @@ public class LootChest : NetworkBehaviour, I_Interactable
         AbilityModTypes modType = modTypes[UnityEngine.Random.Range(0, modTypes.Count)];
         modHandler.RequestModAttribute(ability, modType, AbilityModHandler.GetModIncrementValue(modType));
         description = $"{ability.Name} {GeneralFunctions.GetCleanEnumString(modType)}";
-        return true;
-    }
-
-    private static bool TryGrantTool(out AlchemyTool tool)
-    {
-        List<AlchemyTool> unknown = new();
-        foreach (AlchemyTool candidate in (AlchemyTool[])Enum.GetValues(typeof(AlchemyTool)))
-            if (!AlchemyInventory.Local.KnownTools.Contains(candidate)) unknown.Add(candidate);
-        tool = unknown.Count > 0 ? unknown[UnityEngine.Random.Range(0, unknown.Count)] : default;
-        if (unknown.Count == 0) return false;
-        AlchemyInventory.Local.GainTool(tool);
         return true;
     }
 

@@ -14,4 +14,7 @@ public struct LootDropData : INetworkSerializeByMemcpy
     public AlchemyLoot material;
     /// <summary>Whether <see cref="material"/> replaces the prefab's own material (organs and cores).</summary>
     public bool setMaterial;
+    /// <summary>An alchemy tool (<see cref="tool"/>, its prefab from the GameCatalog) rather than one of the loot prefabs.</summary>
+    public bool isTool;
+    public AlchemyTool tool;
 }

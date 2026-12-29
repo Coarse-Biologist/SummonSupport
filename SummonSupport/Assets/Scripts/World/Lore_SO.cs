@@ -6,7 +6,7 @@ using UnityEngine;
 /// about the village and its boss arena, and the villagers' names. What villagers say of the elements, and the notes in
 /// the elements' rooms, are the biomes' (Biome_SO.VillagerLore, Biome_SO.Notes).
 /// A village's villagers each say one line, dealt from its village's lines and the lore of the elements of its paths.
-/// It also sets how fast whatever is said in the dialogue box is written out (DialogueBox.Say).
+/// It also holds what each alchemy tool says when it is examined (LootableTool), and sets how fast whatever is said in the dialogue box is written out (DialogueBox.Say).
 /// </summary>
 [CreateAssetMenu(fileName = ResourceName, menuName = "World/Lore")]
 public class Lore_SO : ScriptableObject
@@ -42,11 +42,30 @@ public class Lore_SO : ScriptableObject
         [TextArea(3, 10)] public string[] ArenaNotes = new string[0];
     }
 
+    [Serializable]
+    public class ToolLore
+    {
+        public AlchemyTool Tool;
+        [Tooltip("What the player reads when they examine the tool.")]
+        [TextArea(2, 6)] public string Message = "";
+    }
+
     [field: Tooltip("One per village, in the order the party reaches them: village 1 first.")]
     [field: SerializeField] public VillageLore[] Villages { get; private set; } = new VillageLore[0];
 
     [field: Tooltip("The villagers' names, picked by each villager's looks.")]
     [field: SerializeField] public string[] VillagerNames { get; private set; } = new string[0];
+
+    [Tooltip("What each alchemy tool standing in the world says when a player examines it. A tool without a message says nothing.")]
+    [SerializeField] private ToolLore[] toolMessages = new ToolLore[0];
+
+    /// <summary>What the tool says when it is examined, or null.</summary>
+    public string ToolMessage(AlchemyTool tool)
+    {
+        foreach (ToolLore lore in toolMessages)
+            if (lore.Tool == tool) return lore.Message;
+        return null;
+    }
 
     [field: Header("Speech")]
     [field: Tooltip("Seconds per letter while what is said (villagers, guards, notes, the player, finished quests) is written out in the dialogue box.")]
