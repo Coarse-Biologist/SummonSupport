@@ -108,3 +108,31 @@
     border-top-color: rgb(255, 235, 4);
     border-bottom-color: rgb(255, 235, 4);
 }
+
+/* The HUD fades out behind an open menu (UI_DocHandler.SetMenuOpen). The minions' bars stay faintly there, because a
+   click selects a minion for orders and the cursor is only free in a menu. */
+.hud-bars,
+#MainUI,
+#CraftingUI {
+    transition-property: opacity;
+    transition-duration: 250ms;
+}
+
+.menu-open .hud-bars {
+    opacity: 0;
+}
+
+.menu-open .hud-bars--clickable {
+    opacity: 0.35;
+}
+
+.menu-open .hud-bars--clickable:hover {
+    opacity: 1;
+}
+
+/* Behind a tutorial line everything else does (UI_DocHandler.SetTutorialLineShown). */
+.tutorial-line #MainUI,
+.tutorial-line #CreatureBars,
+.tutorial-line #CraftingUI {
+    opacity: 0;
+}

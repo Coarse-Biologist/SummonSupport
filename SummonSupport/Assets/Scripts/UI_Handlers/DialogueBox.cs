@@ -11,6 +11,7 @@ using UnityEngine.UIElements;
 /// said (villagers, guards, notes, the player, quests) is said over the game, one after another, each line
 /// going by itself a moment after it is written (Say), timed by the Lore asset (Lore_SO.Current). News that outdates
 /// what the same speaker is saying takes its place (SayLatest).
+/// A note can be skipped with its Skip button or the interact key, which does nothing else meanwhile (TakesInteract).
 /// What is said can hold rich text tags (e.g. &lt;color=#B878FF&gt;), which are never seen half written.
 /// It is the game UI's (UI_DocHandler.Dialogue) and runs on the UI's clock. The pause menu, which uses the same side of
 /// the screen, holds it back until it closes (HoldBack).
@@ -20,6 +21,7 @@ public class DialogueBox
     private const long TickMilliseconds = 16;
     private const string DimmedClass = "dialogue-overlay--dimmed";
     private const string LongClass = "dialogue-box--long";
+    private const string SkipPrompt = "{Interact}: Skip";
     private const int LongLetters = 180; // from here on, what is said gets a wider box and smaller letters to fit the screen
     private static readonly char[] TagMarks = { '<', '>' };
 
@@ -28,8 +30,10 @@ public class DialogueBox
     private readonly Label speakerLabel;
     private readonly Label lineLabel;
     private readonly Button continueButton;
+    private readonly Button skipButton;
+    private readonly PlayerInputActions input = new(); // for the interact key, which skips
     private readonly IVisualElementScheduledItem writing;
-    private readonly Queue<(object speaker, string name, string text)> waiting = new(); // Say's lines, in turn
+    private readonly Queue<(object speaker, string name, string text, bool canSkip)> waiting = new(); // Say's lines, in turn
 
     private string words = "";
     private readonly List<int> letterEnds = new(); // where in the words each letter ends, tags left out
@@ -40,11 +44,27 @@ public class DialogueBox
     private float continueDelay; // Ask: how long after the words are written Continue can be pressed, so a held key skips nothing
     private float staySeconds;   // Say: how long the words stay up once written
     private Action onContinue;   // Ask's; null for Say
+    private bool canSkip;
+    private bool skipKeyHeld;    // the press that skipped has not been let go yet
 
     /// <summary>Who is speaking (as given to Say or Ask) while the box is up; null while it is not.</summary>
     public object Speaker { get; private set; }
 
     private bool Asking => onContinue != null;
+    /// <summary>
+    /// Whether the interact key is the box's now: something that can be skipped is up, or the press that skipped it is
+    /// still held, which would otherwise read the same note again.
+    /// </summary>
+    public bool TakesInteract
+    {
+        get
+        {
+            if (skipKeyHeld && !input.Player.Interact.IsPressed()) skipKeyHeld = false;
+            return skipKeyHeld || Skippable;
+        }
+    }
+
+    private bool Skippable => canSkip && Speaker != null && !HeldBack;
     private bool Written => writtenAt >= 0f;
     private bool HeldBack => heldSince >= 0f;
 
@@ -56,19 +76,26 @@ public class DialogueBox
         Label speaker = overlay?.Q<Label>("DialogueSpeaker");
         Label line = overlay?.Q<Label>("DialogueLine");
         Button continueButton = overlay?.Q<Button>("DialogueContinue");
-        if (box != null && speaker != null && line != null && continueButton != null) return new DialogueBox(overlay, box, speaker, line, continueButton);
-        Debug.LogError("The game UI has no DialogueOverlay with a DialogueBox, DialogueSpeaker, DialogueLine and DialogueContinue (GamePlayUI.uxml).");
+        Button skipButton = overlay?.Q<Button>("DialogueSkip");
+        if (box != null && speaker != null && line != null && continueButton != null && skipButton != null)
+            return new DialogueBox(overlay, box, speaker, line, continueButton, skipButton);
+        Debug.LogError("The game UI has no DialogueOverlay with a DialogueBox, DialogueSpeaker, DialogueLine, DialogueContinue and DialogueSkip (GamePlayUI.uxml).");
         return null;
     }
 
-    private DialogueBox(VisualElement overlay, VisualElement box, Label speakerLabel, Label lineLabel, Button continueButton)
+    private DialogueBox(VisualElement overlay, VisualElement box, Label speakerLabel, Label lineLabel, Button continueButton, Button skipButton)
     {
         this.overlay = overlay;
         this.box = box;
         this.speakerLabel = speakerLabel;
         this.lineLabel = lineLabel;
         this.continueButton = continueButton;
+        this.skipButton = skipButton;
         continueButton.clicked += Continue;
+        skipButton.clicked += Skip;
+        input.Player.Interact.performed += _ => SkipWithKey();
+        input.Player.Interact.Enable();
+        overlay.RegisterCallback<DetachFromPanelEvent>(_ => input.Player.Interact.Disable());
         box.RegisterCallback<PointerDownEvent>(_ => FinishWriting());
         writing = overlay.schedule.Execute(Write).Every(TickMilliseconds);
         writing.Pause();
@@ -82,6 +109,7 @@ public class DialogueBox
     {
         this.continueDelay = continueDelay;
         this.onContinue = onContinue;
+        canSkip = false;
         Begin(speaker, speakerName, text, letterSeconds, true);
     }
 
@@ -89,11 +117,12 @@ public class DialogueBox
     /// Shows what a speaker says over the game, written out and then gone by itself (Lore_SO's timing). While the box
     /// is busy it waits its turn; a speaker already saying something, or waiting to, is not heard twice.
     /// </summary>
-    public void Say(object speaker, string speakerName, string text)
+    /// <param name="canSkip">Whether the player can send it away before its time (a note).</param>
+    public void Say(object speaker, string speakerName, string text, bool canSkip = false)
     {
         if (string.IsNullOrEmpty(text) || IsSaying(speaker)) return;
-        if (Speaker != null) waiting.Enqueue((speaker, speakerName, text));
-        else SayNow(speaker, speakerName, text);
+        if (Speaker != null) waiting.Enqueue((speaker, speakerName, text, canSkip));
+        else SayNow(speaker, speakerName, text, canSkip);
     }
 
     /// <summary>
@@ -106,7 +135,7 @@ public class DialogueBox
         if (Speaker == speaker)
         {
             bool sameName = speakerLabel.text == speakerName;
-            SayNow(speaker, speakerName, text);
+            SayNow(speaker, speakerName, text, false);
             if (sameName) FinishWriting();
             return;
         }
@@ -162,13 +191,14 @@ public class DialogueBox
         onContinue = null;
         if (waiting.Count > 0)
         {
-            var (speaker, name, text) = waiting.Dequeue();
-            SayNow(speaker, name, text);
+            var (speaker, name, text, skippable) = waiting.Dequeue();
+            SayNow(speaker, name, text, skippable);
         }
     }
 
-    private void SayNow(object speaker, string speakerName, string text)
+    private void SayNow(object speaker, string speakerName, string text, bool canSkip)
     {
+        this.canSkip = canSkip;
         staySeconds = Lore_SO.Current.StaySeconds;
         Begin(speaker, speakerName, text, Lore_SO.Current.LetterSeconds, false);
     }
@@ -184,6 +214,8 @@ public class DialogueBox
         lineLabel.text = "";
         continueButton.style.display = dimmed ? DisplayStyle.Flex : DisplayStyle.None;
         continueButton.style.visibility = Visibility.Hidden;
+        skipButton.style.display = canSkip ? DisplayStyle.Flex : DisplayStyle.None;
+        if (canSkip) skipButton.SetPrompt(SkipPrompt);
         overlay.EnableInClassList(DimmedClass, dimmed);
         box.EnableInClassList(LongClass, letterEnds.Count >= LongLetters);
         // Over the game, clicks go through the screen around the box.
@@ -252,6 +284,18 @@ public class DialogueBox
     {
         if (!Asking || !Written || Time.unscaledTime - writtenAt < continueDelay) return;
         onContinue.Invoke();
+    }
+
+    private void Skip()
+    {
+        if (Skippable) Hide();
+    }
+
+    private void SkipWithKey()
+    {
+        if (!Skippable) return;
+        skipKeyHeld = true;
+        Hide();
     }
 
     private static bool ContinuePressed()

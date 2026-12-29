@@ -130,6 +130,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         HideInteractionOption();
         TogglePlayerUsingUI(true, player.GetComponent<AnimationControllerScript>());
         craftingUI.style.display = DisplayStyle.Flex;
+        UI_DocHandler.Instance.SetMenuOpen(this, true);
         screens.Clear();
         drawnScreen = null;
         Open(MainMenu());
@@ -142,6 +143,7 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
         drawnScreen = null;
         ClearPanels(true);
         craftingUI.style.display = DisplayStyle.None;
+        UI_DocHandler.Instance.SetMenuOpen(this, false);
         UnityEngine.Cursor.lockState = CursorLockMode.Locked;
         UnityEngine.Cursor.visible = false;
         if (TryGetComponent(out AlchemyObjectInteraction potions)) potions.PutPotionsAway();

@@ -25,10 +25,6 @@ public class TutorialDirector : MonoBehaviour
     [Tooltip("Shown in place of a Craft Minion step's hint while the bench is closed.")]
     [SerializeField] private string openBenchHint = "{Interact} to use the bench";
 
-    // The game UI that fades out while the dialogue box shows a line (GamePlayUI.uxml), and how long the fade takes.
-    private static readonly string[] FadedUINames = { "MainUI", "CreatureBars", "CraftingUI" };
-    private const int FadeMilliseconds = 250;
-
     private readonly Dictionary<string, TutorialMarker> markers = new();
     private AlchemyBenchUI bench;
     private TutorialRemains remains;
@@ -36,13 +32,11 @@ public class TutorialDirector : MonoBehaviour
     private DialogueBox dialogue;
     private Label hintLabel;
     private string shownHint;
-    private readonly List<VisualElement> fadedUI = new();
 
     private int stepIndex = -1;
     private int lineIndex;
     private bool showingLines;
     private bool tookUI; // whether the dialogue holds the player still (not while the bench does)
-    private bool faded;  // whether the rest of the game UI is faded out behind the dialogue box
     private TutorialMarker shownMarker;
     private bool commanded;
     private bool called;
@@ -185,14 +179,6 @@ public class TutorialDirector : MonoBehaviour
             enabled = false;
             return false;
         }
-        foreach (string name in FadedUINames)
-        {
-            VisualElement element = root.Q<VisualElement>(name);
-            if (element == null) continue;
-            element.style.transitionProperty = new List<StylePropertyName> { "opacity" };
-            element.style.transitionDuration = new List<TimeValue> { new(FadeMilliseconds, TimeUnit.Millisecond) };
-            fadedUI.Add(element);
-        }
         return true;
     }
 
@@ -203,7 +189,7 @@ public class TutorialDirector : MonoBehaviour
         HoldUI(true);
         string speaker = line.byPlayer && PlayerStats.Instance != null ? PlayerStats.Instance.Name : "";
         dialogue.Ask(this, speaker, line.text, tutorial.letterSeconds, tutorial.continueDelay, Continue);
-        FadeRest(true);
+        UI_DocHandler.Instance.SetTutorialLineShown(true);
     }
 
     // Continue was pressed after a line: the next line of the step, or back to the game.
@@ -217,7 +203,7 @@ public class TutorialDirector : MonoBehaviour
         }
         showingLines = false;
         dialogue.Hide();
-        FadeRest(false);
+        UI_DocHandler.Instance.SetTutorialLineShown(false);
         HoldUI(false);
     }
 
@@ -241,15 +227,6 @@ public class TutorialDirector : MonoBehaviour
         EventDeclarer.UsingUI?.Invoke(false);
         UnityEngine.Cursor.lockState = CursorLockMode.Locked;
         UnityEngine.Cursor.visible = false;
-    }
-
-    // Fades the rest of the game UI out behind the dialogue box, or in again.
-    private void FadeRest(bool fade)
-    {
-        if (faded == fade) return;
-        faded = fade;
-        float opacity = fade ? 0f : 1f;
-        foreach (VisualElement element in fadedUI) element.style.opacity = opacity;
     }
 
     private void ShowHint(string hint)

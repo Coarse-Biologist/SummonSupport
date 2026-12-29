@@ -282,6 +282,16 @@
     font-size: 24px;
 }
 
+/* Sends a note away before its time, named with the interact key. */
+.dialogue-box__skip {
+    align-self: flex-end;
+    min-width: 130px;
+    height: 36px;
+    margin-top: 8px;
+    padding: 0 12px;
+    font-size: 20px;
+}
+
 /* A long text, e.g. a note of equations (DialogueBox). */
 .dialogue-box--long {
     width: 38%;

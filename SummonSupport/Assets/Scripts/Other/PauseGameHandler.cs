@@ -186,6 +186,7 @@ public class PauseGameHandler : NetworkBehaviour
         UnityEngine.Cursor.lockState = CursorLockMode.None;   // Locks the cursor to the center of the screen
         UnityEngine.Cursor.visible = true;
         UI_DocHandler.Instance.Dialogue?.HoldBack(true); // the menu's panel takes its side of the screen
+        UI_DocHandler.Instance.SetMenuOpen(PauseMenu, true);
         panel.Clear();
 
         PauseMenu.style.opacity = 0f;
@@ -256,6 +257,7 @@ public class PauseGameHandler : NetworkBehaviour
         UnityEngine.Cursor.visible = false;
         panel.Container.style.display = DisplayStyle.None;
         UI_DocHandler.Instance.Dialogue?.HoldBack(false);
+        UI_DocHandler.Instance.SetMenuOpen(PauseMenu, false);
 
         PauseMenu.SetEnabled(false);
 
@@ -304,6 +306,7 @@ public class PauseGameHandler : NetworkBehaviour
         UnityEngine.Cursor.lockState = CursorLockMode.None;   // Locks the cursor to the center of the screen
         UnityEngine.Cursor.visible = true;
 
+        UI_DocHandler.Instance.SetMenuOpen(PauseMenu, true);
         PauseMenu.SetEnabled(true);
         PauseMenu.style.display = DisplayStyle.Flex;
         PauseMenu.style.opacity = 0f;

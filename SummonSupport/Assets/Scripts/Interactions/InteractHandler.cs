@@ -108,6 +108,8 @@ public class InteractHandler : MonoBehaviour
         }
         // In a menu the key does nothing: online time goes on there, and holding it would open the bench again and again.
         if (PauseGameHandler.paused || !IsUsable(current)) return;
+        // While a note is up the key skips it, and does nothing else until it is let go.
+        if (UI_DocHandler.Instance != null && UI_DocHandler.Instance.Dialogue is { TakesInteract: true }) return;
         if (inputActions.Player.Interact.IsPressed()) current.Interact(gameObject);
     }
 

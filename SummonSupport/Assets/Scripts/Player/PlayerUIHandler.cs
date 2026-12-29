@@ -63,7 +63,6 @@ public class PlayerUIHandler : MonoBehaviour
         EventDeclarer.MinionDied?.AddListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.AddListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.AddListener(RemoveActiveQuest);
-        EventDeclarer.UsingUI?.AddListener(HideResourceBars);
         playerStats.ResourceChanged += OnPlayerResourceChanged;
         progression.XpChanged += ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged += OnMinionResourceChanged;
@@ -83,7 +82,6 @@ public class PlayerUIHandler : MonoBehaviour
         EventDeclarer.MinionDied?.RemoveListener(RemoveMinionHP);
         EventDeclarer.QuestStarted?.RemoveListener(AddActiveQuest);
         EventDeclarer.QuestCompleted?.RemoveListener(RemoveActiveQuest);
-        EventDeclarer.UsingUI?.RemoveListener(HideResourceBars);
         playerStats.ResourceChanged -= OnPlayerResourceChanged;
         progression.XpChanged -= ShowPlayerXP;
         foreach (LivingBeing minion in HPDict.Keys) minion.ResourceChanged -= OnMinionResourceChanged;
@@ -122,13 +120,6 @@ public class PlayerUIHandler : MonoBehaviour
 
 
         minionHPBars = playerUI.Q<VisualElement>("MinionBarSlots");
-        var craftingUI = root.Q<VisualElement>("CraftingUI");
-        if (craftingUI != null)
-            craftingUI.style.display = DisplayStyle.None;
-
-
-        playerUI.style.opacity = 100f;
-        craftingUI.style.opacity = 100f;
 
         // Quests can arrive before the dialogue box exists (online, a joining player is sent them as their player spawns).
         if (QuestHandler.ActiveQuests.Count > 0) QuestHandler.ShowQuest(QuestHandler.ActiveQuests[0]);
@@ -310,11 +301,6 @@ public class PlayerUIHandler : MonoBehaviour
             minionHP.RegisterCallback<ClickEvent>(_ => minionHP.EnableInClassList(SelectedMinionClass, CommandMinion.ToggleSelectedMinion(livingBeing)));
         }
         CommandMinion.SetMinionHPColor(playerStats.GetHighestAffinity(out float dontCare, 1));
-    }
-    /// <summary> The HP, power and XP bars are hidden while the player uses a bench, whose screens take their place. </summary>
-    private void HideResourceBars(bool usingUI)
-    {
-        resourceBarsContainer.style.visibility = usingUI ? Visibility.Hidden : Visibility.Visible;
     }
 
     private void SetMinionName(LivingBeing minionStats)

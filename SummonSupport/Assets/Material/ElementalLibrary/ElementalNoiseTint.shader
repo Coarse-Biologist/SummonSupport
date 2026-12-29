@@ -5,6 +5,9 @@
 //                    brightest noise areas to the darkest as it rises
 //   _ElementEmission glow multiplier
 // _TintStrength is authored per material: how strongly this slot ever takes the element color.
+// A material can be see-through (a gas): blend SrcAlpha / OneMinusSrcAlpha, ZWrite off, a transparent render queue and
+// _Opacity below 1. It thins out toward its outline (_EdgeOpacity) and in dark noise (_ThinOpacity), so the wisps of the
+// noise that carry the element's gradient show in the gas too. The defaults are opaque.
 Shader "SummonSupport/ElementalNoiseTint"
 {
     Properties
@@ -21,6 +24,14 @@ Shader "SummonSupport/ElementalNoiseTint"
         _GlowFloor("Glow In Dark Noise", Range(0, 1)) = 0.35
         _Smoothness("Smoothness", Range(0, 1)) = 0.35
         _Metallic("Metallic", Range(0, 1)) = 0
+
+        [Header(See through)]
+        _Opacity("Opacity", Range(0, 1)) = 1
+        _EdgeOpacity("Opacity At The Outline (share)", Range(0, 1)) = 1
+        _ThinOpacity("Opacity In Dark Noise (share)", Range(0, 1)) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend("Source Blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend("Destination Blend", Float) = 0
+        [Enum(Off, 0, On, 1)] _ZWrite("Depth Write", Float) = 1
     }
 
     SubShader
@@ -41,6 +52,12 @@ Shader "SummonSupport/ElementalNoiseTint"
             half _GlowFloor;
             half _Smoothness;
             half _Metallic;
+            half _Opacity;
+            half _EdgeOpacity;
+            half _ThinOpacity;
+            half _SrcBlend;
+            half _DstBlend;
+            half _ZWrite;
         CBUFFER_END
 
         TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
@@ -59,6 +76,8 @@ Shader "SummonSupport/ElementalNoiseTint"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
+            Blend [_SrcBlend] [_DstBlend], One OneMinusSrcAlpha
+            ZWrite [_ZWrite]
 
             HLSLPROGRAM
             #pragma target 2.0
@@ -140,6 +159,9 @@ Shader "SummonSupport/ElementalNoiseTint"
                 inputData.bakedGI = SampleSH(inputData.normalWS);
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
+
+                half facing = saturate(dot(inputData.normalWS, inputData.viewDirectionWS));
+                surface.alpha = _Opacity * lerp(_EdgeOpacity, 1.0h, facing) * lerp(_ThinOpacity, 1.0h, noise);
 
                 half4 color = UniversalFragmentPBR(inputData, surface);
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);
