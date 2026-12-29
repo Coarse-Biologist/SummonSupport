@@ -37,7 +37,22 @@ MonoBehaviour:
     - '(Placeholder: a handwritten note lying about village 4.)'
     ArenaNotes:
     - '(Placeholder: a handwritten note lying in the boss arena of village 4.)'
-  <VillagerNames>k__BackingField: []
+  <VillagerNames>k__BackingField:
+  - Jodi
+  - Ranski
+  - Argo
+  - Kaj
+  - Sylas
+  - Skyler
+  - Kannahn
+  - Brisso
+  - Drillahn
+  - Maddah
+  - Aimee
+  - Ami
+  - Yoshu
+  - Lou
+  - Damniel
   toolMessages:
   - Tool: 0
     Message: 'The rim is stained in rings, one for every time someone nearly got it right.'
@@ -79,4 +94,6 @@ MonoBehaviour:
     Message: 'It tears things apart to learn what they weigh. The notes beside it list ingredients. Some of them are names.'
   - Tool: 19
     Message: 'Colours climb the paper, each leaving the others behind. Someone was taking a creature apart, one shade at a time.'
+  <LetterSeconds>k__BackingField: 0.035
+  <StaySeconds>k__BackingField: 3
   <BusyLine>k__BackingField: Not now! Run!
