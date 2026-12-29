@@ -16,7 +16,7 @@ Projectile.SetParticleTrail  ──►  AbilityVfx.AttachProjectile(ability, tra
 Projectile / Melee / Beam /  ──►  AbilityVfx.HitBeing(ability, target, caster)   impact (harmful) or heal (helpful) on the target
   Aura / Charge / TargetMouse      AbilityVfx.Impact(ability, point, caster)      walls, ground, ricochets
 Aura.HandleInstantiation     ──►  AbilityVfx.Area(ability, position, radius)     double ground ring + dust, scaled to the radius
-CommandMinion (MMB)          ──►  AbilityVfx.MarkCommandedPoint / Being          rings closing in on where minions are sent (only the player who sent them sees it)
+CommandMinion (MMB, X)       ──►  AbilityVfx.MarkCommandedPoint / Being          rings closing in on where minions are sent (only the player who sent them sees it)
 old OnHitEffect prefabs      ──►  AbilityVfx.PlayPrefab(prefab, pos, rot, follow) pooled instead of Instantiate/Destroy
 ```
 

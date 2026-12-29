@@ -123,7 +123,9 @@ public static class CommandMinion
     }
     public static void CommandMinionToFollowPlayer(LivingBeing ownerPlayer)
     {
-        foreach (LivingBeing minion in Recipients())
+        List<LivingBeing> minions = Recipients();
+        if (minions.Count > 0) AbilityVfx.MarkCommandedBeing(ownerPlayer, ownerPlayer);
+        foreach (LivingBeing minion in minions)
             IssueOrder(minion, new MinionOrder(MinionOrderKind.Follow, ownerPlayer.transform.position, ownerPlayer, null));
     }
 
