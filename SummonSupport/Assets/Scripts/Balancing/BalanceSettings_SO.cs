@@ -281,6 +281,8 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private int stormGrowthPerStorm = 1;
     [Tooltip("Creatures each wave has more for every village before this one.")]
     [SerializeField, Min(0)] private int stormGrowthPerVillage = 1;
+    [Tooltip("Creatures the first village's first storm has fewer in each wave, and fewer starting close to the village, for each difficulty from Novice to Legend. One less with each storm after it, so the party can find its feet.")]
+    [SerializeField] private int[] stormEase = { 0, 0, 0, 2, 2 };
     [Tooltip("Creatures a storm has besides its waves, that start on its path close to the village as it begins, so the fight starts sooner. All of them march. 0: none.")]
     [SerializeField, Min(0)] private int stormVanguard = 3;
     [Tooltip("How far outside the village's edge those start, in metres along the path (never farther than where the storm gathers).")]
@@ -841,6 +843,10 @@ public class BalanceSettings_SO : ScriptableObject
 
     /// <summary>How many creatures a storm's waves have more than Storm Creatures Per Wave, after so many storms in this village and so many villages.</summary>
     public int StormGrowth(int stormsBefore, int villagesBefore) => stormsBefore * stormGrowthPerStorm + villagesBefore * stormGrowthPerVillage;
+
+    /// <summary>How many creatures fewer each of a storm's waves has, and start close to the village, while the party finds its feet: only in the first village.</summary>
+    public int StormEase(Difficulty difficulty, int stormsBefore, int villagesBefore) =>
+        villagesBefore > 0 || (int)difficulty >= stormEase.Length ? 0 : Mathf.Max(0, stormEase[(int)difficulty] - stormsBefore);
 
     /// <summary>How many directions a village's storms march from at once.</summary>
     public int StormDirectionsAtOnce(int players, Difficulty difficulty) =>

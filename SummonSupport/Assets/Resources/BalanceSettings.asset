@@ -138,6 +138,7 @@ MonoBehaviour:
   stormCreaturesPerWave: 4
   stormGrowthPerStorm: 1
   stormGrowthPerVillage: 1
+  stormEase: 0000000000000000000000000200000002000000
   stormVanguard: 3
   stormVanguardDistance: 45
   stormSecondsPerWave: 15

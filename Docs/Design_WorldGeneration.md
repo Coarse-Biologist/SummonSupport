@@ -158,7 +158,8 @@ Enemies **march on the village along the paths, one direction at a time** (`Vill
    the way and then marches on (`AIPeacefulState.MarchOn`), so a storm always reaches the village.
    A few creatures (`StormVanguard`, 3) start `StormVanguardDistance` (45 m) outside the village's edge instead, so the
    fight begins soon. Each storm's waves have `StormGrowthPerStorm` (1) more creatures than those of the storm before
-   it, and `StormGrowthPerVillage` (1) more for every earlier village.
+   it, and `StormGrowthPerVillage` (1) more for every earlier village. On Master and Legend the first village's first
+   storm has 2 fewer in each wave and 2 fewer starting close, its second 1 fewer (`StormEase`).
 2. When every creature of that storm is defeated, a quiet countdown appears at the top of the screen
    ("Storm from the north-east in 23"), lasting `StormCountdown`. Then the next direction marches.
    With `StormPowerRestoreCountdown` seconds left (30), and when every player has pressed "All ready", all living players,

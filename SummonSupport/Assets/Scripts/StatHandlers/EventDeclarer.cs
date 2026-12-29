@@ -44,8 +44,5 @@ namespace SummonSupportEvents
         public static UnityEvent HidePauseScreen = new();
         /// <summary>The local player started (true) or stopped (false) using a menu such as the alchemy bench.</summary>
         public static UnityEvent<bool> UsingUI = new();
-
-
-        public static UnityEvent<float> ShakeCamera = new();
     }
 }

@@ -35,10 +35,10 @@ public class SpawnLocationInfo : MonoBehaviour
     // Where creatures come up, each at one of them picked at random; none: at the point itself.
     private Vector3[] spots = new Vector3[0];
 
-    /// <summary>Creatures each wave has besides MinimumCreaturesPerWave; a storm's grow from one to the next.</summary>
+    /// <summary>Creatures each wave has besides MinimumCreaturesPerWave (negative: fewer; never under one); a storm's grow from one to the next.</summary>
     public int ExtraPerWave { get; set; }
     /// <summary>Creatures that come with the first wave but start at <see cref="VanguardSpot"/>, nearer the target; all of them march.</summary>
-    public int Vanguard { get; private set; }
+    public int Vanguard { get; set; }
     public Vector3 VanguardSpot { get; private set; }
 
     // Host only: what it has spawned that is still about, and which of them roam (a clearing doesn't wait for those).
@@ -81,12 +81,8 @@ public class SpawnLocationInfo : MonoBehaviour
         spots = spawnSpots ?? new Vector3[0];
     }
 
-    /// <summary>Sets how many creatures start ahead of the first wave, and where.</summary>
-    public void SetVanguard(int count, Vector3 spot)
-    {
-        Vanguard = count;
-        VanguardSpot = spot;
-    }
+    /// <summary>Sets where the <see cref="Vanguard"/> starts.</summary>
+    public void SetVanguardSpot(Vector3 spot) => VanguardSpot = spot;
 
     /// <summary>Where the next creature comes up, before its spread within Radius.</summary>
     public Vector3 SpawnSpot() => spots.Length > 0 ? spots[Random.Range(0, spots.Length)] : transform.position;

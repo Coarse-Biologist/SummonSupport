@@ -988,7 +988,7 @@ public class WorldGenerator : NetworkBehaviour
             stormPoint.Configure(biome.Creatures, path.Element, 100 - biome.PhysicalShare, biome.PhysicalType,
                 Balance.StormWaves, Balance.StormCreaturesPerWave, Balance.StormSecondsPerWave, path.StormRadius, 1f, home.transform);
             stormPoint.SetRoute(route, Balance.StormPathShare);
-            stormPoint.SetVanguard(Balance.StormVanguard, VanguardSpot(village, path, route, stormPoint.transform.position));
+            stormPoint.SetVanguardSpot(VanguardSpot(village, path, route, stormPoint.transform.position));
             home.AddPathSpawn(stormPoint);
             villageStorms.Add(new VillageStorms.Storm { Point = stormPoint, Direction = path.Direction });
         }

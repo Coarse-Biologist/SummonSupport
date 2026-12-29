@@ -116,9 +116,11 @@ public class VillageStorms : NetworkBehaviour
 
             SetCountdown(-1, 0);
             village.SetStormMarching(true);
+            int fewer = Balance.StormEase(spawner.CurrentDifficulty, stormsBefore, village.Index);
             foreach (Storm storm in marching)
             {
-                storm.Point.ExtraPerWave = Balance.StormGrowth(stormsBefore, village.Index);
+                storm.Point.ExtraPerWave = Balance.StormGrowth(stormsBefore, village.Index) - fewer;
+                storm.Point.Vanguard = Mathf.Max(0, Balance.StormVanguard - fewer);
                 spawner.SpawnEnemies(storm.Point);
             }
             stormsBefore++;

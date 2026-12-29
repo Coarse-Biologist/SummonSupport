@@ -159,7 +159,6 @@ public static class CombatStatHandler
     {
         if (context.Damage <= 0) return 0;
 
-        EventDeclarer.ShakeCamera?.Invoke(1f);
         float harm = ModifyDamageValueByCasterAffinity(context, GetDamageByType(context, damage_AT));
         // Armor comes after the overshield (see TakeDamage), which has resistances of its own.
         harm = MitigateElements(context.Target, context.Ability, harm);

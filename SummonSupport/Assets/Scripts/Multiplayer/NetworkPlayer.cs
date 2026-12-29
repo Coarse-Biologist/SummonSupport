@@ -63,6 +63,7 @@ public partial class NetworkPlayer : NetworkCombatant
             ApplyVitals(vitals.Value);
             ApplyPower(power.Value);
         }
+        else if (!IsOwner) CombatStatHandler.HitDealt += TellOwnerOfHit; // the host's own camera hears of its hits itself
 
         StartCharacterName();
         StartSaveSession();
@@ -86,7 +87,20 @@ public partial class NetworkPlayer : NetworkCombatant
         vitals.OnValueChanged -= OnVitalsChanged;
         power.OnValueChanged -= OnPowerChanged;
         modifierTotals.OnValueChanged -= OnModifierTotalsChanged;
+        CombatStatHandler.HitDealt -= TellOwnerOfHit;
         StopCharacterName();
+    }
+
+    // Host side: hits are worked out here, so a joined player's camera hears of theirs from the host (see CameraShakeManager).
+    private void TellOwnerOfHit(LivingBeing caster, LivingBeing target, float dealt)
+    {
+        if (dealt > 0f && (caster == stats || target == stats)) ShakeForHitRpc(target == stats);
+    }
+
+    [Rpc(SendTo.Owner, Delivery = RpcDelivery.Unreliable)]
+    private void ShakeForHitRpc(bool wasHit)
+    {
+        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.ShakeForHit(wasHit);
     }
 
     private void Update()
