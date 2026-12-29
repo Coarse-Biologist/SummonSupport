@@ -34,6 +34,16 @@ public class AbilityVfxSettings : ScriptableObject
     public bool CameraShake = true;
     [Range(0f, 2f)] public float CameraShakeAmplitude = 0.35f;
 
+    [Header("Minion command marker")]
+    [Tooltip("Rings close in on the spot or creature the local player sends their minions to.")]
+    public bool CommandMarker = true;
+    [ColorUsage(false)] public Color CommandMarkerColor = new(1f, 0.82f, 0.2f);
+    [Tooltip("How strongly it glows.")] [Range(0.5f, 6f)] public float CommandMarkerGlow = 0.8f;
+    [Tooltip("From this affinity in the player's strongest element, two of its three rings take colours of that element's gradient.")]
+    [Min(0)] public float CommandMarkerAffinity = 20f;
+    [Tooltip("How far outside what they mark the rings start, in metres.")]
+    [Range(0.2f, 5f)] public float CommandMarkerDistance = 1f;
+
     [Header("Budget")]
     [Tooltip("Scales every particle count in the kit (0.5 for low-end machines).")]
     [Range(0.25f, 2f)] public float ParticleCountScale = 1f;

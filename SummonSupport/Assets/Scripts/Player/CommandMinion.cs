@@ -46,6 +46,13 @@ public static class CommandMinion
             return;
         }
 
+        if (Recipients().Count > 0)
+        {
+            LivingBeing being = hit.collider.GetComponentInParent<LivingBeing>();
+            if (being != null) AbilityVfx.MarkCommandedBeing(PlayerStats.Instance, being);
+            else AbilityVfx.MarkCommandedPoint(PlayerStats.Instance, loc, hit.normal);
+        }
+
         I_Interactable interactable = hit.collider.GetComponentInParent<I_Interactable>();
         if (interactable != null)
         {
@@ -124,7 +131,9 @@ public static class CommandMinion
     {
         if (enemy == null) return;
         enemy.resourceBarInterface?.HighlightHealthbar(5f);
-        foreach (LivingBeing minion in Recipients())
+        List<LivingBeing> minions = Recipients();
+        if (minions.Count > 0) AbilityVfx.MarkCommandedBeing(PlayerStats.Instance, enemy);
+        foreach (LivingBeing minion in minions)
             IssueOrder(minion, MinionOrder.Attack(enemy));
     }
 

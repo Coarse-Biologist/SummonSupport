@@ -63,8 +63,9 @@ public class AbilityVfxRunner : MonoBehaviour
 
     // ---------------------------------------------------------------- kit effects
 
+    /// <param name="endless">A following effect lives until what it follows is gone; if false, only as long as any other.</param>
     public VfxInstance Play(VfxKind kind, Vector3 position, Quaternion rotation, ElementPalette palette, float scale,
-        Transform follow = null, float linger = -1f)
+        Transform follow = null, float linger = -1f, bool endless = true, Vector3 followOffset = default)
     {
         VfxInstance fx = Get(kind);
         if (fx == null) return null;
@@ -95,10 +96,11 @@ public class AbilityVfxRunner : MonoBehaviour
         fx.Active = true;
         fx.Stopped = false;
         fx.Follow = follow;
+        fx.FollowOffset = followOffset;
         fx.StartedAt = Time.time;
         fx.Linger = linger > 0f ? linger : fx.BaseLifetime;
         // Following effects (trails) live until their target goes away; the rest expire on their own.
-        fx.ExpiresAt = follow != null ? float.MaxValue : Time.time + fx.BaseLifetime;
+        fx.ExpiresAt = follow != null && endless ? float.MaxValue : Time.time + fx.BaseLifetime;
         active.Add(fx);
         return fx;
     }
@@ -320,17 +322,14 @@ public class AbilityVfxRunner : MonoBehaviour
                 active.RemoveAt(i);
                 continue;
             }
-            if (fx.ExpiresAt == float.MaxValue)
+            if (fx.Follow != null && fx.Follow.gameObject.activeInHierarchy)
             {
-                if (fx.Follow != null && fx.Follow.gameObject.activeInHierarchy)
-                {
-                    fx.Root.transform.position = fx.Follow.position;
-                }
-                else if (!fx.Stopped)
-                {
-                    // The projectile is gone: stop emitting and let the trail finish on its own.
-                    StopFollowing(fx, now);
-                }
+                fx.Root.transform.position = fx.Follow.position + fx.FollowOffset;
+            }
+            else if (fx.ExpiresAt == float.MaxValue && !fx.Stopped)
+            {
+                // The projectile is gone: stop emitting and let the trail finish on its own.
+                StopFollowing(fx, now);
             }
             if (now >= fx.ExpiresAt) Release(fx);
         }

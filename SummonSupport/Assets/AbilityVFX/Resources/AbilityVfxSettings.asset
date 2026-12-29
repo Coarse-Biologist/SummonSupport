@@ -21,6 +21,11 @@ MonoBehaviour:
   MaxImpactLights: 4
   CameraShake: 1
   CameraShakeAmplitude: 0.35
+  CommandMarker: 1
+  CommandMarkerColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+  CommandMarkerGlow: 0.8
+  CommandMarkerAffinity: 20
+  CommandMarkerDistance: 1
   ParticleCountScale: 1
   ImpactThrottleSeconds: 0.3
   MaxImpactsPerFrame: 6

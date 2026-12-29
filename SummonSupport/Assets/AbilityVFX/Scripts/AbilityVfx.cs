@@ -220,6 +220,65 @@ public static class AbilityVfx
     static readonly Dictionary<Ability, float> lastArea = new();
 
     /// <summary>
+    /// Shows the local player where they sent their minions: rings close in on the point, flat on the surface there.
+    /// </summary>
+    public static void MarkCommandedPoint(LivingBeing player, Vector3 point, Vector3 normal)
+    {
+        const float RestRadius = 0.25f;
+        PlayMarker(player, point + normal * MarkerLift, Quaternion.LookRotation(normal), RestRadius);
+    }
+
+    /// <summary>The same for a creature: the rings close in round its feet and go with it.</summary>
+    public static void MarkCommandedBeing(LivingBeing player, LivingBeing being)
+    {
+        if (being == null) return;
+        Vector3 position = being.transform.position;
+        Vector3 feet = position;
+        float radius = 0.5f;
+        if (being.TryGetComponent(out Collider body))
+        {
+            Bounds bounds = body.bounds;
+            feet.y = bounds.min.y;
+            radius = Mathf.Clamp(Mathf.Max(bounds.extents.x, bounds.extents.z), 0.4f, 4f);
+        }
+        feet.y += MarkerLift;
+        PlayMarker(player, feet, Quaternion.LookRotation(Vector3.up), radius, being.transform, feet - position);
+    }
+
+    const float MarkerLift = 0.08f; // above the surface, so uneven ground doesn't swallow the rings
+
+    static void PlayMarker(LivingBeing player, Vector3 position, Quaternion rotation, float radius, Transform follow = null, Vector3 offset = default)
+    {
+        if (!Enabled(s => s.CommandMarker)) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null) return;
+        VfxInstance marker = runner.Play(VfxKind.CommandMarker, position, rotation, MarkerPalette(player), 1f, follow, endless: false, followOffset: offset);
+        if (marker != null) VfxTemplates.CloseIn(marker, radius + (Settings != null ? Settings.CommandMarkerDistance : 1f), radius);
+    }
+
+    // The marker's own colour, with two colours of the gradient of the player's element once they are attuned to one.
+    static ElementPalette MarkerPalette(LivingBeing player)
+    {
+        AbilityVfxSettings s = Settings;
+        Color yellow = s != null ? s.CommandMarkerColor : new Color(1f, 0.82f, 0.2f);
+        ElementPalette palette = new(yellow, yellow, yellow, yellow, s != null ? s.CommandMarkerGlow : 0.8f);
+        Element element = player != null ? player.GetHighestAffinity(out _, s != null ? s.CommandMarkerAffinity : 20f) : Element.None;
+        GradientLibraryAsset library = SetupManager.Instance != null ? SetupManager.Instance.colorGradientLibrary : null;
+        Gradient gradient = element != Element.None && library != null ? library.GetGradientByElement(element) : null;
+        if (gradient == null) return palette;
+        palette.Accent = Bright(gradient.Evaluate(0.25f));
+        palette.Light = Bright(gradient.Evaluate(0.75f));
+        return palette;
+    }
+
+    // Glowing parts are added to what is behind them, so a gradient's dark colours would not show: same hue, but bright.
+    static Color Bright(Color color)
+    {
+        Color.RGBToHSV(color, out float hue, out float saturation, out float value);
+        return Color.HSVToRGB(hue, saturation, Mathf.Max(value, 0.9f));
+    }
+
+    /// <summary>
     /// Plays one of the abilities' own on-hit prefabs, pooled when it is made only of particle systems. Replaces the
     /// Instantiate + Destroy pairs that used to run on every hit.
     /// </summary>

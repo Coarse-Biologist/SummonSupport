@@ -12,6 +12,7 @@ public enum VfxKind
     Heal,           // rising crosses, soft ring, sparkles
     Area,           // expanding double ground ring and dust (auras, placements); scaled to the radius
     Slash,          // crescent swipe in front of the caster (melee)
+    CommandMarker,  // rings closing in on what a minion was sent to; moves with its root, facing along its forward
 }
 
 /// <summary>Which palette colour a particle system takes when an instance is played.</summary>
@@ -35,6 +36,7 @@ public class VfxInstance
     public float ExpiresAt;
     public float StartedAt;
     public Transform Follow;
+    public Vector3 FollowOffset;
     public bool Stopped;
     public float Linger;
 }
@@ -245,6 +247,7 @@ public static class VfxTemplates
             case VfxKind.Heal: return BuildHeal(b);
             case VfxKind.Area: return BuildArea(b);
             case VfxKind.Slash: return BuildSlash(b);
+            case VfxKind.CommandMarker: return BuildCommandMarker(b);
         }
         return null;
     }
@@ -442,6 +445,31 @@ public static class VfxTemplates
         shape.rotation = new Vector3(-90f, 0f, 0f);
 
         return b.Build(0.8f);
+    }
+
+    static VfxInstance BuildCommandMarker(Builder b)
+    {
+        const float Life1 = 0.9f, Stagger = 0.16f;
+        VfxTone[] tones = { VfxTone.Mid, VfxTone.Accent, VfxTone.Light };
+        for (int i = 0; i < tones.Length; i++)
+        {
+            ParticleSystem ring = b.Add($"Ring{i + 1}", GetMaterial(Ring, 40, true, 0.12f), tones[i], true);
+            ring.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.Local; // flat on what it marks
+            var main = ring.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startDelay = Stagger * i;
+            Life(ring, Life1, Life1, 2f, maxParticles: 1); // 2 across: the size curve is the radius in metres
+            Burst(ring, 1);
+        }
+        return b.Build(Life1 + Stagger * (tones.Length - 1) + 0.1f);
+    }
+
+    /// <summary>Has a command marker's rings close in from one radius to another, in metres, and rest there as they fade.</summary>
+    public static void CloseIn(VfxInstance marker, float from, float to)
+    {
+        AnimationCurve curve = AnimationCurve.EaseInOut(0f, from, 0.65f, to);
+        curve.AddKey(new Keyframe(1f, to, 0f, 0f));
+        foreach (ParticleSystem ring in marker.Systems) Size(ring, curve);
     }
 
     static VfxInstance BuildSlash(Builder b)
