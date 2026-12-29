@@ -1,6 +1,6 @@
 # Upgrades: meaningful randomness in each playthrough
 
-**Status: proposal. Nothing here is implemented.** Written 2026-12-28 for `Crew/Week3Main`. All numbers are starting points for playtests.
+**Status: proposal. Nothing here is implemented.** Written 2026-12-28 for `Crew/Week3Main`; system section rewritten 2026-12-29. All numbers are starting points for playtests.
 
 ## Summary
 
@@ -10,9 +10,9 @@ The recommendation, in short:
 
 1. Call them **Formulas**. Each player drafts their own. A few rare ones (**Grand Formulas**) come from bosses, and the party votes on them.
 2. Most Formulas make **minions** better in a specific way. Minions deal the damage; the player supports them.
-3. One upgrade is one asset, built from four kinds of reusable effect. A new upgrade is usually a new asset without new code.
+3. Each kind of behaviour is one small class, called from about a dozen fixed places. Combat, bench and AI code never names an upgrade, which is what keeps this from becoming spaghetti.
 4. The host draws every offer from the game's seed, as notes do now. A run's upgrades are saved as a list of ids and stack counts.
-5. Build it in five steps. The first is 12 upgrades and tells you whether drafting is fun before the rest is built.
+5. Build it in six steps. The first tests the design with three upgrades, the second tests with 15 whether drafting is fun.
 
 ## What the two games teach
 
@@ -98,7 +98,6 @@ With 15 elements there are 105 pairs. Make 8 to 12 good ones, not all of them.
 ### 8. Pacts: strong, with a price
 
 - **Glass Heart**: minions deal 40% more damage, and you have 40% less health.
-- One True Creation: you control only one minion, but it has the strength of three.
 - Borrowed Time: the next storm is a third larger, and you draft twice after it.
 
 ### 9. Grand Formulas (one after each boss, for the party)
@@ -109,11 +108,47 @@ These change a rule. They should be few, and remembered.
 - Everburning Lab: the bench can be used from anywhere outside storms.
 - Homunculus: each player gets one more minion slot, but all minions have a fifth less health.
 
+### 10. Scholars, slots and swarms (your ideas, added 2026-12-29)
+
+**Bold** ones are cheap to build and join the first version. The last column says what to settle or watch for.
+
+**Scholars: they decide what your run is about.** Offer them early, and at most one for each player (each excludes the others).
+
+| Upgrade | What it does | To settle |
+|---|---|---|
+| Specialist | All your knowledge moves to your highest element | Cannot be undone, so the card must show the result before you choose |
+| Generalist | All knowledge and affinities become 60%, and can never exceed 70% | Opens every elemental door at once, because a door needs only 10 affinity now |
+| Nuclear Physicist | Radiation affinity and knowledge to the maximum; you lose 30% of your maximum health | |
+| Bacteriologist | Bacteria affinity and knowledge to the maximum; you lose half of every other affinity | |
+| Dependent Reproduction | Virus affinity and knowledge to the maximum; crafting minions costs 30% more | |
+| Ophthalmologist | Light affinity and knowledge to the maximum; you become weak to Psychic and Earth | The game has no weakness yet: affinity below 0 counts as 0. Use `ModifyDamageTaken`, for example +30% |
+
+**What is "100%"?** Affinity goes up to 200, but at 100 you are already immune to the element, and **above 100 its hits heal you**. Knowledge has no maximum; 100 gives full value for ether. Recommended: let 100% mean **100** for both. Otherwise Generalist (60% of 200 = 120) would make you heal from every element.
+
+**Minions**
+
+| Upgrade | What it does | To settle |
+|---|---|---|
+| One True Love | You can have only one minion, but what you put into it counts three times | Offer it only to a player with at most one minion, or let them choose which to keep |
+| **Hoard Master** | For every minion beyond two, your minions gain 10% damage and speed | You start with room for two, so offer it once there is room for three. Excludes One True Love |
+| **Carry Their Burden** | While all 6 of your slots are filled, minions move 30% faster | Players fill their slots anyway, so it may be a free bonus. Try it first |
+| Mitosis | When you level up, 5% chance that a minion duplicates itself | Each level needs twice the XP of the last, so levels are few: even 10 levels give only a 40% chance that it ever happens. Better: **every third level**, for certain. Needs free room for a minion |
+
+**Ability slots**
+
+| Upgrade | What it does | To settle |
+|---|---|---|
+| **Pack Lightly** | With 3 or fewer abilities slotted, you move 20% faster | Player speed is multiplied by itself in `PlayerMovement.HandleMove`, so +20% on the stat would be +44%. Use about +9.5%, or fix that first |
+| One Trick Pony | You can slot only one ability, but it is 4 times as strong | Say what "strong" covers: damage, healing and shields, not size or duration. A 4 times stronger attack makes the player the damage dealer; for a support player it is excellent. Try 3 times first |
+| Ambitious | When all your abilities are on cooldown, 25% chance to reset one of them | Hard to notice as a chance. Better: **always** reset one, at most once every 20 seconds |
+
+**They already form builds.** One Trick Pony always fulfils Pack Lightly, and makes Ambitious trigger on every cast, which is why Ambitious needs its limit. Carry Their Burden pulls the other way: six slots against three.
+
 ### What to leave out
 
 - Plain "+x%" upgrades. Skill points, notes and bench mods already give these.
 - Upgrades that give the **player** a lot of personal damage. They replace the minions.
-- Effects with a hidden chance. "15% chance" is hard to notice; "every sixth hit" is not.
+- Hidden chances where a fixed rule would do. "15% chance" is hard to notice; "every sixth hit" is not.
 - Anything that pauses or takes over another player's screen.
 
 ## Options to decide
@@ -160,66 +195,96 @@ Keep a separate job for each system, or they will compete:
  UpgradeInventory (id, rarity, stacks, target)  -- replicated, saved
         |
         v
- effects switched on: stats | ability mods | triggers | rules
+ game code calls its hooks --> each owned upgrade answers
 ```
 
-### 1. The definition: one asset for each upgrade
+### 1. One small class for each behaviour, one asset for each upgrade
+
+This is how abilities already work here: `ProjectileAbility` and `BeamAbility` are classes, and each ability is an asset of one of them. Upgrades that only change stats all share one class, `StatUpgrade`.
 
 ```csharp
-[CreateAssetMenu(menuName = "SummonSupport/Upgrade")]
-public class Upgrade_SO : ScriptableObject
+public abstract class Upgrade_SO : ScriptableObject
 {
     public int Id;                        // stable; assigned by GameCatalogSync like abilities
     public string Title;
-    [TextArea] public string Description; // "{0}" is filled in from the effects, so text and numbers cannot disagree
+    [TextArea] public string Description; // "{0}" is filled in with the amount, so text and numbers cannot disagree
     public Sprite Icon;
     public UpgradeScope Scope;            // Personal, Party
-    public UpgradeTarget Target;          // None, OneAbility, OneMinion
+    public float[] Amounts;               // one for each rarity
     public List<Element> Elements;        // empty = neutral
-    public List<UpgradeTag> Tags;         // Minion, Heal, Dash, Pact...
+    public List<Upgrade_SO> GoesWith;     // for the offer: "goes with Pack Tactics"
+    public List<Upgrade_SO> Excludes;
     public int MaxStacks = 1;
     public float Weight = 1;
-    public UpgradeCondition Offered;      // owns X, has a heal, two minions...
-    public List<Upgrade_SO> Excludes;
-    [SerializeReference] public List<UpgradeEffect> Effects;
+
+    public virtual bool CanOffer(PlayerStats player) => true;
+
+    // The hooks of section 2. Each does nothing unless an upgrade overrides it.
+    public virtual void ModifyDamageDealt(ref Hit hit, OwnedUpgrade owned) { }
+    public virtual void OnMinionDown(MinionStats minion, OwnedUpgrade owned) { }
+    // ...
 }
 ```
 
-`[SerializeReference]` lets one list hold different kinds of effect. It needs a small custom inspector to pick the kind.
+A complete upgrade is then this short:
 
-### 2. Four kinds of effect
-
-| Kind | What it does | Existing code it uses |
-|---|---|---|
-| `StatEffect` | Adds a stat for as long as you own the upgrade | `StatModifiers.Add(key, value, source)` and `RemoveSource` |
-| `AbilityEffect` | Changes one ability, or all with a tag | `AbilityModHandler` / `ResolvedAbility` (see the warning below) |
-| `TriggerEffect` | **When** something happens, **if** a condition holds, **do** an action | A new `CombatEvents` hub, fed by `CombatStatHandler.HitDealt` and `EventDeclarer` |
-| `RuleEffect` | Switches on a named rule that code asks about | `Upgrades.Has(rule)`, like `PartyLessons.CanCraft` today |
-
-Prefer them in that order. `RuleEffect` is the escape hatch: each needs code in one place, so use it for upgrades that cannot be put together from the other three.
-
-A trigger is assembled in the inspector:
-
-```
-Last Breath   When:   MinionDied (mine)
-              If:     -
-              Do:     AreaDamage(element of the minion, 20% of its max health, radius 4)
-              Limit:  none
+```csharp
+/// <summary>Minions deal more damage for each other minion fighting the same enemy.</summary>
+[CreateAssetMenu(menuName = "SummonSupport/Upgrades/Pack Tactics")]
+public class PackTactics : Upgrade_SO
+{
+    public override void ModifyDamageDealt(ref Hit hit, OwnedUpgrade owned)
+    {
+        if (hit.Caster is MinionStats) hit.DamageBonus += owned.Amount * owned.OtherMinionsFighting(hit.Target);
+    }
+}
 ```
 
-Actions reuse existing abilities and `EffectPackage`s wherever possible, so resistance, sound and network sharing keep working.
+**Assets hold only fixed data.** An asset is shared by every player on the machine, so anything that changes during a game is in `OwnedUpgrade`: the player who owns it, its rarity, stacks, target, and its counter or cooldown.
 
-**Safeguards for triggers.** These prevent most of the bugs this kind of system has:
+### 2. A few fixed hooks
 
-- Every action carries its origin and depth. An effect caused by an upgrade does not trigger the same upgrade, and chains stop at depth 3.
-- Every trigger has a cooldown or a limit for each storm.
-- Only the host evaluates triggers that deal damage. Clients only show them.
+Game code calls a hook at one place, for the upgrades of the player concerned. `UpgradeInventory.Of(being)` finds them: a player's own, or for a minion those of the player who crafted it. Everyone else has none.
 
-### 3. The draft
+| Hook | Called from | Runs on | Used by |
+|---|---|---|---|
+| `ModifyDamageDealt` | `CombatStatHandler.CreateContext`, where party lessons multiply damage today | Host | Pack Tactics, Glass Heart, Hoard Master |
+| `ModifyDamageTaken` | `CombatStatHandler.TakeDamage` | Host | Bodyguards, Ophthalmologist |
+| `OnDamageTaken` | `CombatStatHandler.ApplyDamage`, beside `HitDealt` | Host | Spite |
+| `OnHealed`, with what was healed and what was too much | `CombatStatHandler.ApplyHeal` | Host | Overflowing Flask, Shared Dose |
+| `OnMinionDown` | `MinionStats.Die`, on the host only: clients run it too | Host | Last Breath, Second Wind |
+| `OnEnemyDefeated` | `EnemyStats.Die`, on the host only | Host | Chain Reaction |
+| `ModifyTargetWeight` | `AIPeacefulState.ChooseWeightedTarget` | Host | Spite |
+| `OnDash` | `PlayerMovement.OnUseDash` | Owner | Static Dash |
+| `ModifyCraftCost`, `ModifyRecycleReturn` | `AlchemyHandler` | Owner | Frugal Brewer, Recycler |
+| `OnStormStarted`, `OnStormEnded` | `VillageStorms.RunStorms`, told to every machine | All | Second Wind, Frugal Brewer |
+| `OnSlotsChanged`, `OnMinionsChanged` | `PlayerAbilityHandler`, `AlchemyHandler` | All | Pack Lightly, Carry Their Burden, Hoard Master |
+| `OnGained`, `OnLost` | `UpgradeInventory`, also after loading | All | `StatUpgrade`, Glass Heart |
+| `OnTaken` | `UpgradeInventory`, **once**, when the upgrade is chosen | Owner | Later: Specialist and the other scholars |
+
+"Host" includes playing offline. The table covers all 15 upgrades of the first version. Add a hook when the first upgrade needs it, not before.
+
+**`OnTaken` and `OnGained` must stay separate.** Knowledge and base affinity are saved with the character. If Specialist moved them in `OnGained`, every load would do it again. Permanent changes belong in `OnTaken`; everything that lasts as long as you own the upgrade belongs in `OnGained`, as a `StatModifiers` entry.
+
+The other upgrades of type 10 later need: a limit for affinity and knowledge (Generalist), minion room and craft results (One True Love), slot count and ability strength (One Trick Pony), `OnAbilityCast` (Ambitious) and `OnLevelUp` (Mitosis).
+
+### 3. Rules that keep it clean
+
+1. **Combat, bench and AI code never names an upgrade.** It only calls hooks. There is no `Has(PackTactics)` anywhere. To check, search for the class name: it should be found only in its own file. The bot and tests are the exception.
+2. **If no hook fits,** add a general one that several upgrades could use, or drop the upgrade. Never add a special case.
+3. **Upgrades do not know each other.** They meet only through game state: Chain Reaction asks whether the enemy was burning, not which upgrade lit it.
+4. **Order must not matter.** `Modify` hooks add to a bonus, which is applied once at the end. Two upgrades of +10% and +20% always give +30%. **Limits come last and the lowest wins:** Generalist's 70% and One True Love's single minion hold whatever else you own.
+5. **What an upgrade causes sets off no further `On` hooks**, except deaths. Its hits carry `FromUpgrade`. A creature dies only once, so chains of deaths end by themselves. Reviving is limited for each storm.
+6. **Upgrades act through what exists:** `StatModifiers`, `HandleEffectPackage` and `TriggerAbility`. Resistances, sound and network sharing then keep working.
+7. **Upgrades never save or send anything.** Only `UpgradeInventory` does, once for all of them.
+
+A hit goes through at most about 15 owned upgrades, most of which do nothing, and `Hit` is a struct, so it should cost little and create no garbage. Measure this in a full storm before optimizing it.
+
+### 4. The draft
 
 `UpgradeDraft` runs on the host and works in fixed steps:
 
-1. **Filter:** scope, `Offered`, `Excludes`, `MaxStacks`, already in this offer.
+1. **Filter:** scope, `CanOffer`, `Excludes`, `MaxStacks`, already in this offer.
 2. **Weigh:** base weight, times 3 for the element of the room, times 1.5 for elements you already own, times the pity bonus.
 3. **Draw** three without repeats, with `Random(seed, player, draft number)`.
 4. **Guarantee:** at least one fits what you own, and at least one does not. The first makes builds possible, the second keeps runs different.
@@ -228,53 +293,92 @@ Actions reuse existing abilities and `EffectPackage`s wherever possible, so resi
 
 All weights and odds go into `BalanceSettings_SO`, under a new header "Upgrades".
 
-### 4. Ownership, network and saves
+### 5. Ownership, network and saves
 
-- `UpgradeInventory` is a `NetworkBehaviour` on the player, with one more for the party. It follows `PartyLessons`: the host decides, clients are told, and a player who joins late asks for everything.
+- `UpgradeInventory` is a `NetworkBehaviour` on the player, with one more for the party. It follows `PartyLessons`: the host decides, clients are told, and a player who joins late asks for everything. Every machine therefore knows every player's upgrades.
 - The client sends only **which of the three** it chose. The host knows the offer, so a client cannot claim an upgrade it was not offered.
-- Saves hold `(upgradeId, rarity, stacks, targetId)`. Personal ones go in `SaveData`, party ones and the seed in `SessionSaveData`, along with any **unopened** drafts. Raise `CurrentVersion`; older saves start with no upgrades.
-- Effects are **never saved**. On load the list is read and each effect is switched on again. An upgrade you rebalance is then correct in old saves too.
+- **Not everything runs on the host.** Each player's own machine runs its dash, crafting and recycling, so those hooks run there. A counter is changed only on the machine that uses it.
+- Saves hold `(upgradeId, rarity, stacks, targetId)`. Personal ones go in `SaveData`; party ones, the seed and any **unopened** drafts go in `SessionSaveData`. **Do not raise `CurrentVersion`:** `SaveHandler.ReadSlot` treats every other version as an empty slot, so all existing saves would be lost. New lists are simply empty in older saves, as with `lessons`.
+- Effects are **never saved**. On load the list is read and `OnGained` runs again. An upgrade you rebalance is then correct in old saves too.
 
-### 5. Interface
+### 6. Interface
 
 - A "Formula ready" prompt near the ability slots. It opens the draft with a key or button, once you are safe.
 - Three gold-edged cards, in the style of the note and quest panel: title, element colours, one or two lines, and why it is offered ("goes with Pack Tactics").
 - Use `UI_DocHandler.SetMenuOpen`, so the other UI fades as it does for the bench and pause menu.
 - An owned list in the pause menu. Ability slots show a small mark if an upgrade changes that ability.
 
-### 6. Tools and tests
+### 7. Tools and tests
 
 - An editor window that simulates 10,000 runs and shows how often each upgrade is offered, and any that never are.
-- A validator before each build: missing texts, unused tags, upgrades whose conditions cannot be met.
+- A validator before each build: missing texts or amounts, upgrades whose conditions cannot be met.
+- Automatic tests for what needs no scene: the draft gives the same offer for the same seed, and two upgrades give the same result in either order. The project has no such tests yet.
 - `-mpUpgrade <id>` for the smoke test, to give the bot an upgrade and compare its `DAMAGE` lines with and without.
 
-### Risks in the current code
+### 8. Can this design carry every upgrade?
 
-- **Ability mods belong to the whole party** (`AbilityModHandler`). If a personal upgrade used them, one player's Split Vial would change everyone's. `ResolvedAbility` must take the caster into account first. This is the largest change to existing code.
-- **`HitDealt` has no ability or element.** Triggers such as "when fire damage lands" need that, so it should pass its context.
-- **Knowing whose minion fell.** `MinionDied` passes only a `GameObject`; triggers need its owner.
-- **Seeing it.** Several players with triggers can fill the screen. Give upgrade effects a shared limit.
+**None of the 48 upgrades in this document is impossible.** They were sorted by reading the code, not by building them.
+
+| Verdict | Upgrades |
+|---|---|
+| **Fits the hooks of section 2** (23) | All 15 of the first version. Rearguard, Investor, Bloom, Specialist, Nuclear Physicist, Bacteriologist, Dependent Reproduction, Ophthalmologist |
+| **Needs one more general hook or limit** (18) | Generalist, One True Love, Mitosis, Ambitious, Field Medic, Transfusion, every fifth ability free, Conduit, Attunement, Steam, Magnetite, Unstable Mixture, Fortified, Early Bell, Borrowed Time, Philosopher's Stone, Everburning Lab, Homunculus |
+| **Needs a feature the game does not have yet** (7) | Personal ability mods: Split Vial, Lingering, Echo, Volatile, One Trick Pony. New behaviour: Hoarders (minions fetch loot), Militia (villagers throw flasks) |
+
+For the last group, build the feature first as a normal part of the game. The upgrade then only switches it on. Written the other way round, a whole feature would hide inside one upgrade.
+
+**Kinds of upgrade this design does not suit.** They could be forced in, but not cleanly:
+
+- **Upgrades that change other upgrades**, such as "your Pack Tactics also heals" or "copy your last upgrade". They break rule 3. Counting is fine: Conduit asks the inventory how many Heat upgrades you own.
+- **Upgrades that depend on the order you took them.** They break rule 4.
+- **Upgrades that replace how something works from the ground up**, such as "you now play as one of your minions". That is a game mode, not a hook.
+- **Endless chains**, where effects trigger each other without limit. Rule 5 prevents them on purpose. Risk of Rain is built on them; this game would pay with unreadable fights and network traffic.
+
+**The weak point to watch** is `Upgrade_SO` itself: all hooks are in one base class. About 25 is acceptable, because each is one empty line and all are called in one way. If it grows well beyond that, split it into small interfaces such as `IChangesDamage`. Doing that now would be more structure than 15 upgrades need.
+
+### Changes needed in existing code
+
+- **`CombatStatHandler` must pass on more.** `TakeDamage` does not know who hit, and `HitDealt` has no ability or element. Both should get the `Hit`.
+- **`StatModifiers` only knows fixed amounts.** "30% less health" must keep following your health as it grows, so it needs percentages as well: base, plus fixed amounts, times (1 + the sum of percentages). Glass Heart, Hoard Master and Pack Lightly need this in the first version.
+- **Damage over time is not a hit.** It is a change to the target's regeneration, so `ModifyDamageDealt` applies once, when it starts, and its ticks call no hook.
+- **`EventDeclarer.MinionDied` cannot be used for "a minion fell".** It is also raised when a living minion is recycled or its level is unloaded (`MinionStats.OnDestroy`), so Last Breath would explode then. Call the hook in `Die`.
+- **`VillageStorms` has no storm events.** It needs a start and an end.
+- **Crafting spends its cost in three places** (`HandleOrganUse`, `HandleCoreUse`, `HandleEtherUse`) and checks it with `CanAfford`. A different price needs one place for the cost first.
+- **A cooldown cannot be ended early** (`AbilityHandler.SetOnCooldown`). Its timer would keep running and end the next cooldown too soon. Ambitious needs it to be stoppable.
+- **Ability mods belong to the whole party** (`AbilityModHandler`). If a personal upgrade used them, one player's Split Vial would change everyone's. `ResolvedAbility` must take the caster into account first. This is the largest change, and only step 5 needs it.
+- **Seeing it.** Several players' effects can fill the screen. Give upgrade effects a shared limit.
 
 ## Alternatives considered
 
 | Approach | Good | Bad | Verdict |
 |---|---|---|---|
-| A class for each upgrade | Full freedom, quick for the first 10 | 100 upgrades are 100 scripts, and network and save bugs repeat | No |
-| Only stat changes | Simple, works with `StatModifiers` today | Not interesting | Not enough alone |
-| **Assets made of four effect kinds** | New upgrades need little code; one place for network and saves | More work before the first upgrade; needs an inspector | **Recommended** |
+| **A small class for each behaviour, with fixed hooks** | Each upgrade is read, debugged and deleted in one place. Same pattern as abilities | A new behaviour needs a short script | **Recommended** |
+| Assets put together in the inspector from "when / if / do" parts | Some new upgrades need no code | About half of the first upgrades change a number in the middle of a calculation, which this cannot do, so they become special cases. Hard to debug. Needs `[SerializeReference]`, which can lose data when a class is renamed | No. This was the first version of this proposal |
+| Checks where they matter: `if (Has(PackTactics))` | Quickest for the first five | This is how spaghetti starts: every upgrade is spread over many files | No |
+| Only stat changes | Simple, works with `StatModifiers` today | Not interesting | Not enough alone; `StatUpgrade` covers it |
 | A visual scripting graph | Designers can build anything | Hard to test, slow in large fights | Too much for this |
+
+If many upgrades later turn out to be the same with other numbers, give them one class and several assets. Do this when it happens, not in advance.
+
+**What this is based on:**
+
+- Slay the Spire 2: a relic is a small class that overrides hooks such as `BeforeCombatStart` ([modding tutorial](https://github.com/fresh-milkshake/Modding-Tutorial/blob/HEAD/docs/12-custom-relics.md)). This comes from modders, not the developers.
+- Risk of Rain 2: items plug in at a few central places for stats, hits, deaths and damage taken ([modding wiki](https://risk-of-thunder.github.io/R2Wiki/Mod-Creation/Assets/Items/)).
+- Unity describes ScriptableObjects that hold replaceable behaviour as the strategy pattern ([guide](https://unity.com/how-to/scriptableobjects-delegate-objects)).
+- `[SerializeReference]` losing data after a rename ([Unity issue](https://issuetracker.unity3d.com/issues/serializereference-assets-lose-its-data-when-a-class-name-is-changed)). `[MovedFrom]` helps, but has had bugs of its own.
 
 ## Suggested order
 
-Each step can be played, and you can stop after any of them.
+Each step from the second on can be played, and you can stop after any of them.
 
-1. **Prove the fun.** Offer screen after storms, offline and online, with 12 upgrades: all the bold ones except Split Vial, Lingering and Conduit, which need steps 3 and 4.
-2. **Saves, rarity, rerolls, late joiners.**
-3. **Rooms offer their element.** Add elemental upgrades, up to about 40 in total.
-4. **Ability upgrades**, after making ability mods personal.
-5. **Grand Formulas, pacts and two-element upgrades**, about 70 in total.
+1. **Prove the design.** Three very different upgrades, without an offer screen: Pack Tactics (changes a number), Last Breath (reacts to something) and Recycler (bench, on the player's own machine). Test offline and with two players. If one of them needs a special case, change the hooks now.
+2. **Prove the fun.** Offer screen after storms, offline and online, with 15 upgrades: all the bold ones except Split Vial, Lingering and Conduit, which need steps 4 and 5.
+3. **Saves, rarity, rerolls, late joiners.**
+4. **Rooms offer their element.** Add elemental upgrades, up to about 40 in total.
+5. **Ability upgrades**, after making ability mods personal.
+6. **Grand Formulas, pacts and two-element upgrades**, about 70 in total.
 
-After step 1, ask one question: *did two runs feel different, and could you say why?* If not, change the upgrades before building more system.
+After step 2, ask one question: *did two runs feel different, and could you say why?* If not, change the upgrades before building more system.
 
 ## Decisions for you
 
@@ -283,3 +387,5 @@ After step 1, ask one question: *did two runs feel different, and could you say 
 3. Is about 15 upgrades a run right for how long you want a run to be?
 4. May pacts affect only the player who takes them, or the party too?
 5. Is "Formulas" the right name?
+6. Does "100%" affinity and knowledge mean 100 for the scholars? (Recommended)
+7. Ambitious and Mitosis: a fixed rule instead of a chance? (Recommended)
