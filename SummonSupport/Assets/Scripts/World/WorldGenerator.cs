@@ -1384,8 +1384,8 @@ public class WorldGenerator : NetworkBehaviour
         home.AddVillager(villager.GetComponent<VillagerStats>());
     }
 
-    // The lines a village's villagers may say, shuffled: its own lines of the story so far (Lore_SO) and what its
-    // paths' biomes have villagers say of their elements. Its villagers take them in turn, so none repeats until all
+    // The lines a village's villagers may say, shuffled: its own lines of the story so far and those of any village
+    // (Lore_SO), and what its paths' biomes have villagers say of their elements. Its villagers take them in turn, so none repeats until all
     // are said.
     private List<VillagerLine> VillagerLines(VillageLayout village, System.Random random)
     {
@@ -1393,6 +1393,7 @@ public class WorldGenerator : NetworkBehaviour
         string[] own = VillageLore(village.Index)?.VillagerLines;
         if (own != null)
             for (int i = 0; i < own.Length; i++) lines.Add(new VillagerLine(village.Index, Element.None, i));
+        for (int i = 0; i < Lore_SO.Current.AnyVillageLines.Length; i++) lines.Add(new VillagerLine(VillagerLine.AnyVillage, Element.None, i));
         foreach (PathLayout path in village.Paths)
         {
             Biome_SO biome = BiomeFor(path.Element);
@@ -1419,7 +1420,8 @@ public class WorldGenerator : NetworkBehaviour
     {
         if (line.Index < 0) return null;
         string[] lines = null;
-        if (line.Source == Element.None) lines = VillageLore(line.Village)?.VillagerLines;
+        if (line.Source == Element.None && line.Village == VillagerLine.AnyVillage) lines = Lore_SO.Current.AnyVillageLines;
+        else if (line.Source == Element.None) lines = VillageLore(line.Village)?.VillagerLines;
         else
             foreach (Biome_SO biome in biomes)
                 if (biome != null && biome.Element == line.Source) lines = biome.VillagerLore;

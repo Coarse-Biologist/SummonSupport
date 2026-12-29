@@ -2,10 +2,11 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// The story the villages tell, village by village: what their villagers say of the party's progress, the notes lying
-/// about the village and its boss arena, and the villagers' names. What villagers say of the elements, and the notes in
+/// The story the villages tell: what villagers of any village may say, and village by village what they say of the
+/// party's progress and the notes lying about the village and its boss arena; and the villagers' names. What villagers say of the elements, and the notes in
 /// the elements' rooms, are the biomes' (Biome_SO.VillagerLore, Biome_SO.Notes).
-/// A village's villagers each say one line, dealt from its village's lines and the lore of the elements of its paths.
+/// A village's villagers each say one line, dealt from its village's lines, the lines of any village and the lore of
+/// the elements of its paths.
 /// It also holds what each alchemy tool says when it is examined (LootableTool), and sets how fast whatever is said in the dialogue box is written out (DialogueBox.Say).
 /// </summary>
 [CreateAssetMenu(fileName = ResourceName, menuName = "World/Lore")]
@@ -34,7 +35,7 @@ public class Lore_SO : ScriptableObject
     [Serializable]
     public class VillageLore
     {
-        [Tooltip("What villagers of this village say of the story so far. Each villager says one line, dealt from these and the Villager Lore of the elements of the village's paths.")]
+        [Tooltip("What villagers of this village say of the story so far. Each villager says one line, dealt from these, the Any Village Lines and the Villager Lore of the elements of the village's paths.")]
         [TextArea(2, 6)] public string[] VillagerLines = new string[0];
         [Tooltip("Handwritten notes lying about the village, one for each. Write only the lore: the game adds what a note teaches, if it does (in purple, e.g. \"You can now craft Aura abilities.\") after it.")]
         [TextArea(3, 10)] public string[] Notes = new string[0];
@@ -52,6 +53,9 @@ public class Lore_SO : ScriptableObject
 
     [field: Tooltip("One per village, in the order the party reaches them: village 1 first.")]
     [field: SerializeField] public VillageLore[] Villages { get; private set; } = new VillageLore[0];
+
+    [field: Tooltip("What villagers may say in any village, whatever the party has done and whichever elements are about. Dealt together with the village's own lines and those of its paths' elements.")]
+    [field: SerializeField, TextArea(2, 6)] public string[] AnyVillageLines { get; private set; } = new string[0];
 
     [field: Tooltip("The villagers' names, picked by each villager's looks.")]
     [field: SerializeField] public string[] VillagerNames { get; private set; } = new string[0];

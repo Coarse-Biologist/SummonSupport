@@ -149,7 +149,7 @@ public class Biome_SO : ScriptableObject
     [field: SerializeField, TextArea(3, 10)] public string[] Notes { get; private set; } = new string[0];
 
     [field: Header("Villagers")]
-    [field: Tooltip("What villagers say of this element in the villages its path leaves from. Each villager there says one line, dealt from these, the lore of the village's other paths and its village's own lines (Lore asset, Villager Lines).")]
+    [field: Tooltip("What villagers say of this element, and only that, in the villages its path leaves from. Each villager there says one line, dealt from these, the lore of the village's other paths and the Lore asset's lines (its village's Villager Lines, and Any Village Lines for all else).")]
     [field: SerializeField, TextArea(2, 6)] public string[] VillagerLore { get; private set; } = new string[0];
 
     private Texture2D groundRamp;

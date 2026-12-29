@@ -899,6 +899,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             {
                 // The props are built by then (the villagers come after the static world).
                 propsLogged = true;
+                Log($"LINES villagers say: {string.Join(" | ", VillagerStats.All.Select(v => WorldGenerator.Instance.VillagerLineText(v.Line) ?? "(nothing)").OrderBy(line => line, System.StringComparer.Ordinal))}");
                 Transform[] holders = FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name.EndsWith(" props")).OrderBy(t => t.name).ToArray();
                 Log($"PROPS outside the walls: total={holders.Sum(h => h.childCount)} [{string.Join(" ", holders.Select(h => $"{h.name.Replace(' ', '_')}={h.childCount}"))}]");
             }

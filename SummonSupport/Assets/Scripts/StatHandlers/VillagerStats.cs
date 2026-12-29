@@ -16,11 +16,13 @@ public enum VillagerMood
 }
 
 /// <summary>
-/// Which line of its village's lore a villager says (WorldGenerator.VillagerLineText): one of its village's own lines
-/// of the story so far (Source None: Lore_SO, Villager Lines) or of an element's (Biome_SO.VillagerLore).
+/// Which line a villager says (WorldGenerator.VillagerLineText): one of its village's own lines of the story so far
+/// (Source None: Lore_SO, Villager Lines), one said in any village (Village AnyVillage: Lore_SO, Any Village Lines) or
+/// one of an element's (Biome_SO.VillagerLore).
 /// </summary>
 public readonly struct VillagerLine : IEquatable<VillagerLine>, INetworkSerializeByMemcpy
 {
+    public const int AnyVillage = -1;
     public static readonly VillagerLine None = new(-1, Element.None, -1);
 
     public readonly int Village;
@@ -42,7 +44,7 @@ public readonly struct VillagerLine : IEquatable<VillagerLine>, INetworkSerializ
 /// <summary>
 /// A villager: an inhabitant of a <see cref="Village"/>, living in one of its cottages (<see cref="HouseStats"/>).
 /// - Calm, it goes about its day around its cottage, and players can talk to it (interact): it says its line of its
-///   village's lore (see WorldGenerator.VillagerLines: the village's own story so far, and its paths' elements).
+///   village's lore (see WorldGenerator.VillagerLines: the village's own story so far, what is said in any village, and its paths' elements).
 /// - It never fights. When the village comes under attack, or a hostile comes close, it runs for its cottage (or the
 ///   nearest one still standing) and hides inside, out of reach. Enemies can break the door down and wreck the
 ///   cottage; the villagers inside then run out, to another cottage or just away. Once the village is safe and no
