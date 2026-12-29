@@ -7,22 +7,23 @@ public class LivingBeingAudioHandler : MonoBehaviour
     public AudioSource CreatureAudioSource { protected set; get; }
     [field: SerializeField] public AudioClip[] CreatureDamagedClips { private set; get; } = new AudioClip[5];
     [field: SerializeField] public WaitForSeconds DamageSoundDelay { private set; get; } = new WaitForSeconds(.2f);
-    protected AudioHandler AudioHandlerInstance;
+    protected static AudioHandler AudioHandlerInstance => AudioHandler.Instance;
 
-    private void Start()
+    // Not in Start: online, a creature's first cast can arrive before it (a player who has just joined).
+    private void Awake()
     {
-        AudioHandlerInstance = AudioHandler.Instance;
-        if (AudioHandlerInstance == null)
-        {
-            throw new Exception("AudioHandler instance not found in scene.");
-        }
         CreatureAudioSource = GetComponent<AudioSource>();
         if (CreatureAudioSource == null)
         {
             CreatureAudioSource = gameObject.AddComponent<AudioSource>();
         }
-
     }
+
+    private void Start()
+    {
+        if (AudioHandlerInstance == null) throw new Exception("AudioHandler instance not found in scene.");
+    }
+
     public IEnumerator CreatureDamagedSound(float damageAmount)
     {
         damageAmount = Math.Abs(damageAmount);
