@@ -183,6 +183,15 @@ public class PauseGameHandler : NetworkBehaviour
 
     static public void ShowPauseScreen()
     {
+        ResumeButton.style.display = DisplayStyle.Flex;
+        ResumeButton.style.width = StyleKeyword.Auto;
+        InventoryButton.style.display = DisplayStyle.Flex;
+        OpenMenu();
+    }
+
+    // The pause menu and the death screen: the menu's buttons, with the info panel beside them.
+    private static void OpenMenu()
+    {
         UnityEngine.Cursor.lockState = CursorLockMode.None;   // Locks the cursor to the center of the screen
         UnityEngine.Cursor.visible = true;
         UI_DocHandler.Instance.Dialogue?.HoldBack(true); // the menu's panel takes its side of the screen
@@ -193,13 +202,9 @@ public class PauseGameHandler : NetworkBehaviour
         PauseMenu.style.display = DisplayStyle.Flex;
         PauseMenu.SetEnabled(true);
 
-
-        ResumeButton.style.display = DisplayStyle.Flex;
-        ResumeButton.style.width = StyleKeyword.Auto;
         // Closing the menu hides the info panel (HidePauseScreen), so show it again here.
         panel.Container.style.display = DisplayStyle.Flex;
         panel.Info.style.display = DisplayStyle.Flex;
-        InventoryButton.style.display = DisplayStyle.Flex;
         QuitButton.style.display = DisplayStyle.Flex;
         ShowHostOnlyButtons();
 
@@ -248,7 +253,10 @@ public class PauseGameHandler : NetworkBehaviour
     {
         element.experimental.animation.Start(1f, 0f, duration, (e, v) => e.style.opacity = v)
             .Ease(Easing.OutCubic)
-            .OnCompleted(() => PauseMenu.style.display = DisplayStyle.None);
+            .OnCompleted(() =>
+            {
+                if (!PauseMenu.enabledSelf) PauseMenu.style.display = DisplayStyle.None; // unless it was opened again meanwhile
+            });
 
     }
     public static void HidePauseScreen()
@@ -303,22 +311,10 @@ public class PauseGameHandler : NetworkBehaviour
     #region death pause
     private static void DeathPause(bool dead)
     {
-        UnityEngine.Cursor.lockState = CursorLockMode.None;   // Locks the cursor to the center of the screen
-        UnityEngine.Cursor.visible = true;
-
-        UI_DocHandler.Instance.SetMenuOpen(PauseMenu, true);
-        PauseMenu.SetEnabled(true);
-        PauseMenu.style.display = DisplayStyle.Flex;
-        PauseMenu.style.opacity = 0f;
-
-        QuitButton.style.display = DisplayStyle.Flex;
-        ShowHostOnlyButtons();
         ResumeButton.style.display = DisplayStyle.None;
         InventoryButton.style.display = DisplayStyle.None;
-
+        OpenMenu();
         panel.Info.text = $"You have fallen asleep in death \n{QuestHandler.GetQuestCompletionStats()}\n";
-        EaseInOpacity(PauseMenu, 350);
-        MenuNavigation.FocusFirst(PauseMenu);
 
         Time.timeScale = 0f;
     }
