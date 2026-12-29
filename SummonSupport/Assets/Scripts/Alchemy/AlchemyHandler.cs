@@ -112,6 +112,7 @@ public class AlchemyHandler : NetworkBehaviour
         MinionStats minionStats = craftedMinion.GetComponent<MinionStats>();
         MinionUpgrade built = UpgradeMinion(minionStats, combinedPotential, element);
         AddActiveMinion(minionStats);
+        EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.MinionsCrafted, 1);
         int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.KnowledgeGained, knowledgeGain);
 
@@ -185,6 +186,7 @@ public class AlchemyHandler : NetworkBehaviour
 
         UpgradeMinion(minionStats, craft.potential, craft.element);
         AddActiveMinion(minionStats);
+        EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.MinionsCrafted, 1);
         if (FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.DisplayGoldenLetters($"{minionStats.Name} has been crafted!", 2f);
     }
 
