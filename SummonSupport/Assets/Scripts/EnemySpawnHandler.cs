@@ -161,6 +161,7 @@ public class EnemySpawnHandler : MonoBehaviour
             originalCreatureStats.SetAttribute(AttributeType.MaxHitpoints, ScaledMaxHitpoints(originalCreatureStats.GetBaseAttribute(AttributeType.MaxHitpoints), level));
             originalCreatureStats.SetAttribute(AttributeType.MaxPower, ScaledMaxPower(originalCreatureStats.GetBaseAttribute(AttributeType.MaxPower), level));
             originalCreatureStats.RestoreResources();
+            originalCreatureStats.ScaleXp(Balance.XpScale(level));
             // The base rates: the creature has just been created, so its Start (which used to reset the totals) hasn't run yet.
             originalCreatureStats.ChangeHealthRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.HealthRegeneration * Balance.RegenerationScalePerLevel * level);
             originalCreatureStats.ChangePowerRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.PowerRegeneration * Balance.RegenerationScalePerLevel * level);

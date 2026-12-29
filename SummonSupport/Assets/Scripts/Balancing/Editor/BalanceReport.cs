@@ -220,7 +220,7 @@ public static partial class BalanceReport
     {
         public Creature Creature;
         public int Level;
-        public float MaxHP, MaxPower, StrongestAffinity;
+        public float MaxHP, MaxPower, XP, StrongestAffinity;
         public Element StrongestElement;
     }
 
@@ -244,6 +244,7 @@ public static partial class BalanceReport
             Level = level,
             MaxHP = EnemySpawnHandler.ScaledMaxHitpoints(creature.MaxHP, level),
             MaxPower = EnemySpawnHandler.ScaledMaxPower(creature.MaxPower, level),
+            XP = creature.XP * BalanceSettings_SO.Current.XpScale(level),
             StrongestAffinity = strongestValue,
             StrongestElement = strongest
         };
@@ -298,7 +299,7 @@ public static partial class BalanceReport
             Defeat d = Defeated(inputs, s);
             y.Organ += d.Organ; y.Core += d.Core; y.Ether += d.Ether;
             y.Knowledge += d.KnowledgeFromEther + d.KnowledgeFromKill;
-            y.XP += s.Creature.XP;
+            y.XP += s.XP;
             if (d.DroppedEther) y.EtherDropRate++;
             if (d.Organ + d.Core + d.Ether > 0) y.AnyDropRate++;
         }
@@ -418,7 +419,7 @@ public static partial class BalanceReport
                 }
                 double n = SamplesPerCreatureLevel;
                 IEnumerable<object> levelChances = Difficulties.Select(d => (object)F(Enumerable.Range(0, 100).Count(r => BalanceSettings_SO.Current.CreatureLevelForRoll(d, r) == level) / 100.0));
-                sb.AppendLine(Csv(new object[] { creature.Name, level, F(first.MaxHP, 0), F(first.MaxPower, 0), F(creature.XP, 0), F(creature.Affinity.Values.Max(), 0), F(affinity / n, 1) }
+                sb.AppendLine(Csv(new object[] { creature.Name, level, F(first.MaxHP, 0), F(first.MaxPower, 0), F(first.XP, 0), F(creature.Affinity.Values.Max(), 0), F(affinity / n, 1) }
                     .Concat(levelChances)
                     .Concat(new object[] { F(organ / n), F(core / n), F(ether / n), F(etherRate / n, 3), F(know / n, 3), F(any / n, 3) })));
             }

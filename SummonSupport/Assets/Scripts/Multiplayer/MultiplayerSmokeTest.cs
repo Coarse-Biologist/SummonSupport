@@ -960,7 +960,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             Log($"HOUSES count={houses.Count} spawned={houses.Count(h => h.GetComponent<NetworkObject>().IsSpawned)} doorBroken={houses.Count(h => h.DoorBroken)} ruined={houses.Count(h => h.Dead)} lowestHP={lowest:P0} huntedBy={hunters.Count(h => h.target is HouseStats)}");
             if (bossFight) Log(BossStatus());
             Log($"WORLDSTATE village={world.CurrentVillage + 1} travelling={world.Travelling} doors={doors.Length} spawned={doors.Count(d => d.IsSpawned)} locked={doors.Count(d => d.Locked)} open={doors.Count(d => d.Open)} " +
-                $"chests={chests.Length} spawned={chests.Count(c => c.IsSpawned)} opened={chests.Count(c => c.Opened)} enemies={creatures} countdown='{StormCountdownText()}'");
+                $"chests={chests.Length} spawned={chests.Count(c => c.IsSpawned)} opened={chests.Count(c => c.Opened)} enemies={creatures} hp:xp=[{string.Join(" ", FindObjectsByType<EnemyStats>(FindObjectsSortMode.None).Select(e => $"{e.MaxHP:F0}:{e.XP_OnDeath:F0}").Distinct().OrderBy(pair => pair))}] countdown='{StormCountdownText()}'");
         }
     }
 

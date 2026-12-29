@@ -59,6 +59,8 @@ public abstract class LivingBeing : MonoBehaviour
 
     [Header("Other")]
     [field: SerializeField] public float XP_OnDeath { get; private set; } = 5f;
+    /// <summary>Makes a creature stronger than its prefab worth more experience (host or offline: that machine gives it out).</summary>
+    public void ScaleXp(float scale) => XP_OnDeath = Mathf.Round(XP_OnDeath * scale);
     public bool Dead { get; protected set; } = false;
     /// <summary>
     /// Whether anything may pick it as a target at all (Targeting.Find, the AI's choice of foe, commanded attacks).

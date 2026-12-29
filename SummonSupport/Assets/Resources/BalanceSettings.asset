@@ -98,6 +98,7 @@ MonoBehaviour:
   hitpointsScalePerLevel: 1.25
   powerScalePerLevel: 1.5
   regenerationScalePerLevel: 1.5
+  xpPerLevel: 1
   affinityPerLevel: 15
   physicalResistancePerLevel: 5
   scaleEnemyAbilitiesWithPartyLevel: 1
@@ -268,6 +269,7 @@ MonoBehaviour:
   bossSummonRadius: 6
   bossSummonStrength: 1
   bossLootDrops: 8
+  bossXpScale: 30
   statusEffectDurations:
   - 0
   - 1

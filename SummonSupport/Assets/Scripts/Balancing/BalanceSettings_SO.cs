@@ -151,6 +151,8 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float powerScalePerLevel = 1.5f;
     [Tooltip("A creature of level L gains its prefab's regeneration times this times L (times the spawn point's strength).")]
     [SerializeField, Min(0)] private float regenerationScalePerLevel = 1.5f;
+    [Tooltip("Experience a defeated creature gives grows by this share of its prefab's for each of its levels: at 1, level 0 gives it once, level 3 four times. Bosses too, by their own level.")]
+    [SerializeField, Min(0)] private float xpPerLevel = 1f;
     [Tooltip("Affinity in its element a creature gains per level (times the spawn point's strength). " +
              "Affinity also sets its ether and lucky-knowledge drop chances, its resistance to that element, and above 40 how hard its elemental attacks hit.")]
     [SerializeField, Min(0)] private float affinityPerLevel = 15f;
@@ -532,6 +534,8 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float bossSummonStrength = 1f;
     [Tooltip("Loot drops a defeated boss leaves (an ordinary enemy leaves one).")]
     [SerializeField, Min(1)] private int bossLootDrops = 8;
+    [Tooltip("Times the experience of an ordinary enemy of its level that a defeated boss gives.")]
+    [SerializeField, Min(0)] private float bossXpScale = 30f;
     #endregion
 
     #region Status effects
@@ -680,6 +684,8 @@ public class BalanceSettings_SO : ScriptableObject
     public float HitpointsScalePerLevel => hitpointsScalePerLevel;
     public float PowerScalePerLevel => powerScalePerLevel;
     public float RegenerationScalePerLevel => regenerationScalePerLevel;
+    /// <summary>Times its prefab's experience that a creature of the level gives when defeated.</summary>
+    public float XpScale(int level) => 1f + xpPerLevel * Mathf.Max(0, level);
     public float AffinityPerLevel => affinityPerLevel;
     public float PhysicalResistancePerLevel => physicalResistancePerLevel;
     public float BaseElementAffinity => baseElementAffinity;
@@ -835,6 +841,7 @@ public class BalanceSettings_SO : ScriptableObject
     public float BossSummonRadius => bossSummonRadius;
     public float BossSummonStrength => bossSummonStrength;
     public int BossLootDrops => bossLootDrops;
+    public float BossXpScale => bossXpScale;
 
     /// <summary>The level of a village's boss (village 0 is the first).</summary>
     public int BossLevel(int villageIndex) => Mathf.FloorToInt(villageIndex * bossLevelsPerVillage);

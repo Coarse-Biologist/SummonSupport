@@ -134,6 +134,7 @@ public class BossStats : EnemyStats
         SetAttribute(AttributeType.MaxHitpoints, Balance.BossHitpoints(level, 1));
         SetAttribute(AttributeType.MaxPower, EnemySpawnHandler.ScaledMaxPower(Balance.BossPower, level));
         RestoreResources();
+        ScaleXp(Balance.BossXpScale * Balance.XpScale(level));
         float regenerationScale = 1f + Balance.RegenerationScalePerLevel * level;
         SetBaseRegeneration(AttributeType.CurrentHitpoints, Balance.BossHealthRegeneration * regenerationScale);
         SetBaseRegeneration(AttributeType.CurrentPower, Balance.BossPowerRegeneration * regenerationScale);
