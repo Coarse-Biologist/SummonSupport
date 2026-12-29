@@ -18,7 +18,7 @@ using UnityEngine.UIElements;
 /// </summary>
 public class DialogueBox
 {
-    private const long TickMilliseconds = 16;
+    private const long TickMilliseconds = 1; // every frame: a slower tick misses Enter presses on fast screens (ContinuePressed)
     private const string DimmedClass = "dialogue-overlay--dimmed";
     private const string LongClass = "dialogue-box--long";
     private const string SkipPrompt = "{Interact}: Skip";
