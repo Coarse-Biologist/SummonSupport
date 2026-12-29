@@ -18,7 +18,7 @@ order of work and section 8 the owner's decisions.
 | `SpawnTrigger` | `Scripts/SpawnTrigger.cs` | A trigger collider that fires `SpawnEnemies` once when a player walks in, or on a timer. |
 | Enemy prefabs | `Prefabs/LivingBeings/Enemies` | 11 prefabs (Crabito, Frog, Standing Frog, Goose, Grasshopper, Scorpio Grasshopper, Star Squid, Spider, Wormzard, Cone Quadruped, base Enemy). **None has its own affinities**: a creature's element comes entirely from the spawner. So any body can carry any element, and the prefab list per path is a choice about looks. |
 | `DoorHandler` | `Scripts/Interactions/DoorHandler.cs` | A networked door with a working element lock. It opens when `Locked` is off, or when the interacting player's affinity in `elementalRequisite` is above `difficulty * 10`. A quest can also unlock it. Open/closed state is a `NetworkVariable`. **The lock settings (`Locked`, `elementalRequisite`, `difficulty`) are plain serialized fields**, so a door spawned at runtime would have default values on clients. |
-| `RewardChest` | `Prefabs/MapObjects/Chests` | Model and animation only, with no script. There is no chest that gives loot yet. |
+| `RewardChest` | `Prefabs/MapObjects/Chests` | Model and animation only, with no script (Map1). The chest that gives loot is `RoomChest`. |
 | Loot | `Scripts/Other/LootSpawnHandler.cs` | Drops are rolled on the host when an enemy dies, shown on every machine with ids shared across the network, and picked up through the host. There is a drop path (`RollDrops`, `SpawnDrops`, `NetworkCreature.ShareDefeatLoot`), but it is tied to an `EnemyStats`. |
 | Quests / NPCs | `Scripts/Quest&NPC` | `Quest_SO` (rewards, kill and location goals), `QuestHandler`, and `NPC_Handler` with `NPC_SO` and `Dialogue_SO` for talking. `CharacterTag.Guard` already exists. |
 | Map1 | `Scenes/Levels/FirstLevel3D/Map1/Map1.unity` | Built by hand: a start cabin set, about 70 low stone walls, trees, bushes, rocks, one `EnemySpawnObject`, a reward chest, an alchemy bench, and two baked `NavMeshSurface`s. It has no Unity Terrain. |
@@ -211,7 +211,8 @@ The difficulty picked at game start still adds creatures and levels, as before.
   - The prompt says what the door needs.
   - Opening now swings the door a quarter turn from the way it was placed. Before, it was set to a fixed world
     rotation, which was wrong for doors placed at any other rotation.
-- **`LootChest`** (on the room chest prefab) opens once, for everyone:
+- **`LootChest`** (on the `RoomChest` prefab: the `LootChest.fbx` model, whose own Open animation
+  `LootChestAnimator` plays) opens once, for everyone:
   - The host drops `RoomLootDrops` rolls of ether, organs and cores of the room's element through
     `LootSpawnHandler.DropLoot`. Defeat loot now goes through the same method.
   - It also drops `RoomTools` alchemy tools the host's player doesn't know yet (`LootSpawnHandler.DropTools`), which

@@ -14,8 +14,9 @@ using UnityEngine;
 /// </summary>
 public class LootChest : NetworkBehaviour, I_Interactable
 {
-    [SerializeField] private Transform lid;
-    [SerializeField] private Vector3 lidOpenRotation = new(-100f, 0f, 0f);
+    [Tooltip("Shows the chest closed until its state Open is played.")]
+    [SerializeField] private Animator animator;
+    private static readonly int OpenState = Animator.StringToHash("Open");
 
     // Online: the host's state, shared with every machine and with players who join later.
     private readonly NetworkVariable<bool> sharedOpened = new();
@@ -51,7 +52,7 @@ public class LootChest : NetworkBehaviour, I_Interactable
         if (IsServer) sharedElement.Value = element;
         else element = sharedElement.Value;
         // A player who joins after the chest was opened sees it open, but its rewards went to those who were there.
-        if (sharedOpened.Value) ShowOpen();
+        if (sharedOpened.Value) ShowOpen(alreadyOpen: true);
     }
 
     public override void OnNetworkDespawn() => sharedOpened.OnValueChanged -= OnSharedOpenedChanged;
@@ -106,14 +107,14 @@ public class LootChest : NetworkBehaviour, I_Interactable
     private void Open()
     {
         if (opened) return;
-        ShowOpen();
+        ShowOpen(alreadyOpen: false);
         GrantRewards();
     }
 
-    private void ShowOpen()
+    private void ShowOpen(bool alreadyOpen)
     {
         opened = true;
-        if (lid != null) lid.localRotation *= Quaternion.Euler(lidOpenRotation);
+        animator.Play(OpenState, 0, alreadyOpen ? 1f : 0f);
         HideInteractionOption();
     }
 
