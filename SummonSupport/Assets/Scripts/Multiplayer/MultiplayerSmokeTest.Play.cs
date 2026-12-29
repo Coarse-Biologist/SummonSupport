@@ -31,6 +31,8 @@ public partial class MultiplayerSmokeTest
     private static Keyboard keys;
     private static readonly HashSet<Key> held = new();
     private static CinemachineOrbitalFollow orbit;
+    private static CinemachineBasicMultiChannelPerlin cameraNoise;
+    private static float peakShake; // the camera's strongest shake since the last PLAY line
     private static string goal = "starting";
     private static Vector3? lookAt;
     private static bool partyDown;
@@ -92,6 +94,7 @@ public partial class MultiplayerSmokeTest
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         keys = InputSystem.AddDevice<Keyboard>("SmokeKeyboard");
         orbit = FindFirstObjectByType<CinemachineOrbitalFollow>();
+        cameraNoise = FindFirstObjectByType<CinemachineBasicMultiChannelPerlin>();
         if (orbit.TryGetComponent(out CinemachineInputAxisController mouseLook)) Destroy(mouseLook);
 
         Log($"PLAY new character: {Me.Name} level={Me.Progression.CurrentLevel} skillPoints={Me.Progression.SkillPoints} hp={Me.MaxHP:F0} power={Me.MaxPower:F0} {Potential()} " +
@@ -554,6 +557,7 @@ public partial class MultiplayerSmokeTest
     // Turns the camera, as the mouse would, until its middle is on what the player looks at.
     private void LateUpdate()
     {
+        if (cameraNoise != null) peakShake = Mathf.Max(peakShake, cameraNoise.AmplitudeGain);
         if (!play || orbit == null || !lookAt.HasValue || Camera.main == null || Me == null || Time.timeScale == 0f) return;
         Transform view = Camera.main.transform;
         Vector3 toTarget = lookAt.Value - view.position;
@@ -647,7 +651,8 @@ public partial class MultiplayerSmokeTest
             float nearest = enemies.Length == 0 ? -1f : enemies.Min(e => Vector3.Distance(e.transform.position, Me.transform.position));
             string others = string.Join(" ", FindObjectsByType<PlayerStats>(FindObjectsSortMode.None).Where(p => p != Me).Select(p => $"other[{p.Name} hp={p.GetAttribute(AttributeType.CurrentHitpoints):F0}/{p.MaxHP:F0} power={p.GetAttribute(AttributeType.CurrentPower):F0} dead={p.Dead}]"));
             Log($"PLAY t={Time.realtimeSinceStartup:F0} '{goal}' hp={Me.GetAttribute(AttributeType.CurrentHitpoints):F0}/{Me.MaxHP:F0} power={Me.GetAttribute(AttributeType.CurrentPower):F0}/{Me.MaxPower:F0} level={Me.Progression.CurrentLevel} xp={Me.Progression.CurrentXP:F0} {Potential()} " +
-                $"enemies={enemies.Length} nearest={nearest:F0} creaturesMoved={moved}/{before.Count} timeScale={Time.timeScale} serverTime+{serverNow - serverTime:F1} pos={Me.transform.position:F0} casts={casts} minions={AlchemyHandler.Instance.activeMinions.Count(m => m != null && !m.Dead)}/{AlchemyHandler.Instance.activeMinions.Count} [{string.Join(" ", AlchemyHandler.Instance.activeMinions.Where(m => m != null).Select(m => $"{(m.Dead ? "down" : $"hp{m.GetAttribute(AttributeType.CurrentHitpoints):F0}/pw{m.GetAttribute(AttributeType.CurrentPower):F0}")}@{Vector3.Distance(m.transform.position, Me.transform.position):F0}m"))}] huntedBy={enemies.Count(e => e.TryGetComponent(out AIStateHandler hunter) && hunter.target == Me)} countdown='{StormCountdownText()}' {others}");
+                $"enemies={enemies.Length} nearest={nearest:F0} creaturesMoved={moved}/{before.Count} timeScale={Time.timeScale} shake={peakShake:F2} serverTime+{serverNow - serverTime:F1} pos={Me.transform.position:F0} casts={casts} minions={AlchemyHandler.Instance.activeMinions.Count(m => m != null && !m.Dead)}/{AlchemyHandler.Instance.activeMinions.Count} [{string.Join(" ", AlchemyHandler.Instance.activeMinions.Where(m => m != null).Select(m => $"{(m.Dead ? "down" : $"hp{m.GetAttribute(AttributeType.CurrentHitpoints):F0}/pw{m.GetAttribute(AttributeType.CurrentPower):F0}")}@{Vector3.Distance(m.transform.position, Me.transform.position):F0}m"))}] huntedBy={enemies.Count(e => e.TryGetComponent(out AIStateHandler hunter) && hunter.target == Me)} countdown='{StormCountdownText()}' {others}");
+            peakShake = 0f;
         }
     }
 
