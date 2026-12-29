@@ -140,5 +140,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 3
   <Notes>k__BackingField:
-  - "Someone's research notes...\n\nWhat a leaf does with light:\n6CO<sub>2</sub> + 6H<sub>2</sub>O -> C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> + 6O<sub>2</sub>\n\nWhence, in two halves:\nLight splits water:\n2H<sub>2</sub>O -> O<sub>2</sub> + 4H<sup>+</sup> + 4e<sup>\u2212</sup>\nThe leaf builds sugar:\nCO<sub>2</sub> + 4H<sup>+</sup> + 4e<sup>\u2212</sup> -> CH<sub>2</sub>O + H<sub>2</sub>O\nAdd them, six times over.\nSo the air we breathe was water, not CO<sub>2</sub>."
+  - "Someone's research notes...\n\nWhat a leaf does with light:\n6CO\u2082 + 6H\u2082O \u2192 C\u2086H\u2081\u2082O\u2086 + 6O\u2082\n\nWhence, in two halves:\nLight splits water:\n2H\u2082O \u2192 O\u2082 + 4H\u207a + 4e\u207b\nThe leaf builds sugar:\nCO\u2082 + 4H\u207a + 4e\u207b \u2192 CH\u2082O + H\u2082O\nAdd them, six times over.\nSo the air we breathe was water, not CO\u2082."
   <VillagerLore>k__BackingField: []

@@ -115,5 +115,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 1
   <Notes>k__BackingField:
-  - "Someone's research notes...\n\nThe voltage of a living membrane:\nE = (R \u00b7 T / (z \u00b7 F)) \u00b7 ln(c<sub>out</sub> / c<sub>in</sub>)\n\nWhence: at rest, the pull of charge equals the push of concentration.\nz \u00b7 F \u00b7 E = R \u00b7 T \u00b7 ln(c<sub>out</sub> / c<sub>in</sub>)\nAt 37\u00b0C, for one charge:\nE = 61.5 mV \u00b7 log(c<sub>out</sub> / c<sub>in</sub>)\nPotassium, 5 outside, 140 inside: E = -89 mV"
+  - "Someone's research notes...\n\nThe voltage of a living membrane:\nE = (R \u00b7 T / (z \u00b7 F)) \u00b7 ln(c\u2092\u1d64\u209c / c\u1d62\u2099)\n\nWhence: at rest, the pull of charge equals the push of concentration.\nz \u00b7 F \u00b7 E = R \u00b7 T \u00b7 ln(c\u2092\u1d64\u209c / c\u1d62\u2099)\nAt 37\u00b0C, for one charge:\nE = 61.5 mV \u00b7 log(c\u2092\u1d64\u209c / c\u1d62\u2099)\nPotassium, 5 outside, 140 inside: E \u2248 \u221289 mV"
   <VillagerLore>k__BackingField: []

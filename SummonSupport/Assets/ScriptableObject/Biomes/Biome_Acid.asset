@@ -117,5 +117,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 3
   <Notes>k__BackingField:
-  - "Someone's research notes...\n\nThe acid of the blood:\npH = 6.1 + log([HCO<sub>3</sub><sup>\u2212</sup>] / (0.03 \u00b7 pCO<sub>2</sub>))\n\nWhence: CO<sub>2</sub> + H<sub>2</sub>O = H<sup>+</sup> + HCO<sub>3</sub><sup>\u2212</sup>\nK = [H<sup>+</sup>][HCO<sub>3</sub><sup>\u2212</sup>] / [CO<sub>2</sub>]\nSolve for [H<sup>+</sup>], take -log of both sides.\nThe blood holds 0.03 mmol/L of CO<sub>2</sub> per mmHg.\n24 / (0.03 \u00b7 40) = 20, so pH = 7.4"
+  - "Someone's research notes...\n\nThe acid of the blood:\npH = 6.1 + log([HCO\u2083\u207b] / (0.03 \u00b7 pCO\u2082))\n\nWhence: CO\u2082 + H\u2082O \u21cc H\u207a + HCO\u2083\u207b\nK = [H\u207a] \u00b7 [HCO\u2083\u207b] / [CO\u2082]\nSolve for [H\u207a], take \u2212log of both sides.\nThe blood holds 0.03 mmol/L of CO\u2082 per mmHg.\n24 / (0.03 \u00b7 40) = 20, so pH = 7.4"
   <VillagerLore>k__BackingField: []

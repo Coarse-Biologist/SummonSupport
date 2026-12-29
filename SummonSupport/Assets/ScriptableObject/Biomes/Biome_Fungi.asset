@@ -124,5 +124,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 1
   <Notes>k__BackingField:
-  - "Someone's research notes...\n\nHow fast the yeast's ferment works:\nv = V \u00b7 [S] / (K + [S])\n\nWhence: E + S = ES -> E + P\nES forms as fast as it is lost:\nk<sub>1</sub>[E][S] = (k<sub>-1</sub> + k<sub>2</sub>)[ES]\nK = (k<sub>-1</sub> + k<sub>2</sub>) / k<sub>1</sub> = [E][S] / [ES]\nPut in [E] = [E<sub>total</sub>] \u2212 [ES], and v = k<sub>2</sub>[ES], V = k<sub>2</sub>[E<sub>total</sub>].\nAt [S] = K it runs at half its best."
+  - "Someone's research notes...\n\nHow fast the yeast's ferment works:\nv = V \u00b7 [S] / (K + [S])\n\nWhence: E + S \u21cc ES \u2192 E + P\nES forms as fast as it is lost:\nk\u2081 \u00b7 [E] \u00b7 [S] = (k\u208b\u2081 + k\u2082) \u00b7 [ES]\nK = (k\u208b\u2081 + k\u2082) / k\u2081 = [E] \u00b7 [S] / [ES]\nPut in [E] = [E\u2080] \u2212 [ES].\nWith v = k\u2082 \u00b7 [ES] and V = k\u2082 \u00b7 [E\u2080], it follows.\nAt [S] = K it runs at half its best."
   <VillagerLore>k__BackingField: []

@@ -119,5 +119,5 @@ MonoBehaviour:
   <PhysicalShare>k__BackingField: 25
   <PhysicalType>k__BackingField: 2
   <Notes>k__BackingField:
-  - "Someone's research notes...\n\nGrowth of a culture:\nN = N<sub>0</sub> \u00b7 e<sup>kt</sup>\nDoubling time = ln 2 / k\n\nWhence: each cell divides at the same rate, so dN/dt = k \u00b7 N\nPart it: dN/N = k \u00b7 dt\nIntegrate: ln(N/N<sub>0</sub>) = k \u00b7 t\nSet N = 2N<sub>0</sub>: t = ln 2 / k\nDoubling every 20 minutes, one cell is 4096 in 4 hours."
+  - "Someone's research notes...\n\nGrowth of a culture:\nN = N\u2080 \u00b7 e\u1d4f\u1d57\nDoubling time \u03c4 = ln 2 / k\n\nWhence: each cell divides at the same rate, so dN/dt = k \u00b7 N\nPart it: \u222b dN/N = \u222b k \u00b7 dt\nln(N/N\u2080) = k \u00b7 t\nSet N = 2 \u00b7 N\u2080: \u03c4 = ln 2 / k\nDoubling every 20 minutes, one cell is 4096 in 4 hours."
   <VillagerLore>k__BackingField: []
