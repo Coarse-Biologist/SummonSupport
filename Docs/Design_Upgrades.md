@@ -39,110 +39,111 @@ Test every idea against these. If it fails two, drop it.
 
 ## Upgrade types
 
-Each type lists examples. **Bold** examples are candidates for the first versions.
+**Decided on 2026-12-29:** 46 upgrades are in. **Bold** ones are the 15 of the first version. What was turned down is listed at the end, so it is not suggested again.
 
-### 1. Minion behaviour (the core, about a third of the pool)
+### 1. Minions
 
 - **Last Breath**: a minion that falls bursts for damage of its element.
 - **Pack Tactics**: minions hitting the same enemy deal more damage for each other minion on it.
 - **Bodyguards**: the minion nearest you takes part of the damage you would take.
 - **Second Wind**: the first minion to fall in each storm gets up again by itself.
-- Hoarders: your minions pick up loot and bring it to you.
-- Rearguard: minions deal more damage while they stand near a villager.
+- **Hoard Master**: for every minion beyond two, your minions gain 10% damage and speed. You start with room for two, so offer it once there is room for three. Excludes One True Love.
+- **Carry Their Burden**: while all 6 of your slots are filled, minions move 30% faster. Players fill their slots anyway, so check that it is a real choice.
+- One True Love: you can have only one minion, but what you put into it counts three times. Offer it only to a player with at most one minion.
+- Mitosis: every third time you level up, a minion duplicates itself. Needs free room for a minion.
 
-### 2. Support: rewards for how you help
+### 2. Support
 
-- **Overflowing Flask**: healing beyond full health becomes overshield.
 - **Shared Dose**: a heal on one minion also reaches the nearest other minion for half.
-- Field Medic: reviving a minion gives it a burst of attack speed.
-- Transfusion: your heals cost health instead of power.
+- **Adrenal Resurgence**: reviving a minion gives it a burst of attack speed.
+- **Spite**: an enemy that hits you is marked. Minions prefer it, and it takes 30% more damage from you and your minions.
 
-### 3. Triggers: when this happens, do that
+### 3. Your abilities
 
-- **Chain Reaction**: enemies defeated while burning set fire to others close by.
-- **Static Dash**: dashing leaves an electric trail.
-- **Spite**: an enemy that hits you is marked, and minions prefer it.
-- Every fifth ability costs no power.
+- **Surplus Yield**: every fifth ability you use costs no power.
+- **Pack Lightly**: with 3 or fewer abilities slotted, you move 20% faster. Player speed is multiplied by itself in `PlayerMovement.HandleMove`, so +20% on the stat would be +44%: use about +9.5%, or fix that first.
+- One Trick Pony: you can slot only one ability, but its damage, healing and shields are 4 times as strong. Try 3 times first, so the player does not become the damage dealer.
+- Ambitious: when all your abilities are on cooldown, one of them is reset, at most once every 20 seconds. The limit matters with One Trick Pony, which would set it off on every cast.
 
-### 4. Ability changes (attached to one ability you know)
-
-- **Split Vial**: the projectile splits in two when it hits.
-- **Lingering**: the area stays 50% longer, but is 20% smaller.
-- Echo: the ability fires again after 2 seconds at 40% strength.
-- Volatile: twice the damage, but it hurts your own minions too.
-
-### 5. Elements
-
-- **Conduit**: having 3 upgrades of one element makes status effects of that element stronger.
-- Attunement: affinity in this element also counts for half in one other element you choose, which can open doors.
-- Two-element upgrades (like duo boons). They need an upgrade of each element first:
-  - Fire + Water: *Steam*. Burning enemies that get wet are blinded.
-  - Plant + Poison: *Bloom*. Poisoned enemies leave a healing plant when they fall.
-  - Earth + Electricity: *Magnetite*. Enemies slowed by earth pull others towards them.
-
-With 15 elements there are 105 pairs. Make 8 to 12 good ones, not all of them.
-
-### 6. Workshop and economy
+### 4. Workshop
 
 - **Frugal Brewer**: the first craft after each storm is half price.
 - **Recycler**: recycling a minion gives its full cost back.
-- Unstable Mixture: crafted minions get one random trait, good or bad.
-- Investor: gain 10% of the core power you hold when a storm ends.
+- **Investor**: when a storm ends, you gain 10% of the core power you hold.
+
+### 5. Scholars: they decide what your run is about
+
+Offer them early, and at most one for each player: each excludes the others.
+
+- Specialist: all your knowledge moves to your highest element. It cannot be undone, so the card shows the result before you choose.
+- Generalist: all knowledge and affinities become 60, and can never exceed 70. It opens every elemental door at once, because a door needs only 10 affinity now.
+- One for each element. Each **adds 100** affinity and 100 knowledge in its element, at a price:
+
+| Scholar | Element | Price | How much it hurts |
+|---|---|---|---|
+| Nuclear Physicist | Radiation | 30% less maximum health | Always, a lot |
+| Bacteriologist | Bacteria | Half of every other affinity | Always, more so later |
+| Dependent Reproduction | Virus | Crafting minions costs 30% more | At the bench |
+| Ophthalmologist | Light | Weak to Psychic and Earth | On two paths |
+| Cryologist | Cold | You move 10% slower | Always, a little |
+| Hydrologist | Water | Weak to Electricity and Cold | On two paths |
+| Geologist | Earth | Your dash takes twice as long to recharge | When in danger |
+| Pyrotechnician | Heat | Abilities cost 10% more power | Always, a little |
+| Meteorologist | Air | You take 15% more physical damage | Against physical enemies |
+| Electrical Engineer | Electricity | Cooldowns are 10% longer | Always, a little |
+| Toxicologist | Poison | Your health regenerates half as fast; heals work as usual | Between fights |
+| Acid Chemist | Acid | Half your armor | Against physical enemies |
+| Mycologist | Fungi | Your minions have 10% less health | Always, a little |
+| Botanist | Plant | Weak to Heat and Acid | On two paths |
+| Neuroscientist | Psychic | 15% less maximum power | Always, a little |
+
+**How the prices are balanced.** A price that always applies is small (10 to 15%). A price that applies only sometimes is large. These are judgements, not measurements. By this measure Nuclear Physicist is the harshest; 20% would put it closer to the others.
+
+**What "weak" means.** The affinity can never exceed **25**. This is a limit like Generalist's, so it needs no new mechanic. The limit must stay above what an elemental door needs (10 now): otherwise a player alone could never open that door, and the game would be stuck.
+
+**What +100 means.** At 100 affinity you are immune to an element, and above it, its hits heal you (the maximum is 200). Every elemental scholar is therefore at least immune to their element from the moment they choose. That is strong, and the reason for a price.
+
+### 6. Elements
+
+- Synergy: whenever you gain affinity in one element, you gain half as much in another element you chose. It counts from when you take it.
+- Two-element upgrades, offered once you have **30 affinity in both elements**:
+  - Plant + Poison: *Bloom*. Poisoned enemies leave a healing plant when they fall.
+  - Earth + Electricity: *Magnetite*. Enemies slowed by earth pull others towards them.
+  - Heat + Water: *Steam Engine*. Minions that hit a burning or slipping enemy move and attack 30% faster for 3 seconds.
+
+They ask for affinity, not for "an upgrade of each element" as in Hades: nearly all elemental upgrades here are scholars, and you can have only one.
 
 ### 7. Village
 
-- Militia: villagers throw flasks at enemies near their houses.
-- Fortified: guards share your strongest elemental resistance.
-- Early Bell: readying up early gives a better draft (see *Rarity*).
+- Militia: while villagers hide in a cottage, it throws flasks at enemies near it, until its door breaks. See below.
+- Fortified: guards share the resistance of your strongest element.
+
+**Militia: what it takes** (small to medium, roughly 4 or 5 scripts):
+
+1. `HouseStats` gets an ability and a way to cast it. Today it has none (`UsesAbilities` is off for buildings).
+2. The aiming in `TurretAI` works only for turrets. Make it work for any being that stands still, instead of copying it.
+3. It fires only while `Occupants` is not empty and `DoorBroken` is false. Both exist already.
+4. One new flask ability. The host fires it and the other machines replay it, as they do for turrets.
+5. Villager AI and animations stay as they are.
+
+Build it as a normal feature that is switched off. The upgrade only switches it on.
 
 ### 8. Pacts: strong, with a price
 
-- **Glass Heart**: minions deal 40% more damage, and you have 40% less health.
-- Borrowed Time: the next storm is a third larger, and you draft twice after it.
+- **Glass Support**: minions deal 40% more damage, and you have 40% less health.
+- Borrowed Time: the next storm is a third larger, and everyone drafts twice after it.
+- Early Bell: the next storm starts in 20 seconds, and after it every player gets a better draft (see *Rarity*).
 
-### 9. Grand Formulas (one after each boss, for the party)
+Borrowed Time and Early Bell reach the whole party, so tell everyone who chose it, and give the extra draft to everyone.
 
-These change a rule. They should be few, and remembered.
+### 9. Grand Formulas (after a boss, for the party)
 
-- Philosopher's Stone: one element of the party's choice counts as neutral for all resistances.
-- Everburning Lab: the bench can be used from anywhere outside storms.
-- Homunculus: each player gets one more minion slot, but all minions have a fifth less health.
+- Portable Lab: the bench can be used from anywhere outside storms.
+- Mass Mitosis: each player gets one more minion slot and, in it, a free copy of the minion with the most elemental affinity.
 
-### 10. Scholars, slots and swarms (your ideas, added 2026-12-29)
+### Turned down
 
-**Bold** ones are cheap to build and join the first version. The last column says what to settle or watch for.
-
-**Scholars: they decide what your run is about.** Offer them early, and at most one for each player (each excludes the others).
-
-| Upgrade | What it does | To settle |
-|---|---|---|
-| Specialist | All your knowledge moves to your highest element | Cannot be undone, so the card must show the result before you choose |
-| Generalist | All knowledge and affinities become 60%, and can never exceed 70% | Opens every elemental door at once, because a door needs only 10 affinity now |
-| Nuclear Physicist | Radiation affinity and knowledge to the maximum; you lose 30% of your maximum health | |
-| Bacteriologist | Bacteria affinity and knowledge to the maximum; you lose half of every other affinity | |
-| Dependent Reproduction | Virus affinity and knowledge to the maximum; crafting minions costs 30% more | |
-| Ophthalmologist | Light affinity and knowledge to the maximum; you become weak to Psychic and Earth | The game has no weakness yet: affinity below 0 counts as 0. Use `ModifyDamageTaken`, for example +30% |
-
-**What is "100%"?** Affinity goes up to 200, but at 100 you are already immune to the element, and **above 100 its hits heal you**. Knowledge has no maximum; 100 gives full value for ether. Recommended: let 100% mean **100** for both. Otherwise Generalist (60% of 200 = 120) would make you heal from every element.
-
-**Minions**
-
-| Upgrade | What it does | To settle |
-|---|---|---|
-| One True Love | You can have only one minion, but what you put into it counts three times | Offer it only to a player with at most one minion, or let them choose which to keep |
-| **Hoard Master** | For every minion beyond two, your minions gain 10% damage and speed | You start with room for two, so offer it once there is room for three. Excludes One True Love |
-| **Carry Their Burden** | While all 6 of your slots are filled, minions move 30% faster | Players fill their slots anyway, so it may be a free bonus. Try it first |
-| Mitosis | When you level up, 5% chance that a minion duplicates itself | Each level needs twice the XP of the last, so levels are few: even 10 levels give only a 40% chance that it ever happens. Better: **every third level**, for certain. Needs free room for a minion |
-
-**Ability slots**
-
-| Upgrade | What it does | To settle |
-|---|---|---|
-| **Pack Lightly** | With 3 or fewer abilities slotted, you move 20% faster | Player speed is multiplied by itself in `PlayerMovement.HandleMove`, so +20% on the stat would be +44%. Use about +9.5%, or fix that first |
-| One Trick Pony | You can slot only one ability, but it is 4 times as strong | Say what "strong" covers: damage, healing and shields, not size or duration. A 4 times stronger attack makes the player the damage dealer; for a support player it is excellent. Try 3 times first |
-| Ambitious | When all your abilities are on cooldown, 25% chance to reset one of them | Hard to notice as a chance. Better: **always** reset one, at most once every 20 seconds |
-
-**They already form builds.** One Trick Pony always fulfils Pack Lightly, and makes Ambitious trigger on every cast, which is why Ambitious needs its limit. Carry Their Burden pulls the other way: six slots against three.
+Hoarders, Rearguard, Overflowing Flask, Transfusion, Chain Reaction, Static Dash, Split Vial, Lingering, Echo, Volatile, Conduit, Steam, Unstable Mixture, Philosopher's Stone.
 
 ### What to leave out
 
@@ -248,32 +249,33 @@ Game code calls a hook at one place, for the upgrades of the player concerned. `
 
 | Hook | Called from | Runs on | Used by |
 |---|---|---|---|
-| `ModifyDamageDealt` | `CombatStatHandler.CreateContext`, where party lessons multiply damage today | Host | Pack Tactics, Glass Heart, Hoard Master |
-| `ModifyDamageTaken` | `CombatStatHandler.TakeDamage` | Host | Bodyguards, Ophthalmologist |
+| `ModifyDamageDealt` | `CombatStatHandler.CreateContext`, where party lessons multiply damage today | Host | Pack Tactics, Glass Support, Hoard Master, Spite |
+| `ModifyDamageTaken` | `CombatStatHandler.TakeDamage` | Host | Bodyguards, Meteorologist |
 | `OnDamageTaken` | `CombatStatHandler.ApplyDamage`, beside `HitDealt` | Host | Spite |
-| `OnHealed`, with what was healed and what was too much | `CombatStatHandler.ApplyHeal` | Host | Overflowing Flask, Shared Dose |
+| `OnHealed` | `CombatStatHandler.ApplyHeal` | Host | Shared Dose |
 | `OnMinionDown` | `MinionStats.Die`, on the host only: clients run it too | Host | Last Breath, Second Wind |
-| `OnEnemyDefeated` | `EnemyStats.Die`, on the host only | Host | Chain Reaction |
+| `OnMinionRevived` | `MinionStats.Resurrect` | Host | Adrenal Resurgence |
+| `OnEnemyDefeated` | `EnemyStats.Die`, on the host only | Host | Later: Bloom |
 | `ModifyTargetWeight` | `AIPeacefulState.ChooseWeightedTarget` | Host | Spite |
-| `OnDash` | `PlayerMovement.OnUseDash` | Owner | Static Dash |
+| `OnAbilityCast`, `ModifyAbilityCost` | `AbilityHandler.CastAbility` | Owner | Surplus Yield |
 | `ModifyCraftCost`, `ModifyRecycleReturn` | `AlchemyHandler` | Owner | Frugal Brewer, Recycler |
-| `OnStormStarted`, `OnStormEnded` | `VillageStorms.RunStorms`, told to every machine | All | Second Wind, Frugal Brewer |
+| `OnStormStarted`, `OnStormEnded` | `VillageStorms.RunStorms`, told to every machine | All | Second Wind, Frugal Brewer, Investor |
 | `OnSlotsChanged`, `OnMinionsChanged` | `PlayerAbilityHandler`, `AlchemyHandler` | All | Pack Lightly, Carry Their Burden, Hoard Master |
-| `OnGained`, `OnLost` | `UpgradeInventory`, also after loading | All | `StatUpgrade`, Glass Heart |
+| `OnGained`, `OnLost` | `UpgradeInventory`, also after loading | All | `StatUpgrade`, Glass Support |
 | `OnTaken` | `UpgradeInventory`, **once**, when the upgrade is chosen | Owner | Later: Specialist and the other scholars |
 
 "Host" includes playing offline. The table covers all 15 upgrades of the first version. Add a hook when the first upgrade needs it, not before.
 
 **`OnTaken` and `OnGained` must stay separate.** Knowledge and base affinity are saved with the character. If Specialist moved them in `OnGained`, every load would do it again. Permanent changes belong in `OnTaken`; everything that lasts as long as you own the upgrade belongs in `OnGained`, as a `StatModifiers` entry.
 
-The other upgrades of type 10 later need: a limit for affinity and knowledge (Generalist), minion room and craft results (One True Love), slot count and ability strength (One Trick Pony), `OnAbilityCast` (Ambitious) and `OnLevelUp` (Mitosis).
+What the other upgrades need later is in section 8.
 
 ### 3. Rules that keep it clean
 
 1. **Combat, bench and AI code never names an upgrade.** It only calls hooks. There is no `Has(PackTactics)` anywhere. To check, search for the class name: it should be found only in its own file. The bot and tests are the exception.
 2. **If no hook fits,** add a general one that several upgrades could use, or drop the upgrade. Never add a special case.
-3. **Upgrades do not know each other.** They meet only through game state: Chain Reaction asks whether the enemy was burning, not which upgrade lit it.
-4. **Order must not matter.** `Modify` hooks add to a bonus, which is applied once at the end. Two upgrades of +10% and +20% always give +30%. **Limits come last and the lowest wins:** Generalist's 70% and One True Love's single minion hold whatever else you own.
+3. **Upgrades do not know each other.** They meet only through game state: Bloom asks whether the enemy was poisoned, not what poisoned it.
+4. **Order must not matter.** `Modify` hooks add to a bonus, which is applied once at the end. Two upgrades of +10% and +20% always give +30%. **Limits come last and the lowest wins:** Generalist's 70 and One True Love's single minion hold whatever else you own.
 5. **What an upgrade causes sets off no further `On` hooks**, except deaths. Its hits carry `FromUpgrade`. A creature dies only once, so chains of deaths end by themselves. Reviving is limited for each storm.
 6. **Upgrades act through what exists:** `StatModifiers`, `HandleEffectPackage` and `TriggerAbility`. Resistances, sound and network sharing then keep working.
 7. **Upgrades never save or send anything.** Only `UpgradeInventory` does, once for all of them.
@@ -297,7 +299,7 @@ All weights and odds go into `BalanceSettings_SO`, under a new header "Upgrades"
 
 - `UpgradeInventory` is a `NetworkBehaviour` on the player, with one more for the party. It follows `PartyLessons`: the host decides, clients are told, and a player who joins late asks for everything. Every machine therefore knows every player's upgrades.
 - The client sends only **which of the three** it chose. The host knows the offer, so a client cannot claim an upgrade it was not offered.
-- **Not everything runs on the host.** Each player's own machine runs its dash, crafting and recycling, so those hooks run there. A counter is changed only on the machine that uses it.
+- **Not everything runs on the host.** Each player's own machine runs its casts, crafting and recycling, so those hooks run there. A counter is changed only on the machine that uses it.
 - Saves hold `(upgradeId, rarity, stacks, targetId)`. Personal ones go in `SaveData`; party ones, the seed and any **unopened** drafts go in `SessionSaveData`. **Do not raise `CurrentVersion`:** `SaveHandler.ReadSlot` treats every other version as an empty slot, so all existing saves would be lost. New lists are simply empty in older saves, as with `lessons`.
 - Effects are **never saved**. On load the list is read and `OnGained` runs again. An upgrade you rebalance is then correct in old saves too.
 
@@ -317,19 +319,19 @@ All weights and odds go into `BalanceSettings_SO`, under a new header "Upgrades"
 
 ### 8. Can this design carry every upgrade?
 
-**None of the 48 upgrades in this document is impossible.** They were sorted by reading the code, not by building them.
+**Yes, all 46.** They were sorted by reading the code, not by building them.
 
 | Verdict | Upgrades |
 |---|---|
-| **Fits the hooks of section 2** (23) | All 15 of the first version. Rearguard, Investor, Bloom, Specialist, Nuclear Physicist, Bacteriologist, Dependent Reproduction, Ophthalmologist |
-| **Needs one more general hook or limit** (18) | Generalist, One True Love, Mitosis, Ambitious, Field Medic, Transfusion, every fifth ability free, Conduit, Attunement, Steam, Magnetite, Unstable Mixture, Fortified, Early Bell, Borrowed Time, Philosopher's Stone, Everburning Lab, Homunculus |
-| **Needs a feature the game does not have yet** (7) | Personal ability mods: Split Vial, Lingering, Echo, Volatile, One Trick Pony. New behaviour: Hoarders (minions fetch loot), Militia (villagers throw flasks) |
+| **Fits the hooks of section 2** (28) | All 15 of the first version. Bloom, Specialist, and the scholars for Radiation, Bacteria, Virus, Cold, Earth, Heat, Air, Poison, Acid, Fungi and Psychic |
+| **Needs one more general hook or limit** (17) | Affinity limit: Generalist, Ophthalmologist, Hydrologist, Botanist. Minion room and craft results: One True Love, Mass Mitosis. Cooldowns: Electrical Engineer, Ambitious. Slot count and healing: One Trick Pony. Level-up: Mitosis. Affinity gains: Synergy. Storms and drafts: Borrowed Time, Early Bell. One each: Steam Engine (a minion's hit), Magnetite, Fortified, Portable Lab |
+| **Needs a feature the game does not have yet** (1) | Militia |
 
-For the last group, build the feature first as a normal part of the game. The upgrade then only switches it on. Written the other way round, a whole feature would hide inside one upgrade.
+The scholars for each element are **one class and 15 assets**: the element is a field, and most prices are stats.
 
 **Kinds of upgrade this design does not suit.** They could be forced in, but not cleanly:
 
-- **Upgrades that change other upgrades**, such as "your Pack Tactics also heals" or "copy your last upgrade". They break rule 3. Counting is fine: Conduit asks the inventory how many Heat upgrades you own.
+- **Upgrades that change other upgrades**, such as "your Pack Tactics also heals" or "copy your last upgrade". They break rule 3. Reading the game is fine: Bloom asks for your affinity, not for another upgrade.
 - **Upgrades that depend on the order you took them.** They break rule 4.
 - **Upgrades that replace how something works from the ground up**, such as "you now play as one of your minions". That is a game mode, not a hook.
 - **Endless chains**, where effects trigger each other without limit. Rule 5 prevents them on purpose. Risk of Rain is built on them; this game would pay with unreadable fights and network traffic.
@@ -339,13 +341,13 @@ For the last group, build the feature first as a normal part of the game. The up
 ### Changes needed in existing code
 
 - **`CombatStatHandler` must pass on more.** `TakeDamage` does not know who hit, and `HitDealt` has no ability or element. Both should get the `Hit`.
-- **`StatModifiers` only knows fixed amounts.** "30% less health" must keep following your health as it grows, so it needs percentages as well: base, plus fixed amounts, times (1 + the sum of percentages). Glass Heart, Hoard Master and Pack Lightly need this in the first version.
+- **`StatModifiers` only knows fixed amounts.** "30% less health" must keep following your health as it grows, so it needs percentages as well: base, plus fixed amounts, times (1 + the sum of percentages). Glass Support, Hoard Master and Pack Lightly need this in the first version.
 - **Damage over time is not a hit.** It is a change to the target's regeneration, so `ModifyDamageDealt` applies once, when it starts, and its ticks call no hook.
 - **`EventDeclarer.MinionDied` cannot be used for "a minion fell".** It is also raised when a living minion is recycled or its level is unloaded (`MinionStats.OnDestroy`), so Last Breath would explode then. Call the hook in `Die`.
 - **`VillageStorms` has no storm events.** It needs a start and an end.
 - **Crafting spends its cost in three places** (`HandleOrganUse`, `HandleCoreUse`, `HandleEtherUse`) and checks it with `CanAfford`. A different price needs one place for the cost first.
 - **A cooldown cannot be ended early** (`AbilityHandler.SetOnCooldown`). Its timer would keep running and end the next cooldown too soon. Ambitious needs it to be stoppable.
-- **Ability mods belong to the whole party** (`AbilityModHandler`). If a personal upgrade used them, one player's Split Vial would change everyone's. `ResolvedAbility` must take the caster into account first. This is the largest change, and only step 5 needs it.
+- **Ability mods can stay as they are.** They belong to the whole party (`AbilityModHandler`), and making them personal would have been the largest change. The upgrades that needed it were turned down.
 - **Seeing it.** Several players' effects can fill the screen. Give upgrade effects a shared limit.
 
 ## Alternatives considered
@@ -372,20 +374,22 @@ If many upgrades later turn out to be the same with other numbers, give them one
 Each step from the second on can be played, and you can stop after any of them.
 
 1. **Prove the design.** Three very different upgrades, without an offer screen: Pack Tactics (changes a number), Last Breath (reacts to something) and Recycler (bench, on the player's own machine). Test offline and with two players. If one of them needs a special case, change the hooks now.
-2. **Prove the fun.** Offer screen after storms, offline and online, with 15 upgrades: all the bold ones except Split Vial, Lingering and Conduit, which need steps 4 and 5.
+2. **Prove the fun.** Offer screen after storms, offline and online, with 15 upgrades: all the bold ones.
 3. **Saves, rarity, rerolls, late joiners.**
-4. **Rooms offer their element.** Add elemental upgrades, up to about 40 in total.
-5. **Ability upgrades**, after making ability mods personal.
-6. **Grand Formulas, pacts and two-element upgrades**, about 70 in total.
+4. **Scholars, and rooms that offer their element.** With the affinity limit.
+5. **Pacts, Grand Formulas and two-element upgrades.** With the hooks each of them needs.
+6. **Militia.**
 
 After step 2, ask one question: *did two runs feel different, and could you say why?* If not, change the upgrades before building more system.
 
-## Decisions for you
+## Decisions
+
+**Made on 2026-12-29:** which upgrades to keep; elemental scholars add 100 affinity and knowledge; Mitosis and Ambitious follow a fixed rule instead of a chance; "weak" is an affinity limit.
+
+**Still open:**
 
 1. Each player's own upgrades plus a few for the party? (Recommended)
 2. Drafts after storms, rooms and bosses, instead of on level-up? (Recommended)
-3. Is about 15 upgrades a run right for how long you want a run to be?
-4. May pacts affect only the player who takes them, or the party too?
+3. Is about 15 upgrades a run right for how long you want a run to be? There are 46, and a player can have only one of the 17 scholars.
+4. May one player's pact change the next storm for everyone? Borrowed Time and Early Bell do.
 5. Is "Formulas" the right name?
-6. Does "100%" affinity and knowledge mean 100 for the scholars? (Recommended)
-7. Ambitious and Mitosis: a fixed rule instead of a chance? (Recommended)
