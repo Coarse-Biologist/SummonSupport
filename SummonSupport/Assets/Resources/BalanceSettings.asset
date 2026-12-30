@@ -27,6 +27,9 @@ MonoBehaviour:
   craftingKnowledgeRate: 0.03
   knowledgePerLuckyDefeat: 1
   lootChanceScale: 1
+  lootPullRadius: 6
+  lootPullDelay: 0.5
+  lootPullSpeed: 12
   lootValues:
   - loot: 0
     potential: 2

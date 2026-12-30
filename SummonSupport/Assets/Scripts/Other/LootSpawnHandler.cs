@@ -11,6 +11,8 @@ using UnityEngine;
 /// (NetworkPlayer.RequestLoot), the host gives it to the first player who asks, and every machine then removes
 /// it and adds it to its own player's inventory (<see cref="CollectLoot"/>).
 /// Knowledge from a defeat is rolled by each player for themselves.
+///
+/// Loot near the local player flies to them (see the Pull region); alchemy tools stay where they stand.
 /// </summary>
 public class LootSpawnHandler : MonoBehaviour
 {
@@ -39,6 +41,13 @@ public class LootSpawnHandler : MonoBehaviour
     private readonly Dictionary<uint, GameObject> lootById = new();
     private readonly Dictionary<GameObject, uint> idByLoot = new();
 
+    // Loot on the ground that can be pulled, and loot on its way to the player.
+    private readonly List<(Transform loot, float pullableFrom)> lyingLoot = new();
+    private readonly List<(Transform loot, float speed)> flyingLoot = new();
+    private float nextPullCheck;
+    private const float PullCheckInterval = 0.1f;
+    private const float PullAcceleration = 25f; // metres per second, per second
+
     void Awake()
     {
         if (Instance == null) Instance = this;
@@ -62,6 +71,80 @@ public class LootSpawnHandler : MonoBehaviour
     {
         EventDeclarer.EnemyDefeated?.RemoveListener(DecideDropLoot);
     }
+
+    void Update()
+    {
+        PlayerStats player = PlayerStats.Instance;
+        if (player == null) return;
+        if (lyingLoot.Count > 0 && Time.time >= nextPullCheck)
+        {
+            nextPullCheck = Time.time + PullCheckInterval;
+            if (!player.Dead) PullNearbyLoot(player.transform.position);
+        }
+        if (flyingLoot.Count > 0) MoveFlyingLoot(player);
+    }
+
+    #region Pull
+    // One loop for all loot, rather than an Update or physics query each: distances are checked a few times a second, and only
+    // loot on its way moves every frame. Online each machine pulls the loot it shows to its own player, without telling the
+    // others; touching it asks the host for it as always (LootHandler).
+
+    private void PullNearbyLoot(Vector3 playerPosition)
+    {
+        float radius = Balance.LootPullRadius;
+        for (int i = lyingLoot.Count - 1; i >= 0; i--)
+        {
+            (Transform loot, float pullableFrom) = lyingLoot[i];
+            if (loot != null) // null once picked up
+            {
+                if (Time.time < pullableFrom || (loot.position - playerPosition).sqrMagnitude > radius * radius) continue;
+                StopPhysics(loot);
+                flyingLoot.Add((loot, 0f));
+            }
+            RemoveUnordered(lyingLoot, i);
+        }
+    }
+
+    // It flies through walls and creatures; its trigger stays, which is what the player picks it up by.
+    private static void StopPhysics(Transform loot)
+    {
+        if (loot.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
+        foreach (Collider solid in loot.GetComponents<Collider>())
+            if (!solid.isTrigger) solid.enabled = false;
+    }
+
+    private void MoveFlyingLoot(PlayerStats player)
+    {
+        Vector3 target = player.transform.position;
+        Vector3 playerVelocity = Vector3.zero;
+        if (player.TryGetComponent(out Rigidbody playerBody))
+        {
+            playerVelocity = playerBody.linearVelocity;
+            playerBody.WakeUp(); // a player standing still falls asleep, and physics may then miss an ether (it has no Rigidbody) reaching them
+        }
+        for (int i = flyingLoot.Count - 1; i >= 0; i--)
+        {
+            (Transform loot, float speed) = flyingLoot[i];
+            if (loot == null)
+            {
+                RemoveUnordered(flyingLoot, i);
+                continue;
+            }
+            speed = Mathf.Min(speed + PullAcceleration * Time.deltaTime, Balance.LootPullSpeed);
+            flyingLoot[i] = (loot, speed);
+            // Whatever speed the player runs or dashes away with is added, so loot can't be outrun.
+            float fleeing = Mathf.Max(0f, Vector3.Dot(playerVelocity, (target - loot.position).normalized));
+            loot.position = Vector3.MoveTowards(loot.position, target, (speed + fleeing) * Time.deltaTime);
+        }
+    }
+
+    // The last one takes its place, so the rest needn't move up.
+    private static void RemoveUnordered<T>(List<T> list, int index)
+    {
+        list[index] = list[^1];
+        list.RemoveAt(list.Count - 1);
+    }
+    #endregion
 
     private void DecideDropLoot(EnemyStats enemyStats)
     {
@@ -240,6 +323,7 @@ public class LootSpawnHandler : MonoBehaviour
         GameObject instance = Instantiate(lootPrefabs[drop.prefabIndex], drop.position, Quaternion.identity);
         lootById[drop.lootId] = instance;
         idByLoot[instance] = drop.lootId;
+        lyingLoot.Add((instance.transform, Time.time + Balance.LootPullDelay));
 
         if (instance.TryGetComponent(out LootableAlchemyMaterial lootScript))
         {

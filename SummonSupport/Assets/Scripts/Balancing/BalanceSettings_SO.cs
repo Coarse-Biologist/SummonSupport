@@ -92,6 +92,13 @@ public class BalanceSettings_SO : ScriptableObject
              "organ chance its max HP in %, core chance its max power in %.")]
     [SerializeField, Min(0)] private float lootChanceScale = 1f;
 
+    [Tooltip("Dropped loot this near the player (metres) flies to them, through anything in the way. 0: loot stays where it falls.")]
+    [SerializeField, Min(0)] private float lootPullRadius = 6f;
+    [Tooltip("Seconds dropped loot lies still before it can be pulled, so the player sees it fall.")]
+    [SerializeField, Min(0)] private float lootPullDelay = 0.5f;
+    [Tooltip("How fast pulled loot closes in on the player at most (metres per second), on top of the player's own speed away from it.")]
+    [SerializeField, Min(0.1f)] private float lootPullSpeed = 12f;
+
     [Tooltip("What each kind of loot is worth when picked up: crafting potential (organs give Organ Mass, cores Core Power, " +
              "ethers Ether Density) and, for ethers, knowledge of the ether's element.")]
     [SerializeField]
@@ -670,6 +677,9 @@ public class BalanceSettings_SO : ScriptableObject
     public int KnowledgePerLuckyDefeat => knowledgePerLuckyDefeat;
 
     public float LootChanceScale => lootChanceScale;
+    public float LootPullRadius => lootPullRadius;
+    public float LootPullDelay => lootPullDelay;
+    public float LootPullSpeed => lootPullSpeed;
     public float PureEtherAboveAffinity => pureEtherAboveAffinity;
     public float IntenseEtherAboveAffinity => intenseEtherAboveAffinity;
     public float WretchedOrgansAboveHP => wretchedOrgansAboveHP;
