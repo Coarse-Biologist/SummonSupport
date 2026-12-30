@@ -50,6 +50,7 @@ public class GameCatalog : ScriptableObject
     /// <summary>Each element's melee ability (the first of its list).</summary>
     public ElementCategories[] MeleeEntries;
     public ElementCategories[] ElementalEntries;
+    /// <summary>The abilities without an element, by physical type (None: neither, like Syphon). The bench asks no elemental knowledge for them.</summary>
     public PhysicalCategories[] PhysicalEntries;
 
     [Header("Spawned enemies")]
@@ -194,14 +195,16 @@ public class GameCatalog : ScriptableObject
 
     #region Choosing abilities
 
-    /// <summary>Every ability the alchemy bench can teach a player, whatever they can learn yet: the healing abilities and each element's.</summary>
+    /// <summary>Every ability the alchemy bench can teach a player, whatever they can learn yet: the healing abilities, each element's and those without an element.</summary>
     public HashSet<Ability> CraftableAbilities()
     {
         HashSet<Ability> craftable = new();
         foreach (Ability ability in HealingAbilities)
             if (ability != null) craftable.Add(ability);
-        if (ElementalEntries == null) return craftable;
         foreach (ElementCategories category in ElementalEntries)
+            foreach (Ability ability in category.Abilities)
+                if (ability != null) craftable.Add(ability);
+        foreach (PhysicalCategories category in PhysicalEntries)
             foreach (Ability ability in category.Abilities)
                 if (ability != null) craftable.Add(ability);
         return craftable;
@@ -262,24 +265,26 @@ public class GameCatalog : ScriptableObject
     }
 
     /// <summary>
-    /// The elemental abilities of <paramref name="elements"/> that a caster of this level can learn
+    /// The abilities of <paramref name="elements"/>, and those without an element, that a caster of this level can learn
     /// (Core Power cost at most level x LevelUpHandler.CraftingPowerScalar).
     /// </summary>
     /// <param name="includeKnown">Whether to include abilities <paramref name="caster"/> already knows.</param>
-    public List<Ability> ElementalAbilitiesBelowLevel(LivingBeing caster, int level, List<Element> elements, bool includeKnown = false)
+    public List<Ability> AbilitiesBelowLevel(LivingBeing caster, int level, List<Element> elements, bool includeKnown = false)
     {
         List<Ability> found = new();
-        if (ElementalEntries == null) return found;
         foreach (ElementCategories category in ElementalEntries)
+            if (elements.Contains(category.Element)) AddLearnable(category.Abilities);
+        foreach (PhysicalCategories category in PhysicalEntries) AddLearnable(category.Abilities);
+        return found;
+
+        void AddLearnable(List<Ability> abilities)
         {
-            if (!elements.Contains(category.Element)) continue;
-            foreach (Ability ability in category.Abilities)
+            foreach (Ability ability in abilities)
             {
                 if (!includeKnown && caster.abilityHandler.Abilities.Contains(ability)) continue;
                 if (Ability.GetCoreCraftingCost(ability) <= level * LevelUpHandler.CraftingPowerScalar) found.Add(ability);
             }
         }
-        return found;
     }
 
     /// <summary>

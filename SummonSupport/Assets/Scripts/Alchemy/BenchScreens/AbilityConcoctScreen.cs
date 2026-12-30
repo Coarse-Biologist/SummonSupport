@@ -21,7 +21,7 @@ public class AbilityConcoctScreen : BenchScreen
         HashSet<Ability> offered = new();
         foreach (Ability ability in GameCatalog.Current.HealingAbilities)
             if (!known.Contains(ability)) offered.Add(ability);
-        offered.UnionWith(GameCatalog.Current.ElementalAbilitiesBelowLevel(player, player.Progression.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()));
+        offered.UnionWith(GameCatalog.Current.AbilitiesBelowLevel(player, player.Progression.CurrentLevel, AlchemyInventory.Local.GetHighKnowledges()));
 
         // Kinds the party has not learned to craft are not offered, nor named. Of the kinds it has, some may need a higher
         // level or more knowledge.

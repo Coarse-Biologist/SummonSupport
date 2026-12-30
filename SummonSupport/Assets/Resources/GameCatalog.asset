@@ -382,6 +382,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2d4cafd49ded8fe33d5bbd702061fc14, type: 2}
   - {fileID: 11400000, guid: d5f17a48ed0849e9acd5c0bf0a3f10f9, type: 2}
   - {fileID: 11400000, guid: c7a3ead4fa9238c6282ef15e8d4d0a41, type: 2}
+  - {fileID: 11400000, guid: 789b79ae5fe0f8047930c68ff204bc80, type: 2}
   MeleeEntries:
   - Element: 1
     Abilities:
@@ -445,6 +446,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 476f7af99a785b5438e44fc6bedca917, type: 2}
     - {fileID: 11400000, guid: fba9d3da061735149a55361f63edb9b0, type: 2}
     - {fileID: 11400000, guid: 4b6b8d9b0a5a3b9448c699486d4b1353, type: 2}
+    - {fileID: 11400000, guid: 6991858e11ff93d4bb23795e859b1a77, type: 2}
+    - {fileID: 11400000, guid: 3b4a413103fe04844aef447d6f81ed91, type: 2}
   - Element: 2
     Abilities:
     - {fileID: 11400000, guid: bcb6b867b9b7bb849b1b205a4cfec90d, type: 2}
@@ -475,6 +478,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 4caeea07360a37b4f849e7e3f62d8246, type: 2}
     - {fileID: 11400000, guid: 210398cd88c5b4f4bbe9da040f251ca2, type: 2}
     - {fileID: 11400000, guid: f3a9b226a43acb541ae9581ca00f4017, type: 2}
+    - {fileID: 11400000, guid: e8a6eb052d248c145acb7ef3d6746f33, type: 2}
   - Element: 4
     Abilities:
     - {fileID: 11400000, guid: 5605a5e8027c4e94691ae731bacfcb5a, type: 2}
@@ -491,6 +495,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 47722ea3acd0b2a47b8f3a976e2c88d6, type: 2}
     - {fileID: 11400000, guid: 3c429c35a567dc8469cdd7fed29bec46, type: 2}
     - {fileID: 11400000, guid: a3833e6670efb1146bfaf3db5048cde1, type: 2}
+    - {fileID: 11400000, guid: c6858504a5a41e94687c30792ed85758, type: 2}
   - Element: 5
     Abilities:
     - {fileID: 11400000, guid: b0436cdd83cb68c49bc69f2703f7f475, type: 2}
@@ -506,6 +511,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 358ed5ab9d9298649ad685f077551a3b, type: 2}
     - {fileID: 11400000, guid: 143c955b1ca54194d9489bcc8fa998f0, type: 2}
     - {fileID: 11400000, guid: 6e3c6ead96862bd4f96cfa356a01a6ab, type: 2}
+    - {fileID: 11400000, guid: d60eba390e24b254cb11568535fb4dd3, type: 2}
+    - {fileID: 11400000, guid: 3426d86dfddd8b342b4b8164207c3157, type: 2}
   - Element: 8
     Abilities:
     - {fileID: 11400000, guid: 81546b8b76fe149459ad182ac2e14b00, type: 2}
@@ -628,6 +635,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: d3287814a2753a247a3d89edb634fae9, type: 2}
     - {fileID: 11400000, guid: cda07d8a8f4ffc24abc9a3d32f339828, type: 2}
     - {fileID: 11400000, guid: c34862e82cdb3cc43b4c54b144ff444d, type: 2}
+    - {fileID: 11400000, guid: 17cfcd0e9993daf4eb59fd52a95814f2, type: 2}
   - Element: 7
     Abilities:
     - {fileID: 11400000, guid: aa51d13d397758046992c56dbbb6778f, type: 2}
@@ -659,6 +667,9 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 73c1648e0ef4cb3438df843250a37d85, type: 2}
     - {fileID: 11400000, guid: 8ee1d93b0cd012249b2377f847ff10c4, type: 2}
   PhysicalEntries:
+  - PhysicalType: 0
+    Abilities:
+    - {fileID: 11400000, guid: e959c2ee0da79214a833f2b04de5f78c, type: 2}
   - PhysicalType: 1
     Abilities:
     - {fileID: 11400000, guid: ae651ce5b00295c48b77e564bcfefe75, type: 2}
@@ -668,6 +679,7 @@ MonoBehaviour:
   - PhysicalType: 3
     Abilities:
     - {fileID: 11400000, guid: 946e5f54d23bbc24e9bf9696f3cf93c2, type: 2}
+    - {fileID: 11400000, guid: 996489c834f79a74fb51758838eabbcd, type: 2}
   EnemyDefaultAttack: {fileID: 11400000, guid: 3337106cf4bfdde46942d591edb51689, type: 2}
   EnemyEntries:
   - Element: 1
