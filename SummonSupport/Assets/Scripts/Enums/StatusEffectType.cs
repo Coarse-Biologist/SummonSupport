@@ -4,19 +4,19 @@ public enum StatusEffectType
 {
     None,
     KnockBack, //Earth
-    Stun,
+    Stun, //what casting does to the electrified: no moving, no casting
     Confused, //
     Charmed, //Psychic
     Madness, //Fungus
-    Pulled, //Plant
+    Tangled, //Plant: rooted to the spot, can still attack
     AttackAnimation,
     Overheated, // heat
     Chilled, //cold can escalate to frozen
     Whirlwind, //air catches creature in whirlwind/ tornado and carries them away from player
     Slipping, //water slows down Ai movment function call speed
-    Poisoned, //poison slows all of the AI state loop
+    Poisoned, //poison weakens the damage it deals and slows its thinking
     Lethargic, //bacteria slows down all cooldowns
-    Infected, //virus spreads a DOT damage to nearby allies
+    Infected, //virus drains hitpoints per stack; enough stacks spread it to nearby allies
     Dissolving, //acid lowers all physical resistences
     Blinded, //light blinds /// works amazingly
     Ionized, //radiation casting an ability causes caster damage /// sorted but not sufficiently tested

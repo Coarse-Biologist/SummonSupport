@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Plant vines (Pulled): grab the enemies around and pull them in. Radius, pull and time: balance settings (Status effects: debuffs).</summary>
+/// <summary>Pulling vines: grab the enemies around and pull them in. Radius, pull and time: balance settings (Status effects: debuffs).</summary>
 public class PullScript : MonoBehaviour
 {
     [SerializeField, Tooltip("Shown for a few seconds on each creature the vines grab.")] private GameObject grabbedEffect;

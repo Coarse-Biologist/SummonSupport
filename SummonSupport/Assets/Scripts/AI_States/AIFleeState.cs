@@ -86,6 +86,6 @@ public class AIFleeState : AIState
     private void Run(Vector3 destination)
     {
         stateHandler.navAgent.SetDestination(destination);
-        stateHandler.anim.ChangeAnimation("Run", .2f);
+        stateHandler.AnimateRun();
     }
 }

@@ -165,6 +165,8 @@ public class GameCatalog : ScriptableObject
         if (catalog == null || !Takes(ability, category)) return offered;
         foreach (StatusEffects effect in catalog.statusEffects)
             if (effect != null && effect.Category == category && Offers(ability, crafter, effect.Element)) offered.Add(effect);
+        // What the ability does by itself needs no buying (Grasping Vines already tangles).
+        offered.RemoveAll(effect => ability.TargetEffects.StatusEffects.Contains(effect));
         return offered;
     }
 

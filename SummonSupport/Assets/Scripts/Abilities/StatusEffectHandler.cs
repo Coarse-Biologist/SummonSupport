@@ -49,6 +49,7 @@ public class StatusEffectHandler : MonoBehaviour
     void OnDisable()
     {
         TickManager.Cancel(expiryTick);
+        knockRoutine = null; // disabling stops coroutines
     }
     void Start()
     {
@@ -63,14 +64,25 @@ public class StatusEffectHandler : MonoBehaviour
     }
 
     #region What the effects do
-    /// <summary>How fast chill lets the creature move and animate: slower per stack, and frozen solid (0) above the freezing stacks.</summary>
-    public float MovementFactor
+    /// <summary>Whether the being can cast: not while frozen solid (enough chill) or stunned.</summary>
+    public bool CanAct => !Frozen && !HasStatusEffect(StatusEffectType.Stun);
+
+    private bool Frozen => GetStatusEffectValue(StatusEffectType.Chilled) > Balance.ChillFreezeAboveStacks;
+
+    /// <summary>How fast the creature animates: slower per stack of chill, and not at all while it cannot act.</summary>
+    public float AnimationFactor => CanAct
+        ? Mathf.Max(0f, 1f - Balance.ChillSlowPerStack * GetStatusEffectValue(StatusEffectType.Chilled)) : 0f;
+
+    /// <summary>How fast the creature moves: as it animates, except that tangled (plant) or flying back from a knock it takes no steps.</summary>
+    public float MovementFactor => knockRoutine != null || HasStatusEffect(StatusEffectType.Tangled) ? 0f : AnimationFactor;
+
+    /// <summary>What share of its damage the being deals: less while poisoned.</summary>
+    public float DamageFactor
     {
         get
         {
-            int chill = GetStatusEffectValue(StatusEffectType.Chilled);
-            if (chill > Balance.ChillFreezeAboveStacks) return 0f;
-            return Mathf.Max(0f, 1f - Balance.ChillSlowPerStack * chill);
+            int poison = GetStatusEffectValue(StatusEffectType.Poisoned);
+            return poison > 0 ? Balance.PoisonedDamageShare(poison) : 1f;
         }
     }
 
@@ -125,14 +137,25 @@ public class StatusEffectHandler : MonoBehaviour
         if (add)
         {
             if (GetStatusEffectValue(status.EffectType) >= status.VisualMinStacks) ShowVisual(status);
-            if (status.EffectType == StatusEffectType.KnockBack && stateHandler != null) KnockInTheAir();
+            if (status.EffectType == StatusEffectType.KnockBack) KnockAway();
         }
         else if (!HasStatusEffect(status.EffectType) && lastingVisuals.Remove(status, out GameObject visual) && visual != null)
         {
             Destroy(visual);
         }
+        if (status.EffectType == StatusEffectType.Infected) RefreshVirusDrain();
         RefreshLastingEffects();
     }
+
+    // Each stack of the virus drains hitpoints every regeneration tick.
+    private void RefreshVirusDrain()
+    {
+        if (livingBeing == null) return;
+        livingBeing.Modifiers.RemoveSource(virusDrain);
+        int stacks = GetStatusEffectValue(StatusEffectType.Infected);
+        if (stacks > 0) livingBeing.Modifiers.Add(StatKey.Regeneration(AttributeType.CurrentHitpoints), -Balance.VirusDrainPerTick * stacks, virusDrain);
+    }
+    private readonly object virusDrain = new(); // the source of the drain's modifier
 
     /// <summary>Spawns the effect's visual on this creature (see StatusEffects.Visual).</summary>
     public void ShowVisual(StatusEffects status)
@@ -170,9 +193,11 @@ public class StatusEffectHandler : MonoBehaviour
     private void RefreshLastingEffects()
     {
         RefreshVisibility();
+        // Freezing or a stun breaks off the beams it holds.
+        if (!CanAct && livingBeing != null && livingBeing.abilityHandler != null) livingBeing.abilityHandler.StopAllToggledAbilities();
         if (stateHandler == null) return;
         stateHandler.RefreshMoveSpeed();
-        if (stateHandler.anim != null && stateHandler.anim.anim != null) stateHandler.anim.anim.speed = MovementFactor;
+        if (stateHandler.anim != null && stateHandler.anim.anim != null) stateHandler.anim.anim.speed = AnimationFactor;
         stateHandler.SetStateMachineSpeed(GetStatusEffectValue(StatusEffectType.Poisoned));
     }
 
@@ -385,14 +410,34 @@ public class StatusEffectHandler : MonoBehaviour
     // Where the effect being applied came from (see AlterStatusEffectList).
     private Vector3? effectSource;
 
-    // Pushes the being away from whatever knocked it back, along the ground. Without a known source, backwards.
-    private void KnockInTheAir()
+    // Host or offline: throws the creature away from whatever knocked it back, along the ground, further per stack.
+    // Without a known source, backwards. Its agent carries it (creatures' bodies are kinematic, so forces don't move
+    // them), which keeps it on the NavMesh and stops it at walls.
+    private void KnockAway()
     {
-        if (rigidBody == null) return;
+        if (stateHandler == null || !NetworkSession.IsAuthority || !isActiveAndEnabled) return;
         Vector3 away = effectSource.HasValue ? Vector3.ProjectOnPlane(transform.position - effectSource.Value, Vector3.up) : Vector3.zero;
         Vector3 direction = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
-        rigidBody.AddForce(direction * GetStatusEffectValue(StatusEffectType.KnockBack) * Balance.KnockBackForcePerStack, ForceMode.Impulse);
+        if (knockRoutine != null) StopCoroutine(knockRoutine);
+        knockRoutine = StartCoroutine(Knock(direction * GetStatusEffectValue(StatusEffectType.KnockBack) * Balance.KnockBackMetersPerStack));
     }
+    private Coroutine knockRoutine;
 
-
+    // Fast at first, then slowing down. The creature takes no steps of its own meanwhile (see MovementFactor).
+    private IEnumerator Knock(Vector3 throwBy)
+    {
+        NavMeshAgent agent = stateHandler.navAgent;
+        float covered = 0f;
+        for (float time = 0f; covered < 1f;)
+        {
+            yield return null;
+            time += Time.deltaTime;
+            float left = 1f - Mathf.Clamp01(time / Balance.KnockBackSeconds);
+            float reached = 1f - left * left;
+            if (agent != null && agent.enabled && agent.isOnNavMesh) agent.Move(throwBy * (reached - covered));
+            covered = reached;
+        }
+        knockRoutine = null;
+        stateHandler.RefreshMoveSpeed();
+    }
 }

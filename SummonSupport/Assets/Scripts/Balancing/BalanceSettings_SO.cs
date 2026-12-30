@@ -555,10 +555,11 @@ public class BalanceSettings_SO : ScriptableObject
     [Header("Status effects: debuffs")]
     [Tooltip("Chilled: each stack slows movement and animation by this share.")]
     [SerializeField, Range(0, 1)] private float chillSlowPerStack = 0.2f;
-    [Tooltip("Chilled: above this many stacks the creature is frozen solid (cannot move).")]
+    [Tooltip("Chilled: above this many stacks the creature is frozen solid (cannot move or attack).")]
     [SerializeField, Min(0)] private int chillFreezeAboveStacks = 4;
-    [Tooltip("Knocked back: impulse per stack, away from the caster.")]
-    [SerializeField, Min(0)] private float knockBackForcePerStack = 20f;
+    [Tooltip("Knocked back: metres per stack a creature is thrown, away from the caster, and the seconds the throw takes.")]
+    [SerializeField, Min(0)] private float knockBackMetersPerStack = 3f;
+    [SerializeField, Min(0.05f)] private float knockBackSeconds = 0.35f;
     [Tooltip("Dissolving: armor (physical resistance) lost per stack.")]
     [SerializeField, Min(0)] private float dissolvingArmorPerStack = 25f;
     [Tooltip("Slipping: above this many stacks a chasing creature slides on forward instead of steering to its target.")]
@@ -566,20 +567,21 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Blinded: how far off a blinded creature's steps land, at most, from where it means to go.")]
     [SerializeField, Min(0)] private float blindedStrayDistance = 10f;
     [Tooltip("Poisoned: seconds between a poisoned creature's thoughts, by its stacks (the first entry for 1 stack). More stacks than entries use the last.")]
-    [SerializeField] private float[] poisonedThinkSeconds = { .5f, 1.3f, 1.6f, 1.9f, 2.2f };
+    [SerializeField] private float[] poisonedThinkSeconds = { .9f, 1.3f, 1.6f, 1.9f, 2.2f };
+    [Tooltip("Poisoned: share of its damage a poisoned being still deals, by its stacks (the first entry for 1 stack). More stacks than entries use the last.")]
+    [SerializeField] private float[] poisonedDamageShare = { .9f, .8f, .7f, .6f, .5f };
     [Tooltip("Lethargic: seconds each stack adds to the cooldown of every ability.")]
     [SerializeField, Min(0)] private float lethargySecondsPerStack = 1f;
     [Tooltip("Ionized: share of its hitpoints a caster loses per stack each time it casts.")]
     [SerializeField, Range(0, 1)] private float ionizedHitpointsPerStack = 0.01f;
-    [Tooltip("Pulled (plant vines): radius the vines grab creatures in, the pull per tenth of a second, and seconds the vines stay.")]
+    [Tooltip("Pulling vines (PullScript): radius the vines grab creatures in, the pull per tenth of a second, and seconds the vines stay.")]
     [SerializeField, Min(0)] private float vineRadius = 5f;
     [SerializeField, Min(0)] private float vinePullStrength = 6f;
     [SerializeField, Min(0)] private float vineSeconds = 4f;
-    [Tooltip("Infected: radius the virus spreads in, how many others one infection spreads to, hitpoints it drains per regeneration tick, and seconds a spread infection lasts.")]
+    [Tooltip("Infected: radius the virus spreads in, how many others one infected creature infects, and hitpoints each stack drains per regeneration tick. It spreads from the stacks its visual needs (the Infected asset), and gives that many.")]
     [SerializeField, Min(0)] private float virusSpreadRadius = 5f;
     [SerializeField, Min(0)] private int virusSpreadVictims = 3;
     [SerializeField, Min(0)] private float virusDrainPerTick = 1f;
-    [SerializeField, Min(0)] private float virusSpreadSeconds = 5f;
     [Tooltip("Overheated: damage the explosion of a creature dying overheated deals to its allies around it (each one's heat affinity lowers it), and its radius.")]
     [SerializeField, Min(0)] private float overheatExplosionDamage = 999f;
     [SerializeField, Min(0)] private float overheatExplosionRadius = 10f;
@@ -622,6 +624,7 @@ public class BalanceSettings_SO : ScriptableObject
     {
         StatusEffectType.None or StatusEffectType.AttackAnimation => 0f,
         StatusEffectType.KnockBack => 1f,
+        StatusEffectType.Stun => 3f,
         StatusEffectType.Charmed or StatusEffectType.Madness => 10f,
         StatusEffectType.Overheated => 6f,
         StatusEffectType.Invisible => 8f,
@@ -902,13 +905,17 @@ public class BalanceSettings_SO : ScriptableObject
     public int StatusEffectModCost(StatusEffectCategory category) => (int)category < statusEffectModCosts.Length ? statusEffectModCosts[(int)category] : 0;
     public float ChillSlowPerStack => chillSlowPerStack;
     public int ChillFreezeAboveStacks => chillFreezeAboveStacks;
-    public float KnockBackForcePerStack => knockBackForcePerStack;
+    public float KnockBackMetersPerStack => knockBackMetersPerStack;
+    public float KnockBackSeconds => knockBackSeconds;
     public float DissolvingArmorPerStack => dissolvingArmorPerStack;
     public int SlippingAboveStacks => slippingAboveStacks;
     public float BlindedStrayDistance => blindedStrayDistance;
     /// <summary>Seconds between the thoughts of a creature with this many poison stacks (at least 1).</summary>
     public float PoisonedThinkSeconds(int stacks) =>
         poisonedThinkSeconds.Length == 0 ? .5f : poisonedThinkSeconds[Mathf.Clamp(stacks - 1, 0, poisonedThinkSeconds.Length - 1)];
+    /// <summary>Share of its damage a being with this many poison stacks (at least 1) still deals.</summary>
+    public float PoisonedDamageShare(int stacks) =>
+        poisonedDamageShare.Length == 0 ? 1f : poisonedDamageShare[Mathf.Clamp(stacks - 1, 0, poisonedDamageShare.Length - 1)];
     public float LethargySecondsPerStack => lethargySecondsPerStack;
     public float IonizedHitpointsPerStack => ionizedHitpointsPerStack;
     public float VineRadius => vineRadius;
@@ -917,7 +924,6 @@ public class BalanceSettings_SO : ScriptableObject
     public float VirusSpreadRadius => virusSpreadRadius;
     public int VirusSpreadVictims => virusSpreadVictims;
     public float VirusDrainPerTick => virusDrainPerTick;
-    public float VirusSpreadSeconds => virusSpreadSeconds;
     public float OverheatExplosionDamage => overheatExplosionDamage;
     public float OverheatExplosionRadius => overheatExplosionRadius;
     public int RockArmorBlocksPerStack => rockArmorBlocksPerStack;

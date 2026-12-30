@@ -316,7 +316,7 @@ public class AIPeacefulState : AIState
         if (offset.sqrMagnitude > MarchArrivalDistance * MarchArrivalDistance)
         {
             stateHandler.navAgent.SetDestination(goal);
-            stateHandler.anim.ChangeAnimation("Run", .2f);
+            stateHandler.AnimateRun();
             return;
         }
         stateHandler.navAgent.ResetPath();
@@ -417,7 +417,7 @@ public class AIPeacefulState : AIState
         if (!closeEnough && (sqrDistance >= followDistance * followDistance || sqrDistance >= abilityRange * abilityRange))
         {
             stateHandler.navAgent.SetDestination(leader.position);
-            stateHandler.anim.ChangeAnimation("Run", .2f);
+            stateHandler.AnimateRun();
         }
         else
         {

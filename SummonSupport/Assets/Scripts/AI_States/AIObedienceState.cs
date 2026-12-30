@@ -52,7 +52,7 @@ public class AIObedienceState : AIState
         }
 
         navMesh.SetDestination(destination);
-        anim.ChangeAnimation("Run", .2f);
+        stateHandler.AnimateRun();
         return this;
     }
 
@@ -74,7 +74,7 @@ public class AIObedienceState : AIState
         if (!HasArrived(order.Destination))
         {
             navMesh.SetDestination(order.Destination);
-            anim.ChangeAnimation("Run", .2f);
+            stateHandler.AnimateRun();
             return this;
         }
 

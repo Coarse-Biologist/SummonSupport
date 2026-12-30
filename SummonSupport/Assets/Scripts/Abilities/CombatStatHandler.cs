@@ -107,9 +107,15 @@ public static class CombatStatHandler
         if (applyMods)
         {
             ResolvedAbility mods = ResolvedAbility.For(ability, caster);
-            context.StatusEffects.AddRange(ResolvedAbility.StatusEffectsFor(ability, caster));
-            context.Damage += mods.Damage;
-            context.DamageOverTime += mods.DamageOverTime;
+            // The debuffs and extra damage bought for an attack are for those it hits, not for what it does to its caster.
+            bool onCaster = caster == target;
+            foreach (StatusEffects bought in ResolvedAbility.StatusEffectsFor(ability, caster))
+                if (!onCaster || bought.Category != StatusEffectCategory.Debuff) context.StatusEffects.Add(bought);
+            if (!onCaster)
+            {
+                context.Damage += mods.Damage;
+                context.DamageOverTime += mods.DamageOverTime;
+            }
             context.Heal += mods.Heal;
             context.HealOverTime += mods.HealOverTime;
             context.Duration += mods.Duration;
@@ -118,6 +124,11 @@ public static class CombatStatHandler
         {
             context.Damage *= caster.DamageScale;
             context.DamageOverTime *= caster.DamageScale;
+            if (caster.SE_Handler != null)
+            {
+                context.Damage *= caster.SE_Handler.DamageFactor;
+                context.DamageOverTime *= caster.SE_Handler.DamageFactor;
+            }
             // What the party learned from notes helps everyone on its side, as ability mods do.
             if (Relationships.IsPlayerSide(caster.CharacterTag))
             {

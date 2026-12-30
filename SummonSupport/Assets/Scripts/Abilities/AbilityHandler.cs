@@ -88,6 +88,7 @@ public class AbilityHandler : MonoBehaviour
     {
         if (PauseGameHandler.TimeStopped) return false;
         if (!HasCastAuthority) return false; // this copy only replays casts sent by its owner
+        if (statsHandler.SE_Handler != null && !statsHandler.SE_Handler.CanAct) return false; // frozen or stunned
 
         bool usedAbility = PerformCast(ability, targetPosition, rotation, null, chosenTargets, out bool targetsChosen);
         float cost = usedAbility ? GetModifiedCost(ability) : 0f;
@@ -198,7 +199,11 @@ public class AbilityHandler : MonoBehaviour
 
             // A combo's parts show their own cast effects (see ActivateComboParts).
             if (usedAbility && ability is not CombinedAbility) AbilityVfx.Cast(ability, statsHandler, abilitySpawn != null ? abilitySpawn.transform : null);
-            if (usedAbility && NetworkSession.IsAuthority) ApplyIonization();
+            if (usedAbility && NetworkSession.IsAuthority)
+            {
+                ApplyIonization();
+                ApplyElectrification();
+            }
             if (usedAbility) CastPerformed?.Invoke(ability);
             return usedAbility;
         }
@@ -220,6 +225,13 @@ public class AbilityHandler : MonoBehaviour
         }
     }
 
+
+    // Casting stuns the electrified (the Stun effect: how long is in the balance settings).
+    private void ApplyElectrification()
+    {
+        if (statsHandler.SE_Handler.HasStatusEffect(StatusEffectType.Electrified))
+            statsHandler.SE_Handler.AlterStatusEffectList(GameCatalog.StatusEffectOfType(StatusEffectType.Stun), true);
+    }
 
     /// <summary>
     /// Fires a combined ability's parts in its activation order (see CombinedAbility.ActivateParts). Only the lead part

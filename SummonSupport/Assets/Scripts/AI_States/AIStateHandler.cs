@@ -205,7 +205,7 @@ public class AIStateHandler : MonoBehaviour
 
     /// <summary>
     /// The agent's speed: the creature's movement speed right now (with slows and other temporary changes), times
-    /// what its status effects allow (chill slows, frozen stops), and 0 while dead.
+    /// what its status effects allow (chill slows; frozen, stunned, tangled and knocked back stop), and 0 while dead.
     /// </summary>
     public void RefreshMoveSpeed()
     {
@@ -213,6 +213,9 @@ public class AIStateHandler : MonoBehaviour
         float statusFactor = statusEffects != null ? statusEffects.MovementFactor : 1f;
         navAgent.speed = Dead ? 0 : movementScript.MovementSpeed * statusFactor;
     }
+
+    /// <summary>Plays the run, or the idle while something holds the creature in place (tangled, knocked back).</summary>
+    public void AnimateRun() => anim.ChangeAnimation(navAgent.speed > 0f ? "Run" : "Idle", .2f);
 
     /// <summary>Host or offline: moves the creature at once, without walking or interpolating (e.g. along with the party).</summary>
     public void Teleport(Vector3 position)

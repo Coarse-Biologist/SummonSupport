@@ -69,7 +69,7 @@ public class AIPoolHealState : AIState
         if (offset.sqrMagnitude > pool.Radius * pool.Radius * 0.16f) // into the middle of the pool
         {
             stateHandler.navAgent.SetDestination(pool.Center);
-            stateHandler.anim.ChangeAnimation("Run", .2f);
+            stateHandler.AnimateRun();
         }
         else
         {

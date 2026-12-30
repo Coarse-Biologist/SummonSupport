@@ -379,7 +379,7 @@ public class CreatureAbilityHandler : AbilityHandler
     {
 
         // Creatures pay power for their abilities like players do; the same check as a player's cast.
-        if (ability != null && HasPowerFor(ability))
+        if (ability != null && HasPowerFor(ability) && casterStats.SE_Handler.CanAct)
         {
             if (!casterStats.SE_Handler.HasStatusEffect(StatusEffectType.Blinded)) //if not blinded, rotate to face player
             {

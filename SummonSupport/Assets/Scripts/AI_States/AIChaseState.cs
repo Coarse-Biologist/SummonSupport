@@ -192,8 +192,6 @@ public class AIChaseState : AIState
     {
         if (!stateHandler.StuckInAbilityAnimation && Time.time >= dodgingUntil)
         {
-            if (stateHandler.navAgent.speed == 0) return;
-
             float sqrDistance = (targetLoc - transform.position).sqrMagnitude;
             float stoppingDistance = stateHandler.navAgent.stoppingDistance;
             bool inAbilityRange = distanceToVisibleTarget.HasValue && distanceToVisibleTarget.Value <= SelectedAbilityAttackRange;
@@ -227,7 +225,7 @@ public class AIChaseState : AIState
         stateHandler.navAgent.SetDestination(targetLoc);
 
 
-        stateHandler.anim.ChangeAnimation("Run", .2f);
+        stateHandler.AnimateRun();
 
     }
     private void IdleAndResetPath()
@@ -242,6 +240,7 @@ public class AIChaseState : AIState
     private float AttackTick()
     {
         if (stateHandler.Dead || stateHandler.target == null || stateHandler.target.Dead) return -1f;
+        if (!livingBeing.SE_Handler.CanAct) return AttackInterval; // frozen or stunned: waits it out
 
         Ability ability = stateHandler.abilityHandler.GetAbilityForTarget(stateHandler.target);
         if (ability != null)
@@ -306,7 +305,7 @@ public class AIChaseState : AIState
 
     void Update()
     {
-        if (!strafing || stateHandler.target == null) return;
+        if (!strafing || stateHandler.target == null || !livingBeing.SE_Handler.CanAct) return;
         Vector3 toTarget = stateHandler.target.transform.position - transform.position;
         toTarget.y = 0f;
         if (toTarget.sqrMagnitude < 0.01f) return;
@@ -392,7 +391,7 @@ public class AIChaseState : AIState
             livingBeing.Modifiers.Add(StatKey.Movement(MovementAttributes.MovementSpeed), livingBeing.movementScript.MovementSpeed * (Balance.DodgeSpeedScale - 1f), dodgeSpeed, Balance.DodgeSeconds);
             stateHandler.navAgent.SetDestination(spot);
             stateHandler.navAgent.velocity = direction * stateHandler.navAgent.speed; // off at once, not after speeding up
-            stateHandler.anim.ChangeAnimation("Run", .2f);
+            stateHandler.AnimateRun();
             Debug.Log($"[AI] {livingBeing.Name} dodges {threat}.");
             return;
         }

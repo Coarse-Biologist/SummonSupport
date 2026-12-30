@@ -1,60 +1,45 @@
-using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// A virus infection (Infected): drains the being it is on and spreads to enemies nearby. Radius, victims, drain and how
-/// long spread infections last: balance settings (Status effects: debuffs).
+/// The virus breaking out (the Infected effect's visual, on a being with enough stacks): infects enemies nearby with the
+/// Infected effect, who pass it on in turn. Everyone catches an outbreak at most once, so it dies out by itself. Radius
+/// and victims: balance settings (Status effects: debuffs). What the stacks drain: StatusEffectHandler.
 /// </summary>
 public class SpreadEffectScript : MonoBehaviour, I_StatusEffectVisual
 {
+    private const float SpreadInterval = .5f;
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
-    private LivingBeing[] livingBeings;
-    private LivingBeing source;
-    private LivingBeing thisBeing;
-    private int beingsInfected = 0;
+    private LivingBeing carrier;
+    private int victims;
+    // Everyone this outbreak has reached, shared by all who caught it from one another.
+    private HashSet<LivingBeing> reached = new();
 
-    /// <summary>Infects the being this was spawned on, and from it up to VirusSpreadVictims enemies nearby.</summary>
     public void Begin(LivingBeing being)
     {
-        thisBeing = being;
-        livingBeings = new LivingBeing[Balance.VirusSpreadVictims];
-        // Drains hitpoints every regeneration tick for as long as this infection is on the being.
-        thisBeing.Modifiers.Add(StatKey.Regeneration(AttributeType.CurrentHitpoints), -Balance.VirusDrainPerTick, this);
-        InvokeRepeating(nameof(InfectArea), 0f, .5f);
+        carrier = being;
+        reached.Add(being);
+        // The host decides status effects (see StatusEffectHandler); elsewhere this only shows.
+        if (NetworkSession.IsAuthority) InvokeRepeating(nameof(InfectArea), SpreadInterval, SpreadInterval);
     }
 
-    void OnDestroy()
+    private void InfectArea()
     {
-        if (thisBeing != null) thisBeing.Modifiers.RemoveSource(this);
-    }
-    void InfectArea()
-    {
-        Debug.Log($"Spreading the effect in an area centered oon {gameObject}");
-        Collider[] rangeChecks = Physics.OverlapSphere(transform.position, Balance.VirusSpreadRadius, LayerMask.GetMask("Enemy"));
-        foreach (Collider collider in rangeChecks)
+        if (carrier == null || carrier.Dead) return;
+        StatusEffects infected = GameCatalog.StatusEffectOfType(StatusEffectType.Infected);
+        foreach (Collider body in Physics.OverlapSphere(transform.position, Balance.VirusSpreadRadius, LayerMask.GetMask("Enemy")))
         {
-            if (beingsInfected >= livingBeings.Length) break;
+            if (victims >= Balance.VirusSpreadVictims) return;
+            if (!body.TryGetComponent(out LivingBeing being) || being.CharacterTag != CharacterTag.Enemy || being.Dead || being.SE_Handler == null) continue;
+            if (!reached.Add(being)) continue;
 
-            if (collider.gameObject.TryGetComponent(out LivingBeing being) && being.CharacterTag == CharacterTag.Enemy)
-            {
-                if (being == source) continue;
-                if (being == thisBeing) continue;
-                //bool hasThree = Array.IndexOf(numbers, 3) >= 0;
-                if (Array.IndexOf(livingBeings, being) < 0)
-                {
-                    livingBeings[beingsInfected] = being;
-                    beingsInfected += 1;
-                    GameObject newEffectInstance = Instantiate(this.gameObject, being.transform.position, Quaternion.identity, being.transform);
-
-                    Destroy(newEffectInstance, Balance.VirusSpreadSeconds);
-
-                    SpreadEffectScript newEffectScript = newEffectInstance.GetComponent<SpreadEffectScript>();
-                    newEffectScript.source = thisBeing;
-                    newEffectScript.Begin(being);
-                }
-            }
+            int missing = infected.VisualMinStacks - being.SE_Handler.GetStatusEffectValue(StatusEffectType.Infected);
+            if (missing <= 0) continue; // has an outbreak of its own
+            victims++;
+            for (int stack = 0; stack < missing; stack++) being.SE_Handler.AlterStatusEffectList(infected, true, carrier);
+            SpreadEffectScript caught = being.GetComponentInChildren<SpreadEffectScript>();
+            if (caught != null) caught.reached = reached;
         }
     }
-
 }
