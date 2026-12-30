@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Slash_Virus
   m_EditorClassIdentifier: 
   <Id>k__BackingField: 60
-  <Name>k__BackingField: Water Slash
+  <Name>k__BackingField: Viral Slash
   <Description>k__BackingField: Melee attack with small area of effect directly ahead
     of the caster
   <Icon>k__BackingField: {fileID: 0}
