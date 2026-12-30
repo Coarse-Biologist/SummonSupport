@@ -563,6 +563,14 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Range(0, 1)] private float chillSlowPerStack = 0.2f;
     [Tooltip("Chilled: above this many stacks the creature is frozen solid (cannot move or attack).")]
     [SerializeField, Min(0)] private int chillFreezeAboveStacks = 4;
+    [Tooltip("Chilled: seconds a creature stays frozen solid. All its chill then ends at once.")]
+    [SerializeField, Min(0)] private float chillFreezeSeconds = 3f;
+    [Tooltip("Charmed, mad: stacks it takes before the creature is charmed or mad; fewer do nothing yet. Each new stack renews the duration of those before it. While it is charmed or mad it takes no more, and all end together.")]
+    [SerializeField, Min(1)] private int charmStacks = 4;
+    [SerializeField, Min(1)] private int madnessStacks = 3;
+    [Tooltip("Electrified: each cast shocks the caster and this many of its allies nearest to it, within the radius. How long a shock stuns: the duration of Stun.")]
+    [SerializeField, Min(0)] private int shockJumps = 2;
+    [SerializeField, Min(0)] private float shockRadius = 6f;
     [Tooltip("Knocked back: metres per stack a creature is thrown, away from the caster, and the seconds the throw takes.")]
     [SerializeField, Min(0)] private float knockBackMetersPerStack = 3f;
     [SerializeField, Min(0.05f)] private float knockBackSeconds = 0.35f;
@@ -582,16 +590,16 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float lethargySecondsPerStack = 1f;
     [Tooltip("Ionized: share of its current hitpoints a caster loses per stack each time it casts.")]
     [SerializeField, Range(0, 1)] private float ionizedHitpointsPerStack = 0.05f;
-    [Tooltip("Pulling vines (PullScript): radius the vines grab creatures in, the pull per tenth of a second, and seconds the vines stay.")]
-    [SerializeField, Min(0)] private float vineRadius = 5f;
-    [SerializeField, Min(0)] private float vinePullStrength = 6f;
-    [SerializeField, Min(0)] private float vineSeconds = 4f;
+    [Tooltip("Void: radius it pulls the creatures around the one that has it in from, the speed of the pull (metres per second, on top of their own steps), and how close it brings them.")]
+    [SerializeField, Min(0)] private float voidRadius = 7f;
+    [SerializeField, Min(0)] private float voidPullSpeed = 6f;
+    [SerializeField, Min(0)] private float voidCoreRadius = 1.5f;
     [Tooltip("Infected: radius the virus spreads in, how many others one infected creature infects, and hitpoints each stack drains per regeneration tick. It spreads from the stacks its visual needs (the Infected asset), and gives that many.")]
     [SerializeField, Min(0)] private float virusSpreadRadius = 5f;
     [SerializeField, Min(0)] private int virusSpreadVictims = 3;
     [SerializeField, Min(0)] private float virusDrainPerTick = 1f;
     [Tooltip("Overheated: damage the explosion of a creature dying overheated deals to its allies around it (each one's heat affinity lowers it), and its radius.")]
-    [SerializeField, Min(0)] private float overheatExplosionDamage = 999f;
+    [SerializeField, Min(0)] private float overheatExplosionDamage = 100f;
     [SerializeField, Min(0)] private float overheatExplosionRadius = 10f;
 
     [Header("Status effects: buffs")]
@@ -631,10 +639,13 @@ public class BalanceSettings_SO : ScriptableObject
     private static float DefaultStatusEffectDuration(StatusEffectType type) => type switch
     {
         StatusEffectType.None or StatusEffectType.AttackAnimation => 0f,
-        StatusEffectType.KnockBack => 1f,
-        StatusEffectType.Stun => 3f,
-        StatusEffectType.Charmed or StatusEffectType.Madness => 10f,
-        StatusEffectType.Overheated => 6f,
+        // The stronger an effect is while it lasts, the shorter: holding or interrupting creatures least, then
+        // weakening them, and the ones that need several stacks longest (charm, madness, chill, slipping).
+        StatusEffectType.KnockBack or StatusEffectType.Stun => 1f,
+        StatusEffectType.Madness => 12f,
+        StatusEffectType.Overheated or StatusEffectType.Blinded or StatusEffectType.Electrified => 6f,
+        StatusEffectType.Poisoned or StatusEffectType.Lethargic or StatusEffectType.Infected or StatusEffectType.Dissolving or StatusEffectType.Ionized => 8f,
+        StatusEffectType.Charmed or StatusEffectType.Chilled or StatusEffectType.Slipping => 10f,
         StatusEffectType.Invisible => 8f,
         StatusEffectType.RockArmor or StatusEffectType.SuperCooled or StatusEffectType.Searing or StatusEffectType.Slippery => 10f,
         >= StatusEffectType.PlantBrood => 10f,
@@ -913,7 +924,17 @@ public class BalanceSettings_SO : ScriptableObject
     /// <summary>Core power the bench charges to add a status effect of the category to an ability.</summary>
     public int StatusEffectModCost(StatusEffectCategory category) => (int)category < statusEffectModCosts.Length ? statusEffectModCosts[(int)category] : 0;
     public float ChillSlowPerStack => chillSlowPerStack;
+    /// <summary>How many stacks of the effect it takes before it does anything.</summary>
+    public int StacksToTakeHold(StatusEffectType type) => type switch
+    {
+        StatusEffectType.Charmed => charmStacks,
+        StatusEffectType.Madness => madnessStacks,
+        _ => 1,
+    };
     public int ChillFreezeAboveStacks => chillFreezeAboveStacks;
+    public float ChillFreezeSeconds => chillFreezeSeconds;
+    public int ShockJumps => shockJumps;
+    public float ShockRadius => shockRadius;
     public float KnockBackMetersPerStack => knockBackMetersPerStack;
     public float KnockBackSeconds => knockBackSeconds;
     public float BossKnockBackMeters => bossKnockBackMeters;
@@ -929,9 +950,9 @@ public class BalanceSettings_SO : ScriptableObject
         poisonedDamageShare.Length == 0 ? 1f : poisonedDamageShare[Mathf.Clamp(stacks - 1, 0, poisonedDamageShare.Length - 1)];
     public float LethargySecondsPerStack => lethargySecondsPerStack;
     public float IonizedHitpointsPerStack => ionizedHitpointsPerStack;
-    public float VineRadius => vineRadius;
-    public float VinePullStrength => vinePullStrength;
-    public float VineSeconds => vineSeconds;
+    public float VoidRadius => voidRadius;
+    public float VoidPullSpeed => voidPullSpeed;
+    public float VoidCoreRadius => voidCoreRadius;
     public float VirusSpreadRadius => virusSpreadRadius;
     public int VirusSpreadVictims => virusSpreadVictims;
     public float VirusDrainPerTick => virusDrainPerTick;

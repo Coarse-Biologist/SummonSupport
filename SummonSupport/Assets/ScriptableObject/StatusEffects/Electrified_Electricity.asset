@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffects
   <Id>k__BackingField: 12
   <Name>k__BackingField: Electrified
-  <Icon>k__BackingField: {fileID: 21300000, guid: d71eb30e7a0d1a445b1d9e82071c9139,
+  <Icon>k__BackingField: {fileID: 21300000, guid: c557d3275a25ea948abee8e4312041f5,
     type: 3}
   <EffectType>k__BackingField: 18
   <Element>k__BackingField: 6

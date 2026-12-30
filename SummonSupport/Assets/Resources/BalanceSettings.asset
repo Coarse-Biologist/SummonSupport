@@ -277,23 +277,23 @@ MonoBehaviour:
   statusEffectDurations:
   - 0
   - 1
-  - 3
+  - 1
   - 5
   - 10
-  - 10
+  - 12
   - 5
   - 0
   - 6
+  - 10
   - 5
-  - 5
-  - 5
-  - 5
-  - 5
-  - 5
-  - 5
-  - 5
-  - 5
-  - 5
+  - 10
+  - 8
+  - 8
+  - 8
+  - 8
+  - 6
+  - 8
+  - 6
   - 8
   - 10
   - 10
@@ -318,6 +318,11 @@ MonoBehaviour:
   beamStatusEffectSeconds: 1.5
   chillSlowPerStack: 0.2
   chillFreezeAboveStacks: 4
+  chillFreezeSeconds: 3
+  charmStacks: 4
+  madnessStacks: 3
+  shockJumps: 2
+  shockRadius: 6
   knockBackMetersPerStack: 3
   knockBackSeconds: 0.35
   bossKnockBackMeters: 1
@@ -338,13 +343,13 @@ MonoBehaviour:
   - 0.5
   lethargySecondsPerStack: 1
   ionizedHitpointsPerStack: 0.05
-  vineRadius: 5
-  vinePullStrength: 6
-  vineSeconds: 4
+  voidRadius: 7
+  voidPullSpeed: 6
+  voidCoreRadius: 1.5
   virusSpreadRadius: 5
   virusSpreadVictims: 3
   virusDrainPerTick: 1
-  overheatExplosionDamage: 999
+  overheatExplosionDamage: 100
   overheatExplosionRadius: 10
   rockArmorBlocksPerStack: 3
   superCooledCostReduction: 0.5

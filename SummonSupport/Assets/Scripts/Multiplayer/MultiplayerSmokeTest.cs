@@ -545,7 +545,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         yield return KeepThePartyUp(1f);
         Log($"BOSS status effects on: chilled={effects.GetStatusEffectValue(StatusEffectType.Chilled)} poisoned={effects.GetStatusEffectValue(StatusEffectType.Poisoned)} barIcons={PlayerUIHandler.Instance.BossStatusIconsShown}");
         ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"boss-status-{role}.png"));
-        yield return KeepThePartyUp(6f);
+        yield return KeepThePartyUp(Mathf.Max(BalanceSettings_SO.Current.StatusEffectDuration(StatusEffectType.Chilled), BalanceSettings_SO.Current.StatusEffectDuration(StatusEffectType.Poisoned)));
         Log($"BOSS status effects worn off: chilled={effects.GetStatusEffectValue(StatusEffectType.Chilled)} poisoned={effects.GetStatusEffectValue(StatusEffectType.Poisoned)} barIcons={PlayerUIHandler.Instance.BossStatusIconsShown}");
         // Into each later stage, shooting at it to see it dodge.
         foreach (float threshold in boss.StageThresholds().ToArray())

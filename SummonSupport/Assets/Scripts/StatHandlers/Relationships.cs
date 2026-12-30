@@ -13,6 +13,7 @@ public enum Relation
 /// There are two sides: the players' side (players, minions and guards) and the enemies. On top of that:
 /// - a mad being treats every other being as hostile (but never itself);
 /// - a charmed being has swapped sides: it attacks its usual allies and helps its usual enemies.
+/// Both need several stacks to take hold (StatusEffectHandler.InEffect).
 /// </summary>
 public static class Relationships
 {
@@ -23,10 +24,10 @@ public static class Relationships
         if (self == other) return Relation.Self;
 
         StatusEffectHandler statusEffects = self.SE_Handler != null ? self.SE_Handler : self.GetComponent<StatusEffectHandler>();
-        if (statusEffects != null && statusEffects.HasStatusEffect(StatusEffectType.Madness)) return Relation.Hostile;
+        if (statusEffects != null && statusEffects.InEffect(StatusEffectType.Madness)) return Relation.Hostile;
 
         bool sameSide = IsPlayerSide(self.CharacterTag) == IsPlayerSide(other.CharacterTag);
-        if (statusEffects != null && statusEffects.HasStatusEffect(StatusEffectType.Charmed)) sameSide = !sameSide;
+        if (statusEffects != null && statusEffects.InEffect(StatusEffectType.Charmed)) sameSide = !sameSide;
         return sameSide ? Relation.Ally : Relation.Hostile;
     }
 
