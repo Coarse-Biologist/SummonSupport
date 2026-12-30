@@ -113,19 +113,19 @@ Offer them early, and at most one for each player: each excludes the others.
 | Undertow | Water | Slipping | +25% |
 | Groundbreaker | Earth | Knocked back | +50%, because it lasts only 1 second |
 | Stoke the Fire | Heat | Overheated | +25% |
-| Eye of the Storm | Air | In a Void | +25%. Needs the new Void effect, below |
+| Eye of the Storm | Air | Carrying a Void | +25% |
 | Short Circuit | Electricity | Electrified | +25% |
 | Lethal Dose | Poison | Poisoned | +25% |
 | Corrosion | Acid | Dissolving | +15%, because the effect already lowers armor |
 | Opportunistic Infection | Bacteria | Lethargic | +25% |
-| Spore Frenzy | Fungi | Mad | +15%, because it lasts 10 seconds |
-| Strangleroot | Plant | Entangled | +25% |
+| Spore Frenzy | Fungi | Mad | +25% |
+| Strangleroot | Plant | Tangled | +25% |
 | Outbreak | Virus | Infected | +25% |
 | Half-Life | Radiation | Ionized | +25% |
 | Blind Spot | Light | Blinded | +25% |
-| Mind Break | Psychic | Charmed | +25%, with charm shortened to 6 seconds |
+| Mind Break | Psychic | Charmed | +25% |
 
-- The effects last 5 seconds (Overheated and Charmed 6), except where the table says otherwise.
+- How long each effect lasts is in the table "How long the effects last", below.
 - Stacks of the effect do not raise the bonus. Several exploits add up, so an enemy that is chilled and poisoned takes +50% from a player who owns both.
 - Offer one only to a player who, alone or through a minion, has an ability that inflicts the effect. Otherwise it would do nothing.
 - They are **one class and 15 assets**: a status effect and an amount.
@@ -138,7 +138,7 @@ Offer them early, and at most one for each player: each excludes the others.
 |---|---|---|
 | Elemental Infatuation | Psychic + one other (14 cards) | A charmed enemy that also has the other element's effect casts for free, and its hits deal extra damage of that element. The extra is 10% at 30 affinity and rises evenly to 81% at 200 (39% at 100), by **your** affinity in that element |
 | Magnetite | Earth + Electricity | An electrified enemy that is knocked back electrifies every enemy near where it lands |
-| Flash Freeze | Cold + Water | A chilled and slipping enemy freezes solid at once for 2 seconds, instead of needing 5 stacks of chill |
+| Flash Freeze | Cold + Water | A chilled and slipping enemy freezes solid at once for 2 seconds, instead of needing 5 stacks of chill (which freeze for 3 seconds) |
 | Pandemic | Virus + Bacteria | An infection that spreads also makes its new victims lethargic |
 | Caustic Burst | Acid + Heat | When an overheated enemy that is also dissolving dies, its explosion dissolves the armor of everyone it hits |
 | Toxic Spores | Poison + Fungi | A mad enemy that is also poisoned poisons everything it hits |
@@ -155,7 +155,7 @@ They ask for affinity, not for "an upgrade of each element" as in Hades: you can
 
 **Rules for the combos**
 
-- **Charm must be shorter than madness**, because it is stronger: both last 10 seconds now. Set charm to 6 and leave madness at 10 (`statusEffectDurations` in the balance settings).
+- **Charm is shorter than madness** (done: 4 and 6 seconds), because it is stronger.
 - **Minions attack charmed enemies today.** With Infatuation they must leave them alone, or they kill their own helper (`ModifyTargetWeight`). It therefore excludes Mind Break.
 - **Madness beats charm** in `Relationships`: an enemy with both attacks your side too. For the Psychic + Fungi card, charm must win.
 - **Free casts have a natural price** in the Radiation card: ionized enemies lose health whenever they cast.
@@ -163,13 +163,30 @@ They ask for affinity, not for "an upgrade of each element" as in Hades: you can
 - **What a combo spreads does not spread again** (rule 5).
 - **Families share their chance in the draft.** Otherwise 14 Infatuation cards and 15 exploits would crowd out everything else. A family counts as one upgrade in the draw; then one of its cards is picked, by your affinities.
 
-**New status effect for Air: Void.** It pulls enemies together, as Gravity Well does.
+**Void, Air's status effect** (done, `VoidWell`). The enemy that has it pulls every other enemy within 7 m to it, faster than they walk. Gravity Well is now an Air ability that inflicts it.
 
-1. Gravity Well has no element today and inflicts Plant's *Tangled*, so until this is built it roots instead of pulling. The pull itself is `PullScript`. Move it to the new Void effect, and make Gravity Well an Air ability that inflicts Void.
-2. `StatusEffectType.Whirlwind` was never used. Rename it to `Void` and keep its place in the list, so saved numbers stay valid.
-3. *Tangled* (Plant, the `Entangle_Plant` asset) **roots** enemies where they stand; they can still attack (done: `StatusEffectHandler.MovementFactor`). This also changed Grasping Vines, the other ability that uses it. Its look is `VineRoots`; `VineGrab` with `PullScript` is no longer used and waits here for Void. Its pull must move the `NavMeshAgent`: enemies are kinematic, so `AddForce` does nothing to them (see `StatusEffectHandler.Knock`).
-4. A Void on an enemy that is already in one makes it last longer instead of adding a second pull.
-5. It needs an icon and a look of its own.
+- Where Voids overlap only the oldest pulls, so a group struck at once gathers in one place. When it ends or its enemy dies, the next one takes over. A second Void therefore makes the pull last longer, not stronger.
+- Bosses are too heavy to be pulled, but can carry a Void. Tangled enemies are held where they are.
+- For Event Horizon, each cast inside must lengthen the oldest Void in reach. For Firestorm, `VoidWell` knows who it has caught.
+
+**How the three effects that stop enemies differ** (done)
+
+| Effect | Stops | When | Character |
+|---|---|---|---|
+| Chilled | Everything | At the 5th stack, for 3 seconds. Then all chill is gone | Slow build-up, one long stop |
+| Electrified | Everything, for 1 second | Each time the enemy attacks. The shock jumps to the 2 nearest enemies within 6 m | Punishes attacking, best against groups |
+| Tangled | Only the feet | At once, for 5 seconds. Neither knockback nor Void moves it | Holds a place, best against melee |
+
+**How long the effects last** (done: `statusEffectDurations` in the balance settings). The stronger an effect is each second, the shorter it lasts.
+
+| Seconds | Effects |
+|---|---|
+| 1 | Knocked back |
+| 4 | Charmed |
+| 5 | Tangled, Void |
+| 6 | Mad, Overheated, Blinded, Electrified |
+| 8 | Poisoned, Lethargic, Infected, Dissolving, Ionized |
+| 10 | Chilled, Slipping |
 
 ### 7. Village
 
@@ -381,9 +398,9 @@ All weights and odds go into `BalanceSettings_SO`, under a new header "Upgrades"
 
 | Verdict | Upgrades |
 |---|---|
-| **Fits the hooks of section 2** (42) | All 15 of the first version. All exploits except Air's. Bloom, Specialist, and the scholars for Radiation, Bacteria, Virus, Cold, Earth, Heat, Air, Poison, Acid, Fungi and Psychic |
-| **Needs one more general hook or limit** (36) | Affinity limit: Generalist, Ophthalmologist, Hydrologist, Botanist. Minion room and craft results: One True Love, Mass Mitosis. Cooldowns: Electrical Engineer, Ambitious. Slot count and healing: One Trick Pony. Level-up: Mitosis. Affinity gains: Synergy. Storms and drafts: Borrowed Time, Early Bell. When a status effect lands, spreads or ends a life: Elemental Infatuation (14), Magnetite, Flash Freeze, Pandemic, Caustic Burst, Toxic Spores, Photosynthesis. One each: Steam Engine (a minion's hit), Fortified, Portable Lab |
-| **Needs a feature the game does not have yet** (4) | Militia. With the Void effect: Eye of the Storm, Firestorm, Event Horizon |
+| **Fits the hooks of section 2** (43) | All 15 of the first version. All exploits. Bloom, Specialist, and the scholars for Radiation, Bacteria, Virus, Cold, Earth, Heat, Air, Poison, Acid, Fungi and Psychic |
+| **Needs one more general hook or limit** (38) | On the Void: Firestorm, Event Horizon. Affinity limit: Generalist, Ophthalmologist, Hydrologist, Botanist. Minion room and craft results: One True Love, Mass Mitosis. Cooldowns: Electrical Engineer, Ambitious. Slot count and healing: One Trick Pony. Level-up: Mitosis. Affinity gains: Synergy. Storms and drafts: Borrowed Time, Early Bell. When a status effect lands, spreads or ends a life: Elemental Infatuation (14), Magnetite, Flash Freeze, Pandemic, Caustic Burst, Toxic Spores, Photosynthesis. One each: Steam Engine (a minion's hit), Fortified, Portable Lab |
+| **Needs a feature the game does not have yet** (1) | Militia |
 
 The scholars for each element are **one class and 15 assets**: the element is a field, and most prices are stats.
 
@@ -407,7 +424,7 @@ The scholars for each element are **one class and 15 assets**: the element is a 
 - **A cooldown cannot be ended early** (`AbilityHandler.SetOnCooldown`). Its timer would keep running and end the next cooldown too soon. Ambitious needs it to be stoppable.
 - **A status effect does not remember who caused it.** `StatusEffectHandler` gets the caster but does not keep it. The combos need it, to know whose upgrades and affinity count.
 - **Infections spread as a real status effect** (done). A victim gets Infected stacks, so it counts as infected, and everyone catches an outbreak at most once (`SpreadEffectScript`). Pandemic can hook in where the victim gets its stacks.
-- **Electrified stuns whoever casts** (done), through the new `Stun` status effect: 3 seconds without moving or casting. Its icon is still the poison one.
+- **Electrified stuns whoever casts** (done), through the new `Stun` status effect (1 second), and shocks the 2 nearest enemies with it.
 - **The host checks what a player's cast costs and its cooldown** (`NetworkCombatant.CanCastOnServer`). Surplus Yield and Ambitious must reach the host too, or it rejects the free or early cast.
 - **Ability mods can stay as they are.** They belong to the whole party (`AbilityModHandler`), and making them personal would have been the largest change. The upgrades that needed it were turned down.
 - **Seeing it.** Several players' effects can fill the screen. Give upgrade effects a shared limit.
@@ -439,7 +456,7 @@ Each step from the second on can be played, and you can stop after any of them.
 2. **Prove the fun.** Offer screen after storms, offline and online, with 15 upgrades: all the bold ones.
 3. **Saves, rarity, rerolls, late joiners.**
 4. **Scholars, exploits, and rooms that offer their element.** With the affinity limit.
-5. **Void, and the status effect combos.**
+5. **The status effect combos.**
 6. **Pacts and Grand Formulas.** With the hooks each of them needs.
 7. **Militia.**
 

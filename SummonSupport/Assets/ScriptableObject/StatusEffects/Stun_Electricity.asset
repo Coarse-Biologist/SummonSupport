@@ -21,7 +21,7 @@ MonoBehaviour:
   <Duration>k__BackingField: 3
   <Visual>k__BackingField: {fileID: 3120327116199938787, guid: 1c8e879845899e24290d617f97db8328, type: 3}
   <VisualMinStacks>k__BackingField: 1
-  <VisualLifetime>k__BackingField: 2
+  <VisualLifetime>k__BackingField: 1
   <VisualLastsWhileOn>k__BackingField: 0
   <VisualFollowsCreature>k__BackingField: 1
   <VisualOffset>k__BackingField: {x: 0, y: 0, z: 0}

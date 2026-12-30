@@ -202,7 +202,7 @@ public class AbilityHandler : MonoBehaviour
             if (usedAbility && NetworkSession.IsAuthority)
             {
                 ApplyIonization();
-                ApplyElectrification();
+                statsHandler.SE_Handler.ShockIfElectrified();
             }
             if (usedAbility) CastPerformed?.Invoke(ability);
             return usedAbility;
@@ -225,13 +225,6 @@ public class AbilityHandler : MonoBehaviour
         }
     }
 
-
-    // Casting stuns the electrified (the Stun effect: how long is in the balance settings).
-    private void ApplyElectrification()
-    {
-        if (statsHandler.SE_Handler.HasStatusEffect(StatusEffectType.Electrified))
-            statsHandler.SE_Handler.AlterStatusEffectList(GameCatalog.StatusEffectOfType(StatusEffectType.Stun), true);
-    }
 
     /// <summary>
     /// Fires a combined ability's parts in its activation order (see CombinedAbility.ActivateParts). Only the lead part

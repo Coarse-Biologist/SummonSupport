@@ -69,12 +69,15 @@ public class StatusEffectHandler : MonoBehaviour
 
     private bool Frozen => GetStatusEffectValue(StatusEffectType.Chilled) > Balance.ChillFreezeAboveStacks;
 
+    // Vines (plant) hold a creature where it is: it takes no steps, and nothing else moves it either.
+    private bool Tangled => HasStatusEffect(StatusEffectType.Tangled);
+
     /// <summary>How fast the creature animates: slower per stack of chill, and not at all while it cannot act.</summary>
     public float AnimationFactor => CanAct
         ? Mathf.Max(0f, 1f - Balance.ChillSlowPerStack * GetStatusEffectValue(StatusEffectType.Chilled)) : 0f;
 
     /// <summary>How fast the creature moves: as it animates, except that tangled (plant) or flying back from a knock it takes no steps.</summary>
-    public float MovementFactor => knockRoutine != null || HasStatusEffect(StatusEffectType.Tangled) ? 0f : AnimationFactor;
+    public float MovementFactor => knockRoutine != null || Tangled ? 0f : AnimationFactor;
 
     /// <summary>What share of its damage the being deals: less while poisoned.</summary>
     public float DamageFactor
@@ -163,9 +166,17 @@ public class StatusEffectHandler : MonoBehaviour
         if (status.Visual == null) return;
         if (status.VisualLastsWhileOn && lastingVisuals.TryGetValue(status, out GameObject shown) && shown != null) return;
         Vector3 position = transform.position + status.VisualOffset;
-        GameObject visual = status.VisualFollowsCreature || status.VisualLastsWhileOn
-            ? Instantiate(status.Visual, position, Quaternion.identity, transform)
-            : Instantiate(status.Visual, position, Quaternion.identity);
+        GameObject visual = Instantiate(status.Visual, position, Quaternion.identity);
+        if (status.VisualFollowsCreature || status.VisualLastsWhileOn)
+        {
+            // Keeps its own size, however the creature is scaled.
+            visual.transform.SetParent(transform, true);
+            foreach (ParticleSystem particles in visual.GetComponentsInChildren<ParticleSystem>())
+            {
+                ParticleSystem.MainModule main = particles.main;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            }
+        }
         if (status.VisualLastsWhileOn) lastingVisuals[status] = visual;
         else if (status.VisualLifetime > 0f) Destroy(visual, status.VisualLifetime);
         Begin(visual, livingBeing);
@@ -220,8 +231,10 @@ public class StatusEffectHandler : MonoBehaviour
         if (networkCombatant != null && networkCombatant.IsSpawned)
         {
             if (!networkCombatant.IsServer) return;
+            if (Add && FrozenAgainst(status)) return;
             networkCombatant.ShareStatusEffect(status, Add, source);
         }
+        else if (Add && FrozenAgainst(status)) return;
 
         effectSource = source;
         ChangeStatusEffect(status, Add);
@@ -258,15 +271,46 @@ public class StatusEffectHandler : MonoBehaviour
         }
     }
 
+    // Frozen solid takes no more chill, so it always thaws (see Freeze).
+    private bool FrozenAgainst(StatusEffects status) => status.EffectType == StatusEffectType.Chilled && Frozen;
+
     // Host or offline: what only the side that decides status effects keeps track of.
     private void DecideStatusEffect(StatusEffects status, bool add, LivingBeing caster)
     {
+        if (add && FrozenAgainst(status)) Freeze();
         if (status.EffectType == StatusEffectType.RockArmor)
         {
             if (add) rockArmorBlocks += Balance.RockArmorBlocksPerStack;
             else if (!HasStatusEffect(StatusEffectType.RockArmor)) rockArmorBlocks = 0;
         }
         if (add && status.Category == StatusEffectCategory.BroodSpawn) AddBroodStack(status, caster);
+    }
+
+    // Host or offline: the stack that freezes the being solid. All its chill ends together after ChillFreezeSeconds,
+    // so it stands still for that long, however slowly the stacks came, and is then free of the cold.
+    private void Freeze()
+    {
+        float thaw = Time.time + Balance.ChillFreezeSeconds;
+        for (int i = 0; i < expiries.Count; i++)
+            if (expiries[i].status.EffectType == StatusEffectType.Chilled) expiries[i] = (expiries[i].status, thaw);
+        TickManager.Schedule(expiryTick, Balance.ChillFreezeSeconds);
+    }
+
+    /// <summary>
+    /// Host or offline: what casting does to an electrified being. The shock stuns it for a moment (the Stun effect) and
+    /// jumps to the nearest of its side, so a group that is attacking keeps interrupting itself.
+    /// </summary>
+    public void ShockIfElectrified()
+    {
+        if (!HasStatusEffect(StatusEffectType.Electrified)) return;
+        StatusEffects stun = GameCatalog.StatusEffectOfType(StatusEffectType.Stun);
+        List<LivingBeing> near = new();
+        foreach (Collider body in Physics.OverlapSphere(transform.position, Balance.ShockRadius, 1 << gameObject.layer))
+            if (body.TryGetComponent(out LivingBeing being) && being != livingBeing && !being.Dead && being.SE_Handler != null
+                && being.CharacterTag == livingBeing.CharacterTag && !near.Contains(being)) near.Add(being);
+        near.Sort((a, b) => (a.transform.position - transform.position).sqrMagnitude.CompareTo((b.transform.position - transform.position).sqrMagnitude));
+        AlterStatusEffectList(stun, true);
+        for (int i = 0; i < near.Count && i < Balance.ShockJumps; i++) near[i].SE_Handler.AlterStatusEffectList(stun, true);
     }
 
     // Host or offline: ends every stack of the effect now, instead of when each is due.
@@ -416,7 +460,7 @@ public class StatusEffectHandler : MonoBehaviour
     // them), which keeps it on the NavMesh and stops it at walls.
     private void KnockAway()
     {
-        if (stateHandler == null || !NetworkSession.IsAuthority || !isActiveAndEnabled) return;
+        if (stateHandler == null || Tangled || !NetworkSession.IsAuthority || !isActiveAndEnabled) return;
         Vector3 away = effectSource.HasValue ? Vector3.ProjectOnPlane(transform.position - effectSource.Value, Vector3.up) : Vector3.zero;
         Vector3 direction = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
         float distance = livingBeing is BossStats ? Balance.BossKnockBackMeters
@@ -425,6 +469,20 @@ public class StatusEffectHandler : MonoBehaviour
         knockRoutine = StartCoroutine(Knock(direction * distance));
     }
     private Coroutine knockRoutine;
+
+    /// <summary>
+    /// Host or offline: draws the creature a step along the ground towards the centre of a Void, on top of the steps it
+    /// takes itself, until it is as near as closest. Like a knock, its agent carries it.
+    /// </summary>
+    public void PullTo(Vector3 centre, float step, float closest)
+    {
+        if (stateHandler == null || Tangled || knockRoutine != null) return;
+        NavMeshAgent agent = stateHandler.navAgent;
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
+        Vector3 inwards = Vector3.ProjectOnPlane(centre - transform.position, Vector3.up);
+        float left = inwards.magnitude - closest;
+        if (left > 0f) agent.Move(inwards.normalized * Mathf.Min(step, left));
+    }
 
     // Fast at first, then slowing down. The creature takes no steps of its own meanwhile (see MovementFactor).
     private IEnumerator Knock(Vector3 throwBy)
