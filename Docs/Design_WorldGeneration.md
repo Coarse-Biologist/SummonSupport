@@ -486,7 +486,7 @@ for the day villages carry much heavier art.
 - `PlayerMovement.Teleport` moves the player at once, through `NetworkTransform.Teleport` online, and tells the
   camera. It replaces `SaveHandler`'s private `MovePlayer`. A loaded character is no longer moved to its saved
   position in a generated world (see 9.2, Saves).
-- `PlayerUIHandler.ShowLoadingScreen` / `HideLoadingScreen` and the `LoadingScreen` element in `GamePlayUI.uxml`.
+- The load screen (`LoadScreen`), which every level load also uses; its tips and pictures are in `LoadScreenHints.asset`.
 - `NetworkPlayerSpawner` spawns a player who joins past the first village where the party is (`TryGetJoinPose`).
 - `MultiplayerSmokeTest` has `-mpTravel` and `-mpTravelHold`: the host (or offline game) ends the storms, opens the
   gate, every machine steps into the gateway, the party travels to village 2, waits, and comes back through the way

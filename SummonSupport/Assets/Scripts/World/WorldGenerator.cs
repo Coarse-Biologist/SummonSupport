@@ -1562,28 +1562,29 @@ public class WorldGenerator : NetworkBehaviour
         bool onward = to > CurrentVillage;
         string title = onward ? $"Travelling on to village {to + 1}" : $"Going back to village {to + 1}";
         EventDeclarer.UsingUI?.Invoke(true);
-        ShowLoading(title, 0f);
+        LoadScreen.Show(title, 0f);
         yield return null; // the screen shows before the work starts
 
         if (!builtVillages.TryGetValue(to, out VillageWorld village))
         {
-            IEnumerator build = BuildVillage(to, progress => ShowLoading(title, progress * 0.7f));
+            IEnumerator build = BuildVillage(to, progress => LoadScreen.Show(title, progress * 0.7f));
             while (build.MoveNext()) yield return build.Current;
             village = builtVillages[to];
         }
         // Showing a village also brings its NavMesh back (NavMeshSurface.OnEnable); hiding it takes it away.
         village.Root.gameObject.SetActive(true);
-        ShowLoading(title, 0.7f);
+        LoadScreen.Show(title, 0.7f);
         // Host: the village left keeps its NavMesh until the minions are moved, so their agents always stand on one.
         if (NetworkSession.IsAuthority && village.Surface == null)
         {
             AsyncOperation navMesh = BuildNavMeshAsync(village);
             while (!navMesh.isDone)
             {
-                ShowLoading(title, 0.7f + 0.25f * navMesh.progress);
+                LoadScreen.Show(title, 0.7f + 0.25f * navMesh.progress);
                 yield return null;
             }
         }
+        yield return LoadScreen.WaitMinimum(); // before anyone arrives, so nothing happens there unseen
         // Host: the village left goes to sleep while its NavMesh is still there, so its guards walk back to their posts on it.
         if (NetworkSession.IsAuthority && villages.TryGetValue(CurrentVillage, out Village leaving)) leaving.SetAwake(false);
         if (builtVillages.TryGetValue(CurrentVillage, out VillageWorld left)) left.Root.gameObject.SetActive(false);
@@ -1602,16 +1603,11 @@ public class WorldGenerator : NetworkBehaviour
 
         MoveLocalPlayer(village, onward);
         ForgetVillagesLeftLongAgo();
-        ShowLoading(title, 1f);
+        LoadScreen.Show(title, 1f);
         yield return null;
-        if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.HideLoadingScreen();
+        LoadScreen.Hide();
         EventDeclarer.UsingUI?.Invoke(false);
         Travelling = false;
-    }
-
-    private static void ShowLoading(string title, float progress)
-    {
-        if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowLoadingScreen(title, progress);
     }
 
     // Host: the village's own surface, with the settings of the generator's, collecting what is built on its root.

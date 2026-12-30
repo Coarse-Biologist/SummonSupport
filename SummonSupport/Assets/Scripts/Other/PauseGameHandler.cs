@@ -338,7 +338,7 @@ public class PauseGameHandler : NetworkBehaviour
             Unity.Netcode.NetworkManager.Singleton.GetComponent<NetworkPlayerSpawner>().RestartGameplay();
             return;
         }
-        SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().buildIndex);
+        LoadScreen.LoadScene(SceneManager.GetActiveScene().name, "Starting over");
     }
     #endregion
 

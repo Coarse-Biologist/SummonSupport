@@ -42,13 +42,27 @@ public class RelayConnectionManager : MonoBehaviour
     private void Start()
     {
         // Lives on the NetworkManager's GameObject, which persists across scenes.
-        if (TryGetComponent(out NetworkManager networkManager)) networkManager.OnClientDisconnectCallback += OnClientDisconnected;
+        if (!TryGetComponent(out NetworkManager networkManager)) return;
+        networkManager.OnClientDisconnectCallback += OnClientDisconnected;
+        networkManager.OnClientStarted += OnSessionStarted;
     }
 
     private void OnDestroy()
     {
         if (Instance != this) return;
-        if (TryGetComponent(out NetworkManager networkManager)) networkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+        if (!TryGetComponent(out NetworkManager networkManager)) return;
+        networkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+        networkManager.OnClientStarted -= OnSessionStarted;
+    }
+
+    // Host and client. Netcode makes a new SceneManager for every session, so nothing is left to unsubscribe from.
+    private void OnSessionStarted() => NetworkManager.Singleton.SceneManager.OnSceneEvent += CoverSceneLoad;
+
+    // Every level Netcode loads on this machine loads behind the load screen.
+    private void CoverSceneLoad(SceneEvent sceneEvent)
+    {
+        if (sceneEvent.SceneEventType == SceneEventType.Load && sceneEvent.AsyncOperation != null)
+            LoadScreen.Cover(sceneEvent.AsyncOperation, "Entering the village");
     }
 
     // A client that loses the host (removed, host quit, connection dropped) goes back to the start screen.

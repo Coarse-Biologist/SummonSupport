@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI/LoadScreen/LoadScreen.uss?fileID=7433441132597879392&amp;guid=a3a754d71ff94c30921bebd19aa558d2&amp;type=3#LoadScreen" />
+    <ui:VisualElement name="LoadScreen" picking-mode="Position" class="load-screen">
+        <ui:VisualElement name="LoadPicture" picking-mode="Ignore" class="load-screen__picture" />
+        <ui:VisualElement picking-mode="Ignore" class="load-screen__footer">
+            <ui:Label name="LoadTitle" picking-mode="Ignore" class="load-screen__title" />
+            <ui:Label name="LoadHint" picking-mode="Ignore" class="load-screen__hint" />
+            <ui:ProgressBar name="LoadProgress" picking-mode="Ignore" class="load-screen__progress" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class StartMenuController : MonoBehaviour
@@ -51,7 +50,7 @@ public class StartMenuController : MonoBehaviour
         OpenGameSetup("Single Player (offline)", (slot, difficulty, save) =>
         {
             GameSession.Begin(slot, difficulty, save);
-            if (save != null) SceneManager.LoadSceneAsync(gameplaySceneName);
+            if (save != null) LoadScreen.LoadScene(gameplaySceneName, "Entering the village");
             else AskForTutorial();
         }, null);
     }
@@ -63,16 +62,16 @@ public class StartMenuController : MonoBehaviour
         const float Width = 300f, Spacing = 8f;
         GameObject column = StartMenuRows.CreateColumn("TutorialChoice", startButton, Spacing);
         StartMenuRows.AddLabel(column.transform, startButton, "Play the tutorial?", Width);
-        Button yes = StartMenuRows.AddButton(column.transform, startButton, "Tutorial", Width, () => Begin(column, tutorialSceneName));
-        StartMenuRows.AddButton(column.transform, startButton, "Skip", Width, () => Begin(column, gameplaySceneName));
+        Button yes = StartMenuRows.AddButton(column.transform, startButton, "Tutorial", Width, () => Begin(column, tutorialSceneName, "Starting the tutorial"));
+        StartMenuRows.AddButton(column.transform, startButton, "Skip", Width, () => Begin(column, gameplaySceneName, "Entering the village"));
         StartMenuRows.FitColumn(column.transform, startButton, Width, Spacing);
         MenuNavigation.Select(yes);
     }
 
-    private static void Begin(GameObject choice, string sceneName)
+    private static void Begin(GameObject choice, string sceneName, string loadTitle)
     {
         choice.SetActive(false); // chosen once
-        SceneManager.LoadSceneAsync(sceneName);
+        LoadScreen.LoadScene(sceneName, loadTitle);
     }
 
     /// <summary>

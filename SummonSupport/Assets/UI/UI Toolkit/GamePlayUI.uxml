@@ -65,9 +65,4 @@
             <ui:Button name="DialogueContinue" text="Continue" class="menu-button" style="align-self: flex-end; width: 170px; height: 46px; margin-top: 10px;" />
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="LoadingScreen" picking-mode="Position" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; background-color: rgb(12, 12, 14); align-items: center; justify-content: center;">
-        <ui:Label name="LoadingTitle" text="Travelling" picking-mode="Ignore" style="-unity-font-definition: url(&quot;project://database/Assets/UI/Fonts/Jersey10Science-Regular.ttf?fileID=12800000&amp;guid=3bf54017e8857c1428c5b414e1701729&amp;type=3#Jersey10Science-Regular&quot;); font-size: 48px; color: rgb(220, 210, 180); -unity-text-align: middle-center; margin-bottom: 24px;" />
-        <ui:ProgressBar name="LoadingProgress" value="0" picking-mode="Ignore" style="width: 40%; height: 18px;" />
-        <ui:Label name="LoadingHint" text="The whole party travels together." picking-mode="Ignore" style="-unity-font-definition: url(&quot;project://database/Assets/UI/Fonts/Jersey10Science-Regular.ttf?fileID=12800000&amp;guid=3bf54017e8857c1428c5b414e1701729&amp;type=3#Jersey10Science-Regular&quot;); font-size: 22px; color: rgba(200, 200, 200, 0.6); -unity-text-align: middle-center; margin-top: 18px;" />
-    </ui:VisualElement>
 </ui:UXML>

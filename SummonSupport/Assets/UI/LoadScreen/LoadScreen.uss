@@ -1,0 +1,59 @@
+.load-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(12, 12, 14);
+    justify-content: flex-end;
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/Jersey10Science-Regular.ttf?fileID=12800000&guid=3bf54017e8857c1428c5b414e1701729&type=3#Jersey10Science-Regular");
+}
+
+.load-screen__picture {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-size: cover;
+    background-position: center;
+}
+
+.load-screen__footer {
+    padding: 28px 80px 36px 80px;
+    align-items: center;
+    background-color: rgba(12, 12, 14, 0.75);
+}
+
+.load-screen__title {
+    font-size: 34px;
+    color: rgb(170, 162, 140);
+    -unity-text-align: middle-center;
+}
+
+.load-screen__hint {
+    max-width: 1500px;
+    min-height: 60px;
+    margin: 6px 0 18px 0;
+    font-size: 48px;
+    color: rgb(230, 220, 190);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.load-screen__progress {
+    width: 700px;
+    height: 16px;
+}
+
+.load-screen__progress .unity-progress-bar__background {
+    background-color: rgb(12, 12, 14);
+    border-width: 2px;
+    border-color: rgb(120, 112, 90);
+    border-radius: 0;
+}
+
+.load-screen__progress .unity-progress-bar__progress {
+    background-color: rgb(220, 210, 180);
+    border-radius: 0;
+}

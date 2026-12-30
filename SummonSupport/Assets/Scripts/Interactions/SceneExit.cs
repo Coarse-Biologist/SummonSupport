@@ -1,7 +1,5 @@
-using System.Collections;
 using SummonSupportEvents;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// The end of a path out of a level into another (the tutorial's path to the first village): walking into it shows
@@ -40,35 +38,14 @@ public class SceneExit : MonoBehaviour
             Debug.LogWarning("Leaving a level along a path is single player only; online the party travels between villages.", this);
             return;
         }
-        StartCoroutine(Leave());
+        Leave();
     }
 
-    private IEnumerator Leave()
+    private void Leave()
     {
         leaving = true;
         EventDeclarer.UsingUI?.Invoke(true);
-        ShowLoading(0f);
-        yield return null; // the screen shows before the work starts
-
         GameSession.CarryToNextLevel();
-        AsyncOperation loading = SceneManager.LoadSceneAsync(nextScene);
-        if (loading == null)
-        {
-            Debug.LogError($"There is no scene '{nextScene}' in the build settings to travel to.", this);
-            EventDeclarer.UsingUI?.Invoke(false);
-            if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.HideLoadingScreen();
-            leaving = false;
-            yield break;
-        }
-        while (!loading.isDone)
-        {
-            ShowLoading(Mathf.Clamp01(loading.progress / 0.9f));
-            yield return null;
-        }
-    }
-
-    private void ShowLoading(float progress)
-    {
-        if (PlayerUIHandler.Instance != null) PlayerUIHandler.Instance.ShowLoadingScreen(loadingTitle, progress);
+        LoadScreen.LoadScene(nextScene, loadingTitle);
     }
 }
