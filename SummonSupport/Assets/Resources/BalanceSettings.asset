@@ -104,7 +104,7 @@ MonoBehaviour:
   xpPerLevel: 1
   affinityPerLevel: 15
   enemyPhysicalResistance: 25
-  enemyPhysicalResistancePerLevel: 10
+  enemyPhysicalResistancePerLevel: 5
   physicalResistancePerLevel: 5
   scaleEnemyAbilitiesWithPartyLevel: 1
   baseElementAffinity: 50
@@ -233,7 +233,7 @@ MonoBehaviour:
   bossPower: 1500
   bossHealthRegeneration: 0
   bossPowerRegeneration: 15
-  bossPhysicalResistance: 40
+  bossPhysicalResistance: 45
   bossElementAffinity: 150
   bossMoveSpeed: 4.5
   bossLevelsPerVillage: 1

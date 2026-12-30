@@ -167,7 +167,7 @@ public class BalanceSettings_SO : ScriptableObject
              "what it gains per level (both times the spawn point's strength). Each point takes 1% off hits of that type; hits " +
              "without a physical type (balls, beams, auras) ignore it. Dissolving (acid) takes it away.")]
     [SerializeField, Min(0)] private float enemyPhysicalResistance = 25f;
-    [SerializeField, Min(0)] private float enemyPhysicalResistancePerLevel = 10f;
+    [SerializeField, Min(0)] private float enemyPhysicalResistancePerLevel = 5f;
     [Tooltip("Resistance to its own physical type (the spawn point's preferred physical, e.g. Slashing) a creature gains per level on top of its armor " +
              "(times the spawn point's strength). Each point takes 1% off hits of that type; minions' basic attacks are Slashing.")]
     [SerializeField, Min(0)] private float physicalResistancePerLevel = 5f;
@@ -473,8 +473,8 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private float bossHealthRegeneration = 0f;
     [Tooltip("Power a boss regenerates per regeneration tick, at level 0.")]
     [SerializeField, Min(0)] private float bossPowerRegeneration = 15f;
-    [Tooltip("A boss's resistance to every physical type (slashing, piercing, bludgeoning): each point takes 1% off hits of that type.")]
-    [SerializeField, Min(0)] private float bossPhysicalResistance = 40f;
+    [Tooltip("A boss's armor at level 0: resistance to every physical type (slashing, piercing, bludgeoning). Keep it above what a level 3 creature has. Each point takes 1% off hits of that type.")]
+    [SerializeField, Min(0)] private float bossPhysicalResistance = 45f;
     [Tooltip("A boss's affinity in its own element. Above 100 it thrives on it: hits of its element heal it, and so do pools of it (Pool Heal Per Second).")]
     [SerializeField, Range(0, LivingBeing.MaxAffinity)] private float bossElementAffinity = 150f;
     [Tooltip("A boss's movement speed at its first stage, in metres per second; each stage scales it (Boss Stages).")]
