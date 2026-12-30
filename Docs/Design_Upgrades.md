@@ -39,7 +39,7 @@ Test every idea against these. If it fails two, drop it.
 
 ## Upgrade types
 
-**Decided on 2026-12-29:** 46 upgrades are in. **Bold** ones are the 15 of the first version. What was turned down is listed at the end, so it is not suggested again.
+**Decided on 2026-12-29:** 61 upgrades are in. **Bold** ones are the 15 of the first version. What was turned down is listed at the end, so it is not suggested again.
 
 ### 1. Minions
 
@@ -81,7 +81,7 @@ Offer them early, and at most one for each player: each excludes the others.
 
 | Scholar | Element | Price | How much it hurts |
 |---|---|---|---|
-| Nuclear Physicist | Radiation | 30% less maximum health | Always, a lot |
+| Nuclear Physicist | Radiation | 20% less maximum health | Always |
 | Bacteriologist | Bacteria | Half of every other affinity | Always, more so later |
 | Dependent Reproduction | Virus | Crafting minions costs 30% more | At the bench |
 | Ophthalmologist | Light | Weak to Psychic and Earth | On two paths |
@@ -97,7 +97,7 @@ Offer them early, and at most one for each player: each excludes the others.
 | Botanist | Plant | Weak to Heat and Acid | On two paths |
 | Neuroscientist | Psychic | 15% less maximum power | Always, a little |
 
-**How the prices are balanced.** A price that always applies is small (10 to 15%). A price that applies only sometimes is large. These are judgements, not measurements. By this measure Nuclear Physicist is the harshest; 20% would put it closer to the others.
+**How the prices are balanced.** A price that always applies is small (10 to 15%). A price that applies only sometimes is large. These are judgements, not measurements.
 
 **What "weak" means.** The affinity can never exceed **25**. This is a limit like Generalist's, so it needs no new mechanic. The limit must stay above what an elemental door needs (10 now): otherwise a player alone could never open that door, and the game would be stuck.
 
@@ -105,13 +105,40 @@ Offer them early, and at most one for each player: each excludes the others.
 
 ### 6. Elements
 
+**Exploits: one for each element.** Your minions deal more damage to enemies suffering that element's status effect. You inflict the effect, your minions use it, so they reward supporting.
+
+| Upgrade | Element | Enemies that are | Minion damage |
+|---|---|---|---|
+| Shatter | Cold | Chilled | +25% |
+| Undertow | Water | Slipping | +25% |
+| Groundbreaker | Earth | Knocked back | +50%, because it lasts only 1 second |
+| Stoke the Fire | Heat | Overheated | +25% |
+| Eye of the Storm | Air | In a whirlwind | +25%. **Waits:** the whirlwind exists only as a name so far, so Air has no harmful effect yet |
+| Short Circuit | Electricity | Electrified | +25% |
+| Lethal Dose | Poison | Poisoned | +25% |
+| Corrosion | Acid | Dissolving | +15%, because the effect already lowers armor |
+| Opportunistic Infection | Bacteria | Lethargic | +25% |
+| Spore Frenzy | Fungi | Mad | +15%, because it lasts 10 seconds |
+| Strangleroot | Plant | Entangled | +25% |
+| Outbreak | Virus | Infected | +25%. The infection spreads by itself, so watch this one |
+| Half-Life | Radiation | Ionized | +25% |
+| Blind Spot | Light | Blinded | +25% |
+| Mind Break | Psychic | Charmed | +15%, because it lasts 10 seconds |
+
+- The effects last 5 seconds (Overheated 6), except where the table says otherwise.
+- Stacks of the effect do not raise the bonus. Several exploits add up, so an enemy that is chilled and poisoned takes +50% from a player who owns both.
+- Offer one only to a player who, alone or through a minion, has an ability that inflicts the effect. Otherwise it would do nothing.
+- They are **one class and 15 assets**: a status effect and an amount.
+
+**Others**
+
 - Synergy: whenever you gain affinity in one element, you gain half as much in another element you chose. It counts from when you take it.
 - Two-element upgrades, offered once you have **30 affinity in both elements**:
   - Plant + Poison: *Bloom*. Poisoned enemies leave a healing plant when they fall.
   - Earth + Electricity: *Magnetite*. Enemies slowed by earth pull others towards them.
   - Heat + Water: *Steam Engine*. Minions that hit a burning or slipping enemy move and attack 30% faster for 3 seconds.
 
-They ask for affinity, not for "an upgrade of each element" as in Hades: nearly all elemental upgrades here are scholars, and you can have only one.
+They ask for affinity, not for "an upgrade of each element" as in Hades: you can have only one scholar, and an exploit is offered only for effects you can already inflict.
 
 ### 7. Village
 
@@ -249,7 +276,7 @@ Game code calls a hook at one place, for the upgrades of the player concerned. `
 
 | Hook | Called from | Runs on | Used by |
 |---|---|---|---|
-| `ModifyDamageDealt` | `CombatStatHandler.CreateContext`, where party lessons multiply damage today | Host | Pack Tactics, Glass Support, Hoard Master, Spite |
+| `ModifyDamageDealt` | `CombatStatHandler.CreateContext`, where party lessons multiply damage today | Host | Pack Tactics, Glass Support, Hoard Master, Spite. Later: the exploits |
 | `ModifyDamageTaken` | `CombatStatHandler.TakeDamage` | Host | Bodyguards, Meteorologist |
 | `OnDamageTaken` | `CombatStatHandler.ApplyDamage`, beside `HitDealt` | Host | Spite |
 | `OnHealed` | `CombatStatHandler.ApplyHeal` | Host | Shared Dose |
@@ -319,13 +346,13 @@ All weights and odds go into `BalanceSettings_SO`, under a new header "Upgrades"
 
 ### 8. Can this design carry every upgrade?
 
-**Yes, all 46.** They were sorted by reading the code, not by building them.
+**Yes, all 61.** They were sorted by reading the code, not by building them.
 
 | Verdict | Upgrades |
 |---|---|
-| **Fits the hooks of section 2** (28) | All 15 of the first version. Bloom, Specialist, and the scholars for Radiation, Bacteria, Virus, Cold, Earth, Heat, Air, Poison, Acid, Fungi and Psychic |
+| **Fits the hooks of section 2** (42) | All 15 of the first version. All exploits except Air's. Bloom, Specialist, and the scholars for Radiation, Bacteria, Virus, Cold, Earth, Heat, Air, Poison, Acid, Fungi and Psychic |
 | **Needs one more general hook or limit** (17) | Affinity limit: Generalist, Ophthalmologist, Hydrologist, Botanist. Minion room and craft results: One True Love, Mass Mitosis. Cooldowns: Electrical Engineer, Ambitious. Slot count and healing: One Trick Pony. Level-up: Mitosis. Affinity gains: Synergy. Storms and drafts: Borrowed Time, Early Bell. One each: Steam Engine (a minion's hit), Magnetite, Fortified, Portable Lab |
-| **Needs a feature the game does not have yet** (1) | Militia |
+| **Needs a feature the game does not have yet** (2) | Militia, and Eye of the Storm (the whirlwind effect for Air) |
 
 The scholars for each element are **one class and 15 assets**: the element is a field, and most prices are stats.
 
@@ -376,7 +403,7 @@ Each step from the second on can be played, and you can stop after any of them.
 1. **Prove the design.** Three very different upgrades, without an offer screen: Pack Tactics (changes a number), Last Breath (reacts to something) and Recycler (bench, on the player's own machine). Test offline and with two players. If one of them needs a special case, change the hooks now.
 2. **Prove the fun.** Offer screen after storms, offline and online, with 15 upgrades: all the bold ones.
 3. **Saves, rarity, rerolls, late joiners.**
-4. **Scholars, and rooms that offer their element.** With the affinity limit.
+4. **Scholars, exploits, and rooms that offer their element.** With the affinity limit.
 5. **Pacts, Grand Formulas and two-element upgrades.** With the hooks each of them needs.
 6. **Militia.**
 
@@ -390,6 +417,6 @@ After step 2, ask one question: *did two runs feel different, and could you say 
 
 1. Each player's own upgrades plus a few for the party? (Recommended)
 2. Drafts after storms, rooms and bosses, instead of on level-up? (Recommended)
-3. Is about 15 upgrades a run right for how long you want a run to be? There are 46, and a player can have only one of the 17 scholars.
+3. Is about 15 upgrades a run right for how long you want a run to be? There are 61, and a player can have only one of the 17 scholars.
 4. May one player's pact change the next storm for everyone? Borrowed Time and Early Bell do.
 5. Is "Formulas" the right name?
