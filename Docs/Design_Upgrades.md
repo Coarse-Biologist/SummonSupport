@@ -165,9 +165,9 @@ They ask for affinity, not for "an upgrade of each element" as in Hades: you can
 
 **New status effect for Air: Void.** It pulls enemies together, as Gravity Well does.
 
-1. Gravity Well has no element today and pulls because it inflicts *Entangle*, Plant's effect. The pull itself is `PullScript`, on Entangle's visual. Move it to the new Void effect, and make Gravity Well an Air ability that inflicts Void.
+1. Gravity Well has no element today and inflicts Plant's *Tangled*, so until this is built it roots instead of pulling. The pull itself is `PullScript`. Move it to the new Void effect, and make Gravity Well an Air ability that inflicts Void.
 2. `StatusEffectType.Whirlwind` was never used. Rename it to `Void` and keep its place in the list, so saved numbers stay valid.
-3. *Entangle* (Plant) then **roots** enemies where they stand; they can still attack. `StatusEffectHandler.MovementFactor` already stops frozen enemies and can do the same here. This also changes Grasping Vines, the other ability that uses it.
+3. *Tangled* (Plant, the `Entangle_Plant` asset) **roots** enemies where they stand; they can still attack (done: `StatusEffectHandler.MovementFactor`). This also changed Grasping Vines, the other ability that uses it. Its look is `VineRoots`; `VineGrab` with `PullScript` is no longer used and waits here for Void. Its pull must move the `NavMeshAgent`: enemies are kinematic, so `AddForce` does nothing to them (see `StatusEffectHandler.Knock`).
 4. A Void on an enemy that is already in one makes it last longer instead of adding a second pull.
 5. It needs an icon and a look of its own.
 
@@ -406,8 +406,8 @@ The scholars for each element are **one class and 15 assets**: the element is a 
 - **Crafting spends its cost in three places** (`HandleOrganUse`, `HandleCoreUse`, `HandleEtherUse`) and checks it with `CanAfford`. A different price needs one place for the cost first.
 - **A cooldown cannot be ended early** (`AbilityHandler.SetOnCooldown`). Its timer would keep running and end the next cooldown too soon. Ambitious needs it to be stoppable.
 - **A status effect does not remember who caused it.** `StatusEffectHandler` gets the caster but does not keep it. The combos need it, to know whose upgrades and affinity count.
-- **Infections must spread as a real status effect.** `SpreadEffectScript` copies its own visual instead, so new victims do not count as infected, and copies can infect back and forth without limit. In a group of 4 or more enemies the number of copies multiplies every frame. Fix this first: it is a bug today, without any upgrade.
-- **Electrified does nothing yet.** It should stun an enemy that casts, but no code reads it and it has no visual. The bench already sells it. Short Circuit and Magnetite need it to be finished, or they only build on an icon.
+- **Infections spread as a real status effect** (done). A victim gets Infected stacks, so it counts as infected, and everyone catches an outbreak at most once (`SpreadEffectScript`). Pandemic can hook in where the victim gets its stacks.
+- **Electrified stuns whoever casts** (done), through the new `Stun` status effect: 3 seconds without moving or casting. Its icon is still the poison one.
 - **The host checks what a player's cast costs and its cooldown** (`NetworkCombatant.CanCastOnServer`). Surplus Yield and Ambitious must reach the host too, or it rejects the free or early cast.
 - **Ability mods can stay as they are.** They belong to the whole party (`AbilityModHandler`), and making them personal would have been the largest change. The upgrades that needed it were turned down.
 - **Seeing it.** Several players' effects can fill the screen. Give upgrade effects a shared limit.
