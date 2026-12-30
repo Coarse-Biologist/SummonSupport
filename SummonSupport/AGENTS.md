@@ -35,7 +35,7 @@
 ## Version Control
 - Treat the branch `Crew/Week3Main` as "Main": create branches from it, and pull and commit to it.
 - "Push to week3", "pull from week3" and "commit to week3" all refer to `Crew/Week3Main`.
-- When a task in a worktree session is finished, ask whether to commit it (and fast-forward week2 to it) or leave it uncommitted. Sessions are archived after 1 day of inactivity, which removes their worktree: work that is neither committed nor merged into week2 by then can be lost.
+- When a task in a worktree session is finished, ask whether to commit it (and fast-forward week3 to it) or leave it uncommitted. Sessions are archived after 1 day of inactivity, which removes their worktree: work that is neither committed nor merged into week3 by then can be lost.
 
 ## Unity
 - Use Unity 6-compatible APIs.
