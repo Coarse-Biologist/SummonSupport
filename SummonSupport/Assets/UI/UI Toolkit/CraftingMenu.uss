@@ -202,15 +202,34 @@
     width: 22%;
 }
 
-/* An entry set apart below a menu's own (All ready, while a storm is coming). */
-.bench-button--apart {
+/* The row of entries set apart below a menu's own. */
+.bench-row--apart {
     margin-top: 20px;
+}
+
+/* All ready, while a storm is coming. */
+.bench-button--ready {
     -unity-background-image-tint-color: rgb(140, 200, 140);
+}
+
+/* Create new tools, while the party has ideas for some: blue, with a slight glow. */
+.bench-button--idea {
+    -unity-background-image-tint-color: rgb(120, 180, 255);
+    background-color: rgba(70, 150, 255, 0.35);
+    border-width: 2px;
+    border-color: rgba(130, 200, 255, 0.75);
+    border-radius: 8px;
+    text-shadow: 0 0 10px rgb(90, 180, 255);
 }
 
 /* The wide list panel has room for bigger text. */
 #BottomLeftPanel .bench-button {
     font-size: 22px;
+}
+
+/* The menu's entries stay at the left when the row set apart below them is wider. */
+#CenterPanel > .bench-button {
+    align-self: flex-start;
 }
 
 /* A row panel stretches its children to its full height; bench buttons stay as tall as their text. */

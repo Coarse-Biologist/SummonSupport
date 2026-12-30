@@ -39,8 +39,11 @@ using UnityEngine.UIElements;
 /// what its party learned, its player's skill points and what its dialogue box says. A client started later, with a
 /// longer -mpDelay, should have both lessons, once. Every status line also logs the frame times.
 ///
-/// -mpTool name (offline): the player starts knowing every other alchemy tool, so the first room chest drops this
-/// one. Whoever opens a chest then walks up to its tool and examines it (TOOLS lines, and pictures next to the log).
+/// -mpTools (with a generated world): the host or offline player reads the first village's research notes, one in each
+/// room and the boss arena, and makes the first tool at the bench; a client makes the next. Every machine logs TOOLS
+/// lines (the party's tools and ideas, and what stands in the lab), with pictures of the bench and the lab next to the
+/// log. A client started later should have the first tool when it arrives. Offline, then every tool is made, for a
+/// picture of the full lab, and one is examined.
 ///
 /// -mpPlay (with a generated world): every machine's player plays the first village's storms (MultiplayerSmokeTest.Play).
 /// </summary>
@@ -58,6 +61,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
     private static bool loadingScreenShot;
     private static bool bossFight;
     private static bool readNotes;
+    private static bool makeTools;
     private static float worstFrame;
     private static bool bossScreenShot;
     private static int telegraphsSeen;
@@ -81,6 +85,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         travel = args.Contains("-mpTravel");
         bossFight = args.Contains("-mpBoss");
         readNotes = args.Contains("-mpNotes");
+        makeTools = args.Contains("-mpTools");
         ReadPlayArguments(args);
         string travelHoldArg = ArgValue(args, "-mpTravelHold");
         if (!string.IsNullOrEmpty(travelHoldArg)) float.TryParse(travelHoldArg, out travelHold);
@@ -111,6 +116,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         StartCoroutine(StatusLoop(nm));
         if (travel) StartCoroutine(FollowTheParty());
         if (readNotes) StartCoroutine(ReadNotes(nm));
+        if (makeTools) StartCoroutine(MakeTools(nm));
         if (bossFight)
         {
             StartCoroutine(EnterTheArena());
@@ -226,7 +232,6 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             Log("client started");
             yield return new WaitForSecondsRealtime(10f);
             UseSharedSystems();
-            yield return FindATool();
             yield return new WaitForSecondsRealtime(hold);
             PauseGameHandler.RequestPauseMenu(true);
             Log("client asked to pause");
@@ -250,9 +255,6 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         LootChest chest = player == null ? null : Nearest(FindObjectsByType<LootChest>(FindObjectsSortMode.None), player.transform.position);
         if (chest != null)
         {
-            if (System.Enum.TryParse(ArgValue(System.Environment.GetCommandLineArgs(), "-mpTool"), out AlchemyTool wanted))
-                foreach (AlchemyTool other in System.Enum.GetValues(typeof(AlchemyTool)))
-                    if (other != wanted) AlchemyInventory.Local.GainTool(other);
             chest.Interact(player.gameObject);
             Log($"client opened chest at {chest.transform.position}");
         }
@@ -270,45 +272,117 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         }
     }
 
-    // Once a room chest was opened: walks the player up to the alchemy tool it dropped, which every machine's player should
-    // then know, and examines it. It should stay where it is. Pictures of both are saved next to the log.
-    private static IEnumerator FindATool()
+    #region Tools
+    private static IEnumerator MakeTools(NetworkManager nm)
     {
-        yield return new WaitForSecondsRealtime(3f); // a client waits for the host to open the chest
-        PlayerStats player = PlayerStats.Instance;
-        LootableTool tool = player == null ? null : FindFirstObjectByType<LootableTool>();
-        if (tool == null)
-        {
-            Log("TOOLS FAIL no tool to find");
-            yield break;
-        }
-        Log($"{ToolStatus()} before finding {tool.name}");
-        // From the middle of the room (the camera behind the player is inside it too), past the tool rather than in front of it.
-        LootChest chest = Nearest(FindObjectsByType<LootChest>(FindObjectsSortMode.None), tool.transform.position);
-        Vector3 outward = Vector3.Project(tool.transform.position - chest.transform.position, chest.transform.right).normalized;
-        player.GetComponent<PlayerMovement>().Teleport(tool.transform.position - outward * 0.7f - chest.transform.forward * 1.1f, Quaternion.LookRotation(outward));
-        yield return new WaitForSecondsRealtime(0.6f);
-        ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"tool-found-{role}.png"));
-        yield return new WaitForSecondsRealtime(1.4f);
-        bool known = tool != null && AlchemyInventory.Local.KnownTools.Contains(tool.tool);
-        Log($"{ToolStatus()} after finding it{(known ? "" : " FAIL it is gone or not known")}");
-        if (tool == null) yield break;
-
-        tool.Interact(player.gameObject);
+        while (PlayerStats.Instance == null || PartyLessons.Instance == null || FindFirstObjectByType<AlchemyLab>() == null) yield return new WaitForSecondsRealtime(0.5f);
         yield return new WaitForSecondsRealtime(6f);
-        ScreenCapture.CaptureScreenshot(Path.ChangeExtension(Path.GetFullPath(logPath), $"tool-message-{role}.png"));
-        Log($"TOOLS examined {tool.tool}: saying={UI_DocHandler.Instance.Dialogue.IsSaying(tool)}");
+        GameObject player = PlayerStats.Instance.gameObject;
+        AlchemyBenchUI bench = FindFirstObjectByType<AlchemyLab>().GetComponentInChildren<AlchemyBenchUI>();
+        Transform lab = bench.transform.parent;
+        Log($"{ToolStatus()} on arrival");
+        if (role != "client")
+        {
+            bench.Interact(player);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Log($"TOOLS without an idea the bench offers: {string.Join(", ", ButtonTexts())}");
+            bench.Back();
+            foreach (NotePlace place in FindObjectsByType<LoreNote>(FindObjectsSortMode.None).Select(note => note.Place).Where(place => place.Research).ToList())
+            {
+                Read(place);
+                yield return null;
+                Log($"TOOLS read the research note of {place.Kind} {place.Index}: {ToolStatus()}");
+            }
+            yield return new WaitForSecondsRealtime(1f);
+            yield return new WaitForSecondsRealtime(12f);
+            ScreenShot("tool-note");
+            yield return new WaitForSecondsRealtime(0.5f);
+            while (UI_DocHandler.Instance.Dialogue.Speaker != null) UI_DocHandler.Instance.Dialogue.Hide(); // the other notes too
+        }
+        else yield return new WaitForSecondsRealtime(8f);
+
+        player.GetComponent<PlayerMovement>().Teleport(bench.transform.position + Vector3.back * 2f, Quaternion.identity);
+        yield return new WaitForSecondsRealtime(1f);
+        AlchemyTool next = PartyLessons.ToolsToMake().FirstOrDefault();
+        bench.Interact(player);
+        yield return new WaitForSecondsRealtime(1f);
+        ScreenShot("tool-bench");
         yield return new WaitForSecondsRealtime(0.5f);
+        yield return Click("Create new tools");
+        yield return Click(GeneralFunctions.GetCleanEnumString(next));
+        ScreenShot("tool-choose");
+        yield return new WaitForSecondsRealtime(0.5f);
+        yield return Click("Create", 1.5f);
+        Log($"TOOLS bench: {BenchText()}{(PartyLessons.HasMade(next) ? "" : " FAIL it was not made")}");
+        ScreenShot("tool-made");
+        yield return new WaitForSecondsRealtime(0.5f);
+        while (bench.InUse) bench.Back();
+        yield return new WaitForSecondsRealtime(1f);
+        Log($"{ToolStatus()} after making {next}");
+        if (role != "offline") yield break;
+
+        foreach (AlchemyTool tool in AlchemyToolOrder.SimplestFirst) PartyLessons.Instance.GiveTool(tool);
+        yield return new WaitForSecondsRealtime(3f);
+        Log($"{ToolStatus()} after making every tool");
+        // The lab as players see it, from the middle to each table.
+        foreach ((string name, Vector3 from, Vector3 to) in new[] { ("all", new Vector3(5f, 0f, -5f), new Vector3(-1f, 0f, 1f)), ("north", new Vector3(0f, 0f, 1.5f), Vector3.forward), ("west", new Vector3(-1.5f, 0f, 0f), Vector3.left) })
+        {
+            player.GetComponent<PlayerMovement>().Teleport(lab.position + from, Quaternion.LookRotation(to));
+            LookAlong(to);
+            yield return new WaitForSecondsRealtime(1.5f);
+            ScreenShot($"lab-{name}");
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+        // From the floor in front of its table, facing it, each tool is the one the interact key examines.
+        AlchemyToolProp[] props = lab.GetComponentsInChildren<AlchemyToolProp>();
+        List<string> outOfReach = new();
+        foreach (AlchemyToolProp each in props)
+        {
+            StandAt(each);
+            yield return new WaitForSecondsRealtime(0.4f);
+            object current = typeof(InteractHandler).GetField("current", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .GetValue(player.GetComponentInChildren<InteractHandler>());
+            if (!ReferenceEquals(current, each)) outOfReach.Add($"{each.Tool} (but {(current is Component other && other != null ? other.name : "nothing")}, from {player.transform.position - lab.position:F1})");
+        }
+        Log($"TOOLS to examine: {props.Length - outOfReach.Count} of {props.Length}{(outOfReach.Count > 0 ? $", FAIL not {string.Join(", ", outOfReach)}" : "")}");
+
+        AlchemyToolProp prop = props.First(p => p.Tool == AlchemyTool.LightMicroscope);
+        StandAt(prop);
+        yield return new WaitForSecondsRealtime(2f);
+        ScreenShot("tool-prompt");
+        Log($"TOOLS in reach at {prop.Tool}: {InReach()}");
+        yield return new WaitForSecondsRealtime(0.5f);
+        prop.Interact(player);
+        yield return new WaitForSecondsRealtime(4f);
+        ScreenShot("tool-examined");
+        Log($"TOOLS examined {prop.Tool}: saying={UI_DocHandler.Instance.Dialogue.IsSaying(prop)}");
+        yield return new WaitForSecondsRealtime(0.5f);
+        bool overTable = UnityEngine.AI.NavMesh.SamplePosition(new Vector3(prop.transform.position.x, lab.position.y, prop.transform.position.z), out _, 0.5f, UnityEngine.AI.NavMesh.AllAreas);
+        Log($"TOOLS done, creatures {(overTable ? "FAIL walk through the tables" : "walk round the tables")}");
+
+        void StandAt(AlchemyToolProp tool)
+        {
+            Vector3 at = tool.transform.position - lab.position;
+            Vector3 stand = new(Mathf.Max(at.x, -3.6f), 0f, Mathf.Min(at.z, 3.9f)); // the tables' front edges, less the player's own width
+            Vector3 towards = new(at.x - stand.x, 0f, at.z - stand.z);
+            player.GetComponent<PlayerMovement>().Teleport(lab.position + stand, Quaternion.LookRotation(towards));
+            LookAlong(towards);
+        }
     }
 
-    // The tools this machine's player knows and those on the ground.
+    private static void LookAlong(Vector3 direction)
+    {
+        Unity.Cinemachine.CinemachineOrbitalFollow camera = FindFirstObjectByType<Unity.Cinemachine.CinemachineOrbitalFollow>();
+        if (camera != null) camera.HorizontalAxis.Value = Quaternion.LookRotation(direction).eulerAngles.y;
+    }
+
     private static string ToolStatus()
     {
-        LootableTool[] lying = FindObjectsByType<LootableTool>(FindObjectsSortMode.None);
-        string ground = string.Join(" ", lying.Select(t => $"{t.name}={t.tool}@{t.transform.position:F1}"));
-        string known = AlchemyInventory.Local == null ? "" : string.Join(",", AlchemyInventory.Local.KnownTools);
-        return $"TOOLS known=[{known}] bonus={AlchemyHandler.ToolBonus:F2} onGround=[{ground}]";
+        AlchemyLab lab = FindFirstObjectByType<AlchemyLab>();
+        string standing = lab == null ? "no lab" : string.Join(",", lab.GetComponentsInChildren<AlchemyToolProp>().Select(prop => prop.Tool));
+        return $"TOOLS made={PartyLessons.ToolsMadeCount} ideas=[{string.Join(",", PartyLessons.ToolsToMake())}] bonus={AlchemyHandler.ToolBonus:F2} inLab=[{standing}]";
     }
+    #endregion
 
     // Host or offline: once a storm's enemies are about, puts one by a cottage, and logs what it goes for (the cottage,
     // or a villager there) and what the cottage lost.
@@ -774,7 +848,6 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             // Offline, the one player opens a chest and a door here.
             yield return new WaitForSecondsRealtime(3f);
             UseSharedSystems();
-            yield return FindATool();
         }
         GuardStats guard = Nearest(GuardStats.All.ToArray(), PlayerStats.Instance.transform.position);
         if (guard != null)

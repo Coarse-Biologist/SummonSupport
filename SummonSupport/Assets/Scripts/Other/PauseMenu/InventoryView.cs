@@ -14,7 +14,7 @@ public class InventoryView
         {
             0 => $"Alchemy Inventory:\n {(inventory != null ? inventory.GetCraftingPotentialString() : "")}\n",
             1 => $"Your Elemental Knowledge:\n {(inventory != null ? inventory.GetElementalKnowlegdeString() : "")}\n",
-            2 => $"Known Alchemy Tools:\n {(inventory != null ? inventory.GetKnownToolsString() : "")}\n",
+            2 => $"Your party's alchemy tools:\n {PartyLessons.DescribeTools()}\n",
             3 => $"Learned from notes:\n {PartyLessons.Describe()}\n",
             _ => $"Quest progress:\n {QuestHandler.GetQuestCompletionStats()}\n"
         };

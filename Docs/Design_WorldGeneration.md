@@ -215,10 +215,6 @@ The difficulty picked at game start still adds creatures and levels, as before.
   `LootChestAnimator` plays) opens once, for everyone:
   - The host drops `RoomLootDrops` rolls of ether, organs and cores of the room's element through
     `LootSpawnHandler.DropLoot`. Defeat loot now goes through the same method.
-  - It also drops `RoomTools` alchemy tools the host's player doesn't know yet (`LootSpawnHandler.DropTools`), which
-    stay standing by the chest: whoever touches one, everyone knows the tool, and anyone can examine it (its message is
-    in `Resources/Lore`, *Tool Messages*). Their prefabs are made from meshes with
-    *SummonSupport > Alchemy > Set Up Tools From Meshes*; a tool without a mesh drops as the generic `ToolPrefab`.
   - Every player present gets their own random rewards: `RoomUpgrades` bench upgrades and `RoomAbilityMods`
     ability mods on their own abilities.
 - **`LoreNote`** (it replaced the lore tablets): handwritten notes lying in the villages, the elemental rooms and the
@@ -248,6 +244,19 @@ The difficulty picked at game start still adds creatures and levels, as before.
     (`SessionSaveData.lessons`). Older saves start with nothing learned; their players keep the abilities they know.
   - The pause menu's Inventory has a page of what was learned: the kinds of ability, and each improvement's total.
   - Tested online by `MultiplayerSmokeTest -mpNotes`: the host reads one note and a client another; a late client gets both.
+- **Alchemy tools** (`PartyLessons`, `AlchemyLab`). Tools are not found lying about: the party has the idea for one, and makes it.
+  - A *research note* lies in every elemental room and boss arena, beside the other notes, and one more in a village or
+    along a path, picked by the world's seed (`WorldGenerator.PlaceStrayResearch`): 20 notes for the 20 tools.
+  - The note does not name a tool. It discusses something that gives the player the idea (`Resources/Lore`, *Tool
+    Messages*: `Inspiration`), which the game adds in blue. Whichever note is read next inspires the simplest tool
+    nobody has thought of (`AlchemyToolOrder.SimplestFirst`).
+  - While there are ideas nobody has used, the bench's main menu has *Create new tools* (`ToolCreateScreen`). It is free.
+    One player makes a tool for everyone: each gives the whole party `toolBonusPerTool` (`AlchemyHandler.ToolBonus`).
+  - Every village's bench stands in a lab (`AlchemyLab` prefab) with a place for each tool on its tables. A tool shows
+    once it is made, with the beakers beside it (its children in the model), and can be examined. The lab is modelled in `AlchemyLab.blend` and exported whole to `AlchemyLab.fbx`;
+    *SummonSupport > Alchemy > Set Up Lab From Model* makes the prefab.
+  - Ideas and tools are saved with the session (`lessons`, `toolsMade`). In older saves the host's own tools become the party's.
+  - Tested by `MultiplayerSmokeTest -mpTools`.
 
 ## 5a. Tuning the generation
 
@@ -310,7 +319,7 @@ they exist only in play.
   - `EnemySpawnHandler` and `SpawnLocationInfo`, with the changes in section 4.
   - `DoorHandler`.
   - `LootSpawnHandler`'s drop rules, the bench upgrades (`PlayerProgression.GainLevelRewards`), ability mods
-    (`AbilityModHandler`) and tools (`AlchemyInventory.GainTool`).
+    (`AbilityModHandler`) and tools (`PartyLessons`).
   - Map1's managers and props, `PlayerSpawnPoint`, the 3D door and the reward chest.
 - **Removed**: `Scripts/Other/MapGenerator.cs` (with its unused `MapType` enum), `Scripts/Testing/MapGeneration.cs`,
   and the dead `MapGenerator` object in `FirstLevel3D.unity`.

@@ -32,7 +32,9 @@ public static class SaveHandler
         try
         {
             SessionSaveData save = JsonUtility.FromJson<SessionSaveData>(File.ReadAllText(path));
-            return save != null && save.version == SessionSaveData.CurrentVersion ? save : null;
+            if (save == null || save.version != SessionSaveData.CurrentVersion) return null;
+            if (save.toolsMade.Count == 0 && save.HostRecord != null) save.toolsMade.AddRange(save.HostRecord.data.alchemy.KnownTools);
+            return save;
         }
         catch (Exception e)
         {
@@ -83,6 +85,7 @@ public static class SaveHandler
             difficulty = CurrentDifficulty(),
             quests = QuestHandler.BuildProgress(),
             lessons = new List<NoteLesson>(GameSession.Lessons),
+            toolsMade = new List<AlchemyTool>(GameSession.ToolsMade),
             noteSeed = GameSession.NoteSeed
         };
         save.players.Add(new PlayerSaveRecord

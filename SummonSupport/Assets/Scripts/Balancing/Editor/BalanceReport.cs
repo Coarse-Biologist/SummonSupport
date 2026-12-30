@@ -151,7 +151,6 @@ public static partial class BalanceReport
 
         Random.State previousRandom = Random.state;
         Random.InitState(Seed);
-        AlchemyHandler.ApplyToolScaling(ToolsKnown);
         try
         {
             Inputs inputs = GatherInputs(scene);

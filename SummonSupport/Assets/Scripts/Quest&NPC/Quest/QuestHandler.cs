@@ -193,7 +193,7 @@ public class QuestHandler : NetworkBehaviour
         {
             AlchemyInventory.Local.IncrementElementalKnowledge(quest.BenefittedElements[i], quest.KnowledgeReward);
         }
-        if (quest.RewardsTool) AlchemyInventory.Local.GainTool(quest.AlchemyToolReward);
+        if (quest.RewardsTool && NetworkSession.IsAuthority) PartyLessons.Instance.GiveTool(quest.AlchemyToolReward); // the host's gives it to everyone
         foreach (AlchemyLoot ingredient in quest.AlchemyLootReward)
         {
             AlchemyInventory.Local.ConvertIngredientsToPotential(ingredient, quest.AlchemyLootNum);

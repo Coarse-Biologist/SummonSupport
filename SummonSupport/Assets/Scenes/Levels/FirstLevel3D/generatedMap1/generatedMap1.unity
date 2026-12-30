@@ -1044,12 +1044,12 @@ MonoBehaviour:
     type: 3}
   sealedDoorPrefab: {fileID: 5108437753562864975, guid: f021f868109086443983dc81c0ac0500,
     type: 3}
-  benchPrefab: {fileID: 7643038678776894386, guid: 7328986a125173a4c8c04b292083f431,
+  benchPrefab: {fileID: 2560252939400217878, guid: c946a6a51f637b142a7b38efac2159eb,
     type: 3}
   northSignPrefab: {fileID: 919132149155446097, guid: 15482a9027d743e4d869cc0629f0e285,
     type: 3}
   northSignArrowYaw: 0
-  northSignOffset: {x: 0, y: 3}
+  northSignOffset: {x: 7, y: -4.5}
   startCabin: {fileID: 1002737966}
   guardPrefab: {fileID: 8028574126845634661, guid: 999e780fe6c622b40baf5b716a9072cc,
     type: 3}

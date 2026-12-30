@@ -15,11 +15,11 @@ public class AlchemyHandler : NetworkBehaviour
     #region Class Variables
     private GameObject craftedMinion;
     public GameObject minionPrefab;
-    // Crafting rules come from the balance settings; the tool-based ones improve with the local player's tools (see ApplyToolScaling).
+    // Crafting rules come from the balance settings; the tool-based ones improve with the tools the party has made (PartyLessons).
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
-    /// <summary>How much the local player's tools improve crafting: 1 with no tools, +ToolBonusPerTool for each.</summary>
-    public static float ToolBonus { get; private set; } = 1f;
+    /// <summary>How much the party's alchemy tools improve crafting: 1 with no tools, +ToolBonusPerTool for each, the same for the first as for the tenth.</summary>
+    public static float ToolBonus => ToolBonusFor(PartyLessons.ToolsMadeCount);
 
     /// <summary>Core Power a crafted minion needs for +1 health regeneration per tick.</summary>
     public static int ManaToRegenRatio => Balance.CorePowerPerHealthRegen;
@@ -480,17 +480,9 @@ public class AlchemyHandler : NetworkBehaviour
     #endregion
 
     #region set Class Variable functions
-    /// <summary>
-    /// Sets the tool-based crafting scalars from the number of tools the local player knows: each tool improves each
-    /// of them by the balance settings' ToolBonusPerTool, the same for the first tool as for the tenth.
-    /// Gives the same result however often it runs. Called by the local player's AlchemyInventory.
-    /// </summary>
-    public static void ApplyToolScaling(int toolsKnown)
-    {
-        ToolBonus = ToolBonusFor(toolsKnown);
-    }
+    /// <summary>The <see cref="ToolBonus"/> of a party with this many tools.</summary>
+    public static float ToolBonusFor(int toolsMade) => 1f + Balance.ToolBonusPerTool * Mathf.Max(0, toolsMade);
 
-    public static float ToolBonusFor(int toolsKnown) => 1f + Balance.ToolBonusPerTool * Mathf.Max(0, toolsKnown);
     public GameObject SpawnMinion(Vector3 location, Quaternion rotation)
     {
         GameObject minion = Instantiate(minionPrefab, location, rotation);

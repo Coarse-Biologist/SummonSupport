@@ -5,7 +5,7 @@ using SummonSupportEvents;
 using UnityEngine;
 
 /// <summary>
-/// A player's alchemy: crafting potential, elemental knowledge and tools. One per player, on the player prefab.
+/// A player's alchemy: crafting potential and elemental knowledge. One per player, on the player prefab.
 ///
 /// Only the local player's inventory is live (<see cref="Local"/>): every machine works with its own player's,
 /// which is saved and loaded with that player's character (SaveHandler). Other players' copies on a machine keep
@@ -26,9 +26,6 @@ public class AlchemyInventory : MonoBehaviour
 
     [Tooltip("One entry per crafting potential. On the prefab: a new character's starting potential. In Play mode: the live values.")]
     [SerializeField] private List<CraftingPotentialDict> craftingPotential = new();
-
-    [Tooltip("On the prefab: tools a new character starts with. In Play mode: the live values.")]
-    [SerializeField] private List<AlchemyTool> knownTools = new();
     #endregion
 
     /// <summary>The local player's inventory, or null when there is no local player (e.g. on the start screen).</summary>
@@ -38,18 +35,12 @@ public class AlchemyInventory : MonoBehaviour
     public IReadOnlyList<ElementKnowledge> Knowledge => knowledge;
     private readonly Dictionary<Element, int> elementNotesReceived = new(); // see ReceiveElementNotes
     public IReadOnlyList<CraftingPotentialDict> CraftingPotentials => craftingPotential;
-    public IReadOnlyList<AlchemyTool> KnownTools => knownTools;
 
     #region Unity
     private void Awake()
     {
         EnsureEntries();
         ApplyTestOverrides();
-    }
-
-    private void Start()
-    {
-        if (IsLocal) ApplyToolScaling();
     }
 
     private void Reset() => EnsureEntries();
@@ -150,7 +141,7 @@ public class AlchemyInventory : MonoBehaviour
     public void ConvertIngredientsToPotential(AlchemyLoot ingredient, int numberOfIngredients = 1)
     {
         if (BalanceSettings_SO.Current.PotentialValue(ingredient) <= 0) return;
-        int value = PotentialFromIngredient(ingredient, numberOfIngredients, knownTools.Count);
+        int value = PotentialFromIngredient(ingredient, numberOfIngredients, PartyLessons.ToolsMadeCount);
         // #TODO i hate this conditional business
         RepeatableAccomplishments type = RepeatableAccomplishments.OrgansCollected;
         if (ingredient.ToString().Contains("Organ"))
@@ -172,10 +163,10 @@ public class AlchemyInventory : MonoBehaviour
     }
 
     /// <summary>Crafting potential that ingredients give: their value in the balance settings, plus the tool bonus.</summary>
-    public static int PotentialFromIngredient(AlchemyLoot ingredient, int numberOfIngredients, int toolsKnown)
+    public static int PotentialFromIngredient(AlchemyLoot ingredient, int numberOfIngredients, int toolsMade)
     {
         int ingredientValue = BalanceSettings_SO.Current.PotentialValue(ingredient);
-        return Mathf.RoundToInt(ingredientValue * numberOfIngredients * AlchemyHandler.ToolBonusFor(toolsKnown));
+        return Mathf.RoundToInt(ingredientValue * numberOfIngredients * AlchemyHandler.ToolBonusFor(toolsMade));
     }
 
     public bool CanAfford(Dictionary<CraftingPotential, int> usedPotential)
@@ -194,26 +185,6 @@ public class AlchemyInventory : MonoBehaviour
     }
     #endregion
 
-    #region Tools
-    /// <summary>Adds the tool; false if it was known already.</summary>
-    public bool GainTool(AlchemyTool tool)
-    {
-        if (knownTools.Contains(tool)) return false;
-        knownTools.Add(tool);
-        if (IsLocal) ApplyToolScaling();
-        return true;
-    }
-
-    /// <summary>
-    /// The crafting scalars in AlchemyHandler belong to the local player's tools. Rebuilt from the tool count, so it
-    /// gives the same result however often it runs.
-    /// </summary>
-    private void ApplyToolScaling()
-    {
-        AlchemyHandler.ApplyToolScaling(knownTools.Count);
-    }
-    #endregion
-
     #region Saving
     public void WriteTo(AlchemyData data)
     {
@@ -221,7 +192,6 @@ public class AlchemyInventory : MonoBehaviour
         data.ElementNotesReceived = new List<ElementKnowledge>();
         foreach (KeyValuePair<Element, int> notes in elementNotesReceived) data.ElementNotesReceived.Add(new ElementKnowledge { elementType = notes.Key, value = notes.Value });
         data.PlayerCraftingPotential = new List<CraftingPotentialDict>(craftingPotential);
-        data.KnownTools = new List<AlchemyTool>(knownTools);
     }
 
     /// <summary>Replaces the whole inventory with a saved one; anything the save doesn't mention is empty.</summary>
@@ -229,17 +199,14 @@ public class AlchemyInventory : MonoBehaviour
     {
         for (int i = 0; i < knowledge.Count; i++) knowledge[i] = new ElementKnowledge { elementType = knowledge[i].elementType, value = 0 };
         for (int i = 0; i < craftingPotential.Count; i++) craftingPotential[i] = new CraftingPotentialDict { craftingPotential = craftingPotential[i].craftingPotential, value = 0 };
-        knownTools.Clear();
         elementNotesReceived.Clear();
 
         foreach (ElementKnowledge saved in data.ElementalKnowledge) SetElementalKnowledge(saved.elementType, saved.value);
         foreach (ElementKnowledge notes in data.ElementNotesReceived) elementNotesReceived[notes.elementType] = notes.value;
         foreach (CraftingPotentialDict saved in data.PlayerCraftingPotential) SetCraftingPotential(saved.craftingPotential, saved.value);
-        foreach (AlchemyTool tool in data.KnownTools) if (!knownTools.Contains(tool)) knownTools.Add(tool);
 
         ApplyTestOverrides();
         if (!IsLocal) return;
-        ApplyToolScaling();
         ReceiveElementNotes();
     }
     #endregion
@@ -259,13 +226,6 @@ public class AlchemyInventory : MonoBehaviour
         foreach (ElementKnowledge entry in knowledge)
             if (entry.value != 0) text += $"{entry.elementType}: {entry.value}\n";
         return text;
-    }
-
-    public string GetKnownToolsString()
-    {
-        string tools = "";
-        foreach (AlchemyTool tool in knownTools) tools += $"{tool}";
-        return tools;
     }
     #endregion
 
