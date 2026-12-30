@@ -6,8 +6,8 @@ public enum StatusEffectType
     KnockBack, //Earth
     Stun, //what casting does to the electrified and those near them: a moment without moving or casting
     Confused, //
-    Charmed, //Psychic
-    Madness, //Fungus
+    Charmed, //Psychic: with enough stacks swaps sides
+    Madness, //Fungus: with enough stacks attacks everyone
     Tangled, //Plant: rooted to the spot, where nothing moves it; can still attack
     AttackAnimation,
     Overheated, // heat

@@ -567,6 +567,9 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private int chillFreezeAboveStacks = 4;
     [Tooltip("Chilled: seconds a creature stays frozen solid. All its chill then ends at once.")]
     [SerializeField, Min(0)] private float chillFreezeSeconds = 3f;
+    [Tooltip("Charmed, mad: stacks it takes before the creature is charmed or mad; fewer do nothing yet. Each new stack renews the duration of those before it. While it is charmed or mad it takes no more, and all end together.")]
+    [SerializeField, Min(1)] private int charmStacks = 4;
+    [SerializeField, Min(1)] private int madnessStacks = 3;
     [Tooltip("Electrified: each cast shocks the caster and this many of its allies nearest to it, within the radius. How long a shock stuns: the duration of Stun.")]
     [SerializeField, Min(0)] private int shockJumps = 2;
     [SerializeField, Min(0)] private float shockRadius = 6f;
@@ -598,7 +601,7 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private int virusSpreadVictims = 3;
     [SerializeField, Min(0)] private float virusDrainPerTick = 1f;
     [Tooltip("Overheated: damage the explosion of a creature dying overheated deals to its allies around it (each one's heat affinity lowers it), and its radius.")]
-    [SerializeField, Min(0)] private float overheatExplosionDamage = 999f;
+    [SerializeField, Min(0)] private float overheatExplosionDamage = 100f;
     [SerializeField, Min(0)] private float overheatExplosionRadius = 10f;
 
     [Header("Status effects: buffs")]
@@ -638,13 +641,13 @@ public class BalanceSettings_SO : ScriptableObject
     private static float DefaultStatusEffectDuration(StatusEffectType type) => type switch
     {
         StatusEffectType.None or StatusEffectType.AttackAnimation => 0f,
-        // The stronger an effect is while it lasts, the shorter: turning creatures on each other least, then holding or
-        // interrupting them, then weakening them, and the ones that need several stacks longest.
+        // The stronger an effect is while it lasts, the shorter: holding or interrupting creatures least, then
+        // weakening them, and the ones that need several stacks longest (charm, madness, chill, slipping).
         StatusEffectType.KnockBack or StatusEffectType.Stun => 1f,
-        StatusEffectType.Charmed => 4f,
-        StatusEffectType.Madness or StatusEffectType.Overheated or StatusEffectType.Blinded or StatusEffectType.Electrified => 6f,
+        StatusEffectType.Madness => 12f,
+        StatusEffectType.Overheated or StatusEffectType.Blinded or StatusEffectType.Electrified => 6f,
         StatusEffectType.Poisoned or StatusEffectType.Lethargic or StatusEffectType.Infected or StatusEffectType.Dissolving or StatusEffectType.Ionized => 8f,
-        StatusEffectType.Chilled or StatusEffectType.Slipping => 10f,
+        StatusEffectType.Charmed or StatusEffectType.Chilled or StatusEffectType.Slipping => 10f,
         StatusEffectType.Invisible => 8f,
         StatusEffectType.RockArmor or StatusEffectType.SuperCooled or StatusEffectType.Searing or StatusEffectType.Slippery => 10f,
         >= StatusEffectType.PlantBrood => 10f,
@@ -924,6 +927,13 @@ public class BalanceSettings_SO : ScriptableObject
     /// <summary>Core power the bench charges to add a status effect of the category to an ability.</summary>
     public int StatusEffectModCost(StatusEffectCategory category) => (int)category < statusEffectModCosts.Length ? statusEffectModCosts[(int)category] : 0;
     public float ChillSlowPerStack => chillSlowPerStack;
+    /// <summary>How many stacks of the effect it takes before it does anything.</summary>
+    public int StacksToTakeHold(StatusEffectType type) => type switch
+    {
+        StatusEffectType.Charmed => charmStacks,
+        StatusEffectType.Madness => madnessStacks,
+        _ => 1,
+    };
     public int ChillFreezeAboveStacks => chillFreezeAboveStacks;
     public float ChillFreezeSeconds => chillFreezeSeconds;
     public int ShockJumps => shockJumps;

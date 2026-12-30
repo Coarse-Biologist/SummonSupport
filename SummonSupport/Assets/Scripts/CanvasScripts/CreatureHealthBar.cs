@@ -127,10 +127,11 @@ public class CreatureHealthBar : MonoBehaviour, I_ResourceBar
         }
     }
 
-    // The icon shows while the creature has at least one stack of the effect.
+    // The icon shows while the creature has at least one stack of the effect, faded until it has enough to do anything.
     private void OnStatusEffectChanged(StatusEffects status, bool _)
     {
-        if (Bar != null && status != null && status.Icon != null) Bar.SetStatusIcon(status.Icon, statusEffects.HasStatusEffect(status.EffectType));
+        if (Bar != null && status != null && status.Icon != null)
+            Bar.SetStatusIcon(status.Icon, statusEffects.HasStatusEffect(status.EffectType), statusEffects.InEffect(status.EffectType));
     }
 
     /// <summary>

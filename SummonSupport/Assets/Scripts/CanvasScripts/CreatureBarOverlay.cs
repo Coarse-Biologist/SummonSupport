@@ -15,6 +15,8 @@ using UnityEngine.UIElements;
 public class CreatureBarOverlay : MonoBehaviour
 {
     private const string LayerName = "CreatureBars";
+    /// <summary>How visible the icon of a status effect is that needs more stacks before it does anything.</summary>
+    public const float BuildingUpOpacity = 0.4f;
 
     // Creatures that want a bar. Static so a creature enabled before the level's UI document exists still gets one.
     private static readonly List<CreatureHealthBar> creatures = new();
@@ -260,7 +262,7 @@ public class CreatureBarOverlay : MonoBehaviour
         }
 
         /// <summary>Shows or hides a status effect's icon next to the bars.</summary>
-        public void SetStatusIcon(Sprite icon, bool shown)
+        public void SetStatusIcon(Sprite icon, bool shown, bool inEffect)
         {
             if (!statusIcons.TryGetValue(icon, out VisualElement iconElement))
             {
@@ -269,6 +271,7 @@ public class CreatureBarOverlay : MonoBehaviour
                 iconElement.style.backgroundImage = new StyleBackground(icon);
                 statusIcons.Add(icon, iconElement);
             }
+            iconElement.style.opacity = inEffect ? 1f : BuildingUpOpacity;
             iconElement.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
 

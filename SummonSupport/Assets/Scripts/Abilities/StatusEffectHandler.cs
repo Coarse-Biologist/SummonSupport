@@ -69,6 +69,9 @@ public class StatusEffectHandler : MonoBehaviour
 
     private bool Frozen => GetStatusEffectValue(StatusEffectType.Chilled) > Balance.ChillFreezeAboveStacks;
 
+    /// <summary>Whether the being has enough stacks of the effect for it to do anything: one for most, several for charm and madness.</summary>
+    public bool InEffect(StatusEffectType type) => GetStatusEffectValue(type) >= Balance.StacksToTakeHold(type);
+
     // Vines (plant) hold a creature where it is: it takes no steps, and nothing else moves it either.
     private bool Tangled => HasStatusEffect(StatusEffectType.Tangled);
 
@@ -231,10 +234,10 @@ public class StatusEffectHandler : MonoBehaviour
         if (networkCombatant != null && networkCombatant.IsSpawned)
         {
             if (!networkCombatant.IsServer) return;
-            if (Add && FrozenAgainst(status)) return;
+            if (Add && TakesNoMore(status)) return;
             networkCombatant.ShareStatusEffect(status, Add, source);
         }
-        else if (Add && FrozenAgainst(status)) return;
+        else if (Add && TakesNoMore(status)) return;
 
         effectSource = source;
         ChangeStatusEffect(status, Add);
@@ -271,13 +274,19 @@ public class StatusEffectHandler : MonoBehaviour
         }
     }
 
-    // Frozen solid takes no more chill, so it always thaws (see Freeze).
-    private bool FrozenAgainst(StatusEffects status) => status.EffectType == StatusEffectType.Chilled && Frozen;
+    // Frozen solid it takes no more chill, and charmed or mad no more of that, so it always gets free again.
+    private bool TakesNoMore(StatusEffects status) => status.EffectType == StatusEffectType.Chilled ? Frozen
+        : NeedsSeveralStacks(status) && InEffect(status.EffectType);
+
+    private static bool NeedsSeveralStacks(StatusEffects status) => Balance.StacksToTakeHold(status.EffectType) > 1;
 
     // Host or offline: what only the side that decides status effects keeps track of.
     private void DecideStatusEffect(StatusEffects status, bool add, LivingBeing caster)
     {
-        if (add && FrozenAgainst(status)) Freeze();
+        // Frozen solid, it stands still for ChillFreezeSeconds, however slowly the stacks came, and is then free of the cold.
+        if (add && status.EffectType == StatusEffectType.Chilled && Frozen) EndTogether(status.EffectType, Balance.ChillFreezeSeconds);
+        // Each stack renews those before it, so slow abilities get there too, and once it takes hold it lasts its full duration.
+        if (add && NeedsSeveralStacks(status)) EndTogether(status.EffectType, status.Duration);
         if (status.EffectType == StatusEffectType.RockArmor)
         {
             if (add) rockArmorBlocks += Balance.RockArmorBlocksPerStack;
@@ -286,14 +295,12 @@ public class StatusEffectHandler : MonoBehaviour
         if (add && status.Category == StatusEffectCategory.BroodSpawn) AddBroodStack(status, caster);
     }
 
-    // Host or offline: the stack that freezes the being solid. All its chill ends together after ChillFreezeSeconds,
-    // so it stands still for that long, however slowly the stacks came, and is then free of the cold.
-    private void Freeze()
+    // Host or offline: makes every stack of the effect end at the same time, this many seconds from now.
+    private void EndTogether(StatusEffectType type, float seconds)
     {
-        float thaw = Time.time + Balance.ChillFreezeSeconds;
         for (int i = 0; i < expiries.Count; i++)
-            if (expiries[i].status.EffectType == StatusEffectType.Chilled) expiries[i] = (expiries[i].status, thaw);
-        TickManager.Schedule(expiryTick, Balance.ChillFreezeSeconds);
+            if (expiries[i].status.EffectType == type) expiries[i] = (expiries[i].status, Time.time + seconds);
+        TickManager.Schedule(expiryTick, seconds);
     }
 
     /// <summary>

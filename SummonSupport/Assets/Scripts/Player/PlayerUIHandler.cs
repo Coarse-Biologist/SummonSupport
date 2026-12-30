@@ -243,6 +243,7 @@ public class PlayerUIHandler : MonoBehaviour
             bossStatusIcons.Add(status.EffectType, shown);
         }
         shown.icon.style.backgroundImage = new StyleBackground(status.Icon);
+        shown.icon.style.opacity = shownBossEffects.InEffect(status.EffectType) ? 1f : CreatureBarOverlay.BuildingUpOpacity;
         shown.icon.style.display = stacks > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         shown.stacks.text = stacks > 1 ? stacks.ToString() : "";
     }

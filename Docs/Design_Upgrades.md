@@ -155,7 +155,7 @@ They ask for affinity, not for "an upgrade of each element" as in Hades: you can
 
 **Rules for the combos**
 
-- **Charm is shorter than madness** (done: 4 and 6 seconds), because it is stronger.
+- **Charm is shorter than madness** (done: 10 and 12 seconds) and needs more stacks (4 and 3), because it is stronger. A combo card that charms or maddens must give enough stacks, or say that it only gives one.
 - **Minions attack charmed enemies today.** With Infatuation they must leave them alone, or they kill their own helper (`ModifyTargetWeight`). It therefore excludes Mind Break.
 - **Madness beats charm** in `Relationships`: an enemy with both attacks your side too. For the Psychic + Fungi card, charm must win.
 - **Free casts have a natural price** in the Radiation card: ionized enemies lose health whenever they cast.
@@ -177,16 +177,16 @@ They ask for affinity, not for "an upgrade of each element" as in Hades: you can
 | Electrified | Everything, for 1 second | Each time the enemy attacks. The shock jumps to the 2 nearest enemies within 6 m | Punishes attacking, best against groups |
 | Tangled | Only the feet | At once, for 5 seconds. Neither knockback nor Void moves it | Holds a place, best against melee |
 
-**How long the effects last** (done: `statusEffectDurations` in the balance settings). The stronger an effect is each second, the shorter it lasts.
+**How long the effects last** (done: `statusEffectDurations` in the balance settings). The stronger an effect is each second, the shorter it lasts. Charm and madness are the strongest, so instead of being short they **need several stacks**: 4 for charm, 3 for madness. Each stack renews the ones before it, and their icon is faded until they take hold. A charmed or mad enemy takes no more stacks until it is free again.
 
 | Seconds | Effects |
 |---|---|
 | 1 | Knocked back |
-| 4 | Charmed |
 | 5 | Tangled, Void |
-| 6 | Mad, Overheated, Blinded, Electrified |
+| 6 | Overheated, Blinded, Electrified |
 | 8 | Poisoned, Lethargic, Infected, Dissolving, Ionized |
-| 10 | Chilled, Slipping |
+| 10 | Charmed (from the 4th stack), Chilled, Slipping |
+| 12 | Mad (from the 3rd stack) |
 
 ### 7. Village
 

@@ -280,8 +280,8 @@ MonoBehaviour:
   - 1
   - 1
   - 5
-  - 4
-  - 6
+  - 10
+  - 12
   - 5
   - 0
   - 6
@@ -320,6 +320,8 @@ MonoBehaviour:
   chillSlowPerStack: 0.2
   chillFreezeAboveStacks: 4
   chillFreezeSeconds: 3
+  charmStacks: 4
+  madnessStacks: 3
   shockJumps: 2
   shockRadius: 6
   knockBackMetersPerStack: 3
@@ -348,7 +350,7 @@ MonoBehaviour:
   virusSpreadRadius: 5
   virusSpreadVictims: 3
   virusDrainPerTick: 1
-  overheatExplosionDamage: 999
+  overheatExplosionDamage: 100
   overheatExplosionRadius: 10
   rockArmorBlocksPerStack: 3
   superCooledCostReduction: 0.5
