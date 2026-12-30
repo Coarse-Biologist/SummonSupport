@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Abilities/Beam Ability")]
@@ -24,13 +25,14 @@ public class BeamAbility : Ability
         beamGroup.transform.SetParent(abilityDirection, false);
         beamGroup.transform.position = abilityDirection.position;
 
+        Dictionary<LivingBeing, float> stackTimes = new(); // the beams of a cast add status effects as one (see Beam)
         for (int i = 0; i < beamCount; i++)
         {
             GameObject beam = SpawnBeam(abilityDirection);
             beam.name = $"{beamGroup.name} {i + 1}";
             beam.transform.SetParent(beamGroup.transform, true);
             beam.transform.localPosition = new Vector3(i * .35f, 0f, 0f);
-            ConfigureBeam(beam.GetComponent<Beam>(), casterStats, abilityDirection);
+            ConfigureBeam(beam.GetComponent<Beam>(), casterStats, abilityDirection, stackTimes);
         }
 
         return beamGroup;
@@ -41,14 +43,14 @@ public class BeamAbility : Ability
         return casterStats == null ? 0 : ResolvedAbility.For(this, casterStats).ExtraCount;
     }
 
-    private void ConfigureBeam(Beam beamScript, LivingBeing casterStats, Transform abilityDirection)
+    private void ConfigureBeam(Beam beamScript, LivingBeing casterStats, Transform abilityDirection, Dictionary<LivingBeing, float> stackTimes)
     {
         if (beamScript == null)
         {
             Debug.LogError($"{Name} tried to spawn a beam without a Beam component.");
             return;
         }
-        beamScript.SetAbilitySettings(casterStats, this, abilityDirection);
+        beamScript.SetAbilitySettings(casterStats, this, abilityDirection, stackTimes);
     }
 
     private GameObject SpawnBeam(Transform abilityDirection)

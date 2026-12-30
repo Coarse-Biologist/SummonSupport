@@ -165,8 +165,9 @@ public class EnemySpawnHandler : MonoBehaviour
             // The base rates: the creature has just been created, so its Start (which used to reset the totals) hasn't run yet.
             originalCreatureStats.ChangeHealthRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.HealthRegeneration * Balance.RegenerationScalePerLevel * level);
             originalCreatureStats.ChangePowerRegeneration(spawnInfo.CreaturStrengthScalar * originalCreatureStats.PowerRegeneration * Balance.RegenerationScalePerLevel * level);
-            originalCreatureStats.ChangePhysicalResistance(physical, PhysicalResistanceGain(level, spawnInfo));
         }
+        foreach (PhysicalType type in Enum.GetValues(typeof(PhysicalType)))
+            originalCreatureStats.ChangePhysicalResistance(type, PhysicalResistanceGain(type, physical, level, spawnInfo));
         if (element != Element.None) originalCreatureStats.ChangeAffinity(element, ElementAffinityGain(level, spawnInfo));
         ModifyCreatureAbilties(level, originalCreatureStats, element, physical);
         if (!ElementalAppearance.TryRefresh(originalCreatureStats))
@@ -189,8 +190,13 @@ public class EnemySpawnHandler : MonoBehaviour
         return Balance.BenchCorePerPlayerLevel * Mathf.Max(1, partyLevel + creatureLevel - 1);
     }
 
-    /// <summary>Resistance to its physical type that a creature of the level gains.</summary>
-    public static float PhysicalResistanceGain(int level, SpawnLocationInfo spawnInfo) => spawnInfo.CreaturStrengthScalar * Balance.PhysicalResistancePerLevel * level;
+    /// <summary>Armor: the resistance to a physical type that a creature of the level gains, more to the type it is spawned with (<paramref name="own"/>).</summary>
+    public static float PhysicalResistanceGain(PhysicalType type, PhysicalType own, int level, SpawnLocationInfo spawnInfo)
+    {
+        if (type == PhysicalType.None) return 0f;
+        float perLevel = Balance.EnemyPhysicalResistancePerLevel + (type == own ? Balance.PhysicalResistancePerLevel : 0f);
+        return spawnInfo.CreaturStrengthScalar * (Balance.EnemyPhysicalResistance + perLevel * level);
+    }
 
     // ElementChance decides whether a creature has an element at all; it is then a random one or the spawn point's own.
     private Element SelectCreatureElement(SpawnLocationInfo spawnInfo)

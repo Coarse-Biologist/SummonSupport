@@ -410,7 +410,8 @@ public class StatusEffectHandler : MonoBehaviour
     // Where the effect being applied came from (see AlterStatusEffectList).
     private Vector3? effectSource;
 
-    // Host or offline: throws the creature away from whatever knocked it back, along the ground, further per stack.
+    // Host or offline: throws the creature away from whatever knocked it back, along the ground, further per stack
+    // (a boss always the same short way, so it can't be kept off).
     // Without a known source, backwards. Its agent carries it (creatures' bodies are kinematic, so forces don't move
     // them), which keeps it on the NavMesh and stops it at walls.
     private void KnockAway()
@@ -418,8 +419,10 @@ public class StatusEffectHandler : MonoBehaviour
         if (stateHandler == null || !NetworkSession.IsAuthority || !isActiveAndEnabled) return;
         Vector3 away = effectSource.HasValue ? Vector3.ProjectOnPlane(transform.position - effectSource.Value, Vector3.up) : Vector3.zero;
         Vector3 direction = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
+        float distance = livingBeing is BossStats ? Balance.BossKnockBackMeters
+            : GetStatusEffectValue(StatusEffectType.KnockBack) * Balance.KnockBackMetersPerStack;
         if (knockRoutine != null) StopCoroutine(knockRoutine);
-        knockRoutine = StartCoroutine(Knock(direction * GetStatusEffectValue(StatusEffectType.KnockBack) * Balance.KnockBackMetersPerStack));
+        knockRoutine = StartCoroutine(Knock(direction * distance));
     }
     private Coroutine knockRoutine;
 

@@ -206,7 +206,7 @@ public class AIChaseState : AIState
             }
             else // still too far
             {
-                if (stateHandler.livingBeing.SE_Handler.GetStatusEffectValue(StatusEffectType.Slipping) > Balance.SlippingAboveStacks)
+                if (Random.value < stateHandler.livingBeing.SE_Handler.GetStatusEffectValue(StatusEffectType.Slipping) * Balance.SlippingSlideChancePerStack)
                 {
                     SetDestinationandAnimation(transform.position + transform.forward * 2); // if slipping, just keep trying to move forward to simulate slipping
                 }

@@ -103,6 +103,8 @@ MonoBehaviour:
   regenerationScalePerLevel: 1.5
   xpPerLevel: 1
   affinityPerLevel: 15
+  enemyPhysicalResistance: 25
+  enemyPhysicalResistancePerLevel: 10
   physicalResistancePerLevel: 5
   scaleEnemyAbilitiesWithPartyLevel: 1
   baseElementAffinity: 50
@@ -231,7 +233,7 @@ MonoBehaviour:
   bossPower: 1500
   bossHealthRegeneration: 0
   bossPowerRegeneration: 15
-  bossPhysicalResistance: 20
+  bossPhysicalResistance: 40
   bossElementAffinity: 150
   bossMoveSpeed: 4.5
   bossLevelsPerVillage: 1
@@ -314,12 +316,14 @@ MonoBehaviour:
   - 10
   - 10
   statusEffectModCosts: 00000000640000006400000064000000
+  beamStatusEffectSeconds: 1.5
   chillSlowPerStack: 0.2
   chillFreezeAboveStacks: 4
   knockBackMetersPerStack: 3
   knockBackSeconds: 0.35
+  bossKnockBackMeters: 1
   dissolvingArmorPerStack: 25
-  slippingAboveStacks: 3
+  slippingSlideChancePerStack: 0.25
   blindedStrayDistance: 10
   poisonedThinkSeconds:
   - 0.9
@@ -334,7 +338,7 @@ MonoBehaviour:
   - 0.6
   - 0.5
   lethargySecondsPerStack: 1
-  ionizedHitpointsPerStack: 0.01
+  ionizedHitpointsPerStack: 0.05
   vineRadius: 5
   vinePullStrength: 6
   vineSeconds: 4

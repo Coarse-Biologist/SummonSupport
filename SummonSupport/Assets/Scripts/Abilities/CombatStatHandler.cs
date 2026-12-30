@@ -47,7 +47,8 @@ public static class CombatStatHandler
 
     /// <param name="holder">Optional: the package's lasting effects last while it holds the target instead of for the ability's duration.</param>
     /// <param name="applyMods">False for the listed values only: when the ability's mods belong to another ability of the same cast, which applies them.</param>
-    public static void HandleEffectPackage(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage, IEffectHolder holder = null, bool applyMods = true)
+    /// <param name="applyStatusEffects">False for a hit that adds no status effect stacks (see Beam).</param>
+    public static void HandleEffectPackage(Ability ability, LivingBeing caster, LivingBeing target, EffectPackage effectPackage, IEffectHolder holder = null, bool applyMods = true, bool applyStatusEffects = true)
     {
         // Every machine replays every cast (see NetworkCombatant), but only the host's copy changes networked beings.
         // Clients' copies of the ability are visual only.
@@ -76,7 +77,7 @@ public static class CombatStatHandler
 
         ApplyDamage(context, effectPackage.Damage, effectPackage.SpecialAbilityAttribute);
 
-        ApplyStatusEffects(context);
+        if (applyStatusEffects) ApplyStatusEffects(context);
 
         foreach (TempAttrIncrease_AT tempChange in effectPackage.AttributeUp)
             ApplyTempChange(context, tempChange);

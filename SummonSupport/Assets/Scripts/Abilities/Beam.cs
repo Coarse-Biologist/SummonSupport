@@ -13,6 +13,8 @@ public class Beam : MonoBehaviour
     private Transform abilityRotation;
     // When each being can next be hit: every being in the beam is hit once per TickRate.
     private readonly Dictionary<LivingBeing, float> nextHitTime = new();
+    // When each being can next get the ability's status effects, shared by all beams of one cast.
+    private Dictionary<LivingBeing, float> nextStackTime;
 
     private float Range = 5f;
 
@@ -37,7 +39,9 @@ public class Beam : MonoBehaviour
             AbilityVfx.PlayPrefab(Ability.OnHitEffect, other.transform.position, Quaternion.identity, other.transform, 5f);
         }
         AbilityVfx.HitBeing(Ability, target, Caster, ticking: true);
-        CombatStatHandler.HandleEffectPackage(Ability, Caster, target, Ability.TargetEffects);
+        bool addStacks = !nextStackTime.TryGetValue(target, out float stackAt) || Time.time >= stackAt;
+        if (addStacks) nextStackTime[target] = Time.time + BalanceSettings_SO.Current.BeamStatusEffectSeconds;
+        CombatStatHandler.HandleEffectPackage(Ability, Caster, target, Ability.TargetEffects, applyStatusEffects: addStacks);
     }
 
     void SetParticleSettings()
@@ -58,8 +62,9 @@ public class Beam : MonoBehaviour
 
     }
 
-    public void SetAbilitySettings(LivingBeing caster, BeamAbility ability, Transform rotationObject)
+    public void SetAbilitySettings(LivingBeing caster, BeamAbility ability, Transform rotationObject, Dictionary<LivingBeing, float> sharedStackTimes)
     {
+        nextStackTime = sharedStackTimes;
         // Enemies get no mods (see ResolvedAbility), so for them this is the ability as it is.
         ResolvedAbility mods = ResolvedAbility.For(ability, caster);
         TickRate = Mathf.Max(.05f, ability.TickRate - mods.Speed * .05f);

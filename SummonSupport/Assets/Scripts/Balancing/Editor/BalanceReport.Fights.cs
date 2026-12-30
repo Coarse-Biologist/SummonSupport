@@ -82,7 +82,8 @@ public static partial class BalanceReport
         Element element = inputs.SpawnInfo.PreferedElement;
         if (element == Element.None && Random.Range(0, 100) < inputs.SpawnInfo.ElementChance) element = GeneralFunctions.GetRandomElement();
         PhysicalType physical = inputs.SpawnInfo.PreferedPhysical;
-        if (physical != PhysicalType.None && level > 0) f.Armor[physical] += EnemySpawnHandler.PhysicalResistanceGain(level, inputs.SpawnInfo);
+        foreach (PhysicalType type in new List<PhysicalType>(f.Armor.Keys))
+            f.Armor[type] += EnemySpawnHandler.PhysicalResistanceGain(type, physical, level, inputs.SpawnInfo);
 
         // As EnemySpawnHandler.ModifyCreatureAbilties: the element's abilities, then the physical type's, each with
         // (level - 1) random extras within the party's budget.

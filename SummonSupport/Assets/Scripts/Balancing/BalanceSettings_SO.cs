@@ -163,7 +163,12 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Affinity in its element a creature gains per level (times the spawn point's strength). " +
              "Affinity also sets its ether and lucky-knowledge drop chances, its resistance to that element, and above 40 how hard its elemental attacks hit.")]
     [SerializeField, Min(0)] private float affinityPerLevel = 15f;
-    [Tooltip("Resistance to its physical type (the spawn point's preferred physical, e.g. Slashing) a creature gains per level " +
+    [Tooltip("Armor: resistance to every physical type (slashing, piercing, bludgeoning) a spawned creature has at level 0, and " +
+             "what it gains per level (both times the spawn point's strength). Each point takes 1% off hits of that type; hits " +
+             "without a physical type (balls, beams, auras) ignore it. Dissolving (acid) takes it away.")]
+    [SerializeField, Min(0)] private float enemyPhysicalResistance = 25f;
+    [SerializeField, Min(0)] private float enemyPhysicalResistancePerLevel = 10f;
+    [Tooltip("Resistance to its own physical type (the spawn point's preferred physical, e.g. Slashing) a creature gains per level on top of its armor " +
              "(times the spawn point's strength). Each point takes 1% off hits of that type; minions' basic attacks are Slashing.")]
     [SerializeField, Min(0)] private float physicalResistancePerLevel = 5f;
     [Tooltip("Spawned creatures of level 2 and 3 get extra random abilities of their element. When on, those are only abilities " +
@@ -469,7 +474,7 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Power a boss regenerates per regeneration tick, at level 0.")]
     [SerializeField, Min(0)] private float bossPowerRegeneration = 15f;
     [Tooltip("A boss's resistance to every physical type (slashing, piercing, bludgeoning): each point takes 1% off hits of that type.")]
-    [SerializeField, Min(0)] private float bossPhysicalResistance = 20f;
+    [SerializeField, Min(0)] private float bossPhysicalResistance = 40f;
     [Tooltip("A boss's affinity in its own element. Above 100 it thrives on it: hits of its element heal it, and so do pools of it (Pool Heal Per Second).")]
     [SerializeField, Range(0, LivingBeing.MaxAffinity)] private float bossElementAffinity = 150f;
     [Tooltip("A boss's movement speed at its first stage, in metres per second; each stage scales it (Boss Stages).")]
@@ -552,6 +557,9 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Core Power the alchemy bench charges to add a status effect of each category to an ability: a debuff to an attack ability, a buff to a support ability, a brood spawn to either. Each is bought on its own.")]
     [SerializeField, Min(0), NamedByEnum(typeof(StatusEffectCategory))] private int[] statusEffectModCosts = DefaultStatusEffectModCosts();
 
+    [Tooltip("A beam adds the status effects of its ability to the same being at most once per this many seconds, however fast it hits and however many beams it has.")]
+    [SerializeField, Min(0)] private float beamStatusEffectSeconds = 1.5f;
+
     [Header("Status effects: debuffs")]
     [Tooltip("Chilled: each stack slows movement and animation by this share.")]
     [SerializeField, Range(0, 1)] private float chillSlowPerStack = 0.2f;
@@ -560,10 +568,12 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Knocked back: metres per stack a creature is thrown, away from the caster, and the seconds the throw takes.")]
     [SerializeField, Min(0)] private float knockBackMetersPerStack = 3f;
     [SerializeField, Min(0.05f)] private float knockBackSeconds = 0.35f;
+    [Tooltip("Knocked back: metres a boss is thrown, however many stacks it has.")]
+    [SerializeField, Min(0)] private float bossKnockBackMeters = 1f;
     [Tooltip("Dissolving: armor (physical resistance) lost per stack.")]
     [SerializeField, Min(0)] private float dissolvingArmorPerStack = 25f;
-    [Tooltip("Slipping: above this many stacks a chasing creature slides on forward instead of steering to its target.")]
-    [SerializeField, Min(0)] private int slippingAboveStacks = 3;
+    [Tooltip("Slipping: chance per stack, each time a chasing creature steers to its target (twice a second), that it slides on forward instead.")]
+    [SerializeField, Range(0, 1)] private float slippingSlideChancePerStack = 0.25f;
     [Tooltip("Blinded: how far off a blinded creature's steps land, at most, from where it means to go.")]
     [SerializeField, Min(0)] private float blindedStrayDistance = 10f;
     [Tooltip("Poisoned: seconds between a poisoned creature's thoughts, by its stacks (the first entry for 1 stack). More stacks than entries use the last.")]
@@ -572,8 +582,8 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField] private float[] poisonedDamageShare = { .9f, .8f, .7f, .6f, .5f };
     [Tooltip("Lethargic: seconds each stack adds to the cooldown of every ability.")]
     [SerializeField, Min(0)] private float lethargySecondsPerStack = 1f;
-    [Tooltip("Ionized: share of its hitpoints a caster loses per stack each time it casts.")]
-    [SerializeField, Range(0, 1)] private float ionizedHitpointsPerStack = 0.01f;
+    [Tooltip("Ionized: share of its current hitpoints a caster loses per stack each time it casts.")]
+    [SerializeField, Range(0, 1)] private float ionizedHitpointsPerStack = 0.05f;
     [Tooltip("Pulling vines (PullScript): radius the vines grab creatures in, the pull per tenth of a second, and seconds the vines stay.")]
     [SerializeField, Min(0)] private float vineRadius = 5f;
     [SerializeField, Min(0)] private float vinePullStrength = 6f;
@@ -700,6 +710,8 @@ public class BalanceSettings_SO : ScriptableObject
     /// <summary>Times its prefab's experience that a creature of the level gives when defeated.</summary>
     public float XpScale(int level) => 1f + xpPerLevel * Mathf.Max(0, level);
     public float AffinityPerLevel => affinityPerLevel;
+    public float EnemyPhysicalResistance => enemyPhysicalResistance;
+    public float EnemyPhysicalResistancePerLevel => enemyPhysicalResistancePerLevel;
     public float PhysicalResistancePerLevel => physicalResistancePerLevel;
     public float BaseElementAffinity => baseElementAffinity;
     public bool ScaleEnemyAbilitiesWithPartyLevel => scaleEnemyAbilitiesWithPartyLevel;
@@ -907,8 +919,10 @@ public class BalanceSettings_SO : ScriptableObject
     public int ChillFreezeAboveStacks => chillFreezeAboveStacks;
     public float KnockBackMetersPerStack => knockBackMetersPerStack;
     public float KnockBackSeconds => knockBackSeconds;
+    public float BossKnockBackMeters => bossKnockBackMeters;
+    public float BeamStatusEffectSeconds => beamStatusEffectSeconds;
     public float DissolvingArmorPerStack => dissolvingArmorPerStack;
-    public int SlippingAboveStacks => slippingAboveStacks;
+    public float SlippingSlideChancePerStack => slippingSlideChancePerStack;
     public float BlindedStrayDistance => blindedStrayDistance;
     /// <summary>Seconds between the thoughts of a creature with this many poison stacks (at least 1).</summary>
     public float PoisonedThinkSeconds(int stacks) =>
