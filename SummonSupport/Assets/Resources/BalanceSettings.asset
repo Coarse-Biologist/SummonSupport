@@ -134,7 +134,6 @@ MonoBehaviour:
   roomLootStrength: 120
   roomUpgrades: 1
   roomAbilityMods: 1
-  roomTools: 1
   firstStormDelay: 300
   stormCountdown: 300
   stormAllReadyCountdown: 5
@@ -204,7 +203,7 @@ MonoBehaviour:
   guardRecoverySeconds: 30
   guardRecoveryHitpoints: 0.5
   housesPerVillage: 10
-  houseRingInset: 0.2
+  houseRingInset: 0.4
   houseClearance: 0
   houseHitpoints: 800
   houseDoorHitpoints: 200

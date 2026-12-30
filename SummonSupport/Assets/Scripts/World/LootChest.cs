@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using SummonSupportEvents;
 using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
-/// The chest in an elemental room. It opens once, for everyone. The host drops loot of the room's element and alchemy
-/// tools around it (LootSpawnHandler.DropLoot, DropTools), shared with every machine like an enemy's: whoever touches
+/// The chest in an elemental room. It opens once, for everyone. The host drops loot of the room's element
+/// around it (LootSpawnHandler.DropLoot), shared with every machine like an enemy's: whoever touches
 /// one, everyone gets it. And every player present gets their own random rewards: bench upgrades and ability mods on
 /// their own abilities (the amounts are in the balance settings). Opening it also brings creatures onto the room's path
 /// for the way back (its return trip).
@@ -90,13 +89,12 @@ public class LootChest : NetworkBehaviour, I_Interactable
         if (returnTrip != null) EventDeclarer.SpawnEnemies?.Invoke(returnTrip);
     }
 
-    // Host or offline: the room's loot and tools, in front of the chest.
+    // Host or offline: the room's loot, in front of the chest.
     private LootDropData[] DropLoot()
     {
         Vector3 position = transform.position + transform.forward * 1.5f;
-        LootDropData[] loot = LootSpawnHandler.Instance.DropLoot(position, element,
+        return LootSpawnHandler.Instance.DropLoot(position, element,
             Balance.RoomLootAffinity, Balance.RoomLootStrength, Balance.RoomLootStrength, Balance.RoomLootDrops);
-        return loot.Concat(LootSpawnHandler.Instance.DropTools(position, transform.right, Balance.RoomTools)).ToArray();
     }
 
     [Rpc(SendTo.NotServer)]

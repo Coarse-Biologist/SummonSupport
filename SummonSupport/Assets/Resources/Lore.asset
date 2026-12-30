@@ -124,54 +124,74 @@ MonoBehaviour:
   - Noco
   toolMessages:
   - Tool: 0
-    Message: A very regulalry formed vessel. Clearly excellent for liquid measurement.
+    Inspiration: "Someone's research notes...\n\nI poured the same cup three times and got three different amounts. The vessel bulges, so a finger's breadth at the bottom is not a finger's breadth at the top.\nStraight walls would settle it. And a scratch for every measure. And a lip, so I stop spilling half of it."
+    Message: Very regularly formed vessels. Clearly excellent for liquid measurement.
   - Tool: 1
+    Inspiration: "Someone's research notes...\n\nEqual in the hand is not equal at all. Two stones I swore were twins: one of them sank the raft.\nA child on a long plank can lift a grown man, if the middle is in the right place. The plank knows which is heavier long before I do."
     Message: The fulcrum is very sensitive. There is much to be gained or lost thereby.
   - Tool: 2
+    Inspiration: "Someone's research notes...\n\nThe quicksilver was sitting lower in its tube this morning, and frost was on the window. By the fire it climbed again.\nIt was never touched. It only ever answers to one thing."
     Message: What a clever use of quicksilver!
   - Tool: 3
+    Inspiration: "Someone's research notes...\n\nMy ears hurt on the way up the mountain and stopped hurting on the way down. The sealed flask I carried had pulled its lid in tight.\nThe air weighs something, then. Before a storm it seems to weigh less."
     Message: The reading shifts with the atmospheric pressure...
   - Tool: 4
+    Inspiration: "Someone's research notes...\n\nA finger over the top of a straw, and the water stays in. Lift the finger and it goes.\nToday I ruined a week of work by adding a splash where I needed a drop."
     Message: One drop at a time. Whoever used this was patient. Or afraid.
   - Tool: 5
+    Inspiration: "Someone's research notes...\n\nOne drop was too much again. The venom works at a tenth of a drop, a hundredth perhaps, and my thumb shakes.\nA screw moves only a hair's breadth for a whole turn. If only my thumb were a screw."
     Message: What a marvelously delicate mechanism.
   - Tool: 6
+    Inspiration: "Someone's research notes...\n\nIn a wide bowl, one spoonful more changes nothing I can see. In the narrow neck of a bottle, the same spoonful climbs a hand's height.\nI need exactly one measure. No more, no less, every time."
     Message: The line on its neck was scratched in by hand, then corrected, then
       corrected again.
   - Tool: 7
+    Inspiration: "Someone's research notes...\n\nA dewdrop lay on the leaf. Beneath it, every vein stood as thick as a rope. Next to it, nothing but green.\nIt is only water, and only round."
     Message: The handle is worn smooth. Someone spent years looking closely, and
       never once looked up.
   - Tool: 8
+    Inspiration: "Someone's research notes...\n\nI bent the copper strip and let go. It threw the bead across the room, and always just as far.\nIt gives back what it was given. Held down, it would wait for years."
     Message: It is still wound tight. Whatever it was meant to set in motion has
       not happened yet.
   - Tool: 9
+    Inspiration: "Someone's research notes...\n\nThe river is brown above the gravel bank and clear below it.\nNobody cleans it. The stones just let the water by, and keep the rest."
     Message: Something was strained out of something else. Only one of the two was
       kept.
   - Tool: 10
+    Inspiration: "Someone's research notes...\n\nI swung the bucket over my head and not a drop fell. When I stopped, all the silt had pressed itself against the bottom.\nLeft to stand it would have taken until tomorrow. How much faster could I swing it?"
     Message: Spin anything fast enough and it comes apart into what it is made of.
       The scratches inside suggest it was not only used for liquids.
   - Tool: 11
+    Inspiration: "Someone's research notes...\n\nThe lens shows me the flea's legs. It does not show me what is on them, because my own shadow falls on it.\nHold it still. Hold the lens still. Throw light up from below."
     Message: Someone was focusing light in a very very delicate way...
   - Tool: 12
+    Inspiration: "Someone's research notes...\n\nThrough one lens, a speck. I held a second lens over the first, by accident, and the speck had hairs.\nThe second does not look at the thing. It looks at what the first one sees."
     Message: Lens upon lens upon lens. At the bottom of them all, something was looking
       back.
   - Tool: 13
+    Inspiration: "Someone's research notes...\n\nThe room seemed clean until a single beam came through the shutters. Then the air was full of dust, blazing against the dark.\nI was not looking into the light. That is why I saw it."
     Message: It shows only what scatters the light. Everything else stays dark, and
       there is a great deal of everything else.
   - Tool: 14
+    Inspiration: "Someone's research notes...\n\nThe living cells are as clear as the water they swim in. Stain them and I see them well, and they are dead.\nBut clear glass still bends the light and holds it back a little. Light that arrives late, meeting light that does not..."
     Message: It makes the invisible visible by the time light loses passing through
       it. Someone needed to see a thing without killing it first.
   - Tool: 15
+    Inspiration: "Someone's research notes...\n\nHowever good the lens, below a certain size everything is fog. It is not the glass. The light itself is too coarse, like feeling for a needle in thick gloves.\nSo I need something finer than light. The coil bent the spark's path as a lens bends a ray."
     Message: No light at all in this one. Someone wanted to see right through things.
   - Tool: 16
+    Inspiration: "Someone's research notes...\n\nIn the dark I found my way by running a fingertip along the wall, line by line, until I knew every crack.\nA beam could be such a fingertip. I would not see through the thing, but over it."
     Message: Every surface, mapped in shades of grey. The last sample is still inside.
       It has a face.
   - Tool: 17
+    Inspiration: "Someone's research notes...\n\nA spinning top wobbles when it is nudged, each at a pace of its own. Hydrogen seems to do the same between strong magnets, and hums back if I call it by the right note.\nIts neighbours change the note. It is telling me where it sits."
     Message: 'Another way to understand. The insight is unstoppable. '
   - Tool: 18
+    Inspiration: "Someone's research notes...\n\nI rolled a marble and an iron ball past the lodestone. The marble went straight on. Of the iron ones, the light were flung aside and the heavy hardly turned.\nIf I broke something down to its smallest pieces and rolled them all past..."
     Message: It tears things apart to learn what they weigh. The notes beside it
       list ingredients. Some of them are names.
   - Tool: 19
+    Inspiration: "Someone's research notes...\n\nRain fell on my notes. The black ink crept outward, and as it crept, it came apart: blue ran far, yellow lagged behind, red hardly moved.\nIt was never black. How many other things am I calling by one name?"
     Message: Depending on the contents of these columns... One could separate any
       component.
   <LetterSeconds>k__BackingField: 0.035

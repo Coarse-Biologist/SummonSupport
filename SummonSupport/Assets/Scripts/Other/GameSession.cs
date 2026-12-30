@@ -19,6 +19,8 @@ public static class GameSession
     private static QuestProgressData pendingQuestProgress;
     // What notes taught the party; it stays with the game from level to level.
     private static readonly List<NoteLesson> lessons = new();
+    // The alchemy tools the party has made, likewise.
+    private static readonly List<AlchemyTool> toolsMade = new();
     private static int noteSeed;
     // Every other player's character, by player id: from the loaded save, then the newest copy each player sent.
     private static readonly Dictionary<string, PlayerSaveRecord> guestRecords = new();
@@ -34,6 +36,7 @@ public static class GameSession
         pendingHostCharacter = loadedSave.HostRecord?.data;
         pendingQuestProgress = loadedSave.quests;
         lessons.AddRange(loadedSave.lessons);
+        toolsMade.AddRange(loadedSave.toolsMade);
         noteSeed = loadedSave.noteSeed;
         foreach (PlayerSaveRecord record in loadedSave.players)
             if (!record.isHost && !string.IsNullOrEmpty(record.playerId)) guestRecords[record.playerId] = record;
@@ -46,13 +49,11 @@ public static class GameSession
         pendingHostCharacter = null;
         pendingQuestProgress = null;
         lessons.Clear();
+        toolsMade.Clear();
         noteSeed = 0;
         guestRecords.Clear();
         playerIdsByClient.Clear();
         QuestHandler.ResetProgress(); // quests belong to one game, so the next one starts without them
-        // The next game's player (from its save, or new) brings its own alchemy inventory; only the
-        // crafting scalars its tools changed are shared, so put those back.
-        AlchemyHandler.ApplyToolScaling(0);
     }
 
     public static void SetActiveSlot(int slot)
@@ -97,6 +98,11 @@ public static class GameSession
     public static IReadOnlyList<NoteLesson> Lessons => lessons;
 
     public static void AddLesson(NoteLesson lesson) => lessons.Add(lesson);
+
+    /// <summary>Host or offline: the alchemy tools the party has made, for the save and the next level (as Lessons).</summary>
+    public static IReadOnlyList<AlchemyTool> ToolsMade => toolsMade;
+
+    public static void AddToolMade(AlchemyTool tool) => toolsMade.Add(tool);
 
     /// <summary>
     /// Host or offline: decides what the notes of this game teach. It is saved, and does not change with the world, so
@@ -169,9 +175,11 @@ public static class GameSession
         pendingQuestProgress = save?.quests;
         QuestHandler.ResetProgress();
         lessons.Clear();
+        toolsMade.Clear();
         guestRecords.Clear();
         if (save == null) return;
         lessons.AddRange(save.lessons);
+        toolsMade.AddRange(save.toolsMade);
         noteSeed = save.noteSeed;
         foreach (PlayerSaveRecord record in save.players)
             if (!record.isHost && !string.IsNullOrEmpty(record.playerId)) guestRecords[record.playerId] = record;

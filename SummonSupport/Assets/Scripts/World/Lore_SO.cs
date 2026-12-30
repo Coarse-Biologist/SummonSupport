@@ -8,7 +8,7 @@ using UnityEngine;
 /// (Biome_SO.VillagerLore, Biome_SO.Notes).
 /// A village's villagers each say one line: the required quotes first, the rest dealt from its village's lines, the
 /// lines of any village and the lore of the elements of its paths.
-/// It also holds what each alchemy tool says when it is examined (LootableTool), and sets how fast whatever is said in the dialogue box is written out (DialogueBox.Say).
+/// It also holds, for each alchemy tool, the research note that inspires it (LoreNote) and what it says when it is examined (AlchemyToolProp), and sets how fast whatever is said in the dialogue box is written out (DialogueBox.Say).
 /// </summary>
 [CreateAssetMenu(fileName = ResourceName, menuName = "World/Lore")]
 public class Lore_SO : ScriptableObject
@@ -48,6 +48,8 @@ public class Lore_SO : ScriptableObject
     public class ToolLore
     {
         public AlchemyTool Tool;
+        [Tooltip("The research note that gives the player the idea for the tool. It discusses something that leads there, and does not name the tool: the game adds the idea (in blue) after it.")]
+        [TextArea(3, 10)] public string Inspiration = "";
         [Tooltip("What the player reads when they examine the tool.")]
         [TextArea(2, 6)] public string Message = "";
     }
@@ -64,14 +66,17 @@ public class Lore_SO : ScriptableObject
     [field: Tooltip("The villagers' names, picked by each villager's looks.")]
     [field: SerializeField] public string[] VillagerNames { get; private set; } = new string[0];
 
-    [Tooltip("What each alchemy tool standing in the world says when a player examines it. Write only the lore: the game adds that the tool is unlocked (in green) after it.")]
+    [Tooltip("For each alchemy tool, the research note that inspires it, and what it says when a player examines it on the lab's tables.")]
     [SerializeField] private ToolLore[] toolMessages = new ToolLore[0];
 
-    /// <summary>What the tool says when it is examined, or null.</summary>
-    public string ToolMessage(AlchemyTool tool)
+    [field: Tooltip("What a research note says once the party has thought of every tool.")]
+    [field: SerializeField, TextArea(2, 6)] public string SpentResearchNote { get; private set; } = "Someone's research notes...\n\nThere is nothing in here you have not thought of yourself.";
+
+    /// <summary>What is written of the tool, or null.</summary>
+    public ToolLore LoreOf(AlchemyTool tool)
     {
         foreach (ToolLore lore in toolMessages)
-            if (lore.Tool == tool) return lore.Message;
+            if (lore.Tool == tool) return lore;
         return null;
     }
 

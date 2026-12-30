@@ -53,7 +53,7 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("Share of what crafting added to a minion that recycling it gives back as crafting potential (0.2 = 20%).")]
     [SerializeField, Range(0, 1)] private float recycleReturnShare = 0.2f;
 
-    [Tooltip("Each alchemy tool known improves crafting by this much: more potential per ingredient, more knowledge, " +
+    [Tooltip("Each alchemy tool the party has made improves everyone's crafting by this much: more potential per ingredient, more knowledge, " +
              "more health per organ, more given back by recycling and fewer power per ability slot. 0.05 = +5% per tool.")]
     [SerializeField, Min(0)] private float toolBonusPerTool = 0.05f;
 
@@ -274,8 +274,6 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(0)] private int roomUpgrades = 1;
     [Tooltip("Random ability mods each player gets from a room chest, on one of their own abilities.")]
     [SerializeField, Min(0)] private int roomAbilityMods = 1;
-    [Tooltip("Alchemy tools a room chest drops, of those the party (its host) does not know yet. Whoever touches one, everyone knows it; it stays there to be examined.")]
-    [SerializeField, Min(0)] private int roomTools = 1;
 
     [Header("World: storms")]
     [Tooltip("Seconds before a village's first storm marches.")]
@@ -750,7 +748,6 @@ public class BalanceSettings_SO : ScriptableObject
     public float RoomLootStrength => roomLootStrength;
     public int RoomUpgrades => roomUpgrades;
     public int RoomAbilityMods => roomAbilityMods;
-    public int RoomTools => roomTools;
 
     /// <summary>Chance that a note in such a place teaches a kind of ability.</summary>
     public float NoteAbilityChance(NotePlaceKind place) => noteAbilityChances[(int)place];

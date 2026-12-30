@@ -21,6 +21,8 @@ public class SessionSaveData
     public QuestProgressData quests = new();
     // What notes taught the party, and from where (see PartyLessons). Older saves without it start with nothing learned.
     public List<NoteLesson> lessons = new();
+    /// <summary>The alchemy tools the party has made (see PartyLessons).</summary>
+    public List<AlchemyTool> toolsMade = new();
     /// <summary>Decides what this game's notes teach (GameSession.NoteSeed). 0 in older saves: a new one is drawn.</summary>
     public int noteSeed;
 
@@ -156,5 +158,6 @@ public class AlchemyData
     public List<SS_Structs.ElementKnowledge> ElementalKnowledge = new();
     // How many of the party's notes of each element this player has had the knowledge of. Older saves without it: none yet.
     public List<SS_Structs.ElementKnowledge> ElementNotesReceived = new();
+    /// <summary>Only in older saves, whose players each knew their own tools: the host's become the party's (SaveHandler.ReadSlot).</summary>
     public List<AlchemyTool> KnownTools = new();
 }

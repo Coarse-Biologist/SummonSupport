@@ -34,6 +34,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
     private const string SuccessTextClass = "bench-text--success";
     private const string RefusalTextClass = "bench-text--refusal";
     private const string ChoiceToggleClass = "menu-toggle";
+    private const string ReadyButtonClass = "bench-button--ready";
+    private const string IdeaButtonClass = "bench-button--idea";
     private const string RowClass = "bench-row";
     private const string RowHeaderClass = "bench-row__header";
 
@@ -114,7 +116,20 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     public void HideInteractionOption() => CreatureBarOverlay.HidePrompt(transform);
 
-    private void OnDisable() => CreatureBarOverlay.HidePrompt(transform);
+    private void OnEnable() => PartyLessons.ToolsChanged += OnToolsChanged;
+
+    private void OnDisable()
+    {
+        PartyLessons.ToolsChanged -= OnToolsChanged;
+        CreatureBarOverlay.HidePrompt(transform);
+    }
+
+    // The menu offers the party's ideas and the screen lists them; any player may have had or used one. Other screens
+    // keep what is being chosen there.
+    private void OnToolsChanged()
+    {
+        if (inUse && screens[^1] is BenchMenu or ToolCreateScreen) Redraw();
+    }
 
     public void Interact(GameObject player)
     {
@@ -183,7 +198,8 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
 
     #region Menus
 
-    // While a storm is coming, "All ready", apart below Quit, says the local player is ready for it (and leaves the
+    // While the party has ideas for tools it has not made (PartyLessons), "Create new tools" is apart below Quit.
+    // While a storm is coming, "All ready", beside it, says the local player is ready for it (and leaves the
     // bench): once every player is, it comes in a few seconds (VillageStorms.ReadyUp).
     private BenchMenu MainMenu()
     {
@@ -192,13 +208,13 @@ public class AlchemyBenchUI : MonoBehaviour, I_Interactable
                 .Opens("Craft Minion", () => new MinionCraftScreen(this))
                 .Does("Quit", QuitAlchemyUI);
 
-        BenchMenu menu = new BenchMenu(this, "Manage minions or abilities here at your alchemy station")
+        return new BenchMenu(this, "Manage minions or abilities here at your alchemy station")
             .Opens("Player", () => new PlayerUpgradeScreen(this))
             .Opens("Abilities", AbilityMenu)
             .Opens("Minions", MinionMenu)
-            .Does("Quit", QuitAlchemyUI);
-        if (VillageStorms.Instance != null && VillageStorms.Instance.CountingDown) menu.DoesApart("All ready", ReadyForStorm);
-        return menu;
+            .Does("Quit", QuitAlchemyUI)
+            .DoesApart("All ready", ReadyForStorm, () => VillageStorms.Instance != null && VillageStorms.Instance.CountingDown, ReadyButtonClass)
+            .OpensApart("Create new tools", () => new ToolCreateScreen(this), () => PartyLessons.ToolsToMake().Count > 0, IdeaButtonClass);
     }
 
     private void ReadyForStorm()

@@ -20,21 +20,28 @@ public struct NotePlace : IEquatable<NotePlace>, INetworkSerializeByMemcpy
     public int Index;
     /// <summary>Which of the notes written for the place it is, from 0.</summary>
     public int Number;
+    /// <summary>A research note: all it gives is the idea for an alchemy tool. It lies there beside the others.</summary>
+    public bool Research;
 
     /// <summary>The first note of the first village, which a new party finds before it has fought its way anywhere.</summary>
-    public bool IsFirstOfGame => Kind == NotePlaceKind.Village && Index == 0 && Number == 0;
+    public bool IsFirstOfGame => !Research && Kind == NotePlaceKind.Village && Index == 0 && Number == 0;
 
-    /// <summary>The element it is about, of which it gives knowledge; None for the notes of a village or a boss arena.</summary>
-    public Element Element => Kind is NotePlaceKind.Room or NotePlaceKind.ElementVillage ? (Element)Index : Element.None;
+    /// <summary>The element it is about, of which it gives knowledge; None for the notes of a village or a boss arena, and for research notes.</summary>
+    public Element Element => !Research && Kind is NotePlaceKind.Room or NotePlaceKind.ElementVillage ? (Element)Index : Element.None;
+
+    /// <summary>The one research note that lies in no room or arena: in a village or by a path, wherever the world's seed puts it.</summary>
+    public static NotePlace StrayResearch => new() { Kind = NotePlaceKind.Village, Index = -1, Research = true };
+    /// <summary>The research note at this place.</summary>
+    public NotePlace AsResearch() => new() { Kind = Kind, Index = Index, Research = true };
 
     public static NotePlace Room(Element element) => new() { Kind = NotePlaceKind.Room, Index = (int)element };
     public static NotePlace ElementVillage(Element element) => new() { Kind = NotePlaceKind.ElementVillage, Index = (int)element };
     public static NotePlace BossArena(int village) => new() { Kind = NotePlaceKind.BossArena, Index = village };
     public static NotePlace Village(int village) => new() { Kind = NotePlaceKind.Village, Index = village };
 
-    public bool Equals(NotePlace other) => Kind == other.Kind && Index == other.Index && Number == other.Number;
+    public bool Equals(NotePlace other) => Kind == other.Kind && Index == other.Index && Number == other.Number && Research == other.Research;
     public override bool Equals(object other) => other is NotePlace place && Equals(place);
-    public override int GetHashCode() => ((((int)Kind * 397) ^ Index) * 397) ^ Number;
+    public override int GetHashCode() => ((((int)Kind * 397) ^ Index) * 397) ^ (Research ? -1 - Number : Number);
 }
 
 /// <summary>
@@ -48,10 +55,13 @@ public struct NoteLesson : INetworkSerializeByMemcpy
     public NotePlace Place;
     public AbilityCategory Category;
     public PartyImprovement Improvement;
+    /// <summary>A research note's: whether it gives the idea for a tool, and which.</summary>
+    public bool InspiresTool;
+    public AlchemyTool Tool;
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
-    public bool Teaches => TeachesByChance || GivesKnowledge;
+    public bool Teaches => TeachesByChance || GivesKnowledge || InspiresTool;
     private bool TeachesByChance => Category != AbilityCategory.None || Improvement != PartyImprovement.None;
     private bool GivesKnowledge => Place.Element != Element.None && Balance.ElementNoteKnowledge > 0;
 
@@ -77,6 +87,7 @@ public struct NoteLesson : INetworkSerializeByMemcpy
     /// <summary>What it taught, as the player reads it.</summary>
     public string Describe()
     {
+        if (InspiresTool) return $"This gives you an idea for a new tool: {GeneralFunctions.GetCleanEnumString(Tool)}! You can create it at any alchemy bench.";
         string taught = Category != AbilityCategory.None ? $"You can now craft {Category} abilities." : DescribeImprovement();
         if (!GivesKnowledge) return taught;
         string knowledge = $"You gained {Balance.ElementNoteKnowledge} {Place.Element} knowledge.";

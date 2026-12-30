@@ -128,14 +128,14 @@ public class WorldGenerator : NetworkBehaviour
     [SerializeField] private GameObject sealedDoorPrefab;
 
     [Header("Village centre")]
-    [Tooltip("Local prefab with an AlchemyBenchUI: the bench at the centre of every village, standing as the prefab is turned.")]
+    [Tooltip("Local prefab with an AlchemyBenchUI: the lab with the bench at the centre of every village, standing as the prefab is turned. Cottages and notes keep clear of it (Balance, House Ring Inset; NoteVillageCenter).")]
     [SerializeField] private GameObject benchPrefab;
-    [Tooltip("Local prefab: the sign by the bench that shows which way north is, the way storms are announced from (\"Storm from the north\"). It is turned so that its arrow points north (+z).")]
+    [Tooltip("Local prefab: the sign by the lab that shows which way north is, the way storms are announced from (\"Storm from the north\"). It is turned so that its arrow points north (+z).")]
     [SerializeField] private GameObject northSignPrefab;
     [Tooltip("Which way the sign's arrow points in the prefab, in degrees clockwise from its forward (blue axis) seen from above: 0 when the arrow points along forward, 90 along its right (red axis).")]
     [SerializeField, Range(-180f, 180f)] private float northSignArrowYaw;
     [Tooltip("Where the sign stands from the village centre, in metres (x east, z north).")]
-    [SerializeField] private Vector2 northSignOffset = new(0f, 3f);
+    [SerializeField] private Vector2 northSignOffset = new(7f, -4.5f);
     [Tooltip("The players' cabin in the scene, its root at its door and turned to look out of it, with what belongs to it (the players' spawn point among them) as its children. Every machine stands it in the first village's clearing, out where no path or gate leaves and as far from them as it can be, with its door towards the centre.")]
     [SerializeField] private Transform startCabin;
 
@@ -801,7 +801,7 @@ public class WorldGenerator : NetworkBehaviour
         }
     }
 
-    // What each machine places at the village centre itself: the alchemy bench, and the sign whose arrow points north.
+    // What each machine places at the village centre itself: the alchemy lab, and the sign whose arrow points north.
     private void PlaceVillageFurniture(VillageWorld world)
     {
         if (world.Layout.Index == 0) PlaceStartCabin(world);
@@ -874,16 +874,18 @@ public class WorldGenerator : NetworkBehaviour
     #region Notes
     private const float NoteSpacing = 2.5f;      // least distance between two notes, so their prompts never overlap
     private const float NoteChestClearance = 2f; // in a room, round its chest in the middle
-    private const float NoteVillageCenter = 6f;  // in a village, round the bench and the sign in the middle
+    private const float NoteVillageCenter = 9.5f; // in a village, round the lab and the sign in the middle
     private const float NoteWallClearance = 1f;
     private const int NoteTries = 30;
     private const int NoteSeedSalt = 0x4e07e5;
+    private const int StrayNoteSeedSalt = 0x57247;
 
     // What each machine places itself: the handwritten notes lying about the village (inside its cottages' ring; its own and
     // those of its paths' elements), its rooms (round their chests) and its boss arena (round the boss, out of its
     // pools). Scattered from the village's seed, they lie in the same places for everyone. On the flat test plane, only
     // the village's.
-    // Each may teach the party something (PartyLessons).
+    // Each may teach the party something (PartyLessons). In every room and boss arena there is a research note as well,
+    // and one more somewhere in the world (PlaceStrayResearch): one for each alchemy tool.
     private void PlaceNotes(VillageWorld world)
     {
         if (notePrefab == null) return;
@@ -896,9 +898,41 @@ public class WorldGenerator : NetworkBehaviour
         foreach (PathLayout path in village.Paths)
             ScatterNotes(world, BiomeFor(path.Element)?.VillageNotes, village.Center, NoteVillageCenter, villageReach, random, NotePlace.ElementVillage(path.Element), inVillage);
         if (world.Terrain == null) return;
+        string[] research = { Lore_SO.Current.SpentResearchNote }; // what it says is only known once it is read (LoreNote)
         foreach (PathLayout path in village.Paths)
-            ScatterNotes(world, BiomeFor(path.Element)?.Notes, path.RoomCenter, NoteChestClearance, shape.RoomSize * 0.5f - NoteWallClearance, random, NotePlace.Room(path.Element), new());
-        ScatterNotes(world, lore?.ArenaNotes, village.ArenaCenter, village.ArenaRadius * 0.3f, village.ArenaRadius - NoteWallClearance * 3f, random, NotePlace.BossArena(village.Index), new());
+        {
+            List<Vector3> inRoom = new();
+            ScatterNotes(world, BiomeFor(path.Element)?.Notes, path.RoomCenter, NoteChestClearance, shape.RoomSize * 0.5f - NoteWallClearance, random, NotePlace.Room(path.Element), inRoom);
+            ScatterNotes(world, research, path.RoomCenter, NoteChestClearance, shape.RoomSize * 0.5f - NoteWallClearance, random, NotePlace.Room(path.Element).AsResearch(), inRoom);
+        }
+        List<Vector3> inArena = new();
+        ScatterNotes(world, lore?.ArenaNotes, village.ArenaCenter, village.ArenaRadius * 0.3f, village.ArenaRadius - NoteWallClearance * 3f, random, NotePlace.BossArena(village.Index), inArena);
+        ScatterNotes(world, research, village.ArenaCenter, village.ArenaRadius * 0.3f, village.ArenaRadius - NoteWallClearance * 3f, random, NotePlace.BossArena(village.Index).AsResearch(), inArena);
+        PlaceStrayResearch(world, research, villageReach, random, inVillage);
+    }
+
+    // The one research note that lies in no room or arena. The world's seed picks among all its villages and paths; it is
+    // placed if this village, or one of its paths, is the one.
+    private void PlaceStrayResearch(VillageWorld world, string[] research, float villageReach, System.Random random, List<Vector3> inVillage)
+    {
+        VillageLayout village = world.Layout;
+        int pick = new System.Random(Layout.Seed ^ StrayNoteSeedSalt).Next(Layout.Villages.Count + WorldLayout.ElementCount);
+        if (pick < Layout.Villages.Count)
+        {
+            if (pick == village.Index) ScatterNotes(world, research, village.Center, NoteVillageCenter, villageReach, random, NotePlace.StrayResearch, inVillage);
+            return;
+        }
+        pick -= Layout.Villages.Count;
+        for (int v = 0; v < village.Index; v++) pick -= Layout.Villages[v].Paths.Count;
+        if (pick < 0 || pick >= village.Paths.Count) return;
+
+        // Somewhere along the path, out of its pools.
+        Vector3[] points = village.Paths[pick].Points;
+        List<Vector3> dry = new();
+        for (int i = points.Length / 4; i < points.Length * 9 / 10; i++)
+            if (FlatDistance(points[i], village.Center) > village.Radius && NoteSpotFree(world, points[i], new())) dry.Add(points[i]);
+        Vector3 spot = dry.Count > 0 ? dry[random.Next(dry.Count)] : points[^1]; // a path all pools: at the room's door
+        ScatterNotes(world, research, spot, 0f, 0.5f, random, NotePlace.StrayResearch, new());
     }
 
     // Notes on the ground between two distances from a centre, each at a seeded spot apart from the others (those
