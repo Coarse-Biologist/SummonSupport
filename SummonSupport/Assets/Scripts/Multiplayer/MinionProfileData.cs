@@ -27,6 +27,10 @@ public struct MinionProfileData : INetworkSerializable, IEquatable<MinionProfile
     /// <summary>Slot numbers and ids (GameCatalog) of the slotted abilities, which the minion casts.</summary>
     public int[] slotNumbers;
     public int[] slottedAbilities;
+    /// <summary>The crafting potential paid for it: one per CraftingPotential. Empty if it was never recorded (MinionStats.PotentialPaid).</summary>
+    public int[] potentialPaid;
+
+    private static readonly CraftingPotential[] Potentials = (CraftingPotential[])Enum.GetValues(typeof(CraftingPotential));
 
     public static MinionProfileData Read(MinionStats minion)
     {
@@ -43,7 +47,8 @@ public struct MinionProfileData : INetworkSerializable, IEquatable<MinionProfile
             affinities = ProfileElements.Select(e => (float)minion.GetBaseAffinity(e)).ToArray(),
             knownAbilities = abilityHandler.Abilities.Select(GameCatalog.IdOf).Where(i => i >= 0).ToArray(),
             slotNumbers = abilityHandler.SlottedAbilities.Where(s => GameCatalog.IdOf(s.ability) >= 0).Select(s => s.slot).ToArray(),
-            slottedAbilities = abilityHandler.SlottedAbilities.Select(s => GameCatalog.IdOf(s.ability)).Where(i => i >= 0).ToArray()
+            slottedAbilities = abilityHandler.SlottedAbilities.Select(s => GameCatalog.IdOf(s.ability)).Where(i => i >= 0).ToArray(),
+            potentialPaid = minion.PotentialPaid != null ? Potentials.Select(potential => minion.PotentialPaid[potential]).ToArray() : Array.Empty<int>()
         };
     }
 
@@ -62,6 +67,14 @@ public struct MinionProfileData : INetworkSerializable, IEquatable<MinionProfile
 
         if (bodyScale > 0) minionStats.SetBodyScale(bodyScale);
         if (!string.IsNullOrEmpty(name)) minionStats.SetName(name);
+
+        if (potentialPaid != null && potentialPaid.Length == Potentials.Length)
+        {
+            Dictionary<CraftingPotential, int> paid = new();
+            for (int i = 0; i < Potentials.Length; i++) paid[Potentials[i]] = potentialPaid[i];
+            minionStats.StartPotentialRecord();
+            minionStats.RecordPotentialPaid(paid);
+        }
 
         List<Ability> known = new();
         if (knownAbilities != null)
@@ -93,11 +106,13 @@ public struct MinionProfileData : INetworkSerializable, IEquatable<MinionProfile
             knownAbilities ??= Array.Empty<int>();
             slotNumbers ??= Array.Empty<int>();
             slottedAbilities ??= Array.Empty<int>();
+            potentialPaid ??= Array.Empty<int>();
         }
         serializer.SerializeValue(ref affinities);
         serializer.SerializeValue(ref knownAbilities);
         serializer.SerializeValue(ref slotNumbers);
         serializer.SerializeValue(ref slottedAbilities);
+        serializer.SerializeValue(ref potentialPaid);
     }
 
     public bool Equals(MinionProfileData other)
@@ -106,7 +121,8 @@ public struct MinionProfileData : INetworkSerializable, IEquatable<MinionProfile
             && healthRegeneration == other.healthRegeneration && powerRegeneration == other.powerRegeneration
             && bodyScale == other.bodyScale && name == other.name
             && SameValues(affinities, other.affinities) && SameValues(knownAbilities, other.knownAbilities)
-            && SameValues(slotNumbers, other.slotNumbers) && SameValues(slottedAbilities, other.slottedAbilities);
+            && SameValues(slotNumbers, other.slotNumbers) && SameValues(slottedAbilities, other.slottedAbilities)
+            && SameValues(potentialPaid, other.potentialPaid);
     }
 
     private static bool SameValues<TValue>(TValue[] a, TValue[] b)

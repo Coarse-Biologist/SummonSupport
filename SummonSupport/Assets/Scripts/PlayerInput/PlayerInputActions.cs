@@ -208,6 +208,15 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Formulas"",
+                    ""type"": ""Button"",
+                    ""id"": ""411230cf-21cd-4f88-a047-0c18381b8b16"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -540,6 +549,28 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""action"": ""MinionFollowPlayer"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""3f4b0c5c-4285-44c2-badf-fa5b65d6bf9f"",
+                    ""path"": ""<Keyboard>/r"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Formulas"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""334288e7-6285-4ecf-b80f-ff3989964ec5"",
+                    ""path"": ""<Gamepad>/dpad/left"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Formulas"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -589,6 +620,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Player_AbilityF = m_Player.FindAction("AbilityF", throwIfNotFound: true);
         m_Player_Interact = m_Player.FindAction("Interact", throwIfNotFound: true);
         m_Player_MinionFollowPlayer = m_Player.FindAction("MinionFollowPlayer", throwIfNotFound: true);
+        m_Player_Formulas = m_Player.FindAction("Formulas", throwIfNotFound: true);
     }
 
     ~@PlayerInputActions()
@@ -682,6 +714,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_AbilityF;
     private readonly InputAction m_Player_Interact;
     private readonly InputAction m_Player_MinionFollowPlayer;
+    private readonly InputAction m_Player_Formulas;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -745,6 +778,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/MinionFollowPlayer".
         /// </summary>
         public InputAction @MinionFollowPlayer => m_Wrapper.m_Player_MinionFollowPlayer;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Formulas".
+        /// </summary>
+        public InputAction @Formulas => m_Wrapper.m_Player_Formulas;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -810,6 +847,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @MinionFollowPlayer.started += instance.OnMinionFollowPlayer;
             @MinionFollowPlayer.performed += instance.OnMinionFollowPlayer;
             @MinionFollowPlayer.canceled += instance.OnMinionFollowPlayer;
+            @Formulas.started += instance.OnFormulas;
+            @Formulas.performed += instance.OnFormulas;
+            @Formulas.canceled += instance.OnFormulas;
         }
 
         /// <summary>
@@ -860,6 +900,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @MinionFollowPlayer.started -= instance.OnMinionFollowPlayer;
             @MinionFollowPlayer.performed -= instance.OnMinionFollowPlayer;
             @MinionFollowPlayer.canceled -= instance.OnMinionFollowPlayer;
+            @Formulas.started -= instance.OnFormulas;
+            @Formulas.performed -= instance.OnFormulas;
+            @Formulas.canceled -= instance.OnFormulas;
         }
 
         /// <summary>
@@ -1017,5 +1060,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnMinionFollowPlayer(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Formulas" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnFormulas(InputAction.CallbackContext context);
     }
 }

@@ -30,6 +30,9 @@ GameObject:
   - component: {fileID: 1549572368035487864}
   - component: {fileID: 1119015334276549147}
   - component: {fileID: 3531801658912448857}
+  - component: {fileID: 4800720798216151270}
+  - component: {fileID: 2219716108430152938}
+  - component: {fileID: 9196821526325945521}
   m_Layer: 3
   m_Name: 3DPlayer
   m_TagString: Player
@@ -199,7 +202,6 @@ MonoBehaviour:
     value: 100
   - craftingPotential: 2
     value: 10
-  knownTools: 
 --- !u!114 &8215957815775318066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -637,6 +639,43 @@ MonoBehaviour:
   <CurrentXP>k__BackingField: 0
   <MaxXP>k__BackingField: 100
   <SkillPoints>k__BackingField: 1
+--- !u!114 &4800720798216151270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e3aa623df723374296e08981ac42ed5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerFormulas
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &2219716108430152938
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27cadbfc5b1768d44bf1359010f034b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FormulaOffers
+--- !u!114 &9196821526325945521
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07d934a271fb8e24e88a38f34b001169, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FormulaScreen
 --- !u!1 &7538319549239340809
 GameObject:
   m_ObjectHideFlags: 0

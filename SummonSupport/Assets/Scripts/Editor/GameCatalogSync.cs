@@ -7,11 +7,11 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 /// <summary>
-/// Keeps the GameCatalog holding every Ability and StatusEffects asset in the project, and gives each one an id.
+/// Keeps the GameCatalog holding every Ability, StatusEffects and Formula_SO asset in the project, and gives each one an id.
 ///
-/// Saves and network messages name abilities and status effects by id (see GameCatalog), so every asset needs one and
+/// Saves and network messages name abilities, status effects and Formulas by id (see GameCatalog), so every asset needs one and
 /// the catalog must list it for a build to find it. Runs:
-///  - after Ability or StatusEffects assets are created, duplicated, imported or deleted;
+///  - after such assets are created, duplicated, imported or deleted;
 ///  - before entering Play mode and before a build;
 ///  - from the menu: SummonSupport > Refresh Game Catalog.
 ///
@@ -63,7 +63,8 @@ public class GameCatalogSync : AssetPostprocessor, IPreprocessBuildWithReport
     {
         if (!path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase)) return false;
         Type type = AssetDatabase.GetMainAssetTypeAtPath(path);
-        return type != null && (typeof(Ability).IsAssignableFrom(type) || typeof(StatusEffects).IsAssignableFrom(type));
+        return type != null && (typeof(Ability).IsAssignableFrom(type) || typeof(StatusEffects).IsAssignableFrom(type)
+            || typeof(Formula_SO).IsAssignableFrom(type));
     }
 
     /// <summary>Returns how many ids and list entries changed.</summary>
@@ -78,7 +79,8 @@ public class GameCatalogSync : AssetPostprocessor, IPreprocessBuildWithReport
 
         SerializedObject serializedCatalog = new SerializedObject(catalog);
         int changes = SyncList<Ability>(serializedCatalog, "abilities", "nextAbilityId")
-                    + SyncList<StatusEffects>(serializedCatalog, "statusEffects", "nextStatusEffectId");
+                    + SyncList<StatusEffects>(serializedCatalog, "statusEffects", "nextStatusEffectId")
+                    + SyncList<Formula_SO>(serializedCatalog, "formulas", "nextFormulaId");
         if (changes == 0) return 0;
 
         serializedCatalog.ApplyModifiedPropertiesWithoutUndo();

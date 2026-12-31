@@ -41,9 +41,9 @@ public class AlchemyHandler : NetworkBehaviour
 
 
 
-    // Online crafting: what the local player paid for each minion it asked the host to spawn.
+    // Online crafting: what the local player pays for each minion it asked the host to spawn.
     private uint nextCraftRequestId;
-    private readonly Dictionary<uint, (Dictionary<CraftingPotential, int> potential, Element element)> pendingCrafts = new();
+    private readonly Dictionary<uint, (Dictionary<CraftingPotential, int> potential, Element element, float priceShare)> pendingCrafts = new();
     // Saved minions that the host is spawning for the local player; built from their profile instead of a craft.
     private readonly Dictionary<uint, MinionProfileData> pendingSavedMinions = new();
 
@@ -93,7 +93,8 @@ public class AlchemyHandler : NetworkBehaviour
             result = $"No minion crafted. It needs at least {PotentialStep} organ mass and {PotentialStep} core power.";
             return false;
         }
-        if (!AlchemyInventory.Local.CanAfford(combinedPotential))
+        float priceShare = FormulaHooks.CraftPriceShare();
+        if (!AlchemyInventory.Local.CanAfford(PriceOf(combinedPotential, priceShare)))
         {
             result = "No minion crafted. You do not have enough crafting potential for that combination.";
             return false;
@@ -103,14 +104,17 @@ public class AlchemyHandler : NetworkBehaviour
         // The potential is spent as the minion is built (UpgradeMinion), so ether its affinity cannot take is kept.
         if (NetworkSession.IsOnline)
         {
-            result = RequestNetworkCraft(combinedPotential, element, spawnPos);
+            result = RequestNetworkCraft(combinedPotential, element, spawnPos, priceShare);
+            FormulaHooks.Crafted();
             return true;
         }
 
         int knowledgeBefore = AlchemyInventory.Local.GetElementalKnowledge(element);
         craftedMinion = Instantiate(minionPrefab, spawnPos, Quaternion.identity);
         MinionStats minionStats = craftedMinion.GetComponent<MinionStats>();
-        MinionUpgrade built = UpgradeMinion(minionStats, combinedPotential, element);
+        minionStats.StartPotentialRecord();
+        MinionUpgrade built = UpgradeMinion(minionStats, combinedPotential, element, priceShare);
+        FormulaHooks.Crafted();
         AddActiveMinion(minionStats);
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.MinionsCrafted, 1);
         int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
@@ -143,10 +147,10 @@ public class AlchemyHandler : NetworkBehaviour
     /// Online: asks the host to spawn a minion that belongs to the local player. When it arrives, the minion is
     /// built from what the player paid (<see cref="CompleteNetworkCraft"/>), and the result is sent to everyone.
     /// </summary>
-    private string RequestNetworkCraft(Dictionary<CraftingPotential, int> combinedPotential, Element element, Vector3 spawnPos)
+    private string RequestNetworkCraft(Dictionary<CraftingPotential, int> combinedPotential, Element element, Vector3 spawnPos, float priceShare)
     {
         uint requestId = ++nextCraftRequestId;
-        pendingCrafts[requestId] = (new Dictionary<CraftingPotential, int>(combinedPotential), element);
+        pendingCrafts[requestId] = (new Dictionary<CraftingPotential, int>(combinedPotential), element, priceShare);
         RequestCraftMinionRpc(spawnPos, requestId);
 
         int knowledgeGain = AlchemyInventory.Local.GainKnowledge(element, combinedPotential);
@@ -184,16 +188,28 @@ public class AlchemyHandler : NetworkBehaviour
         if (!pendingCrafts.TryGetValue(requestId, out var craft)) return;
         pendingCrafts.Remove(requestId);
 
-        UpgradeMinion(minionStats, craft.potential, craft.element);
+        minionStats.StartPotentialRecord();
+        UpgradeMinion(minionStats, craft.potential, craft.element, craft.priceShare);
         AddActiveMinion(minionStats);
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.MinionsCrafted, 1);
         if (FloatingInfoHandler.Instance != null) FloatingInfoHandler.Instance.DisplayGoldenLetters($"{minionStats.Name} has been crafted!", 2f);
     }
 
     /// <summary>
-    /// What recycling the minion gives back: a share (RecycleExchangeRate) of what crafting added on top of a fresh minion.
+    /// What recycling the minion gives back: a share of the potential paid for it, RecycleExchangeRate plus what Formulas add,
+    /// and never more than all of it.
     /// </summary>
     public static Dictionary<CraftingPotential, int> RecycleReturn(MinionStats minionStats)
+    {
+        float share = Mathf.Min(1f, RecycleExchangeRate + FormulaHooks.RecycleBonus());
+        Dictionary<CraftingPotential, int> given = new();
+        foreach (KeyValuePair<CraftingPotential, int> paid in minionStats.PotentialPaid ?? EstimatePotentialPaid(minionStats))
+            given[paid.Key] = (int)(paid.Value * share);
+        return given;
+    }
+
+    // For minions nobody recorded the price of (starting minions, and those of older saves): what crafting added on top of a fresh minion.
+    private static Dictionary<CraftingPotential, int> EstimatePotentialPaid(MinionStats minionStats)
     {
         MinionStats fresh = Instance != null && Instance.minionPrefab != null ? Instance.minionPrefab.GetComponent<MinionStats>() : null;
         float minionPower = Mathf.Max(0f, minionStats.MaxPower - (fresh != null ? fresh.MaxPower : 100f));
@@ -201,9 +217,9 @@ public class AlchemyHandler : NetworkBehaviour
         float minionAffinity = Mathf.Max(0, GetCombinedElementValues(minionStats));
         return new()
         {
-            { CraftingPotential.OrganMass, (int)(minionHP * RecycleExchangeRate) },
-            { CraftingPotential.CorePower, (int)(minionPower * RecycleExchangeRate) }, //This should all scale in a more satosfying way
-            { CraftingPotential.EtherDensity, (int)(minionAffinity * RecycleExchangeRate) },
+            { CraftingPotential.OrganMass, (int)minionHP },
+            { CraftingPotential.CorePower, (int)minionPower },
+            { CraftingPotential.EtherDensity, (int)minionAffinity },
         };
     }
 
@@ -244,8 +260,6 @@ public class AlchemyHandler : NetworkBehaviour
     private int HandleOrganUse(MinionStats stats, int value)
     {
         int healthUpgrade = 0;
-        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.OrganMass, -value);
-
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.OrganMassUsed, value);
         healthUpgrade += Mathf.RoundToInt(value * HealthScalar);
         stats.ChangeAttribute(AttributeType.MaxHitpoints, healthUpgrade);
@@ -267,7 +281,6 @@ public class AlchemyHandler : NetworkBehaviour
         int powerUpgrade = Mathf.RoundToInt(value * PowerScalar);
 
         EventDeclarer.RepeatableQuestCompleted?.Invoke(Quest.RepeatableAccomplishments.CorePowerUsed, value); //#TODO this should be elswehere
-        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.CorePower, -value);
         stats.ChangeAttribute(AttributeType.MaxPower, powerUpgrade);
         stats.ChangeHealthRegeneration(powerUpgrade / (float)ManaToRegenRatio);
 
@@ -305,7 +318,6 @@ public class AlchemyHandler : NetworkBehaviour
         int moddedValue = EtherAffinityGain(value, AlchemyInventory.Local.GetElementalKnowledge(element));
         int surplus = stats.ChangeAffinity(element, moddedValue);
         AlchemyInventory.Local.IncrementElementalKnowledge(element, (int)(Balance.CraftingKnowledgeRate * value));
-        AlchemyInventory.Local.AlterCraftingPotential(CraftingPotential.EtherDensity, -value);
 
         return moddedValue - surplus;
     }
@@ -334,14 +346,16 @@ public class AlchemyHandler : NetworkBehaviour
                 : $"{name} was not upgraded. Add ingredients first.";
             return false;
         }
-        if (!AlchemyInventory.Local.CanAfford(potential))
+        float priceShare = FormulaHooks.CraftPriceShare();
+        if (!AlchemyInventory.Local.CanAfford(PriceOf(potential, priceShare)))
         {
             result = $"{name} was not upgraded. You do not have enough crafting potential for that combination.";
             return false;
         }
 
         bool wasGreater = minionStats.IsGreaterForm;
-        MinionUpgrade upgrade = UpgradeMinion(minionStats, potential, element);
+        MinionUpgrade upgrade = UpgradeMinion(minionStats, potential, element, priceShare);
+        FormulaHooks.Crafted();
         List<string> gains = new();
         if (upgrade.Health > 0) gains.Add($"+{upgrade.Health} health");
         if (upgrade.Power > 0) gains.Add($"+{upgrade.Power} power");
@@ -370,12 +384,22 @@ public class AlchemyHandler : NetworkBehaviour
         }
     }
 
-    /// <summary>Builds a minion up with crafting potential, spending it from the local player's inventory.</summary>
-    public MinionUpgrade UpgradeMinion(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element)
+    /// <summary>What an amount of crafting potential costs at this share of its price (FormulaHooks.CraftPriceShare), rounded up.</summary>
+    public static int PriceOf(int amount, float priceShare) => Mathf.CeilToInt(amount * priceShare);
+
+    private static Dictionary<CraftingPotential, int> PriceOf(Dictionary<CraftingPotential, int> potential, float priceShare) =>
+        potential.ToDictionary(entry => entry.Key, entry => PriceOf(entry.Value, priceShare));
+
+    // Builds a minion up with crafting potential, and takes the price of what it used from the local player's inventory.
+    private MinionUpgrade UpgradeMinion(MinionStats minionStats, Dictionary<CraftingPotential, int> potentialUsed, Element element, float priceShare)
     {
         int health = HandleOrganUse(minionStats, potentialUsed[CraftingPotential.OrganMass]);
         int power = HandleCoreUse(minionStats, potentialUsed[CraftingPotential.CorePower]);
         int affinity = HandleEtherUse(minionStats, potentialUsed[CraftingPotential.EtherDensity], element, out int etherUsed);
+
+        Dictionary<CraftingPotential, int> price = PriceOf(new Dictionary<CraftingPotential, int>(potentialUsed) { [CraftingPotential.EtherDensity] = etherUsed }, priceShare);
+        foreach (KeyValuePair<CraftingPotential, int> part in price) AlchemyInventory.Local.AlterCraftingPotential(part.Key, -part.Value);
+        minionStats.RecordPotentialPaid(price);
 
         minionStats.RestoreResources();
         AddAbilitiesToCraftedMinion(minionStats);
@@ -383,6 +407,11 @@ public class AlchemyHandler : NetworkBehaviour
         return new MinionUpgrade(health, power, affinity, etherUsed);
     }
     #region Concocting and combining abilities
+    /// <summary>The core power the local player pays to learn the ability now.</summary>
+    public static int LearnPrice(Ability ability) => PriceOf(Ability.GetCoreCraftingCost(ability), FormulaHooks.CraftPriceShare());
+    /// <summary>The core power the local player pays to combine the two abilities now.</summary>
+    public static int CombinePrice(Ability first, Ability second) => PriceOf(CombinedAbility.GetConcoctPrice(first, second), FormulaHooks.CraftPriceShare());
+
     /// <summary>Teaches the local player an ability for its core power crafting cost. Returns whether it did, and what happened.</summary>
     public static bool ConcoctAbility(Ability ability, out string result)
     {
@@ -397,7 +426,7 @@ public class AlchemyHandler : NetworkBehaviour
             return false;
         }
 
-        int price = Ability.GetCoreCraftingCost(ability);
+        int price = LearnPrice(ability);
         int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
         if (!AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price))
         {
@@ -407,6 +436,7 @@ public class AlchemyHandler : NetworkBehaviour
 
         // Minions don't learn here: on the Slot screen a minion can use any ability of an element it has enough
         // affinity in (CreatureAbilityHandler.CanSlot).
+        FormulaHooks.Crafted();
         EventDeclarer.PlayerLearnedAbility?.Invoke(ability);
         result = $"You learned {ability.Name} for {price} core power. {corePower - price} left. Place it in a slot under Set Slot.";
         return true;
@@ -426,7 +456,7 @@ public class AlchemyHandler : NetworkBehaviour
             return false;
         }
 
-        int price = CombinedAbility.GetConcoctPrice(first, second);
+        int price = CombinePrice(first, second);
         int corePower = AlchemyInventory.Local.GetCraftingPotential(CraftingPotential.CorePower);
         if (!AlchemyInventory.Local.TrySpend(CraftingPotential.CorePower, price))
         {
@@ -434,6 +464,7 @@ public class AlchemyHandler : NetworkBehaviour
             return false;
         }
 
+        FormulaHooks.Crafted();
         EventDeclarer.PlayerLearnedAbility?.Invoke(combo);
         result = $"You have combined them into {combo.Name} for {price} core power! Place it in a slot under Set Slot.";
         return true;

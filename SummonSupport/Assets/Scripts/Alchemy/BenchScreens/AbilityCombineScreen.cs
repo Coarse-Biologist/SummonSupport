@@ -75,7 +75,7 @@ public class AbilityCombineScreen : BenchScreen
             return;
         }
 
-        int price = CombinedAbility.GetConcoctPrice(comboFirst, comboSecond);
+        int price = AlchemyHandler.CombinePrice(comboFirst, comboSecond);
         string preview = combo.DisplayAbilityInfo();
         preview += $"\n\nYour cast cost: {Player.GetModifiedCost(combo):0.#} power. Cooldown: {Player.GetCooldownDuration(combo):0.#} seconds.";
         preview += Player.Abilities.Contains(combo)

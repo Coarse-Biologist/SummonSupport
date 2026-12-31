@@ -152,6 +152,25 @@ MonoBehaviour:
   stormPathShare: 0.5
   returnTripCreatures: 4
   pathRoamStride: 15
+  formulaProgress:
+  - 0.25
+  - 0.5
+  - 1
+  formulaStartingProgress: 0.75
+  formulaCards: 3
+  formulaRarityWeights:
+  - 65
+  - 27
+  - 8
+  formulaEpicWeightPerMiss: 3
+  formulaBossRarityScale: 2
+  formulaRoomElementWeight: 3
+  formulaElementAffinity: 30
+  formulaOwnElementWeight: 1.5
+  formulaDeclineCore:
+  - 20
+  - 40
+  - 80
   noteAbilityChances:
   - 0.2
   - 0.2

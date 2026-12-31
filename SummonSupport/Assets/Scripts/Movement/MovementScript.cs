@@ -78,7 +78,7 @@ public class MovementScript : MonoBehaviour
     {
         float value = GetBaseMovementAttribute(attribute);
         LivingBeing being = GetLivingBeing();
-        if (being != null) value += being.Modifiers.Sum(StatKey.Movement(attribute));
+        if (being != null) value = being.Modifiers.Apply(StatKey.Movement(attribute), value);
         return Mathf.Max(value, 0);
     }
 

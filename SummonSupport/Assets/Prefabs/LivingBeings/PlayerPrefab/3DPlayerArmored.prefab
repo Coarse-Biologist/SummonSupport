@@ -21,6 +21,9 @@ GameObject:
   - component: {fileID: 1259026463883460064}
   - component: {fileID: 5094339020759155991}
   - component: {fileID: 266797446871986205}
+  - component: {fileID: 8502286676410613619}
+  - component: {fileID: 4094741535967414576}
+  - component: {fileID: 7935122211177831180}
   m_Layer: 3
   m_Name: 3DPlayerArmored
   m_TagString: Player
@@ -137,7 +140,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e959c2ee0da79214a833f2b04de5f78c, type: 2}
   - {fileID: 11400000, guid: 2c411350804b90246b5fcb0c56b66a2c, type: 2}
   <SlottedAbilities>k__BackingField: []
-  currentAnimation: 
 --- !u!114 &5469552160048565923
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -302,6 +304,43 @@ MonoBehaviour:
   <CurrentXP>k__BackingField: 0
   <MaxXP>k__BackingField: 100
   <SkillPoints>k__BackingField: 1
+--- !u!114 &8502286676410613619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e3aa623df723374296e08981ac42ed5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerFormulas
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &4094741535967414576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27cadbfc5b1768d44bf1359010f034b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FormulaOffers
+--- !u!114 &7935122211177831180
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5369172574488311089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07d934a271fb8e24e88a38f34b001169, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FormulaScreen
 --- !u!1 &7538319549239340809
 GameObject:
   m_ObjectHideFlags: 0

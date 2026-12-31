@@ -24,6 +24,11 @@ public struct AbilityCastData : INetworkSerializeByMemcpy
     public Quaternion aimRotation;
     /// <summary>For toggled abilities (beams): whether the ability is on after this cast.</summary>
     public bool toggledOn;
+    /// <summary>
+    /// The share of its cost the owner paid (FormulaHooks.CastPriceShare). The host takes the owner's word for it, because
+    /// only the owner's machine counts its casts.
+    /// </summary>
+    public float priceShare;
     /// <summary>Counts up with each cast its owner sends, so the owner can tell which casts the host has handled.</summary>
     public uint sequence;
 

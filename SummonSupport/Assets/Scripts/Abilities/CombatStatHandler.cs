@@ -73,7 +73,11 @@ public static class CombatStatHandler
 
         ApplyDamageOverTime(context);
 
-        if (Heals(context.Target, context.HealOverTimeResource)) ApplyOverTime(context, context.HealOverTimeResource, context.HealOverTime);
+        if (context.HealOverTime > 0 && Heals(context.Target, context.HealOverTimeResource))
+        {
+            FormulaHooks.Healed(context.Caster, context.Target, context.HealOverTimeResource, context.HealOverTime, context.Duration);
+            ApplyOverTime(context, context.HealOverTimeResource, context.HealOverTime);
+        }
 
         ApplyDamage(context, effectPackage.Damage, effectPackage.SpecialAbilityAttribute);
 
@@ -140,6 +144,9 @@ public static class CombatStatHandler
                 context.Heal *= healingLearned;
                 context.HealOverTime *= healingLearned;
             }
+            float formulas = FormulaHooks.DamageDealtScale(caster, target);
+            context.Damage *= formulas;
+            context.DamageOverTime *= formulas;
         }
         return context;
     }
@@ -181,8 +188,10 @@ public static class CombatStatHandler
             return harm;
         }
 
+        harm = FormulaHooks.HarmLeft(context.Target, harm);
         float dealt = TakeDamage(context.Target, context.Ability.PhysicalType, harm);
         HitDealt?.Invoke(context.Caster, context.Target, dealt);
+        FormulaHooks.HitTaken(context.Target, context.Caster);
         // Syphon gives the caster what was actually taken from the target.
         if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon && context.Caster != null && !context.Caster.Dead)
             Restore(context.Caster, AttributeType.CurrentHitpoints, dealt);
@@ -203,6 +212,7 @@ public static class CombatStatHandler
     private static float ApplyHeal(EffectContext context)
     {
         if (context.Heal <= 0 || !Heals(context.Target, context.HealResource)) return 0;
+        FormulaHooks.Healed(context.Caster, context.Target, context.HealResource, context.Heal, 0f);
         return Restore(context.Target, context.HealResource, context.Heal);
     }
 

@@ -31,9 +31,9 @@ public abstract class LivingBeing : MonoBehaviour
     [field: SerializeField] public float HealthRegeneration { get; private set; } = 1;
     [field: SerializeField] public float PowerRegeneration { get; private set; } = 1;
     /// <summary>Health regeneration right now: the base plus temporary changes such as heal or damage over time.</summary>
-    public float TotalHealthRegeneration => HealthRegeneration + Modifiers.Sum(StatKey.Regeneration(AttributeType.CurrentHitpoints));
+    public float TotalHealthRegeneration => Modifiers.Apply(StatKey.Regeneration(AttributeType.CurrentHitpoints), HealthRegeneration);
     /// <summary>Power regeneration right now: the base plus temporary changes such as a beam's drain.</summary>
-    public float TotalPowerRegeneration => PowerRegeneration + Modifiers.Sum(StatKey.Regeneration(AttributeType.CurrentPower));
+    public float TotalPowerRegeneration => Modifiers.Apply(StatKey.Regeneration(AttributeType.CurrentPower), PowerRegeneration);
 
 
 
@@ -185,7 +185,7 @@ public abstract class LivingBeing : MonoBehaviour
     public float GetAffinityValue(Element element)
     {
         if (element == Element.None) return 0;
-        return Mathf.Min(BaseValue(affinities, (int)element) + Modifiers.Sum(StatKey.Affinity(element)), MaxAffinity);
+        return Mathf.Min(Modifiers.Apply(StatKey.Affinity(element), BaseValue(affinities, (int)element)), MaxAffinity);
     }
 
     /// <summary>Above this affinity a being thrives on the element: hits of it heal the being, and so do pools of it.</summary>
@@ -234,7 +234,7 @@ public abstract class LivingBeing : MonoBehaviour
     public float GetPhysicalResistance(PhysicalType physicalType)
     {
         if (physicalType == PhysicalType.None) return 0;
-        return Mathf.Min(BaseValue(physicalResistances, (int)physicalType) + Modifiers.Sum(StatKey.Physical(physicalType)), MaxAffinity);
+        return Mathf.Min(Modifiers.Apply(StatKey.Physical(physicalType), BaseValue(physicalResistances, (int)physicalType)), MaxAffinity);
     }
 
     /// <summary>The resistance without temporary changes: what is saved and shared.</summary>
@@ -332,7 +332,7 @@ public abstract class LivingBeing : MonoBehaviour
     public float GetAttribute(AttributeType attribute)
     {
         float value = GetBaseAttribute(attribute);
-        if (IsModifiable(attribute)) value = Math.Max(0, value + Modifiers.Sum(StatKey.Attribute(attribute)));
+        if (IsModifiable(attribute)) value = Math.Max(0, Modifiers.Apply(StatKey.Attribute(attribute), value));
         return value;
     }
 

@@ -28,6 +28,7 @@
             <ui:ProgressBar value="66" name="XP_Bar" class="Xpbar" style="height: 10%;" />
         </ui:VisualElement>
         <ui:Label name="StormCountdownLabel" picking-mode="Ignore" style="position: absolute; top: 2%; left: 30%; right: 30%; display: none; -unity-font-definition: url(&quot;project://database/Assets/UI/Fonts/Jersey10Science-Regular.ttf?fileID=12800000&amp;guid=3bf54017e8857c1428c5b414e1701729&amp;type=3#Jersey10Science-Regular&quot;); font-size: 22px; color: rgba(200, 200, 200, 0.75); -unity-text-align: upper-center;" />
+        <ui:Label name="FormulaPrompt" picking-mode="Ignore" class="formula-prompt hud-bars" style="display: none;" />
         <ui:VisualElement name="BossBar" class="hud-bars" picking-mode="Ignore" style="position: absolute; top: 2%; left: 34%; right: 34%; display: none; flex-direction: column; align-items: stretch;">
             <ui:VisualElement name="BossBarFrame" picking-mode="Ignore" style="height: 16px; background-color: rgba(16, 7, 5, 0.88); border-left-width: 2px; border-right-width: 2px; border-top-width: 2px; border-bottom-width: 2px; border-left-color: rgb(156, 116, 62); border-right-color: rgb(156, 116, 62); border-top-color: rgb(196, 152, 84); border-bottom-color: rgb(110, 80, 42); border-top-left-radius: 3px; border-top-right-radius: 3px; border-bottom-left-radius: 3px; border-bottom-right-radius: 3px; overflow: hidden;">
                 <ui:VisualElement name="BossBarTrail" picking-mode="Ignore" style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background-color: rgb(236, 204, 132);" />
@@ -57,6 +58,14 @@
         <ui:Button text="Quit" name="Quit" class="button" style="border-top-width: 3px; border-right-width: 3px; border-bottom-width: 3px; border-left-width: 3px; border-top-left-radius: 5px; border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-bottom-left-radius: 5px; font-size: 30px; color: rgb(255, 255, 255); -unity-font-definition: url(&quot;project://database/Assets/UI/UI%20Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss?fileID=2230732570650464555&amp;guid=afa248b5ec2977e4bac9880336ecce84&amp;type=3#NotInter-Regular&quot;); -unity-font-style: bold; height: auto;" />
     </ui:VisualElement>
     <ui:Label name="TutorialHint" picking-mode="Ignore" style="display: none; position: absolute; top: 9%; left: 25%; right: 25%; -unity-font-definition: url(&quot;project://database/Assets/UI/Fonts/Jersey10Science-Regular.ttf?fileID=12800000&amp;guid=3bf54017e8857c1428c5b414e1701729&amp;type=3#Jersey10Science-Regular&quot;); font-size: 28px; color: rgb(236, 226, 200); -unity-text-align: middle-center; white-space: normal; -unity-text-outline-width: 1px; -unity-text-outline-color: rgb(12, 8, 6);" />
+    <ui:VisualElement name="FormulaOverlay" class="formula-overlay" style="display: none;">
+        <ui:Label name="FormulaHeading" class="formula-overlay__heading" picking-mode="Ignore" />
+        <ui:VisualElement name="FormulaCards" class="formula-overlay__cards" />
+        <ui:VisualElement class="formula-overlay__actions">
+            <ui:Button name="FormulaDecline" class="menu-button formula-overlay__action" />
+            <ui:Button name="FormulaLater" text="Decide later" class="menu-button formula-overlay__action" />
+        </ui:VisualElement>
+    </ui:VisualElement>
     <ui:VisualElement name="DialogueOverlay" class="dialogue-overlay" style="display: none;">
         <ui:VisualElement name="DialogueBox" class="panel dialogue-box">
             <ui:Label name="DialogueSpeaker" class="panel__title" picking-mode="Ignore" />

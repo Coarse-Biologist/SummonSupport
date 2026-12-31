@@ -312,6 +312,30 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(1)] private float pathRoamStride = 15f;
     #endregion
 
+    #region Formulas
+    [Header("Formulas: offers (each player gets their own)")]
+    [Tooltip("How much of an offer each storm, elemental room and boss brings. The player gets one whenever it adds up to 1.")]
+    [SerializeField, Min(0), NamedByEnum(typeof(FormulaSource))] private float[] formulaProgress = { 0.25f, 0.5f, 1f };
+    [Tooltip("How much of the first offer a new character starts with.")]
+    [SerializeField, Range(0, 1)] private float formulaStartingProgress = 0.75f;
+    [Tooltip("Cards in an offer, of which the player takes one.")]
+    [SerializeField, Min(1)] private int formulaCards = 3;
+    [Tooltip("How likely each rarity is beside the others.")]
+    [SerializeField, Min(0), NamedByEnum(typeof(FormulaRarity))] private float[] formulaRarityWeights = { 65f, 27f, 8f };
+    [Tooltip("Added to the weight of Epic for each offer in a row that had no Epic card.")]
+    [SerializeField, Min(0)] private float formulaEpicWeightPerMiss = 3f;
+    [Tooltip("How many times likelier Rare and Epic cards are after a boss.")]
+    [SerializeField, Min(1)] private float formulaBossRarityScale = 2f;
+    [Tooltip("How many times likelier a Formula of the room's element is in an offer from an elemental room.")]
+    [SerializeField, Min(0)] private float formulaRoomElementWeight = 3f;
+    [Tooltip("The player's affinity in a Formula's element from which it counts as fitting them.")]
+    [SerializeField, Min(0)] private int formulaElementAffinity = 30;
+    [Tooltip("How many times likelier a Formula of such an element is.")]
+    [SerializeField, Min(0)] private float formulaOwnElementWeight = 1.5f;
+    [Tooltip("Core power for each card of an offer that is declined, by rarity.")]
+    [SerializeField, Min(0), NamedByEnum(typeof(FormulaRarity))] private int[] formulaDeclineCore = { 20, 40, 80 };
+    #endregion
+
     #region Notes: what they teach
     [Header("Notes: chance to teach (each note rolls once per game; the rest are only lore)")]
     [Tooltip("Chance that a note teaches the party a new kind of ability, by where it lies (0.2 = 20%). " +
@@ -759,6 +783,23 @@ public class BalanceSettings_SO : ScriptableObject
     public float RoomLootStrength => roomLootStrength;
     public int RoomUpgrades => roomUpgrades;
     public int RoomAbilityMods => roomAbilityMods;
+
+    /// <summary>How much of an offer of Formulas the source brings.</summary>
+    public float FormulaProgress(FormulaSource source) => formulaProgress[(int)source];
+    public float FormulaStartingProgress => formulaStartingProgress;
+    public int FormulaCards => formulaCards;
+    /// <summary>How likely the rarity is beside the others, for a card of an offer.</summary>
+    /// <param name="drawsWithoutEpic">Offers in a row before this one that had no Epic card.</param>
+    public float FormulaRarityWeight(FormulaRarity rarity, FormulaSource source, int drawsWithoutEpic)
+    {
+        float weight = formulaRarityWeights[(int)rarity];
+        if (rarity == FormulaRarity.Epic) weight += formulaEpicWeightPerMiss * drawsWithoutEpic;
+        return rarity != FormulaRarity.Common && source == FormulaSource.Boss ? weight * formulaBossRarityScale : weight;
+    }
+    public float FormulaRoomElementWeight => formulaRoomElementWeight;
+    public int FormulaElementAffinity => formulaElementAffinity;
+    public float FormulaOwnElementWeight => formulaOwnElementWeight;
+    public int FormulaDeclineCore(FormulaRarity rarity) => formulaDeclineCore[(int)rarity];
 
     /// <summary>Chance that a note in such a place teaches a kind of ability.</summary>
     public float NoteAbilityChance(NotePlaceKind place) => noteAbilityChances[(int)place];

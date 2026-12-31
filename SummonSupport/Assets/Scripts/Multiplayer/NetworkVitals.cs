@@ -1,3 +1,4 @@
+using System;
 using Unity.Netcode;
 
 public struct NetworkVitals : INetworkSerializeByMemcpy
@@ -21,10 +22,27 @@ public struct NetworkPower : INetworkSerializeByMemcpy
 }
 
 /// <summary>
-/// The totals of a player's temporary changes (buffs, debuffs, slows) as the host has them. Effects on players are
-/// applied on the host only, so the owner mirrors these to show the right maximums and to move at the right speed.
+/// The totals of a player's temporary changes (buffs, debuffs, slows, Formulas) as the host has them. Effects on players
+/// are applied on the host only, so the owner mirrors these to show the right maximums and to move at the right speed.
 /// </summary>
 public struct NetworkModifierTotals : INetworkSerializeByMemcpy
+{
+    /// <summary>The fixed amounts (StatModifiers.Sum).</summary>
+    public NetworkStatTotals amounts;
+    /// <summary>The percentages, as shares (StatModifiers.Percent).</summary>
+    public NetworkStatTotals percents;
+
+    public static NetworkModifierTotals Read(StatModifiers modifiers) => new()
+    {
+        amounts = NetworkStatTotals.Read(modifiers.Sum),
+        percents = NetworkStatTotals.Read(modifiers.Percent),
+    };
+
+    public bool SameAs(NetworkModifierTotals other) => amounts.SameAs(other.amounts) && percents.SameAs(other.percents);
+}
+
+/// <summary>One number for each stat of a player that its owner mirrors from the host.</summary>
+public struct NetworkStatTotals : INetworkSerializeByMemcpy
 {
     public float maxHitpoints;
     public float maxPower;
@@ -35,36 +53,45 @@ public struct NetworkModifierTotals : INetworkSerializeByMemcpy
     public float dashDuration;
     public float dashCooldown;
 
-    public static readonly MovementAttributes[] Movement =
+    /// <summary>The stats that are mirrored.</summary>
+    public static readonly StatKey[] Keys =
     {
-        MovementAttributes.Weight, MovementAttributes.AttackSpeed, MovementAttributes.MovementSpeed,
-        MovementAttributes.DashBoost, MovementAttributes.DashDuration, MovementAttributes.DashCooldown,
+        StatKey.Attribute(AttributeType.MaxHitpoints), StatKey.Attribute(AttributeType.MaxPower),
+        StatKey.Movement(MovementAttributes.Weight), StatKey.Movement(MovementAttributes.AttackSpeed),
+        StatKey.Movement(MovementAttributes.MovementSpeed), StatKey.Movement(MovementAttributes.DashBoost),
+        StatKey.Movement(MovementAttributes.DashDuration), StatKey.Movement(MovementAttributes.DashCooldown),
     };
 
-    public float GetMovement(MovementAttributes attribute) => attribute switch
+    /// <summary>The number of the stat at this place in <see cref="Keys"/>.</summary>
+    public float this[int index] => index switch
     {
-        MovementAttributes.Weight => weight,
-        MovementAttributes.AttackSpeed => attackSpeed,
-        MovementAttributes.MovementSpeed => movementSpeed,
-        MovementAttributes.DashBoost => dashBoost,
-        MovementAttributes.DashDuration => dashDuration,
-        MovementAttributes.DashCooldown => dashCooldown,
+        0 => maxHitpoints,
+        1 => maxPower,
+        2 => weight,
+        3 => attackSpeed,
+        4 => movementSpeed,
+        5 => dashBoost,
+        6 => dashDuration,
+        7 => dashCooldown,
         _ => 0f,
     };
 
-    public static NetworkModifierTotals Read(StatModifiers modifiers) => new()
+    public static NetworkStatTotals Read(Func<StatKey, float> total) => new()
     {
-        maxHitpoints = modifiers.Sum(StatKey.Attribute(AttributeType.MaxHitpoints)),
-        maxPower = modifiers.Sum(StatKey.Attribute(AttributeType.MaxPower)),
-        weight = modifiers.Sum(StatKey.Movement(MovementAttributes.Weight)),
-        attackSpeed = modifiers.Sum(StatKey.Movement(MovementAttributes.AttackSpeed)),
-        movementSpeed = modifiers.Sum(StatKey.Movement(MovementAttributes.MovementSpeed)),
-        dashBoost = modifiers.Sum(StatKey.Movement(MovementAttributes.DashBoost)),
-        dashDuration = modifiers.Sum(StatKey.Movement(MovementAttributes.DashDuration)),
-        dashCooldown = modifiers.Sum(StatKey.Movement(MovementAttributes.DashCooldown)),
+        maxHitpoints = total(Keys[0]),
+        maxPower = total(Keys[1]),
+        weight = total(Keys[2]),
+        attackSpeed = total(Keys[3]),
+        movementSpeed = total(Keys[4]),
+        dashBoost = total(Keys[5]),
+        dashDuration = total(Keys[6]),
+        dashCooldown = total(Keys[7]),
     };
 
-    public bool SameAs(NetworkModifierTotals other) =>
-        maxHitpoints == other.maxHitpoints && maxPower == other.maxPower && weight == other.weight && attackSpeed == other.attackSpeed
-        && movementSpeed == other.movementSpeed && dashBoost == other.dashBoost && dashDuration == other.dashDuration && dashCooldown == other.dashCooldown;
+    public bool SameAs(NetworkStatTotals other)
+    {
+        for (int i = 0; i < Keys.Length; i++)
+            if (this[i] != other[i]) return false;
+        return true;
+    }
 }

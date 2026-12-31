@@ -53,7 +53,7 @@ public abstract class CraftingPotentialScreen : BenchScreen
     {
         int available = AlchemyInventory.Local.GetCraftingPotential(potential);
         string potentialName = GeneralFunctions.GetCleanEnumString(potential);
-        if (selectedPotential[potential] + AlchemyHandler.PotentialStep > available)
+        if (AlchemyHandler.PriceOf(selectedPotential[potential] + AlchemyHandler.PotentialStep, FormulaHooks.CraftPriceShare()) > available)
         {
             Bench.ShowResult(false, $"No more {potentialName.ToLower()} to add. You have {available}, and it is added {AlchemyHandler.PotentialStep} at a time.");
             return;
@@ -66,6 +66,9 @@ public abstract class CraftingPotentialScreen : BenchScreen
     private void ShowSelection()
     {
         string element = selectedElement != Element.None ? selectedElement.ToString() : "none";
-        Bench.SetInstructionsText($"{Making} with {AlchemyHandler.PotentialText(selectedPotential)}. Element: {element}.");
+        string text = $"{Making} with {AlchemyHandler.PotentialText(selectedPotential)}. Element: {element}.";
+        float priceShare = FormulaHooks.CraftPriceShare();
+        if (priceShare < 1f) text += $"\nThis craft costs {100f * (1f - priceShare):0}% less.";
+        Bench.SetInstructionsText(text);
     }
 }

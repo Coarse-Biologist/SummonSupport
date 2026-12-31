@@ -294,6 +294,8 @@ public class BossStats : EnemyStats
         else if (stage >= 0 && previous < 0) Announce(definition.Challenge, $"{Name} rises to fight!");
         else if (stage > previous) Announce(definition.Stages[stage].Announcement, $"{Name}: {definition.Stages[stage].StageName}");
         FightChanged?.Invoke(this);
+        // Not for a player who joins after it was defeated.
+        if (stage == Defeated && previous >= 0) FormulaOffers.Earn(FormulaSource.Boss);
     }
 
     private static void Announce(string text, string fallback)

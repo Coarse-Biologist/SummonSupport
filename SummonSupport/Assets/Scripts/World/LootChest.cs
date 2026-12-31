@@ -107,6 +107,7 @@ public class LootChest : NetworkBehaviour, I_Interactable
         if (opened) return;
         ShowOpen(alreadyOpen: false);
         GrantRewards();
+        FormulaOffers.Earn(FormulaSource.Room, element);
     }
 
     private void ShowOpen(bool alreadyOpen)

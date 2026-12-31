@@ -1,6 +1,6 @@
 # Upgrades: meaningful randomness in each playthrough
 
-**Status: proposal. Nothing here is implemented.** Written 2026-12-28 for `Crew/Week3Main`; system section rewritten 2026-12-29. All numbers are starting points for playtests.
+**Status (2026-12-30): the first version is built**: the 15 bold Formulas and the 15 exploits, with offers, declining, saves and the pause menu page. See **What is built**, below. It replaces what the later sections proposed wherever the two differ. The rest (scholars, combos, other pacts, Grand Formulas, Militia) is still a proposal. All numbers are starting points for playtests.
 
 ## Summary
 
@@ -13,6 +13,82 @@ The recommendation, in short:
 3. Each kind of behaviour is one small class, called from about a dozen fixed places. Combat, bench and AI code never names an upgrade, which is what keeps this from becoming spaghetti.
 4. The host draws every offer from the game's seed, as notes do now. A run's upgrades are saved as a list of ids and stack counts.
 5. Build it in seven steps. The first tests the design with three upgrades, the second tests with 15 whether drafting is fun.
+
+## What is built
+
+**For players**
+
+- Every storm, elemental room and boss brings the next offer closer: a storm gives a quarter of one, a room half, a boss a whole. A new character starts at three quarters, so the first storm brings an offer. That comes to about 15 in a run.
+- "Formula ready" then shows on the HUD. **R** (left on the D-pad) opens it. Nothing opens by itself.
+- An offer has three cards. Take one, decline all of them for core power, or decide later. Each player gets their own offers.
+- Declining pays 20 core power for each Common card, 40 for each Rare and 80 for each Epic.
+- Each card says whether it affects **the player and their minions** or **the whole party**. There is no vote: a party Formula works for everyone as long as the player who chose it is in the party, and the others are told who chose it.
+- The Stats button in the pause menu has a page with the player's Formulas and the number of offers that wait.
+
+| Formula | Common / Rare / Epic | Affects |
+|---|---|---|
+| Last Breath | 40 / 60 / 90% of its maximum health as damage, within 5 m | Player |
+| Pack Tactics | 10 / 15 / 20% for each other minion on the enemy | Player |
+| Bodyguards | 25 / 35 / 50% of the damage, from a minion within 10 m | Player |
+| Second Wind | Gets up after 2 s with 30 / 50 / 80% health | Player |
+| Hoard Master | 10 / 13 / 17% for each minion beyond two | Player |
+| Carry Their Burden | 30 / 40 / 50% faster. Excludes Pack Lightly | Player |
+| Shared Dose | 50 / 70 / 100% of the heal | Player |
+| Adrenal Resurgence | 40 / 60 / 90% faster attacks for 10 s | **Party** |
+| Spite | 30 / 40 / 55% more damage, for 8 s | Player |
+| Surplus Yield | Every 5th / 4th use is free. Beams don't count | Player |
+| Pack Lightly | 20 / 27 / 35% faster with 3 or fewer abilities | Player |
+| Frugal Brewer | 50 / 65 / 80% off the first craft after a storm | **Party** |
+| Recycler | Rare only: everything that was paid | Player |
+| Investor | 10 / 15 / 20% of the core power held | **Party** |
+| Glass Support | 40 / 55 / 70% more minion damage, always 40% less health | Player |
+| Exploits | 25 / 33 / 45%; Groundbreaker 50 / 65 / 85%; Corrosion 15 / 20 / 27% | Player |
+
+**An exploit appears only once someone can inflict its effect.** Nearly all status effects are bought at the bench as ability mods, so for most elements that means after buying one. Only Gravity Well (Void) and Grasping Vines (Tangled) have theirs from the start.
+
+**The code** (`Scripts/Formulas`, assets in `ScriptableObject/Formulas`)
+
+| Part | Job |
+|---|---|
+| `Formula_SO` | Base class with the hooks. One small class for each behaviour, one asset for each Formula |
+| `OwnedFormula` | One Formula at work for one player: rarity, a counter, a marked enemy. Not saved |
+| `PlayerFormulas` | On the player: what they chose, shared with every machine, and what works for them (their own, plus party ones) |
+| `FormulaHooks` | The only place the game asks Formulas anything. Adds up bonuses and applies limits |
+| `FormulaDraft`, `FormulaOffers` | Draws the cards; keeps, answers and saves the offers |
+| `FormulaScreen` | The HUD line and the cards |
+
+**To add a Formula:** write a class that overrides the hooks it needs, create its asset, and fill in the texts and amounts. `GameCatalogSync` gives it an id, and it is offered from then on. Numbers of the offers are in the balance settings, under "Formulas".
+
+**Different from the proposal**
+
+- **Offers are drawn on each player's own machine**, not by the host. The player's machine already owns their level, abilities and save. The offers are saved, so reloading does not change an offer that waits; no seed is needed.
+- **Stats are looked at twice a second** on the host instead of through events for slots and minions, because those change in many places.
+- **The host trusts the owner about a free cast**, because only the owner counts their casts.
+- No stacks, no rerolls, and no icons on cards yet.
+
+**Changed elsewhere because of it**
+
+- **Recycling now returns a share of what was paid.** Before, it was estimated from the minion's stats, which better tools had already raised, so the tools counted twice and a full return would have been endless profit. Minions from older saves still use the estimate.
+- **Attack speed now works.** Every creature had the stat, but nothing read it.
+- `StatModifiers` has percentages, and `VillageStorms` tells every machine when a storm starts and ends.
+
+**Are the elements even?** What is built: exactly one Formula for each element, its exploit. They become uneven with the proposed pairs, not counting Elemental Infatuation, which gives every element one more:
+
+| Element | Pairs |
+|---|---|
+| Heat | 3 |
+| Air, Plant, Poison, Water | 2 |
+| Cold, Earth, Electricity, Virus, Bacteria, Acid, Fungi, Radiation, Light | 1 |
+| Psychic | 0, but it is half of all 14 Infatuation cards |
+
+To keep them even, build first the pairs of elements that have one (Magnetite, Pandemic), and leave one of Heat's three for last. No new mechanic is needed.
+
+**Tested on 2026-12-30**
+
+- Offline in the editor: every Formula by its effect on a test enemy, player or minions; all 15 exploits; the draw over 2,000 offers; taking, declining and "decide later"; saving and loading, also from a save without Formulas; the cards and the pause menu page.
+- Host and client, two matches of 3 and 4 storms, playing by themselves: both machines agreed at all times on every player's Formulas, health and speed. Party Formulas reached the other player and ended when their owner left. Each player got their own offers. Every fifth cast was free on both machines.
+- Repeat it with the smoke test: `-mpPlay -mpFormulas`.
+- **Not tested yet:** offers from rooms and bosses online, a player who joins with Formulas from a save, a controller, and whether it is fun or balanced.
 
 ## What the two games teach
 
@@ -256,6 +332,8 @@ Keep a separate job for each system, or they will compete:
 
 ## System proposal
 
+*Written before the first version. Names and details changed: see **What is built**.*
+
 ### Overview
 
 ```
@@ -466,10 +544,10 @@ After step 2, ask one question: *did two runs feel different, and could you say 
 
 **Made on 2026-12-29:** which upgrades to keep; elemental scholars add 100 affinity and knowledge; Mitosis and Ambitious follow a fixed rule instead of a chance; "weak" is an affinity limit.
 
-**Still open:**
+**Made on 2026-12-29, for the first version:**
 
-1. Each player's own upgrades plus a few for the party? (Recommended)
-2. Drafts after storms, rooms and bosses, instead of on level-up? (Recommended)
-3. Is about 15 upgrades a run right for how long you want a run to be? There are 82, and a player can have only one of the 17 scholars.
-4. May one player's pact change the next storm for everyone? Borrowed Time and Early Bell do.
-5. Is "Formulas" the right name?
+1. Each player's own Formulas, plus a few that affect the party. The card says which. No vote.
+2. Offers after storms, rooms and bosses.
+3. About 15 in a run.
+4. One player may decide a pact alone (Borrowed Time, Early Bell). Everyone is told who chose it and gets the extra or better offer.
+5. An offer can be declined for core power, by how rare its cards are.

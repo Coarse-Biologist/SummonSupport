@@ -13,6 +13,9 @@ public class PlayerStats : LivingBeing, I_Downable
     /// <summary>This player's experience, level and skill points.</summary>
     public PlayerProgression Progression { get; private set; }
 
+    /// <summary>The Formulas this player chose, and those that work for them.</summary>
+    public PlayerFormulas Formulas { get; private set; }
+
     [field: SerializeField] public int TotalControlllableMinions { private set; get; } = 2;
 
     #region player speciic transforms;
@@ -28,6 +31,8 @@ public class PlayerStats : LivingBeing, I_Downable
         Alchemy = GetComponent<AlchemyInventory>();
         if (Alchemy == null) Debug.LogError($"{name} has no AlchemyInventory component; add one to the player prefab.", this);
         Progression = GetComponent<PlayerProgression>();
+        Formulas = GetComponent<PlayerFormulas>();
+        if (Formulas == null) Debug.LogError($"{name} has no PlayerFormulas component; add one to the player prefab.", this);
         if (!NetworkSession.IsOnline) Instance = this;
     }
     #endregion

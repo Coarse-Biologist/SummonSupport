@@ -64,7 +64,7 @@ public class AbilityConcoctScreen : BenchScreen
         {
             selectedAbility = ability;
             AlchemyBenchUI.HighlightOnly(button);
-            Bench.SetInstructionsText($"{ability.DisplayAbilityInfo()}\nConfirm to learn {ability.Name} for {Ability.GetCoreCraftingCost(ability)} core power. You have {CorePower}.");
+            Bench.SetInstructionsText($"{ability.DisplayAbilityInfo()}\nConfirm to learn {ability.Name} for {AlchemyHandler.LearnPrice(ability)} core power. You have {CorePower}.");
         };
     }
 

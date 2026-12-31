@@ -27,8 +27,9 @@ public class AIChaseState : AIState
     [SerializeField] GameObject rotationObject;
     private System.Func<float> attackTick;
     public float SelectedAbilityAttackRange { private set; get; } = 20f;
-    /// <summary>Seconds between attacks.</summary>
+    /// <summary>Seconds between attacks, before the creature's attack speed.</summary>
     public float AttackInterval { get; private set; } = 1f;
+    private float AttackDelay => AttackInterval / Mathf.Max(0.1f, livingBeing.movementScript.AttackSpeed);
     public ChaseMovement Movement { get; private set; } = ChaseMovement.Chase;
     /// <summary>Whether it sidesteps hostile projectiles and telegraphed attacks coming at it.</summary>
     public bool Dodges { get; private set; }
@@ -240,7 +241,7 @@ public class AIChaseState : AIState
     private float AttackTick()
     {
         if (stateHandler.Dead || stateHandler.target == null || stateHandler.target.Dead) return -1f;
-        if (!livingBeing.SE_Handler.CanAct) return AttackInterval; // frozen or stunned: waits it out
+        if (!livingBeing.SE_Handler.CanAct) return AttackDelay; // frozen or stunned: waits it out
 
         Ability ability = stateHandler.abilityHandler.GetAbilityForTarget(stateHandler.target);
         if (ability != null)
@@ -256,7 +257,7 @@ public class AIChaseState : AIState
                 abilityHandler.UseAbility(stateHandler.target, ability);
             }
         }
-        return AttackInterval;
+        return AttackDelay;
     }
 
     public void SetAbilityRange(float range)

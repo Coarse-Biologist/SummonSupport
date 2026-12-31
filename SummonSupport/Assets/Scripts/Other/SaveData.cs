@@ -50,6 +50,7 @@ public class SaveData
     public PlayerData player = new();
     public List<MinionData> minions = new();
     public AlchemyData alchemy = new();
+    public FormulaSaveData formulas = new();
 }
 
 [Serializable]

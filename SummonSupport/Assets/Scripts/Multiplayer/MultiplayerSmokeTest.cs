@@ -46,6 +46,7 @@ using UnityEngine.UIElements;
 /// picture of the full lab, and one is examined.
 ///
 /// -mpPlay (with a generated world): every machine's player plays the first village's storms (MultiplayerSmokeTest.Play).
+/// -mpFormulas: every machine's player gets Formulas and answers its offers (MultiplayerSmokeTest.Formulas).
 /// </summary>
 public partial class MultiplayerSmokeTest : MonoBehaviour
 {
@@ -86,6 +87,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         bossFight = args.Contains("-mpBoss");
         readNotes = args.Contains("-mpNotes");
         makeTools = args.Contains("-mpTools");
+        useFormulas = args.Contains("-mpFormulas");
         ReadPlayArguments(args);
         string travelHoldArg = ArgValue(args, "-mpTravelHold");
         if (!string.IsNullOrEmpty(travelHoldArg)) float.TryParse(travelHoldArg, out travelHold);
@@ -117,6 +119,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         if (travel) StartCoroutine(FollowTheParty());
         if (readNotes) StartCoroutine(ReadNotes(nm));
         if (makeTools) StartCoroutine(MakeTools(nm));
+        if (useFormulas) StartCoroutine(UseFormulas());
         if (bossFight)
         {
             StartCoroutine(EnterTheArena());

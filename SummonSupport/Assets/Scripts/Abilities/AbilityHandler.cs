@@ -90,17 +90,18 @@ public class AbilityHandler : MonoBehaviour
         if (!HasCastAuthority) return false; // this copy only replays casts sent by its owner
         if (statsHandler.SE_Handler != null && !statsHandler.SE_Handler.CanAct) return false; // frozen or stunned
 
+        float priceShare = FormulaHooks.CastPriceShare(statsHandler, ability);
         bool usedAbility = PerformCast(ability, targetPosition, rotation, null, chosenTargets, out bool targetsChosen);
-        float cost = usedAbility ? GetModifiedCost(ability) : 0f;
+        float cost = usedAbility ? GetModifiedCost(ability) * priceShare : 0f;
 
         if (networkCombatant != null)
         {
             // Turning a beam off reports false but still changes what everyone should see,
             // so beams always share their new state.
             if (ability is BeamAbility beam)
-                networkCombatant.ShareCast(ability, targetPosition, rotation, AbilityCastKind.Cast, toggledAbilitiesDict.ContainsKey(beam), cost);
+                networkCombatant.ShareCast(ability, targetPosition, rotation, AbilityCastKind.Cast, toggledAbilitiesDict.ContainsKey(beam), cost, priceShare);
             else if (usedAbility)
-                networkCombatant.ShareCast(ability, targetPosition, rotation, AbilityCastKind.Cast, false, cost, targetsChosen ? chosenTargets : null);
+                networkCombatant.ShareCast(ability, targetPosition, rotation, AbilityCastKind.Cast, false, cost, priceShare, targetsChosen ? chosenTargets : null);
         }
 
         if (!usedAbility)
@@ -108,6 +109,7 @@ public class AbilityHandler : MonoBehaviour
 
         StartCoroutine(SetOnCooldown(ability));
         statsHandler?.ChangeAttribute(AttributeType.CurrentPower, -cost);
+        FormulaHooks.Cast(statsHandler, ability);
 
         return true;
     }
@@ -164,9 +166,10 @@ public class AbilityHandler : MonoBehaviour
     public bool IsToggledOn(BeamAbility beam) => toggledAbilitiesDict.ContainsKey(beam);
 
     /// <summary>Host only: charges the power for a cast a client made, as the client did when it cast.</summary>
-    public void PayReplayedCastCost(Ability ability)
+    /// <param name="priceShare">The share of the cost the client paid (see AbilityCastData).</param>
+    public void PayReplayedCastCost(Ability ability, float priceShare)
     {
-        statsHandler?.ChangeAttribute(AttributeType.CurrentPower, -GetModifiedCost(ability));
+        statsHandler?.ChangeAttribute(AttributeType.CurrentPower, -GetModifiedCost(ability) * priceShare);
     }
 
     /// <summary>The part of a cast that every machine runs: ability objects, animation and sound.</summary>
@@ -316,19 +319,23 @@ public class AbilityHandler : MonoBehaviour
     }
 
     /// <summary>
-    /// Whether this being has the power to use the ability. The one rule for every cast check (the owner's and the
-    /// host's), with the cost after mods. Turning a beam off is always possible.
+    /// Whether this being has the power to use the ability now, with the cost after mods and what Formulas take off it.
+    /// Turning a beam off is always possible.
     /// </summary>
-    public bool HasPowerFor(Ability ability, float tolerance = 0f)
+    public bool HasPowerFor(Ability ability) => HasPowerFor(ability, FormulaHooks.CastPriceShare(statsHandler, ability), 0f);
+
+    /// <summary>The one rule for every cast check (the owner's above, and the host's): whether it has this share of the cost.</summary>
+    public bool HasPowerFor(Ability ability, float priceShare, float tolerance)
     {
         if (ability == null || statsHandler == null) return false;
         if (ability is BeamAbility beam && toggledAbilitiesDict.ContainsKey(beam)) return true;
-        return statsHandler.GetAttribute(AttributeType.CurrentPower) + tolerance >= GetModifiedCost(ability);
+        return statsHandler.GetAttribute(AttributeType.CurrentPower) + tolerance >= GetModifiedCost(ability) * priceShare;
     }
 
     /// <summary>Whether this being pays power for its abilities (decides if its power bar is shown).</summary>
     public virtual bool UsesPower => true;
 
+    /// <summary>What the ability costs this being, with mods and its status effects.</summary>
     public virtual float GetModifiedCost(Ability ability)
     {
         if (ability == null) return 0f;

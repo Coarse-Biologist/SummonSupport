@@ -59,8 +59,9 @@ public abstract class NetworkCombatant : NetworkBehaviour
     }
 
     /// <param name="cost">The power the owner paid for this cast, so it can be predicted until the host confirms it.</param>
+    /// <param name="priceShare">The share of the ability's cost that was (see AbilityCastData).</param>
     /// <param name="targets">The targets the cast picked, if it picked particular ones (see TargetQuery.Shared).</param>
-    public void ShareCast(Ability ability, Vector3 targetPosition, Quaternion aimRotation, AbilityCastKind kind = AbilityCastKind.Cast, bool toggledOn = false, float cost = 0f, IReadOnlyList<LivingBeing> targets = null)
+    public void ShareCast(Ability ability, Vector3 targetPosition, Quaternion aimRotation, AbilityCastKind kind = AbilityCastKind.Cast, bool toggledOn = false, float cost = 0f, float priceShare = 1f, IReadOnlyList<LivingBeing> targets = null)
     {
         if (!IsSpawned || !IsOwner) return;
 
@@ -80,6 +81,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
             targetPosition = targetPosition,
             aimRotation = aimRotation,
             toggledOn = toggledOn,
+            priceShare = priceShare,
             sequence = ++nextCastSequence
         };
         if (targets != null) cast.SetTargets(targets);
@@ -145,9 +147,9 @@ public abstract class NetworkCombatant : NetworkBehaviour
         }
 
         // Same rule the owner uses before casting (AbilityHandler.HasPowerFor), with the cost after mods.
-        if (Handler != null && !Handler.HasPowerFor(ability, powerTolerance))
+        if (Handler != null && !Handler.HasPowerFor(ability, cast.priceShare, powerTolerance))
         {
-            reason = $"it costs {Handler.GetModifiedCost(ability)} power and the caster has {caster.GetAttribute(AttributeType.CurrentPower)}";
+            reason = $"it costs {Handler.GetModifiedCost(ability) * cast.priceShare} power and the caster has {caster.GetAttribute(AttributeType.CurrentPower)}";
             return false;
         }
 
@@ -175,7 +177,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
         bool usedAbility = Replay(cast, ability);
         if (usedAbility && cast.kind == AbilityCastKind.Cast && Handler != null)
         {
-            Handler.PayReplayedCastCost(ability);
+            Handler.PayReplayedCastCost(ability, cast.priceShare);
             serverCooldownEnds[cast.abilityIndex] = Time.time + Handler.GetCooldownDuration(ability);
         }
 

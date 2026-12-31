@@ -78,6 +78,7 @@ public partial class NetworkPlayer : NetworkCombatant
         GetComponent<PlayerAbilityHandler>().enabled = false;
         GetComponent<PlayerUIHandler>().enabled = false;
         GetComponent<AbilityUI_Handler>().enabled = false;
+        GetComponent<FormulaScreen>().enabled = false;
         GetComponent<InteractHandler>().enabled = false; // doors, benches and NPCs react to the local player only
         GetComponent<Rigidbody>().isKinematic = true;
     }
@@ -177,19 +178,18 @@ public partial class NetworkPlayer : NetworkCombatant
     {
         if (!IsOwner) return;
         StatModifiers modifiers = GetComponent<PlayerStats>().Modifiers;
-        SetMirroredModifier(modifiers, StatKey.Attribute(AttributeType.MaxHitpoints), totals.maxHitpoints);
-        SetMirroredModifier(modifiers, StatKey.Attribute(AttributeType.MaxPower), totals.maxPower);
-        foreach (MovementAttributes attribute in NetworkModifierTotals.Movement)
-            SetMirroredModifier(modifiers, StatKey.Movement(attribute), totals.GetMovement(attribute));
+        for (int i = 0; i < NetworkStatTotals.Keys.Length; i++)
+            SetMirroredModifier(modifiers, NetworkStatTotals.Keys[i], totals.amounts[i], totals.percents[i]);
     }
 
-    private void SetMirroredModifier(StatModifiers modifiers, StatKey key, float value)
+    private void SetMirroredModifier(StatModifiers modifiers, StatKey key, float amount, float percent)
     {
         if (!mirroredModifierSources.TryGetValue(key, out object source))
             mirroredModifierSources[key] = source = new object();
-        if (modifiers.Sum(key) == value) return;
+        if (modifiers.Sum(key) == amount && modifiers.Percent(key) == percent) return;
         modifiers.RemoveSource(source);
-        modifiers.Add(key, value, source);
+        modifiers.Add(key, amount, source);
+        modifiers.AddPercent(key, percent, source);
     }
 
     private void OnVitalsChanged(NetworkVitals previous, NetworkVitals next)

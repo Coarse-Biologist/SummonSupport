@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f16a8995451249498011f1d50143455, type: 3}
+  m_Name: Hoard Master
+  m_EditorClassIdentifier: Assembly-CSharp::HoardMaster
+  <Id>k__BackingField: 20
+  <Title>k__BackingField: Hoard Master
+  description: For each standing minion beyond two, all your minions deal {0}% more
+    damage and move {0}% faster.
+  <Scope>k__BackingField: 0
+  amounts:
+  - 10
+  - 13
+  - 17
+  elements: 
+  goesWith:
+  - {fileID: 11400000, guid: 2b57814dacc3a9d40b20e73fb6256c94, type: 2}
+  - {fileID: 11400000, guid: 13602cca35fdb154cb479a13ab32b45b, type: 2}
+  excludes: []
+  <Weight>k__BackingField: 1

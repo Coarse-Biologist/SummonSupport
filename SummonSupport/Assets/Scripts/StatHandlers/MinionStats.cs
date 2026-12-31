@@ -13,6 +13,21 @@ public class MinionStats : LivingBeing, I_Downable
     public float BodyScale { private set; get; } = 1f;
     private Vector3 prefabScale;
 
+    /// <summary>The crafting potential its crafter paid for it, which recycling gives a share of back. Null for minions it was never recorded for.</summary>
+    public Dictionary<CraftingPotential, int> PotentialPaid { private set; get; }
+
+    /// <summary>From now on what is paid for the minion is recorded: nothing so far.</summary>
+    public void StartPotentialRecord() => PotentialPaid = new Dictionary<CraftingPotential, int>
+    {
+        { CraftingPotential.OrganMass, 0 }, { CraftingPotential.CorePower, 0 }, { CraftingPotential.EtherDensity, 0 },
+    };
+
+    public void RecordPotentialPaid(Dictionary<CraftingPotential, int> price)
+    {
+        if (PotentialPaid == null) return;
+        foreach (KeyValuePair<CraftingPotential, int> part in price) PotentialPaid[part.Key] += part.Value;
+    }
+
 
     protected override void Start()
     {
@@ -135,6 +150,7 @@ public class MinionStats : LivingBeing, I_Downable
         // No regeneration change needed: the dead don't regenerate (LivingBeing.RegenerateTick).
         if (ragdollScript != null) ragdollScript.CauseDestruction(true);
         Revivable.SetDown(this, true);
+        FormulaHooks.MinionDown(this);
     }
 
     public void Resurrect()
@@ -149,6 +165,7 @@ public class MinionStats : LivingBeing, I_Downable
 
         ApplyReplicatedResurrection();
         ChangeAttribute(AttributeType.CurrentHitpoints, 50f);
+        FormulaHooks.MinionRevived(this);
     }
 
     /// <summary>Client side: shows a resurrection the host made. The host also sends the new hitpoints.</summary>

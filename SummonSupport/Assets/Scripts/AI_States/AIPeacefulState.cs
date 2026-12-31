@@ -187,7 +187,7 @@ public class AIPeacefulState : AIState
         {
             float distance = Vector3.Distance(transform.position, being.transform.position);
             float weight = proximityFalloff / (proximityFalloff + distance); // 1 when touching, half at proximityFalloff metres
-            weight *= KindWeight(being);
+            weight *= KindWeight(being) * FormulaHooks.TargetWeightScale(stateHandler.livingBeing, being);
             if (being == current) weight *= currentTargetStickiness;
             if (weight <= 0f) continue; // never picked, e.g. empty cottages when the balance settings say so
             candidateWeights.Add((being, weight));

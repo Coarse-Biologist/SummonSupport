@@ -136,6 +136,7 @@ public static class SaveHandler
         SaveAlchemyData(saveData);
         SaveMinionData(saveData);
         SavePlayerData(saveData);
+        FormulaOffers.Local.WriteTo(saveData.formulas);
         return saveData;
     }
 
@@ -225,6 +226,7 @@ public static class SaveHandler
         if (keepsPlaces) stats.GetComponent<PlayerMovement>().Teleport(location, character.player.statData.rotation);
         SetPlayerData(stats, character.player);
         SetAlchemyData(character.alchemy);
+        FormulaOffers.Local.LoadFrom(character.formulas);
         for (int i = 0; i < character.minions.Count; i++)
         {
             MinionData minion = character.minions[i];

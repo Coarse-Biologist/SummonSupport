@@ -23,6 +23,11 @@ public class VillageStorms : NetworkBehaviour
     /// <summary>The level's storms; null where there are none (the tutorial).</summary>
     public static VillageStorms Instance { get; private set; }
 
+    /// <summary>Raised on every machine when a storm starts marching, and when it is cleared.</summary>
+    public static event System.Action StormStarted;
+    public static event System.Action StormEnded;
+    private bool marching; // host or offline
+
     // When the next storm marches (server time; negative: no storm is coming), and from which directions (a bit each).
     private readonly NetworkVariable<double> sharedCountdownEnd = new(-1);
     private readonly NetworkVariable<int> sharedNextDirections = new();
@@ -86,7 +91,7 @@ public class VillageStorms : NetworkBehaviour
         spawner.StopSpawning();
         foreach (Storm storm in current) storm.Point.RemoveCreatures();
         SetCountdown(-1, 0);
-        currentVillage.SetStormMarching(false);
+        if (marching) SetMarching(currentVillage, false);
         OpenGates(currentVillage);
     }
 
@@ -101,35 +106,58 @@ public class VillageStorms : NetworkBehaviour
 
         float delay = Balance.FirstStormDelay;
         int stormsBefore = 0;
-        List<Storm> marching = new();
+        List<Storm> next = new();
         while (waiting.Count > 0)
         {
             int atOnce = Mathf.Min(waiting.Count, Balance.StormDirectionsAtOnce(PlayerCount, spawner.CurrentDifficulty));
-            marching.Clear();
-            marching.AddRange(waiting.GetRange(0, atOnce));
+            next.Clear();
+            next.AddRange(waiting.GetRange(0, atOnce));
             waiting.RemoveRange(0, atOnce);
 
             int directions = 0;
-            foreach (Storm storm in marching) directions |= 1 << storm.Direction;
+            foreach (Storm storm in next) directions |= 1 << storm.Direction;
             SetCountdown(Now + delay, directions);
             yield return new WaitUntil(() => Now >= CountdownEnd); // All ready brings it forward
 
             SetCountdown(-1, 0);
-            village.SetStormMarching(true);
+            SetMarching(village, true);
             int fewer = Balance.StormEase(spawner.CurrentDifficulty, stormsBefore, village.Index);
-            foreach (Storm storm in marching)
+            foreach (Storm storm in next)
             {
                 storm.Point.ExtraPerWave = Balance.StormGrowth(stormsBefore, village.Index) - fewer;
                 storm.Point.Vanguard = Mathf.Max(0, Balance.StormVanguard - fewer);
                 spawner.SpawnEnemies(storm.Point);
             }
             stormsBefore++;
-            yield return new WaitUntil(() => marching.TrueForAll(storm => storm.Point.Cleared));
-            village.SetStormMarching(false);
+            yield return new WaitUntil(() => next.TrueForAll(storm => storm.Point.Cleared));
+            SetMarching(village, false);
             delay = Balance.StormCountdown;
         }
 
         OpenGates(village);
+    }
+
+    // Host or offline: a storm starts or is over, for the village and for everyone.
+    private void SetMarching(Village village, bool march)
+    {
+        marching = march;
+        village.SetStormMarching(march);
+        if (IsSpawned) AnnounceStormRpc(march);
+        else AnnounceStorm(march);
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void AnnounceStormRpc(bool started) => AnnounceStorm(started);
+
+    private static void AnnounceStorm(bool started)
+    {
+        if (started)
+        {
+            StormStarted?.Invoke();
+            return;
+        }
+        StormEnded?.Invoke();
+        FormulaOffers.Earn(FormulaSource.Storm);
     }
 
     private void OpenGates(Village village)

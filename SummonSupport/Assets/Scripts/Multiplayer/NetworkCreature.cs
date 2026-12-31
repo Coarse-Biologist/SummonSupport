@@ -239,6 +239,27 @@ public class NetworkCreature : NetworkCombatant
         return PlayerStats.Instance;
     }
 
+    /// <summary>The player who crafted a minion, on any machine. Null if they are not here (they left, or are still joining).</summary>
+    public static PlayerStats CrafterOf(MinionStats minion)
+    {
+        if (!NetworkSession.IsOnline || !minion.TryGetComponent(out NetworkCreature networkCreature) || !networkCreature.IsSpawned) return PlayerStats.Instance;
+        NetworkObject crafterPlayer = NetworkManager.Singleton.SpawnManager.GetPlayerNetworkObject(networkCreature.CrafterClientId);
+        return crafterPlayer != null ? crafterPlayer.GetComponent<PlayerStats>() : null;
+    }
+
+    /// <summary>Puts the minions a player crafted into the list, the fallen included, on any machine.</summary>
+    public static void CollectMinionsOf(PlayerStats player, List<MinionStats> minions)
+    {
+        minions.Clear();
+        if (player == null) return;
+        if (NetworkSession.IsOnline && player.TryGetComponent(out NetworkPlayer networkPlayer) && networkPlayer.IsSpawned)
+        {
+            foreach (NetworkCreature creature in spawnedMinions)
+                if (creature.CrafterClientId == networkPlayer.OwnerClientId) minions.Add(creature.minionStats);
+        }
+        else if (AlchemyHandler.Instance != null) minions.AddRange(AlchemyHandler.Instance.activeMinions);
+    }
+
     /// <summary>The minions that share a leader with this minion, including itself.</summary>
     public static List<LivingBeing> FellowMinionsOf(LivingBeing minion)
     {

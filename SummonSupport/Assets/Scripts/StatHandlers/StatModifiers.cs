@@ -48,7 +48,8 @@ public interface IEffectHolder
 /// <summary>
 /// The temporary changes to one being's stats: buffs, debuffs, damage and heal over time, and a beam's power drain.
 ///
-/// A being's stats keep their base values; what a stat is right now is its base plus <see cref="Sum"/>.
+/// A being's stats keep their base values; what a stat is right now is <see cref="Apply"/> of its base: the base plus all
+/// fixed amounts, times 1 plus all percentages. Percentages add up, so their order never matters.
 /// Each modifier knows its own amount, so it ends by being removed, never by undoing a change to the stat.
 /// That means overlapping effects cannot overwrite each other, an effect that never gets the chance to undo
 /// itself cannot leave a permanent change, and saving or sharing a being's stats can tell base values from buffs.
@@ -62,6 +63,7 @@ public class StatModifiers
         public bool hasStat;
         public StatKey key;
         public float value;
+        public bool isPercent;
         public object source;
         public float remaining;
         public IEffectHolder holder;
@@ -71,6 +73,7 @@ public class StatModifiers
     private readonly LivingBeing owner;
     private readonly List<Entry> entries = new();
     private readonly Dictionary<StatKey, float> sums = new();
+    private readonly Dictionary<StatKey, float> percents = new();
     private readonly List<Entry> ended = new();
 
     /// <summary>Raised with the stat whose total changed when a modifier is added or ends.</summary>
@@ -81,11 +84,14 @@ public class StatModifiers
         this.owner = owner;
     }
 
-    /// <summary>The total of all modifiers on a stat.</summary>
-    public float Sum(StatKey key)
-    {
-        return sums.TryGetValue(key, out float sum) ? sum : 0f;
-    }
+    /// <summary>The stat right now, from its base value: with every fixed amount and percentage on it.</summary>
+    public float Apply(StatKey key, float baseValue) => (baseValue + Sum(key)) * (1f + Percent(key));
+
+    /// <summary>The total of the fixed amounts on a stat.</summary>
+    public float Sum(StatKey key) => sums.TryGetValue(key, out float sum) ? sum : 0f;
+
+    /// <summary>The total of the percentages on a stat, as a share (0.3 = 30% more).</summary>
+    public float Percent(StatKey key) => percents.TryGetValue(key, out float percent) ? percent : 0f;
 
     /// <summary>
     /// Changes a stat by <paramref name="value"/>.
@@ -95,11 +101,44 @@ public class StatModifiers
     /// <param name="holder">If set, the modifier lasts while this holds the being and ends when it lets go; the duration is ignored.</param>
     public void Add(StatKey key, float value, object source, float duration = float.PositiveInfinity, IEffectHolder holder = null)
     {
-        if (value == 0f) return;
-        entries.Add(new Entry { hasStat = true, key = key, value = value, source = source, remaining = duration, holder = holder });
-        sums[key] = Sum(key) + value;
-        Changed?.Invoke(key);
+        AddEntry(new Entry { hasStat = true, key = key, value = value, source = source, remaining = duration, holder = holder });
     }
+
+    /// <summary>Changes a stat by a share of what it is with its fixed amounts: 0.3 = 30% more, -0.4 = 40% less.</summary>
+    /// <param name="source">What the change belongs to, so it can be ended early with <see cref="RemoveSource"/>.</param>
+    /// <param name="duration">Seconds it lasts. Infinity lasts until its source is removed.</param>
+    public void AddPercent(StatKey key, float share, object source, float duration = float.PositiveInfinity)
+    {
+        AddEntry(new Entry { hasStat = true, isPercent = true, key = key, value = share, source = source, remaining = duration });
+    }
+
+    /// <summary>
+    /// Makes <paramref name="share"/> the percentage this source puts on the stat until it is changed or removed,
+    /// whatever it was before; 0 takes it off.
+    /// </summary>
+    public void SetPercent(StatKey key, float share, object source)
+    {
+        Entry existing = entries.Find(entry => entry.isPercent && ReferenceEquals(entry.source, source) && entry.key.Equals(key));
+        if (existing != null)
+        {
+            if (existing.value == share) return;
+            entries.Remove(existing);
+            End(existing);
+        }
+        AddPercent(key, share, source);
+    }
+
+    private void AddEntry(Entry entry)
+    {
+        if (entry.value == 0f) return;
+        entries.Add(entry);
+        Dictionary<StatKey, float> totals = TotalsOf(entry);
+        totals.TryGetValue(entry.key, out float total);
+        totals[entry.key] = total + entry.value;
+        Changed?.Invoke(entry.key);
+    }
+
+    private Dictionary<StatKey, float> TotalsOf(Entry entry) => entry.isPercent ? percents : sums;
 
     /// <summary>
     /// Runs <paramref name="onEnded"/> once the duration is over (or the holder lets go), counted the same way as a modifier's. For changes that
@@ -161,10 +200,11 @@ public class StatModifiers
     {
         if (entry.hasStat)
         {
-            float sum = Sum(entry.key) - entry.value;
+            Dictionary<StatKey, float> totals = TotalsOf(entry);
+            float total = totals[entry.key] - entry.value;
             // Floating point leftovers would otherwise keep a stat a hair off its base forever.
-            if (Math.Abs(sum) < 0.0001f) sums.Remove(entry.key);
-            else sums[entry.key] = sum;
+            if (Math.Abs(total) < 0.0001f) totals.Remove(entry.key);
+            else totals[entry.key] = total;
             Changed?.Invoke(entry.key);
         }
         entry.onEnded?.Invoke();

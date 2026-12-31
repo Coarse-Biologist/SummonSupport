@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The game's content: every ability and status effect, found by the id each asset carries (Ability.Id,
-/// StatusEffects.Id), and the tables that say which abilities belong to which element or physical type.
+/// The game's content: every ability, status effect and Formula, found by the id each asset carries (Ability.Id,
+/// StatusEffects.Id, Formula_SO.Id), and the tables that say which abilities belong to which element or physical type.
 ///
 /// Ids are what saves and network messages use. They are stored on the assets, so they stay the same when assets are
 /// added, moved or deleted. GameCatalogSync (editor) keeps the lists complete and gives new assets their ids.
@@ -13,17 +13,20 @@ public class GameCatalog : ScriptableObject
 {
     public const string ResourceName = "GameCatalog";
 
-    #region Every ability and status effect
+    #region Every ability, status effect and Formula
 
     // Filled by GameCatalogSync; never edited by hand.
     [SerializeField] private List<Ability> abilities = new();
     [SerializeField] private List<StatusEffects> statusEffects = new();
+    [SerializeField] private List<Formula_SO> formulas = new();
     // The next ids to give out. Ids of deleted assets are never given out again, so an old save cannot turn into another ability.
     [SerializeField] private int nextAbilityId;
     [SerializeField] private int nextStatusEffectId;
+    [SerializeField] private int nextFormulaId;
 
     public IReadOnlyList<Ability> Abilities => abilities;
     public IReadOnlyList<StatusEffects> StatusEffects => statusEffects;
+    public IReadOnlyList<Formula_SO> Formulas => formulas;
 
     #endregion
 
@@ -80,12 +83,14 @@ public class GameCatalog : ScriptableObject
 
     private Dictionary<int, Ability> abilitiesById;
     private Dictionary<int, StatusEffects> statusEffectsById;
+    private Dictionary<int, Formula_SO> formulasById;
 
     // The sync changes the lists in the editor; the lookups are rebuilt on next use.
     private void OnValidate()
     {
         abilitiesById = null;
         statusEffectsById = null;
+        formulasById = null;
     }
 
     /// <summary>The ability's id, or -1 for none.</summary>
@@ -121,6 +126,20 @@ public class GameCatalog : ScriptableObject
                 if (effect != null && effect.Id >= 0) catalog.statusEffectsById[effect.Id] = effect;
         }
         return catalog.statusEffectsById.TryGetValue(id, out StatusEffects found) ? found : null;
+    }
+
+    /// <summary>The Formula with this id, or null.</summary>
+    public static Formula_SO FormulaById(int id)
+    {
+        GameCatalog catalog = Current;
+        if (catalog == null || id < 0) return null;
+        if (catalog.formulasById == null)
+        {
+            catalog.formulasById = new Dictionary<int, Formula_SO>(catalog.formulas.Count);
+            foreach (Formula_SO formula in catalog.formulas)
+                if (formula != null && formula.Id >= 0) catalog.formulasById[formula.Id] = formula;
+        }
+        return catalog.formulasById.TryGetValue(id, out Formula_SO found) ? found : null;
     }
 
     #endregion
