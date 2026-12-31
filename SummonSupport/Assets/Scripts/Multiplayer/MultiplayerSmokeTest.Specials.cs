@@ -565,6 +565,15 @@ public partial class MultiplayerSmokeTest
     private static Ability Shot() => GameCatalog.Current.Abilities.First(ability => ability is ProjectileAbility and not TurretAbility
         && ability.AbilityTypeTag == AbilityTypeTag.DebuffsTarget && ability.TargetEffects.Damage.Value > 0 && ability.ElementTypes.Contains(Element.Heat));
 
+    private static IEnumerator ParryPhotos(string name, LivingBeing subject)
+    {
+        foreach (string moment in new[] { "", "-thrust", "-sinking" })
+        {
+            yield return Seconds(0.1f);
+            yield return Photo($"{name}{moment}", subject);
+        }
+    }
+
     private static IEnumerator Melee(EnemyStats enemy)
     {
         ParryAbility parry = Special<ParryAbility>(Element.Plant);
@@ -594,11 +603,7 @@ public partial class MultiplayerSmokeTest
                     if (how == "standing in it") yield return Photo("windup", enemy);
                     if (how == "dodging") movement.Teleport(place + Flat(place - enemy.transform.position).normalized * 4f, Me.transform.rotation);
                     if (how.StartsWith("parrying")) CastAt(parry, enemy.transform.position);
-                    if (how == "parrying")
-                    {
-                        yield return Seconds(0.1f);
-                        yield return Photo("parry", enemy);
-                    }
+                    if (how == "parrying") Me.StartCoroutine(ParryPhotos("parry", enemy)); // beside the loop, which goes on timing the warning
                 }
                 if (hurtAfter < 0f && Health(Me) < health - 1f) hurtAfter = Time.realtimeSinceStartup - shownAt;
                 yield return null;
@@ -608,6 +613,11 @@ public partial class MultiplayerSmokeTest
             bool warned = Mathf.Abs(seen - BalanceSettings_SO.Current.EnemyMeleeWindUp) < 0.15f;
             Check($"enemy melee, {how}", warned && (how is "standing in it" or "parrying too early" ? took > 1f && hurtAfter > 0.3f : took < 1f) && (how != "parrying" || dealt > 1f), detail);
         }
+        if (!takePhotos) yield break;
+        yield return StandFrom(enemy, 7f);
+        yield return Seconds(3f);
+        CastAt(parry, enemy.transform.position);
+        yield return ParryPhotos("parry-alone", Me);
     }
     #endregion
 }

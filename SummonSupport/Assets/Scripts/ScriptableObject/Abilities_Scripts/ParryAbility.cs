@@ -19,7 +19,7 @@ public class ParryAbility : Ability
     {
         LivingBeing caster = cast.Caster;
         if (NetworkSession.IsAuthority) caster.Modifiers.Add(StatKey.Combat(CombatStat.DamageReflected), Reflection, this, Duration);
-        AbilityVfx.PlayPrefab(StanceEffect, caster.transform.position, Quaternion.identity, caster.transform, Duration + .5f);
+        AbilityVfx.PlayPrefab(StanceEffect, caster.transform.position, caster.transform.rotation, caster.transform, Duration + .4f);
         AbilityVfx.Area(this, caster.transform.position, 1.5f);
         return true;
     }
