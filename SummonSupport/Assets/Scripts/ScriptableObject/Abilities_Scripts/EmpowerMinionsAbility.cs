@@ -30,16 +30,25 @@ public class EmpowerMinionsAbility : Ability
         float seconds = Duration + ResolvedAbility.For(this, caster).Duration;
         foreach (MinionStats minion in minions)
         {
-            if (NetworkSession.IsAuthority) Strengthen(minion.Modifiers, seconds);
-            CombatStatHandler.HandleEffectPackage(this, caster, minion, TargetEffects);
-            AbilityVfx.Boost(this, BoostEffect, minion.transform, seconds);
+            Empower(caster, minion, seconds);
             AbilityVfx.HitBeing(this, minion, caster);
         }
         return true;
     }
 
-    private void Strengthen(StatModifiers modifiers, float seconds)
+    /// <summary>Every machine: what the cast does to one minion.</summary>
+    protected virtual void Empower(LivingBeing caster, MinionStats minion, float seconds)
     {
+        Strengthen(minion, seconds);
+        CombatStatHandler.HandleEffectPackage(this, caster, minion, TargetEffects);
+    }
+
+    /// <summary>Gives the minion the empower settings for this long: every machine shows it, the host or an offline game does it.</summary>
+    public void Strengthen(MinionStats minion, float seconds)
+    {
+        AbilityVfx.Boost(this, BoostEffect, minion.transform, seconds);
+        if (!NetworkSession.IsAuthority) return;
+        StatModifiers modifiers = minion.Modifiers;
         modifiers.SetPercent(StatKey.Combat(CombatStat.AbilityCooldown), -CooldownReduction, this, seconds);
         // Pauses are divided by the attack speed, so this shortens them by the same share.
         modifiers.SetPercent(StatKey.Movement(MovementAttributes.AttackSpeed), 1f / (1f - CooldownReduction) - 1f, this, seconds);
@@ -47,9 +56,11 @@ public class EmpowerMinionsAbility : Ability
         modifiers.SetPercent(StatKey.Combat(CombatStat.DamageDealt), DamageBoost, this, seconds);
     }
 
-    public override string DisplayAbilityInfo()
+    public override string DisplayAbilityInfo() => base.DisplayAbilityInfo() + $"\nYour minions within {Range} m, for {Duration} seconds:" + EmpowerInfo();
+
+    protected virtual string EmpowerInfo()
     {
-        string info = base.DisplayAbilityInfo() + $"\nYour minions within {Range} m, for {Duration} seconds:";
+        string info = "";
         if (CooldownReduction > 0) info += $"\n{CooldownReduction * 100f:0}% shorter cooldowns";
         if (SpeedBoost > 0) info += $"\n{SpeedBoost * 100f:0}% faster";
         if (DamageBoost > 0) info += $"\n{DamageBoost * 100f:0}% more damage";

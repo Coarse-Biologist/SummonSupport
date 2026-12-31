@@ -163,12 +163,14 @@ public partial class MultiplayerSmokeTest
                 CheckNear("overcharged ability's cooldown", changed, slash.Cooldown * 0.6f);
                 CheckNear("overcharged pauses", charged.Modifiers.Percent(StatKey.Movement(MovementAttributes.AttackSpeed)), 1f / 0.6f - 1f);
                 break;
-            case "check kindle":
-                MinionStats kindled = CastersMinion;
-                CheckNear("kindled speed", kindled.Modifiers.Percent(StatKey.Movement(MovementAttributes.MovementSpeed)), 0.4f);
-                float with = Effect(SlashOf(dummies[0]), kindled, dummies[0]);
-                kindled.Modifiers.RemoveSource(Special<EmpowerMinionsAbility>(Element.Heat));
-                CheckNear("kindled damage", with, Effect(SlashOf(dummies[0]), kindled, dummies[0]) * 1.3f);
+            case "fell minion": CombatStatHandler.TakeEnvironmentalDamage(CastersMinion, Element.None, 1000000f); break;
+            case "check no phoenix boost": CheckNear("no phoenix boost", CastersMinion.Modifiers.Percent(StatKey.Movement(MovementAttributes.MovementSpeed)), 0f); break;
+            case "check phoenix boost":
+                MinionStats boosted = CastersMinion;
+                CheckNear("phoenix speed", boosted.Modifiers.Percent(StatKey.Movement(MovementAttributes.MovementSpeed)), 0.4f);
+                float with = Effect(SlashOf(dummies[0]), boosted, dummies[0]);
+                boosted.Modifiers.RemoveSource(Special<PhoenixAbility>(Element.Heat));
+                CheckNear("phoenix damage", with, Effect(SlashOf(dummies[0]), boosted, dummies[0]) * 1.3f);
                 break;
             case "check chain off": Check("chain lightning is off here too", FindFirstObjectByType<ChainLightning>() == null, ""); break;
             case "check swap":
@@ -223,7 +225,6 @@ public partial class MultiplayerSmokeTest
         }
         MinionStats minion = CastersMinion;
         foreach (AIStateHandler any in FindObjectsByType<AIStateHandler>(FindObjectsSortMode.None)) StopThinking(any.GetComponent<LivingBeing>()); // else they join in
-        minion.SetAttribute(AttributeType.MaxHitpoints, 5000f);
         minion.GetComponent<AIStateHandler>().Teleport(AlchemyHandler.SpotBeside(caster.transform, 5f, 4)); // behind the caster
         Log($"SPECIALS placed {string.Join(", ", Dummies.Select(dummy => $"{dummy.name} {dummy.transform.position:0.0}"))}, minion {minion.transform.position:0.0}, caster {at:0.0}");
     }
@@ -366,6 +367,8 @@ public partial class MultiplayerSmokeTest
         Check("the scene", dummies.Count == 3 && minion != null, $"{dummies.Count} dummies, minion {minion}");
         if (dummies.Count < 3 || minion == null) yield break;
         EnemyStats first = dummies[0];
+        minion.SetAttribute(AttributeType.MaxHitpoints, 5000f); // whoever made a minion decides it, and tells the host
+        yield return Seconds(1f);
         Ask("heal");
         yield return Seconds(0.5f);
 
@@ -437,7 +440,7 @@ public partial class MultiplayerSmokeTest
         Check("plague", cast && losses.All(loss => loss > 1f), $"cast={cast}, losses {Listed(losses)}");
         yield return Seconds(4.5f);
 
-        EmpowerMinionsAbility overcharge = Special<EmpowerMinionsAbility>(Element.Radiation), kindle = Special<EmpowerMinionsAbility>(Element.Heat);
+        EmpowerMinionsAbility overcharge = Special<EmpowerMinionsAbility>(Element.Radiation);
         cast = CastAt(overcharge, first.transform.position);
         yield return Seconds(0.6f);
         yield return Photo("overcharge", minion);
@@ -447,14 +450,7 @@ public partial class MultiplayerSmokeTest
         Ask("check overcharge");
         yield return Seconds(1f);
         if (takePhotos) yield return Seconds(overcharge.Duration); // each on its own
-        cast = CastAt(kindle, first.transform.position);
-        yield return Seconds(0.6f);
-        yield return Photo("kindle", minion);
-        yield return Seconds(0.4f);
-        yield return Photo("kindle-later", minion);
-        Check("kindle", cast, $"cast={cast}");
-        Ask("check kindle");
-        yield return Seconds(1f);
+        yield return PhoenixFalls(dummies, minion);
 
         // The minion knows nothing of Bacteria, so only the caster's affinity can make a difference.
         AllyAurasAbility culture = Special<AllyAurasAbility>(Element.Bacteria);
@@ -477,6 +473,53 @@ public partial class MultiplayerSmokeTest
             if (i == 0) yield return Seconds(culture.Cooldown - 4f);
         }
         Check("the caster's affinity makes it stronger", dealt[0] > 1f && dealt[1] > dealt[0] * 1.8f, $"{dealt[0]:0.#} at 100, {dealt[1]:0.#} at 200");
+        yield return PhoenixSurvives(first, minion);
+    }
+
+    // The minion falls while it burns: it hurts the enemies around it and gets up with half its health, once.
+    private static IEnumerator PhoenixFalls(List<EnemyStats> dummies, MinionStats minion)
+    {
+        PhoenixAbility phoenix = Special<PhoenixAbility>(Element.Heat);
+        float[] losses = new float[3];
+        Ask("minion among the dummies");
+        yield return Seconds(1f);
+        bool cast = CastAt(phoenix, minion.transform.position);
+        yield return Seconds(0.8f);
+        yield return Photo("phoenix-burning", minion);
+        float[] before = dummies.Select(Health).ToArray();
+        Ask("fell minion");
+        for (float until = Time.realtimeSinceStartup + 2f; !minion.Dead && Time.realtimeSinceStartup < until;) yield return null;
+        float fellAt = Time.realtimeSinceStartup;
+        Check("phoenix: the minion falls", cast && minion.Dead, $"cast={cast}");
+        yield return Seconds(0.1f);
+        yield return Photo("phoenix-burst", minion);
+        for (float until = fellAt + 3f; minion.Dead && Time.realtimeSinceStartup < until;) yield return null;
+        float after = Time.realtimeSinceStartup - fellAt;
+        yield return Seconds(0.1f);
+        yield return Photo("phoenix-rising", minion);
+        yield return Seconds(0.3f);
+        for (int i = 0; i < 3; i++) losses[i] = before[i] - Health(dummies[i]);
+        Check("phoenix: it bursts", losses.All(loss => loss > 1f), $"losses {Listed(losses)}");
+        float share = Health(minion) / minion.GetAttribute(AttributeType.MaxHitpoints);
+        Check("phoenix: it rises again", !minion.Dead && after > phoenix.RiseDelay - 0.3f && share > 0.45f && share < 0.6f, $"after {after:0.00} s with {share:P0} health");
+        yield return Seconds(phoenix.Duration);
+        Ask("check no phoenix boost"); // that is for one that didn't fall
+        Check("phoenix: the flame is spent", minion.GetComponent<PhoenixFlame>() == null, "");
+        yield return Seconds(1f);
+    }
+
+    private static IEnumerator PhoenixSurvives(EnemyStats first, MinionStats minion)
+    {
+        PhoenixAbility phoenix = Special<PhoenixAbility>(Element.Heat);
+        for (float until = Time.realtimeSinceStartup + phoenix.Cooldown; Me.abilityHandler.abilitiesOnCooldown.TryGetValue(phoenix, out bool cooling) && cooling && Time.realtimeSinceStartup < until;) yield return null;
+        bool cast = CastAt(phoenix, first.transform.position);
+        yield return Seconds(phoenix.Duration - 1f);
+        Ask("check no phoenix boost"); // not yet
+        yield return Seconds(2f);
+        yield return Photo("phoenix-boost", minion);
+        Check("phoenix: cast again", cast, $"cast={cast}");
+        Ask("check phoenix boost");
+        yield return Seconds(1f);
     }
 
     private static IEnumerator WallLinkAndMushrooms(EnemyStats first, List<EnemyStats> dummies, MinionStats minion)

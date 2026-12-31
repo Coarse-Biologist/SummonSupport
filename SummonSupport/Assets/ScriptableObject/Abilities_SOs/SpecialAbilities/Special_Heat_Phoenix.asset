@@ -9,13 +9,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6fcc62ba5b997e649a1c2f67928b750f, type: 3}
-  m_Name: Special_Heat_Kindle
-  m_EditorClassIdentifier: Assembly-CSharp::EmpowerMinionsAbility
+  m_Script: {fileID: 11500000, guid: b26b0eeb47cf4745a88cdd97b23e50bb, type: 3}
+  m_Name: Special_Heat_Phoenix
+  m_EditorClassIdentifier: Assembly-CSharp::PhoenixAbility
   <Id>k__BackingField: 303
-  <Name>k__BackingField: Kindle
-  <Description>k__BackingField: 'Sets your minions ablaze: they run faster and hit
-    harder.'
+  <Name>k__BackingField: Phoenix
+  <Description>k__BackingField: 'Sets your minions alight. One that falls bursts into
+    flames and rises again. One that does not comes out faster and stronger.'
   <Icon>k__BackingField: {fileID: -8172051240425876022, guid: d46d43f87ef93d3448c986a15737f67a,
     type: 3}
   <Cooldown>k__BackingField: 25
@@ -24,7 +24,7 @@ MonoBehaviour:
   <Range>k__BackingField: 30
   <Duration>k__BackingField: 10
   <AbilityTypeTag>k__BackingField: 0
-  <ListUsableOn>k__BackingField: 00000000
+  <ListUsableOn>k__BackingField: 01000000
   <TargetEffects>k__BackingField:
     <EffectDescription>k__BackingField: 
     <Heal>k__BackingField:
@@ -36,7 +36,7 @@ MonoBehaviour:
       <ValueType>k__BackingField: 0
       <Resource>k__BackingField: 1
     <Damage>k__BackingField:
-      <Value>k__BackingField: 0
+      <Value>k__BackingField: 100
     <DamageOverTime>k__BackingField:
       <Value>k__BackingField: 0
     <AttributeUp>k__BackingField: []
@@ -70,4 +70,8 @@ MonoBehaviour:
   <CooldownReduction>k__BackingField: 0
   <SpeedBoost>k__BackingField: 0.4
   <DamageBoost>k__BackingField: 0.3
-  <BoostEffect>k__BackingField: 9
+  <BoostEffect>k__BackingField: 7
+  <BurstRadius>k__BackingField: 5
+  <RiseDelay>k__BackingField: 1
+  <RiseHealth>k__BackingField: 0.5
+  <BoostDuration>k__BackingField: 10

@@ -199,17 +199,18 @@ public static class AbilityVfx
     }
 
     /// <summary>A lasting effect on a being the ability strengthens (VfxKind.Absorb: energy in
-    /// the colours of the element's gradient is drawn into it; Burn: it is ablaze).</summary>
-    public static void Boost(Ability ability, VfxKind kind, Transform target, float seconds)
+    /// the colours of the element's gradient is drawn into it; Burn: it is ablaze). Null if it isn't shown.</summary>
+    public static VfxInstance Boost(Ability ability, VfxKind kind, Transform target, float seconds)
     {
-        if (target == null || !Enabled(s => s.ImpactEffects)) return;
+        if (target == null || !Enabled(s => s.ImpactEffects)) return null;
         AbilityVfxRunner runner = AbilityVfxRunner.Instance;
-        if (runner == null) return;
+        if (runner == null) return null;
         VfxInstance boost = runner.Play(kind, target.position, Quaternion.identity, PaletteOf(ability), 1f, follow: target);
-        if (boost == null) return;
+        if (boost == null) return null;
         boost.ExpiresAt = Time.time + seconds;
         Gradient gradient = kind == VfxKind.Absorb && ability.ElementTypes.Count > 0 ? GradientOf(ability.ElementTypes[0]) : null;
         if (gradient != null) VfxTemplates.ColourAlong(boost, gradient);
+        return boost;
     }
 
     static void PlayHeal(ElementPalette palette, Transform target)

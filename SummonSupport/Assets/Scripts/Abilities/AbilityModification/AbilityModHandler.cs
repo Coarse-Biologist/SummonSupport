@@ -81,6 +81,7 @@ public class AbilityModHandler : NetworkBehaviour
             {typeof(TetherAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
             {typeof(MindLinkAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
             {typeof(EmpowerMinionsAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
+            {typeof(PhoenixAbility), new List<AbilityModTypes>() { AbilityModTypes.Size, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
             {typeof(AllyAurasAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Cost, AbilityModTypes.Cooldown } },
             {typeof(ParryAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown } },
         };
