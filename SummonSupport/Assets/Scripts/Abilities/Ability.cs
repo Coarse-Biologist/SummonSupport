@@ -33,6 +33,12 @@ public abstract class Ability : ScriptableObject
     /// <summary>The kind of ability it is: players can only craft the kinds their party has learned to (PartyLessons.CanCraft).</summary>
     public virtual AbilityCategory Category => AbilityCategory.None;
 
+    /// <summary>
+    /// Whether it comes from the minion or guard its caster has linked minds with (AbilityHandler.LinkTo) instead of the
+    /// caster. Not for abilities that move the caster or only concern it.
+    /// </summary>
+    public virtual bool FiresFromLink => true;
+
     public virtual string DisplayAbilityInfo()
     {
         string abilityInfo = $"{Name}";
@@ -96,7 +102,7 @@ public abstract class Ability : ScriptableObject
     /// for (see TargetFilter and Relationships: charm and madness included), or be another being with elemental synergy
     /// with the ability (a caster's own ability never affects it through synergy).
     /// </summary>
-    public bool CanAffect(LivingBeing caster, LivingBeing target)
+    public virtual bool CanAffect(LivingBeing caster, LivingBeing target)
     {
         if (caster == null || target == null || target.Dead) return false;
 
@@ -118,6 +124,7 @@ public abstract class Ability : ScriptableObject
     public static int GetCoreCraftingCost(Ability ability)
     {
         if (ability == null) throw new System.Exception("You are trying to access the core cost of an ability which is null.");
+        if (GameCatalog.Current.IsSpecial(ability)) return BalanceSettings_SO.Current.SpecialAbilityCost;
         int modifier = ability is BeamAbility ? BalanceSettings_SO.Current.BeamLearnCostMultiplier : 1;
         return ((int)ability.Cooldown + 1) * ((int)ability.Cost + 1) * (modifier);
     }

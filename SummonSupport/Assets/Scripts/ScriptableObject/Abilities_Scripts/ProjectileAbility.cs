@@ -27,7 +27,7 @@ public class ProjectileAbility : Ability
     public override bool Activate(CastContext cast)
     {
         LivingBeing casterStats = cast.Caster;
-        return Shoot(casterStats, casterStats.transform.position);
+        return Shoot(casterStats, casterStats.abilityHandler.CastSource.transform.position);
     }
 
     /// <summary>Shoots the cast's projectiles from <paramref name="origin"/> in the cast's aim direction.</summary>
@@ -54,6 +54,7 @@ public class ProjectileAbility : Ability
             Quaternion rotation = Quaternion.Euler(0, GeneralFunctions.FanAngle(i, shots, ShotSpreadDegrees), 0);
             Vector3 newDirection = rotation * aimDirection;
             projectileScript.SetActive(this, casterStats, mods);
+            projectileScript.Ignore(casterStats.abilityHandler.CastSource);
             projectileScript.SetProjectilePhysics(newDirection);
             projectileScript.SetParticleTrailEffects(newDirection);
         }

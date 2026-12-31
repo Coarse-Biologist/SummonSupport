@@ -15,6 +15,8 @@ public class ConjureAbility : Ability
     [field: SerializeField] public Vector3 SpawnOffset { get; protected set; }
     [field: SerializeField] public float RotationOffset { get; protected set; } = 0;
     [field: SerializeField] public float Radius = 1f;
+    [field: SerializeField, Tooltip("An aura that comes with each object and stays round it for the aura's own duration, or none.")]
+    public AuraAbility AuraAround { get; protected set; }
 
 
     [field: Tooltip("Activate this if ability should only last a specific amount of time")]
@@ -84,6 +86,15 @@ public class ConjureAbility : Ability
         {
             auraInChildren.HandleInstantiation(casterStats, target, this);
         }
+        SpawnAuraAround(casterStats, SpawnLoc, auraParent);
+    }
+
+    // Beside the object rather than on it, so the object's size doesn't change the aura's.
+    private void SpawnAuraAround(LivingBeing casterStats, Vector3 position, Transform parent)
+    {
+        if (AuraAround == null) return;
+        GameObject around = Instantiate(AuraAround.AuraObject, position, AuraAround.AuraObject.transform.rotation, parent);
+        if (around.TryGetComponent(out Aura aura)) aura.HandleInstantiation(casterStats, null, AuraAround);
     }
     /// <summary>
     /// How far in front of the caster the object goes: at the aimed point (a creature aims at its target), but no
@@ -92,7 +103,7 @@ public class ConjureAbility : Ability
     private float GetSpawnDistance(LivingBeing casterStats, Aim aim, ResolvedAbility mods)
     {
         float maxDistance = Range + mods.SpeedBonus * .5f;
-        Vector3 toPoint = Vector3.ProjectOnPlane(aim.Point - casterStats.transform.position, Vector3.up);
+        Vector3 toPoint = Vector3.ProjectOnPlane(aim.Point - casterStats.abilityHandler.CastSource.transform.position, Vector3.up);
         return Mathf.Min(maxDistance, toPoint.magnitude);
     }
 
@@ -103,9 +114,9 @@ public class ConjureAbility : Ability
             newRotation = rotation * Quaternion.Euler(0, RotationOffset, 0); // turned about the up axis
 
         Aim aim = casterStats.abilityHandler.GetAim();
-        Vector3 SpawnLoc = casterStats.transform.position + aim.Direction * GetSpawnDistance(casterStats, aim, mods);
-        // The offset is relative to where the caster faces; each extra object goes one unit further to the caster's right.
-        Quaternion facing = Quaternion.Euler(0f, casterStats.transform.eulerAngles.y, 0f);
+        Vector3 SpawnLoc = casterStats.abilityHandler.CastSource.transform.position + aim.Direction * GetSpawnDistance(casterStats, aim, mods);
+        // The offset is relative to the way of the cast; each extra object goes one unit further to its right.
+        Quaternion facing = Quaternion.LookRotation(aim.Direction);
         Vector3 newSpawnOffset = facing * (SpawnOffset + Vector3.right * (iterator - 1));
         Transform auraParent = GetAuraGroup(casterStats);
         Vector3 onGround = Targeting.GroundAt(SpawnLoc + Vector3.ProjectOnPlane(newSpawnOffset, Vector3.up)) + Vector3.up * newSpawnOffset.y;
@@ -117,6 +128,7 @@ public class ConjureAbility : Ability
             auraInChildren.HandleInstantiation(casterStats, null, this);
 
         }
+        SpawnAuraAround(casterStats, onGround, auraParent);
     }
 
 

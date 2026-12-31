@@ -12,7 +12,9 @@ public enum VfxKind
     Heal,           // rising crosses, soft ring, sparkles
     Area,           // expanding double ground ring and dust (auras, placements); scaled to the radius
     Slash,          // crescent swipe in front of the caster (melee)
+    Absorb,         // streaks, sparks and rings of energy drawn into a being, until it is stopped
     CommandMarker,  // rings closing in on what a minion was sent to; moves with its root, facing along its forward
+    Burn,           // flames rising from a being, until it is stopped
 }
 
 /// <summary>Which palette colour a particle system takes when an instance is played.</summary>
@@ -247,6 +249,8 @@ public static class VfxTemplates
             case VfxKind.Heal: return BuildHeal(b);
             case VfxKind.Area: return BuildArea(b);
             case VfxKind.Slash: return BuildSlash(b);
+            case VfxKind.Absorb: return BuildAbsorb(b);
+            case VfxKind.Burn: return BuildBurn(b);
             case VfxKind.CommandMarker: return BuildCommandMarker(b);
         }
         return null;
@@ -446,6 +450,99 @@ public static class VfxTemplates
 
         return b.Build(0.8f);
     }
+
+    // Its colours come from an element's gradient (see ColourAlong): the first at the edge, the last in the being.
+    static VfxInstance BuildAbsorb(Builder b)
+    {
+        const float Reach = 2.8f;
+        ParticleSystem streaks = b.Add("Streaks", GetMaterial(Spark, 8, false, whiteness: 0f), VfxTone.Mid, true, mode: ParticleSystemRenderMode.Stretch);
+        var streakRenderer = streaks.GetComponent<ParticleSystemRenderer>();
+        streakRenderer.velocityScale = 0.12f;
+        streakRenderer.lengthScale = 1.5f;
+        Life(streaks, 0.5f, 0.5f, 0.14f, 0.26f, maxParticles: 50);
+        DrawIn(b, streaks, Reach, 80);
+
+        ParticleSystem motes = b.Add("Motes", GetMaterial(Square, 2, false, whiteness: 0f), VfxTone.Mid, true);
+        Life(motes, 0.8f, 0.8f, 0.09f, 0.18f, maxParticles: 50);
+        DrawIn(b, motes, Reach, 55);
+
+        ParticleSystem rings = b.Add("Rings", GetMaterial(Ring, 40, false, 0.07f, whiteness: 0f), VfxTone.Mid, true);
+        Life(rings, 0.7f, 0.7f, 2f * Reach, maxParticles: 3);
+        Size(rings, Curve(0f, 0.85f, 0.4f, 0.55f, 1f, 0.08f));
+        AtBody(rings, 2.5f);
+
+        ParticleSystem core = b.Add("Core", GetMaterial(Orb, 9, true, whiteness: 0f), VfxTone.Mid, true);
+        Life(core, 0.4f, 0.4f, 0.9f, 1.2f, maxParticles: 4);
+        Size(core, Curve(0f, 0.4f, 0.7f, 1f, 1f, 0.6f));
+        AtBody(core, 5f);
+        return b.Build(0.8f);
+    }
+
+    // A system that runs on in the middle of a being and moves along with it.
+    static void AtBody(ParticleSystem system, float perSecond)
+    {
+        system.transform.localPosition = new Vector3(0f, 1f, 0f);
+        var main = system.main;
+        main.loop = true;
+        main.simulationSpace = ParticleSystemSimulationSpace.Local;
+        var emission = system.emission;
+        emission.rateOverTime = perSecond;
+    }
+
+    // The same, but its particles start this far away all round and spiral in, arriving as their life ends.
+    static void DrawIn(Builder b, ParticleSystem system, float reach, int perSecond)
+    {
+        AtBody(system, b.Count(perSecond));
+        var shape = system.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Sphere;
+        shape.radius = reach;
+        shape.radiusThickness = 0.3f;
+        var velocity = system.velocityOverLifetime;
+        velocity.enabled = true;
+        velocity.space = ParticleSystemSimulationSpace.Local;
+        velocity.radial = -(reach - 0.35f) / system.main.startLifetime.constantMax;
+        velocity.orbitalY = 1.8f;
+    }
+
+    /// <summary>Gives an effect's particles the colours of a gradient over their life, instead of its palette's.</summary>
+    public static void ColourAlong(VfxInstance fx, Gradient gradient)
+    {
+        // The alpha only dissolves pixels at the end; the gradient's own has another meaning.
+        Gradient colours = new();
+        colours.SetKeys(gradient.colorKeys, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.85f), new GradientAlphaKey(0f, 1f) });
+        foreach (ParticleSystem system in fx.Systems)
+        {
+            var main = system.main;
+            main.startColor = Color.white;
+            var overLife = system.colorOverLifetime;
+            overLife.color = colours;
+        }
+    }
+
+    static VfxInstance BuildBurn(Builder b)
+    {
+        // Few and not additive, so that they keep their colour and the being stays visible among them.
+        ParticleSystem flames = b.Add("Flames", GetMaterial(Square, 2, false, whiteness: 0f), VfxTone.MidAccent, true);
+        flames.transform.localPosition = new Vector3(0f, 0.2f, 0f);
+        var main = flames.main;
+        main.loop = true;
+        main.simulationSpace = ParticleSystemSimulationSpace.World; // they trail behind one who runs
+        main.startSpeed = 2f;
+        Life(flames, 0.45f, 0.85f, 0.1f, 0.22f, maxParticles: 30);
+        var emission = flames.emission;
+        emission.rateOverTime = b.Count(24);
+        var shape = flames.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 4f;
+        shape.radius = 0.55f;
+        shape.rotation = new Vector3(-90f, 0f, 0f); // up
+        return b.Build(0.9f);
+    }
+
+    /// <summary>The material for lines drawn in the kit's look (ArcLine), at the glow of a palette.</summary>
+    public static Material LineMaterial => GetMaterial(Square, 12, true);
 
     static VfxInstance BuildCommandMarker(Builder b)
     {

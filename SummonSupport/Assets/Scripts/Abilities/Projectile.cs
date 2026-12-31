@@ -205,6 +205,9 @@ public class Projectile : MonoBehaviour
     }
 
 
+    /// <summary>The projectile flies through this being (the one it starts from, when that isn't its caster).</summary>
+    public void Ignore(LivingBeing being) => ignoreGameObjects.Add(being.gameObject);
+
     public void SetProjectilePhysics(Vector3 newDirection)
     {
         speed = ability.Speed + mods.Speed;

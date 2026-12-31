@@ -3,7 +3,8 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// Learning a new ability for core power (AlchemyHandler.ConcoctAbility). It offers the kinds of ability the party can
-/// craft (PartyLessons.CanCraft), and says which kinds they still have to find a handwritten note for.
+/// craft (PartyLessons.CanCraft), and says which kinds they still have to find a handwritten note for. It also offers the
+/// special abilities of the elements the player knows enough about, which need neither note nor level.
 /// </summary>
 public class AbilityConcoctScreen : BenchScreen
 {
@@ -40,18 +41,28 @@ public class AbilityConcoctScreen : BenchScreen
         }
         offered.RemoveWhere(ability => !PartyLessons.CanCraft(ability.Category));
 
+        int lockedSpecials = 0;
+        foreach (GameCatalog.SpecialEntry special in GameCatalog.Current.SpecialEntries)
+        {
+            if (special.Ability == null || known.Contains(special.Ability)) continue;
+            if (AlchemyHandler.KnowsEnoughForSpecial(special.Element)) offered.Add(special.Ability);
+            else lockedSpecials++;
+        }
+        string specialsHint = lockedSpecials == 0 ? ""
+            : $"\n{lockedSpecials} element{(lockedSpecials == 1 ? "" : "s")} will teach you a special ability once you have {BalanceSettings_SO.Current.SpecialAbilityKnowledge} knowledge of {(lockedSpecials == 1 ? "it" : "them")}.";
+
         if (offered.Count == 0)
         {
-            Bench.SetInstructionsText(!knowsAKind ? "You have not learned to craft abilities yet. Look for handwritten notes in the villages, the elemental rooms and the boss arenas."
+            Bench.SetInstructionsText((!knowsAKind ? "You have not learned to craft abilities yet. Look for handwritten notes in the villages, the elemental rooms and the boss arenas."
                 : hidden > 0 ? "There is nothing new to learn yet. Raise your level or elemental knowledge."
                 : moreKinds ? "You already know every ability you can craft. Handwritten notes can teach you to craft more."
-                : "You already know every ability there is to learn here.");
+                : "You already know every ability there is to learn here.") + specialsHint);
             return;
         }
 
         string instructions = $"Select an ability to learn. You have {CorePower} core power.";
         if (hidden > 0) instructions += $"\n{hidden} more need{(hidden == 1 ? "s" : "")} a higher level or more elemental knowledge.";
-        Bench.SetInstructionsText(instructions);
+        Bench.SetInstructionsText(instructions + specialsHint);
         foreach (Ability ability in offered) AddAbilityButton(ability);
         Bench.CreateButton("Confirm", Bench.ActionsPanel, Confirm);
         Bench.CreateButton("Clear Selection", Bench.ActionsPanel, Bench.Redraw);

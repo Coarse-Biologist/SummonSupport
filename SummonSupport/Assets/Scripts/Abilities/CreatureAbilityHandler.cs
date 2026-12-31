@@ -183,6 +183,7 @@ public class CreatureAbilityHandler : AbilityHandler
     ///   creature already knows it (it was crafted with it); abilities without an element (physical ones) are open to all;
     /// - its cost (after mods) must fit in the creature's max power, or it could never be cast (see <see cref="UseAbility"/>);
     /// - dashes are movement for players, not something the AI casts.
+    /// - special abilities (GameCatalog.SpecialEntries) are the players' own.
     /// - turrets are placed by players and minions only (a turret is always on the players' side, see TurretStats).
     /// - a combined ability follows these rules for each of its parts, and its whole cost (both parts, see
     ///   AbilityHandler.GetModifiedCost) must fit in the creature's max power.
@@ -275,13 +276,19 @@ public class CreatureAbilityHandler : AbilityHandler
     }
 
     // Whether this kind of creature may use this kind of ability at all, whatever its affinities: dashes are for
-    // players, turrets for players and minions, and its player's Formulas may forbid it some. Every way of slotting an ability checks this.
+    // players, turrets for players and minions, special abilities for players, and its player's Formulas may forbid it some.
+    // Every way of slotting an ability checks this.
     private bool IsKindItMayUse(Ability ability, out string reason)
     {
         reason = null;
         if (ability is DashAbility)
         {
             reason = $"{ability.Name} is a dash; only players dash.";
+            return false;
+        }
+        if (GameCatalog.Current.IsSpecial(ability))
+        {
+            reason = $"{ability.Name} is a special ability; only players can use it.";
             return false;
         }
         if (ability is TurretAbility && !MayPlaceTurrets)

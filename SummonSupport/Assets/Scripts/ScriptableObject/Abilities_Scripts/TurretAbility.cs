@@ -38,7 +38,7 @@ public class TurretAbility : ProjectileAbility
     {
         LivingBeing caster = cast.Caster;
         if (caster is TurretStats turret) return Fire(turret);
-        return PlaceTurret(caster);
+        return PlaceTurrets(caster);
     }
 
     /// <summary>Seconds between a turret's shots, with the speed mod.</summary>
@@ -54,12 +54,21 @@ public class TurretAbility : ProjectileAbility
         Aim aim = turret.abilityHandler.GetAim();
         if (turret.AimRig != null) turret.AimRig.AimAndFire(aim.Direction);
         else turret.transform.rotation = Quaternion.LookRotation(aim.Direction, Vector3.up);
+        return Attack(turret, aim);
+    }
 
+    /// <summary>What the turret does to whom it has turned to: it shoots.</summary>
+    protected virtual bool Attack(TurretStats turret, Aim aim)
+    {
         GameObject muzzle = turret.abilityHandler.abilitySpawn;
         return Shoot(turret, muzzle != null ? muzzle.transform.position : aim.Origin);
     }
 
-    private bool PlaceTurret(LivingBeing caster)
+    /// <summary>Places what one cast places: one turret, where the caster aims.</summary>
+    protected virtual bool PlaceTurrets(LivingBeing caster) => PlaceTurret(caster, Vector3.zero);
+
+    /// <param name="offset">Metres from the spot the caster aims at.</param>
+    protected bool PlaceTurret(LivingBeing caster, Vector3 offset)
     {
         // Every machine replays the cast, but the turret is a networked being: only the host (or single player) makes it,
         // and the clients get it when the host spawns it.
@@ -71,7 +80,7 @@ public class TurretAbility : ProjectileAbility
         }
 
         Aim aim = caster.abilityHandler.GetAim();
-        Vector3 position = GetPlacement(caster, aim);
+        Vector3 position = GetPlacement(caster, aim, offset);
         GameObject turretObject = Instantiate(TurretPrefab, position, Quaternion.LookRotation(aim.Direction, Vector3.up));
         if (!turretObject.TryGetComponent(out TurretStats turret))
         {
@@ -93,12 +102,12 @@ public class TurretAbility : ProjectileAbility
     }
 
     /// <summary>Towards the aimed point, at most PlacementDistance from the caster, on the walkable ground there.</summary>
-    private Vector3 GetPlacement(LivingBeing caster, Aim aim)
+    private Vector3 GetPlacement(LivingBeing caster, Aim aim, Vector3 offset)
     {
-        Vector3 origin = caster.transform.position;
+        Vector3 origin = caster.abilityHandler.CastSource.transform.position;
         Vector3 toPoint = Vector3.ProjectOnPlane(aim.Point - origin, Vector3.up);
         float distance = Mathf.Min(PlacementDistance, toPoint.magnitude);
-        Vector3 position = origin + aim.Direction * distance;
+        Vector3 position = origin + aim.Direction * distance + offset;
 
         if (NavMesh.SamplePosition(position, out NavMeshHit hit, PlacementDistance + 1f, NavMesh.AllAreas)) return hit.position;
         return position;

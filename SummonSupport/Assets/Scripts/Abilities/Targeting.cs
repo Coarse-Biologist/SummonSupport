@@ -66,6 +66,8 @@ public struct TargetQuery
     public AttributeType Pool;
     /// <summary>Leaves out targets that every line from the origin to them is blocked for.</summary>
     public bool RequireLineOfSight;
+    /// <summary>With RequireLineOfSight: other beings do not block the view, so one in a crowd can be picked too.</summary>
+    public bool SeesPastBeings;
     /// <summary>
     /// The ability picks these particular targets (rather than hitting an area), so online the caster's owner chooses
     /// them and every other machine uses the same ones (see <see cref="Targeting.BeginCast"/>).
@@ -137,7 +139,7 @@ public static class Targeting
             if (being == caster || being.Dead || !being.Targetable || !seen.Add(being)) continue;
             if (ability != null && caster != null && !ability.CanAffect(caster, being)) continue;
             if (query.Shape == TargetShape.Cone && !WithinCone(query, being)) continue;
-            if (query.RequireLineOfSight && !HasLineOfSight(query.Origin, being, caster)) continue;
+            if (query.RequireLineOfSight && !HasLineOfSight(query.Origin, being, caster, query.SeesPastBeings)) continue;
             candidates.Add(being);
         }
 
@@ -173,9 +175,10 @@ public static class Targeting
 
     /// <summary>
     /// Whether the target can be seen from <paramref name="from"/>: true unless every line to its centre, top and sides is
-    /// blocked by another collider. Triggers, the viewer's own colliders and the target's colliders don't block.
+    /// blocked by another collider. Triggers, the viewer's own colliders and the target's colliders don't block,
+    /// nor do other beings with <paramref name="pastBeings"/>.
     /// </summary>
-    public static bool HasLineOfSight(Vector3 from, LivingBeing target, LivingBeing viewer)
+    public static bool HasLineOfSight(Vector3 from, LivingBeing target, LivingBeing viewer, bool pastBeings = false)
     {
         Collider body = target.GetComponent<Collider>();
         Bounds bounds = body != null ? body.bounds : new Bounds(target.transform.position, Vector3.one);
@@ -183,11 +186,26 @@ public static class Targeting
         Vector3 side = Vector3.Cross(Vector3.up, centre - from);
         side = side.sqrMagnitude > 0.0001f ? side.normalized : Vector3.right;
 
-        if (RayReaches(from, centre, target, viewer)) return true;
-        if (RayReaches(from, centre + Vector3.up * bounds.extents.y * .8f, target, viewer)) return true;
-        if (RayReaches(from, centre + side * bounds.extents.x * .8f, target, viewer)) return true;
-        return RayReaches(from, centre - side * bounds.extents.x * .8f, target, viewer);
+        if (RayReaches(from, centre, target, viewer, pastBeings)) return true;
+        if (RayReaches(from, centre + Vector3.up * bounds.extents.y * .8f, target, viewer, pastBeings)) return true;
+        if (RayReaches(from, centre + side * bounds.extents.x * .8f, target, viewer, pastBeings)) return true;
+        return RayReaches(from, centre - side * bounds.extents.x * .8f, target, viewer, pastBeings);
     }
+
+    /// <summary>
+    /// The nearest being in sight of <paramref name="source"/> that the ability is meant for: hostile for an attack, an ally
+    /// for support. For what aims by itself on someone's behalf; <paramref name="source"/> itself never counts.
+    /// </summary>
+    public static LivingBeing NearestIntended(LivingBeing caster, Ability ability, LivingBeing source, Vector3 from)
+    {
+        const float LeastRange = 15f; // so that short-ranged abilities at least face the right way
+        Find(caster, ability, TargetQuery.Sphere(from, Mathf.Max(LeastRange, ability.Range)), intended);
+        Relation wanted = ability.AbilityTypeTag == AbilityTypeTag.BuffsTarget ? Relation.Ally : Relation.Hostile;
+        foreach (LivingBeing being in intended)
+            if (being != source && Relationships.Between(caster, being) == wanted && HasLineOfSight(from, being, source)) return being;
+        return null;
+    }
+    private static readonly List<LivingBeing> intended = new();
 
     /// <summary>
     /// The ground under (or a little over) a point, whatever stands there; the point itself if there is none within reach.
@@ -199,7 +217,7 @@ public static class Targeting
         return Physics.Raycast(point + Vector3.up * Above, Vector3.down, out RaycastHit hit, Above + Below, mask, QueryTriggerInteraction.Ignore) ? hit.point : point;
     }
 
-    private static bool RayReaches(Vector3 from, Vector3 point, LivingBeing target, LivingBeing viewer)
+    private static bool RayReaches(Vector3 from, Vector3 point, LivingBeing target, LivingBeing viewer, bool pastBeings)
     {
         Vector3 toPoint = point - from;
         float distance = toPoint.magnitude;
@@ -209,7 +227,7 @@ public static class Targeting
         for (int i = 0; i < hits; i++)
         {
             LivingBeing owner = rayBuffer[i].collider.GetComponentInParent<LivingBeing>();
-            if (owner != null && (owner == target || owner == viewer)) continue;
+            if (owner != null && (pastBeings || owner == target || owner == viewer)) continue;
             return false; // something else is in the way
         }
         return true;
@@ -303,6 +321,16 @@ public static class Targeting
         recordedTargets = null;
         sharedQueryDone = false;
         return shared;
+    }
+
+    /// <summary>
+    /// For a cast that picks its targets some other way than with a Shared query: shares the owner's
+    /// <paramref name="targets"/>, or replaces them by the owner's when this machine replays the cast.
+    /// </summary>
+    public static void Share(LivingBeing caster, Ability ability, List<LivingBeing> targets)
+    {
+        if (castDepth == 1 && !sharedQueryDone && pinnedTargets != null) targets.Clear();
+        if (!TryTakePinned(caster, ability, targets)) Record(targets);
     }
 
     private static bool TryTakePinned(LivingBeing caster, Ability ability, List<LivingBeing> results)

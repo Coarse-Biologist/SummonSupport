@@ -9,6 +9,7 @@ public class TeleportAbility : Ability
     public TeleportAbility() => CastAnimation = CastAnimation.BuffHold;
 
     public override AbilityCategory Category => AbilityCategory.Teleport;
+    public override bool FiresFromLink => false;
 
     [Header("Teleport settings")]
 

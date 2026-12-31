@@ -65,6 +65,9 @@ public static class CombatStatHandler
 
         PlayImpactSound(ability, target);
 
+        // A parried hit does nothing to its target and comes back at its attacker.
+        if (TryReflect(context, effectPackage.Damage)) return;
+
         BurnMeleeAttacker(context);
         // Rock armor (earth buff) takes the whole hit: no damage, damage over time, debuffs or lowered stats.
         if (IsHarmful(context) && target.SE_Handler != null && target.SE_Handler.TryBlockHit()) return;
@@ -127,8 +130,9 @@ public static class CombatStatHandler
         }
         if (caster != null)
         {
-            context.Damage *= caster.DamageScale;
-            context.DamageOverTime *= caster.DamageScale;
+            float scale = caster.DamageScale * Mathf.Max(0f, caster.Modifiers.Apply(StatKey.Combat(CombatStat.DamageDealt), 1f));
+            context.Damage *= scale;
+            context.DamageOverTime *= scale;
             if (caster.SE_Handler != null)
             {
                 context.Damage *= caster.SE_Handler.DamageFactor;
@@ -169,6 +173,23 @@ public static class CombatStatHandler
         TakeEnvironmentalDamage(caster, Element.Heat, BalanceSettings_SO.Current.SearingBurnDamage);
     }
 
+    // A being that parries (CombatStat.DamageReflected) sends a hostile hit back, so many times over. The attacker's own
+    // resistances don't help it: its element would often be the one it is immune to.
+    private static bool TryReflect(EffectContext context, Damage_AT damage)
+    {
+        LivingBeing target = context.Target, attacker = context.Caster;
+        float times = target.Modifiers.Sum(StatKey.Combat(CombatStat.DamageReflected));
+        if (times <= 0f || !IsHarmful(context) || attacker == null || attacker.Dead) return false;
+        if (Relationships.Between(attacker, target) != Relation.Hostile) return false;
+
+        if (context.DamageOverTime > 0)
+            attacker.Modifiers.Add(StatKey.Regeneration(AttributeType.CurrentHitpoints),
+                -ModifyDamageValueByCasterAffinity(context, context.DamageOverTime) * times, context.Ability, context.Duration);
+        RecordAttacker(target, attacker);
+        if (context.Damage > 0) DealHarm(target, attacker, PhysicalType.None, ModifyDamageValueByCasterAffinity(context, GetDamageByType(context, damage)) * times);
+        return true;
+    }
+
     private static void ApplyStatusEffects(EffectContext context)
     {
         if (context.StatusEffects.Count == 0 || context.Target.SE_Handler == null) return;
@@ -196,17 +217,31 @@ public static class CombatStatHandler
         }
 
         harm = FormulaHooks.HarmLeft(context.Target, context.Ability, harm);
-        bool stood = !context.Target.Dead;
-        float dealt = TakeDamage(context.Target, context.Ability.PhysicalType, harm);
-        HitDealt?.Invoke(context.Caster, context.Target, dealt);
-        if (stood && context.Target.Dead) FormulaHooks.Defeated(context.Caster, context.Target);
-        if (dealt > 0) FormulaHooks.HitDealt(context.Caster, context.Target);
-        FormulaHooks.HitTaken(context.Target, context.Caster);
+        // Whoever is tethered to the target takes a share of the hit in its place.
+        LivingBeing sharer = Tether.SharerOf(context.Target, out float share);
+        if (sharer != null)
+        {
+            DealHarm(context.Caster, sharer, context.Ability.PhysicalType, harm * share);
+            harm *= 1f - share;
+        }
+        float dealt = DealHarm(context.Caster, context.Target, context.Ability.PhysicalType, harm);
         // Syphon gives the caster what was actually taken from the target.
         if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon && context.Caster != null && !context.Caster.Dead)
             Restore(context.Caster, AttributeType.CurrentHitpoints, dealt);
 
         return harm;
+    }
+
+    // One hit's harm, after elemental mitigation, with everything that follows from being hit. Returns how much was taken.
+    private static float DealHarm(LivingBeing attacker, LivingBeing target, PhysicalType physical, float harm)
+    {
+        bool stood = !target.Dead;
+        float dealt = TakeDamage(target, physical, harm);
+        HitDealt?.Invoke(attacker, target, dealt);
+        if (stood && target.Dead) FormulaHooks.Defeated(attacker, target);
+        if (dealt > 0) FormulaHooks.HitDealt(attacker, target);
+        FormulaHooks.HitTaken(target, attacker);
+        return dealt;
     }
 
     private static float GetDamageByType(EffectContext context, Damage_AT damage_AT)

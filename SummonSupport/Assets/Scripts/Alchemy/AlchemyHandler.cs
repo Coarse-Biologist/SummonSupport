@@ -412,6 +412,10 @@ public class AlchemyHandler : NetworkBehaviour
     /// <summary>The core power the local player pays to combine the two abilities now.</summary>
     public static int CombinePrice(Ability first, Ability second) => PriceOf(CombinedAbility.GetConcoctPrice(first, second), FormulaHooks.CraftPriceShare(CraftKind.Ability));
 
+    /// <summary>Whether the local player knows enough about the element to learn its special ability, which needs nothing else.</summary>
+    public static bool KnowsEnoughForSpecial(Element element) =>
+        AlchemyInventory.Local.GetElementalKnowledge(element) >= BalanceSettings_SO.Current.SpecialAbilityKnowledge;
+
     /// <summary>Teaches the local player an ability for its core power crafting cost. Returns whether it did, and what happened.</summary>
     public static bool ConcoctAbility(Ability ability, out string result)
     {
@@ -420,7 +424,15 @@ public class AlchemyHandler : NetworkBehaviour
             result = $"You already know {ability.Name}. Nothing was spent.";
             return false;
         }
-        if (!PartyLessons.CanCraft(ability.Category))
+        if (GameCatalog.Current.IsSpecial(ability, out Element element))
+        {
+            if (!KnowsEnoughForSpecial(element))
+            {
+                result = $"{ability.Name} not learned. It needs {BalanceSettings_SO.Current.SpecialAbilityKnowledge} {element} knowledge; you have {AlchemyInventory.Local.GetElementalKnowledge(element)}. Nothing was spent.";
+                return false;
+            }
+        }
+        else if (!PartyLessons.CanCraft(ability.Category))
         {
             result = $"{ability.Name} not learned. You cannot craft {ability.Category} abilities yet: look for a handwritten note that teaches it. Nothing was spent.";
             return false;

@@ -16,17 +16,21 @@ public class AuraAbility : Ability
     [field: SerializeField, Tooltip("How far a split aura searches for a new target.")]
     public float SplitSearchRadius { get; protected set; } = 10f;
 
+    /// <summary>Puts the aura on a being, which it follows, as the caster's.</summary>
+    public void PutOn(LivingBeing being, LivingBeing caster)
+    {
+        Transform auraGroup = Aura.CreateAuraGroup(being, this, followCaster: true);
+        Transform auraParent = auraGroup != null ? auraGroup : being.transform;
+        GameObject auraInstance = Instantiate(AuraObject, being.transform.position, AuraObject.transform.rotation, auraParent);
+        if (auraInstance.TryGetComponent(out Aura aura)) aura.HandleInstantiation(caster, null, this);
+    }
+
     public override bool Activate(CastContext cast)
     {
         LivingBeing casterStats = cast.Caster;
         ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
 
-        Transform auraGroup = Aura.CreateAuraGroup(casterStats, this, followCaster: true);
-        Transform auraParent = auraGroup != null ? auraGroup : casterStats.transform;
-
-        GameObject auraInstance = Instantiate(AuraObject, casterStats.transform.position, AuraObject.transform.rotation, auraParent);
-        Aura auraMonoScript = auraInstance.GetComponent<Aura>();
-        if (auraMonoScript != null) auraMonoScript.HandleInstantiation(casterStats, null, this);
+        PutOn(casterStats.abilityHandler.CastSource, casterStats);
 
         // The Number mod puts one more aura on each of that many beings in front of the caster, which it then follows.
         if (mods.ExtraCount > 0)
@@ -38,8 +42,8 @@ public class AuraAbility : Ability
 
             foreach (LivingBeing target in targets)
             {
-                auraInstance = Instantiate(AuraObject, target.transform.position, AuraObject.transform.rotation, target.transform);
-                auraMonoScript = auraInstance.GetComponent<Aura>();
+                GameObject auraInstance = Instantiate(AuraObject, target.transform.position, AuraObject.transform.rotation, target.transform);
+                Aura auraMonoScript = auraInstance.GetComponent<Aura>();
                 // The caster's own effects come with the first aura only.
                 if (auraMonoScript != null) auraMonoScript.HandleInstantiation(casterStats, target, this, applySelfEffects: false);
             }

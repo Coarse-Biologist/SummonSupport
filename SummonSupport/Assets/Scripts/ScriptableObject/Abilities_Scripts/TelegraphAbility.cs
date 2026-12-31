@@ -73,7 +73,7 @@ public class TelegraphAbility : Ability
         LivingBeing caster = cast.Caster;
         if (caster == null) return false;
         Aim aim = caster.abilityHandler.GetAim();
-        Vector3 feet = caster.transform.position;
+        Vector3 feet = caster.abilityHandler.CastSource.transform.position;
         Vector3 toTarget = aim.Point - feet;
         Color color = AbilityVfx.PaletteOf(this).Mid;
         ResolvedAbility mods = ResolvedAbility.For(this, caster);

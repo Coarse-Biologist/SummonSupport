@@ -18,7 +18,8 @@ public class BeamAbility : Ability
         return true;
     }
 
-    public GameObject ToggleBeam(LivingBeing casterStats, Transform abilityDirection)
+    /// <summary>Switches the beam on. Returns the object whose destruction switches it off.</summary>
+    public virtual GameObject ToggleBeam(LivingBeing casterStats, Transform abilityDirection)
     {
         int beamCount = 1 + GetExtraBeamCount(casterStats);
         GameObject beamGroup = new($"{Name} Beam");
@@ -38,7 +39,7 @@ public class BeamAbility : Ability
         return beamGroup;
     }
 
-    private int GetExtraBeamCount(LivingBeing casterStats)
+    protected int GetExtraBeamCount(LivingBeing casterStats)
     {
         return casterStats == null ? 0 : ResolvedAbility.For(this, casterStats).ExtraCount;
     }

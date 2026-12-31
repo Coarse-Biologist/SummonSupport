@@ -11,7 +11,10 @@ public class AIStateHandler : MonoBehaviour
     #endregion 
     [field: SerializeField] public bool Dead = false; // is creature dead?
 
-    public bool StuckInAbilityAnimation { private set; get; } = false;
+    /// <summary>Whether an ability holds the creature where it is, so its states don't move it.</summary>
+    public bool StuckInAbilityAnimation => stuckInAbility || Time.time < standsUntil;
+    private bool stuckInAbility;
+    private float standsUntil;
     public NavMeshAgent navAgent { private set; get; }
 
     #region states
@@ -56,7 +59,27 @@ public class AIStateHandler : MonoBehaviour
     }
     public void SetStuckInAbilityAnimation(bool stuck)
     {
-        StuckInAbilityAnimation = stuck;
+        stuckInAbility = stuck;
+    }
+
+    /// <summary>Host or offline: the creature stops and stands for this long (an attack winding up).</summary>
+    public void StandFor(float seconds)
+    {
+        standsUntil = Mathf.Max(standsUntil, Time.time + seconds);
+        if (navAgent.enabled && navAgent.isOnNavMesh) navAgent.ResetPath();
+    }
+
+    /// <summary>Host or offline: brings the creature back to the edge of a circle it has left. Whatever moved it, and wherever it was going.</summary>
+    public void KeepWithin(Vector3 centre, float radius)
+    {
+        Vector3 offset = Vector3.ProjectOnPlane(transform.position - centre, Vector3.up);
+        if (offset.sqrMagnitude <= radius * radius) return;
+        Vector3 edge = centre + offset.normalized * radius;
+        edge.y = transform.position.y;
+        const float Jump = 1f; // farther out than this it did not walk there, so it is put back rather than pushed
+        if (offset.magnitude > radius + Jump) Teleport(Targeting.GroundAt(edge));
+        else if (navAgent.enabled && navAgent.isOnNavMesh) navAgent.Move(edge - transform.position);
+        else transform.position = edge;
     }
 
 

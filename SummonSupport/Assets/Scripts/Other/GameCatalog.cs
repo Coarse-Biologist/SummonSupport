@@ -46,6 +46,13 @@ public class GameCatalog : ScriptableObject
         public List<Ability> Abilities;
     }
 
+    [System.Serializable]
+    public struct SpecialEntry
+    {
+        public Element Element;
+        public Ability Ability;
+    }
+
     [Header("Players and minions")]
     public Ability defaultAttack;
     /// <summary>The healing abilities the alchemy bench always offers.</summary>
@@ -55,6 +62,13 @@ public class GameCatalog : ScriptableObject
     public ElementCategories[] ElementalEntries;
     /// <summary>The abilities without an element, by physical type (None: neither, like Syphon). The bench asks no elemental knowledge for them.</summary>
     public PhysicalCategories[] PhysicalEntries;
+
+    [Header("Players only")]
+    /// <summary>
+    /// The one special ability an element can have. A player learns it with enough knowledge of the element (balance
+    /// settings), whatever their level or notes. No other table holds them, so nothing random ever picks one.
+    /// </summary>
+    public SpecialEntry[] SpecialEntries;
 
     [Header("Spawned enemies")]
     public Ability EnemyDefaultAttack;
@@ -88,6 +102,7 @@ public class GameCatalog : ScriptableObject
     // The sync changes the lists in the editor; the lookups are rebuilt on next use.
     private void OnValidate()
     {
+        specialElements = null;
         abilitiesById = null;
         statusEffectsById = null;
         formulasById = null;
@@ -144,13 +159,36 @@ public class GameCatalog : ScriptableObject
 
     #endregion
 
+    #region Special abilities
+
+    private Dictionary<Ability, Element> specialElements;
+
+    /// <summary>Whether the ability is an element's special ability.</summary>
+    public bool IsSpecial(Ability ability) => IsSpecial(ability, out _);
+
+    /// <summary>Whether the ability is an element's special ability, and which element's.</summary>
+    public bool IsSpecial(Ability ability, out Element element)
+    {
+        if (specialElements == null)
+        {
+            specialElements = new Dictionary<Ability, Element>();
+            if (SpecialEntries != null)
+                foreach (SpecialEntry entry in SpecialEntries)
+                    if (entry.Ability != null) specialElements[entry.Ability] = entry.Element;
+        }
+        element = Element.None;
+        return ability != null && specialElements.TryGetValue(ability, out element);
+    }
+
+    #endregion
+
     #region Status effects at the alchemy bench
 
     /// <summary>
     /// Whether the bench sells status effects of the category for the ability: debuffs for attack abilities, buffs for
-    /// support abilities (BuffsTarget), brood spawns for both.
+    /// support abilities (BuffsTarget), brood spawns for both. Special abilities take none: several work on friend and foe alike.
     /// </summary>
-    public static bool Takes(Ability ability, StatusEffectCategory category) => ability != null && category switch
+    public static bool Takes(Ability ability, StatusEffectCategory category) => ability != null && !Current.IsSpecial(ability) && category switch
     {
         StatusEffectCategory.Debuff => ability.AbilityTypeTag != AbilityTypeTag.BuffsTarget,
         StatusEffectCategory.Buff => ability.AbilityTypeTag == AbilityTypeTag.BuffsTarget,

@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63f9aa9baa23b5141b1af19d4d466050, type: 3}
+  m_Name: Special_Fungi_MeleeTurrets
+  m_EditorClassIdentifier: Assembly-CSharp::MeleeTurretAbility
+  <Id>k__BackingField: 302
+  <Name>k__BackingField: Mushroom Ring
+  <Description>k__BackingField: Grows a ring of fungi that strike every enemy that
+    comes close.
+  <Icon>k__BackingField: {fileID: 3837697726249093711, guid: a949de51ac63b994784528b4e06be2b5,
+    type: 3}
+  <Cooldown>k__BackingField: 15
+  <CostType>k__BackingField: 4
+  <Cost>k__BackingField: 45
+  <Range>k__BackingField: 3.5
+  <Duration>k__BackingField: 0
+  <AbilityTypeTag>k__BackingField: 1
+  <ListUsableOn>k__BackingField: 01000000
+  <TargetEffects>k__BackingField:
+    <EffectDescription>k__BackingField: 
+    <Heal>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <HealOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <Damage>k__BackingField:
+      <Value>k__BackingField: 20
+    <DamageOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+    <AttributeUp>k__BackingField: []
+    <AttributeDown>k__BackingField: []
+    <StatusEffects>k__BackingField: []
+    <SpecialAbilityAttribute>k__BackingField: 0
+  <SelfEffects>k__BackingField:
+    <EffectDescription>k__BackingField: 
+    <Heal>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <HealOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <Damage>k__BackingField:
+      <Value>k__BackingField: 0
+    <DamageOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+    <AttributeUp>k__BackingField: []
+    <AttributeDown>k__BackingField: []
+    <StatusEffects>k__BackingField: []
+    <SpecialAbilityAttribute>k__BackingField: 0
+  <ElementTypes>k__BackingField: 0a000000
+  <PhysicalType>k__BackingField: 0
+  <OnHitEffect>k__BackingField: {fileID: 8554696951228805582, guid: 7bfcb6e9a8dfc5544ae6f2975f7ebf45,
+    type: 3}
+  <Sounds>k__BackingField: {fileID: 0}
+  <CastAnimation>k__BackingField: 2
+  <Speed>k__BackingField: 30
+  <Projectile>k__BackingField: {fileID: 6033447785082643316, guid: 706fd26b292fae4488c9b19eec3811fc,
+    type: 3}
+  <MaxRange>k__BackingField: 150
+  <Lifetime>k__BackingField: 5
+  <PiercingMode>k__BackingField: 0
+  <MaxPierce>k__BackingField: 0
+  <MaxSplit>k__BackingField: 0
+  <SplitAngleOffset>k__BackingField: 45
+  <ProjectileParticleSystem>k__BackingField: {fileID: 8554696951228805582, guid: f324a9a27e742194695b8a9ab662db14,
+    type: 3}
+  <TurretPrefab>k__BackingField: {fileID: 7419396368339505499, guid: 86bc1eac8442e7145b5c27041e5f460c,
+    type: 3}
+  <PlacementDistance>k__BackingField: 6
+  <TurretDuration>k__BackingField: 15
+  <FireInterval>k__BackingField: 1.2
+  <FireRatePerSpeedMod>k__BackingField: 0.2
+  <Count>k__BackingField: 3
+  <Spacing>k__BackingField: 1.5

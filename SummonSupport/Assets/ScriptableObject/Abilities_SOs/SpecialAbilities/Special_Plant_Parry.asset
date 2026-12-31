@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf5fef10248a2164e8b32586bd08acd8, type: 3}
+  m_Name: Special_Plant_Parry
+  m_EditorClassIdentifier: Assembly-CSharp::ParryAbility
+  <Id>k__BackingField: 305
+  <Name>k__BackingField: Thorn Parry
+  <Description>k__BackingField: 'Press it just before a hit lands: the hit does nothing
+    to you and goes back at the attacker twice as hard.'
+  <Icon>k__BackingField: {fileID: -8172051240425876022, guid: d46d43f87ef93d3448c986a15737f67a,
+    type: 3}
+  <Cooldown>k__BackingField: 4
+  <CostType>k__BackingField: 4
+  <Cost>k__BackingField: 10
+  <Range>k__BackingField: 0
+  <Duration>k__BackingField: 0.3
+  <AbilityTypeTag>k__BackingField: 0
+  <ListUsableOn>k__BackingField: 00000000
+  <TargetEffects>k__BackingField:
+    <EffectDescription>k__BackingField: 
+    <Heal>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <HealOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <Damage>k__BackingField:
+      <Value>k__BackingField: 0
+    <DamageOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+    <AttributeUp>k__BackingField: []
+    <AttributeDown>k__BackingField: []
+    <StatusEffects>k__BackingField: []
+    <SpecialAbilityAttribute>k__BackingField: 0
+  <SelfEffects>k__BackingField:
+    <EffectDescription>k__BackingField: 
+    <Heal>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <HealOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+      <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
+    <Damage>k__BackingField:
+      <Value>k__BackingField: 0
+    <DamageOverTime>k__BackingField:
+      <Value>k__BackingField: 0
+    <AttributeUp>k__BackingField: []
+    <AttributeDown>k__BackingField: []
+    <StatusEffects>k__BackingField: []
+    <SpecialAbilityAttribute>k__BackingField: 0
+  <ElementTypes>k__BackingField: 0b000000
+  <PhysicalType>k__BackingField: 0
+  <OnHitEffect>k__BackingField: {fileID: 5005864844744066183, guid: 4abfee1134a924843a0c2d8f0b92357e,
+    type: 3}
+  <Sounds>k__BackingField: {fileID: 0}
+  <CastAnimation>k__BackingField: 3
+  <Reflection>k__BackingField: 2
+  <StanceEffect>k__BackingField: {fileID: 3349317053817142625, guid: d09e3f2219cfd89408e67115a8f072be,
+    type: 3}

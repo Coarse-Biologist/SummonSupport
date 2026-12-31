@@ -25,9 +25,24 @@ public class AbilityHandler : MonoBehaviour
     // While a cast runs: where it is aimed (see GetAim).
     private bool casting;
     private Aim castAim;
+    private LivingBeing castSource;
+    private LivingBeing link;
+    private Coroutine linkRoutine;
     // The targets this machine's cast picked, to share; and the targets a replayed cast was sent.
     private readonly List<LivingBeing> chosenTargets = new();
     private readonly List<LivingBeing> replayTargets = new();
+
+    /// <summary>The minion or guard this being's abilities start from for now (see LinkTo), or null.</summary>
+    public LivingBeing Link => link != null && !link.Dead ? link : null;
+
+    /// <summary>Who the ability being cast starts from: the caster itself, or the one it is linked to.</summary>
+    public LivingBeing CastSource => casting && castSource != null ? castSource : statsHandler;
+
+    /// <summary>True while this machine replays a cast that was decided on another one.</summary>
+    public bool Replaying { get; private set; }
+
+    /// <summary>Where this being's abilities leave its body.</summary>
+    public Transform SpawnPoint => abilitySpawn != null ? abilitySpawn.transform : transform;
 
     /// <summary>True on the machine that decides when this being casts: always offline, and the owner online.</summary>
     protected bool HasCastAuthority => networkCombatant == null || networkCombatant.HasCastAuthority;
@@ -90,8 +105,18 @@ public class AbilityHandler : MonoBehaviour
         if (!HasCastAuthority) return false; // this copy only replays casts sent by its owner
         if (statsHandler.SE_Handler != null && !statsHandler.SE_Handler.CanAct) return false; // frozen or stunned
 
+        LivingBeing source = ability.FiresFromLink ? Link : null;
+        // From the linked one the ability aims itself; with no one to aim at, it goes where its caster looks.
+        if (source != null)
+        {
+            Vector3 from = source.abilityHandler.SpawnPoint.position;
+            LivingBeing nearest = Targeting.NearestIntended(statsHandler, ability, source, from);
+            targetPosition = nearest != null ? nearest.transform.position : from + rotation * Vector3.forward * 10f;
+        }
+
+        Vector3 castFrom = transform.position;
         float priceShare = FormulaHooks.CastPriceShare(statsHandler, ability);
-        bool usedAbility = PerformCast(ability, targetPosition, rotation, null, chosenTargets, out bool targetsChosen);
+        bool usedAbility = PerformCast(ability, targetPosition, rotation, source, null, chosenTargets, out bool targetsChosen);
         float cost = usedAbility ? GetModifiedCost(ability) * priceShare : 0f;
 
         if (networkCombatant != null)
@@ -99,9 +124,9 @@ public class AbilityHandler : MonoBehaviour
             // Turning a beam off reports false but still changes what everyone should see,
             // so beams always share their new state.
             if (ability is BeamAbility beam)
-                networkCombatant.ShareCast(ability, targetPosition, rotation, AbilityCastKind.Cast, toggledAbilitiesDict.ContainsKey(beam), cost, priceShare);
+                networkCombatant.ShareCast(ability, castFrom, targetPosition, rotation, AbilityCastKind.Cast, toggledAbilitiesDict.ContainsKey(beam), cost, priceShare, source: source);
             else if (usedAbility)
-                networkCombatant.ShareCast(ability, targetPosition, rotation, AbilityCastKind.Cast, false, cost, priceShare, targetsChosen ? chosenTargets : null);
+                networkCombatant.ShareCast(ability, castFrom, targetPosition, rotation, AbilityCastKind.Cast, false, cost, priceShare, targetsChosen ? chosenTargets : null, source);
         }
 
         if (!usedAbility)
@@ -122,9 +147,10 @@ public class AbilityHandler : MonoBehaviour
     {
         if (ability == null || !HasCastAuthority) return false;
 
+        Vector3 castFrom = transform.position;
         bool usedAbility = ability.Activate(new CastContext(statsHandler));
         if (usedAbility && networkCombatant != null)
-            networkCombatant.ShareCast(ability, transform.position, transform.rotation, AbilityCastKind.Trigger);
+            networkCombatant.ShareCast(ability, castFrom, transform.position, transform.rotation, AbilityCastKind.Trigger);
         return usedAbility;
     }
 
@@ -134,6 +160,19 @@ public class AbilityHandler : MonoBehaviour
     /// see NetworkCombatant). Returns whether the ability was used.
     /// </summary>
     public bool ReplayCast(Ability ability, AbilityCastData cast)
+    {
+        Replaying = true;
+        try
+        {
+            return RunReplay(ability, cast);
+        }
+        finally
+        {
+            Replaying = false;
+        }
+    }
+
+    private bool RunReplay(Ability ability, AbilityCastData cast)
     {
         if (cast.kind == AbilityCastKind.Trigger)
             return ability.Activate(new CastContext(statsHandler));
@@ -148,7 +187,27 @@ public class AbilityHandler : MonoBehaviour
             cast.GetTargets(replayTargets);
             pinned = replayTargets;
         }
-        return PerformCast(ability, cast.targetPosition, cast.aimRotation, pinned, null, out _);
+        return PerformCast(ability, cast.targetPosition, cast.aimRotation, cast.GetSource(), pinned, null, out _);
+    }
+
+    /// <summary>
+    /// For a while, what this being casts starts from an ally instead and finds its own targets (Ability.FiresFromLink says
+    /// which abilities do). It ends early if the ally falls. Runs on every machine; the owner's decides, and tells the
+    /// others with each cast where it started.
+    /// </summary>
+    public void LinkTo(LivingBeing ally, float seconds)
+    {
+        if (linkRoutine != null) StopCoroutine(linkRoutine);
+        link = ally;
+        linkRoutine = StartCoroutine(HoldLink(ally, Time.time + seconds));
+    }
+
+    private IEnumerator HoldLink(LivingBeing ally, float endsAt)
+    {
+        while (Time.time < endsAt && ally != null && !ally.Dead) yield return null;
+        link = null;
+        linkRoutine = null;
+        SwitchOffBeams(); // any that are on start from the ally
     }
 
     /// <summary>
@@ -158,7 +217,7 @@ public class AbilityHandler : MonoBehaviour
     public Aim GetAim()
     {
         if (casting) return castAim;
-        Transform spawn = abilitySpawn != null ? abilitySpawn.transform : transform;
+        Transform spawn = SpawnPoint;
         return new Aim(spawn.position, transform.forward, spawn.position + transform.forward * 10f);
     }
 
@@ -173,13 +232,21 @@ public class AbilityHandler : MonoBehaviour
     }
 
     /// <summary>The part of a cast that every machine runs: ability objects, animation and sound.</summary>
+    /// <param name="from">The ally it starts from (see LinkTo), from where it goes to the target position; or null for this being.</param>
     /// <param name="pinnedTargets">The targets the owner picked (a replay), or null to pick them here.</param>
     /// <param name="recordTargets">Receives the targets picked here, or null.</param>
     /// <param name="targetsPicked">Whether the ability picked particular targets (see TargetQuery.Shared).</param>
-    private bool PerformCast(Ability ability, Vector3 targetPosition, Quaternion rotation, List<LivingBeing> pinnedTargets, List<LivingBeing> recordTargets, out bool targetsPicked)
+    private bool PerformCast(Ability ability, Vector3 targetPosition, Quaternion rotation, LivingBeing from, List<LivingBeing> pinnedTargets, List<LivingBeing> recordTargets, out bool targetsPicked)
     {
         targetsPicked = false;
-        Transform spawn = abilitySpawn != null ? abilitySpawn.transform : transform;
+        LivingBeing previousSource = castSource;
+        castSource = from != null ? from : statsHandler;
+        Transform spawn = castSource.abilityHandler.SpawnPoint;
+        if (from != null)
+        {
+            Vector3 towards = Vector3.ProjectOnPlane(targetPosition - spawn.position, Vector3.up);
+            if (towards.sqrMagnitude > 0.01f) rotation = Quaternion.LookRotation(towards);
+        }
         Aim previousAim = castAim;
         bool wasCasting = casting;
         castAim = new Aim(spawn.position, rotation * Vector3.forward, targetPosition);
@@ -201,7 +268,7 @@ public class AbilityHandler : MonoBehaviour
             PlayCastSound(ability);
 
             // A combo's parts show their own cast effects (see ActivateComboParts).
-            if (usedAbility && ability is not CombinedAbility) AbilityVfx.Cast(ability, statsHandler, abilitySpawn != null ? abilitySpawn.transform : null);
+            if (usedAbility && ability is not CombinedAbility) AbilityVfx.Cast(ability, castSource, spawn);
             if (usedAbility && NetworkSession.IsAuthority)
             {
                 ApplyIonization();
@@ -215,6 +282,7 @@ public class AbilityHandler : MonoBehaviour
             targetsPicked = Targeting.EndCast();
             casting = wasCasting;
             castAim = previousAim;
+            castSource = previousSource;
         }
     }
 
@@ -240,7 +308,7 @@ public class AbilityHandler : MonoBehaviour
         return combo.ActivateParts(context, part =>
         {
             PlayCastSound(part);
-            AbilityVfx.Cast(part, statsHandler, abilitySpawn != null ? abilitySpawn.transform : null);
+            AbilityVfx.Cast(part, CastSource, CastSource.abilityHandler.SpawnPoint);
         });
     }
 
@@ -255,11 +323,13 @@ public class AbilityHandler : MonoBehaviour
 
         Vector3 direction = Vector3.ProjectOnPlane(aimPoint - transform.position, Vector3.up);
         if (direction.sqrMagnitude < 0.01f) direction = Vector3.ProjectOnPlane(transform.forward, Vector3.up); // on top of the target
-        Transform spawn = abilitySpawn != null ? abilitySpawn.transform : transform;
+        Transform spawn = SpawnPoint;
 
         Aim previousAim = castAim;
         bool wasCasting = casting;
         castAim = new Aim(spawn.position, direction, aimPoint);
+        LivingBeing previousSource = castSource;
+        castSource = statsHandler;
         casting = true;
         try
         {
@@ -267,6 +337,7 @@ public class AbilityHandler : MonoBehaviour
         }
         finally
         {
+            castSource = previousSource;
             casting = wasCasting;
             castAim = previousAim;
         }
@@ -288,7 +359,13 @@ public class AbilityHandler : MonoBehaviour
             // BeamStart runs into the BeamChannel loop, which holds while the beam is on.
             if (anim != null) anim.HoldLayer("BeamStart", AnimationControllerScript.AbilityLayer);
 
-            beamInstance = beamAbility.ToggleBeam(statsHandler, abilitySpawn.transform);
+            if (CastSource == statsHandler) beamInstance = beamAbility.ToggleBeam(statsHandler, SpawnPoint);
+            else
+            {
+                BeamAim aim = BeamAim.Create(statsHandler, beamAbility, CastSource);
+                beamAbility.ToggleBeam(statsHandler, aim.transform);
+                beamInstance = aim.gameObject;
+            }
             toggledAbilitiesDict.TryAdd(beamAbility, beamInstance);
             // The drain belongs to this beam, so stopping it removes exactly what was added.
             statsHandler.Modifiers.Add(StatKey.Regeneration(beamAbility.CostType), -GetModifiedCost(beamAbility) * FormulaHooks.CastPriceShare(statsHandler, beamAbility), beamInstance);
@@ -449,13 +526,14 @@ public class AbilityHandler : MonoBehaviour
         }
     }
 
-    /// <summary>The ability's cooldown with its mods and the caster's Formulas, plus the caster's lethargy.</summary>
+    /// <summary>The ability's cooldown with its mods, the caster's temporary changes and Formulas, plus the caster's lethargy.</summary>
     public float GetCooldownDuration(Ability ability)
     {
         float lethargy = statsHandler != null && statsHandler.SE_Handler != null
             ? statsHandler.SE_Handler.GetStatusEffectValue(StatusEffectType.Lethargic) * BalanceSettings_SO.Current.LethargySecondsPerStack
             : 0f;
-        return GetBaseCooldown(ability) * FormulaHooks.CooldownScale(statsHandler, ability) + lethargy;
+        float changes = statsHandler != null ? Mathf.Max(0f, statsHandler.Modifiers.Apply(StatKey.Combat(CombatStat.AbilityCooldown), 1f)) : 1f;
+        return GetBaseCooldown(ability) * changes * FormulaHooks.CooldownScale(statsHandler, ability) + lethargy;
     }
 
     // The cooldown with mods; a combo's is the longer of its parts' (with their mods).

@@ -4,6 +4,7 @@ using UnityEngine;
 public class ChargeAbility : Ability
 {
     public override AbilityCategory Category => AbilityCategory.Charge;
+    public override bool FiresFromLink => false;
 
     [field: SerializeField] public Ability ActivateOnHit { private set; get; }
     //[field: SerializeField] public float range { private set; get; }

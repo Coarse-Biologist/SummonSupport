@@ -71,9 +71,10 @@ public static class CommandMinion
     }
 
     /// <summary>
-    /// The player's live minions and the guards following them, filtered by the current selection when there is one.
+    /// The local player's live minions and the guards following them, filtered by the current selection when there is one.
+    /// The list is reused by the next call.
     /// </summary>
-    private static List<LivingBeing> Recipients()
+    public static List<LivingBeing> Recipients()
     {
         recipients.Clear();
         if (AlchemyHandler.Instance != null)

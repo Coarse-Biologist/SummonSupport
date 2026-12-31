@@ -32,6 +32,10 @@ public struct AbilityCastData : INetworkSerializeByMemcpy
     /// <summary>Counts up with each cast its owner sends, so the owner can tell which casts the host has handled.</summary>
     public uint sequence;
 
+    /// <summary>Whether it started from an ally instead of the caster (see AbilityHandler.LinkTo), and which: its NetworkObjectId.</summary>
+    public bool hasSource;
+    public ulong sourceId;
+
     /// <summary>
     /// Whether the caster's owner picked particular targets (a point-and-click, teleport, conjure-on-target or extra
     /// aura cast; see TargetQuery.Shared). Then the other machines use those targets instead of looking for their own,
@@ -69,6 +73,20 @@ public struct AbilityCastData : INetworkSerializeByMemcpy
                 && networkObject.TryGetComponent(out LivingBeing being))
                 results.Add(being);
         }
+    }
+
+    public void SetSource(LivingBeing being)
+    {
+        hasSource = being != null && being.TryGetComponent(out NetworkObject networkObject) && networkObject.IsSpawned;
+        sourceId = hasSource ? being.GetComponent<NetworkObject>().NetworkObjectId : 0;
+    }
+
+    /// <summary>Replaying side: the ally it started from, or null for the caster itself (or if that ally is gone here).</summary>
+    public LivingBeing GetSource()
+    {
+        NetworkManager networkManager = NetworkManager.Singleton;
+        if (!hasSource || networkManager == null || networkManager.SpawnManager == null) return null;
+        return networkManager.SpawnManager.SpawnedObjects.TryGetValue(sourceId, out NetworkObject networkObject) ? networkObject.GetComponent<LivingBeing>() : null;
     }
 
     private void SetTarget(int index, ulong id)

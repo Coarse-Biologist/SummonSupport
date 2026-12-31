@@ -9,6 +9,18 @@ public enum StatCategory
     Affinity,
     Physical,
     Movement,
+    Combat,
+}
+
+/// <summary>Stats a being only has through temporary changes.</summary>
+public enum CombatStat
+{
+    /// <summary>What its damage is multiplied by; 1 by itself.</summary>
+    DamageDealt,
+    /// <summary>What a creature's ability cooldowns are multiplied by; 1 by itself.</summary>
+    AbilityCooldown,
+    /// <summary>How many times over a hostile hit goes back to its attacker, who alone is hurt by it; 0 by itself (a parry).</summary>
+    DamageReflected,
 }
 
 /// <summary>One stat that modifiers can change, e.g. maximum hitpoints, cold affinity or movement speed.</summary>
@@ -29,6 +41,7 @@ public readonly struct StatKey : IEquatable<StatKey>
     public static StatKey Affinity(Element element) => new(StatCategory.Affinity, (int)element);
     public static StatKey Physical(PhysicalType physical) => new(StatCategory.Physical, (int)physical);
     public static StatKey Movement(MovementAttributes movement) => new(StatCategory.Movement, (int)movement);
+    public static StatKey Combat(CombatStat stat) => new(StatCategory.Combat, (int)stat);
 
     public bool Equals(StatKey other) => Category == other.Category && Id == other.Id;
     public override bool Equals(object obj) => obj is StatKey other && Equals(other);

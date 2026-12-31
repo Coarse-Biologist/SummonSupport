@@ -46,6 +46,7 @@ using UnityEngine.UIElements;
 /// picture of the full lab, and one is examined.
 ///
 /// -mpPlay (with a generated world): every machine's player plays the first village's storms (MultiplayerSmokeTest.Play).
+/// -mpSpecials (with a generated world): every special ability and the enemies' melee wind-up (MultiplayerSmokeTest.Specials).
 /// -mpFormulas: every machine's player gets Formulas and answers its offers (MultiplayerSmokeTest.Formulas).
 /// </summary>
 public partial class MultiplayerSmokeTest : MonoBehaviour
@@ -56,6 +57,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
     private static float clientDelay = 8f;
     // Raise it to join the host and play-test by hand, or to watch a generated world's storms.
     private static float hold;
+    private static ushort port;
     private static bool travel;
     private static float travelHold = 30f;
     private static string departureState;
@@ -89,6 +91,11 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         makeTools = args.Contains("-mpTools");
         useFormulas = args.Contains("-mpFormulas");
         checkFormulaEffects = args.Contains("-mpFormulaEffects");
+        checkSpecials = args.Contains("-mpSpecials");
+        specialsPart = ArgValue(args, "-mpPart");
+        dummyName = ArgValue(args, "-mpCreature");
+        takePhotos = args.Contains("-mpPhotos");
+        if (!ushort.TryParse(ArgValue(args, "-mpPort"), out port)) port = 7777;
         ReadPlayArguments(args);
         string travelHoldArg = ArgValue(args, "-mpTravelHold");
         if (!string.IsNullOrEmpty(travelHoldArg)) float.TryParse(travelHoldArg, out travelHold);
@@ -112,7 +119,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         }
 
         NetworkManager nm = NetworkManager.Singleton;
-        nm.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1", 7777);
+        nm.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1", port);
         nm.LogLevel = Unity.Netcode.LogLevel.Developer;
         nm.OnClientConnectedCallback += id => Log($"connected client={id} local={nm.LocalClientId}");
         nm.OnClientDisconnectCallback += id => Log($"disconnect client={id} local={nm.LocalClientId} reason={nm.DisconnectReason}");
@@ -134,6 +141,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             SceneManager.LoadScene(scene);
             yield return CheckFormulaEffects();
         }
+        else if (checkSpecials) yield return CheckSpecials(nm);
         else if (play)
         {
             yield return PlayTheVillage(nm);

@@ -58,10 +58,12 @@ public abstract class NetworkCombatant : NetworkBehaviour
         if (!IsServer && !IsOwner) RequestActiveBeamsRpc();
     }
 
+    /// <param name="castFrom">Where this being stood when it cast; the ability may have moved it since.</param>
     /// <param name="cost">The power the owner paid for this cast, so it can be predicted until the host confirms it.</param>
     /// <param name="priceShare">The share of the ability's cost that was (see AbilityCastData).</param>
     /// <param name="targets">The targets the cast picked, if it picked particular ones (see TargetQuery.Shared).</param>
-    public void ShareCast(Ability ability, Vector3 targetPosition, Quaternion aimRotation, AbilityCastKind kind = AbilityCastKind.Cast, bool toggledOn = false, float cost = 0f, float priceShare = 1f, IReadOnlyList<LivingBeing> targets = null)
+    /// <param name="source">The ally it started from instead of this being, or null (see AbilityHandler.LinkTo).</param>
+    public void ShareCast(Ability ability, Vector3 castFrom, Vector3 targetPosition, Quaternion aimRotation, AbilityCastKind kind = AbilityCastKind.Cast, bool toggledOn = false, float cost = 0f, float priceShare = 1f, IReadOnlyList<LivingBeing> targets = null, LivingBeing source = null)
     {
         if (!IsSpawned || !IsOwner) return;
 
@@ -76,7 +78,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
         {
             abilityIndex = abilityIndex,
             kind = kind,
-            casterPosition = transform.position,
+            casterPosition = castFrom,
             casterRotation = transform.rotation,
             targetPosition = targetPosition,
             aimRotation = aimRotation,
@@ -85,6 +87,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
             sequence = ++nextCastSequence
         };
         if (targets != null) cast.SetTargets(targets);
+        cast.SetSource(source);
 
         if (IsServer)
         {
@@ -258,12 +261,15 @@ public abstract class NetworkCombatant : NetworkBehaviour
         }
         if (beamIndices.Count == 0) return;
 
-        ActiveBeamsRpc(beamIndices.ToArray(), RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
+        // While this being is linked to an ally, its beams all start there (see AbilityHandler.LinkTo).
+        AbilityCastData from = default;
+        from.SetSource(Handler.Link);
+        ActiveBeamsRpc(beamIndices.ToArray(), from.hasSource, from.sourceId, RpcTarget.Single(rpcParams.Receive.SenderClientId, RpcTargetUse.Temp));
     }
 
     // To a machine that neither runs nor owns this being, so it sees the beams already on.
     [Rpc(SendTo.SpecifiedInParams)]
-    private void ActiveBeamsRpc(int[] beamIndices, RpcParams rpcParams)
+    private void ActiveBeamsRpc(int[] beamIndices, bool hasSource, ulong sourceId, RpcParams rpcParams)
     {
         if (Handler == null) return;
 
@@ -271,7 +277,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
         {
             if (GameCatalog.AbilityById(index) is not BeamAbility beam) continue;
 
-            // Beams follow the caster's ability spawn point, so the caster's current pose is all they need.
+            // Beams follow the ability spawn point they start from, so the caster's current pose is all they need.
             AbilityCastData cast = new AbilityCastData
             {
                 abilityIndex = index,
@@ -280,7 +286,9 @@ public abstract class NetworkCombatant : NetworkBehaviour
                 casterRotation = transform.rotation,
                 targetPosition = transform.position,
                 aimRotation = transform.rotation,
-                toggledOn = true
+                toggledOn = true,
+                hasSource = hasSource,
+                sourceId = sourceId
             };
             Handler.ReplayCast(beam, cast);
         }

@@ -259,6 +259,34 @@ public class Aura : MonoBehaviour, IEffectHolder
         else Destroy(newObject);
     }
 
+    /// <summary>
+    /// Sends the aura after a being its ability affects, at its feet, until the aura runs out. When that one dies it goes
+    /// for the nearest other one within <paramref name="searchRadius"/>.
+    /// </summary>
+    public void Chase(LivingBeing first, float metersPerSecond, float searchRadius) => StartCoroutine(ChaseTargets(first, metersPerSecond, searchRadius));
+
+    private IEnumerator ChaseTargets(LivingBeing quarry, float metersPerSecond, float searchRadius)
+    {
+        const float SearchSeconds = .25f;
+        List<LivingBeing> found = new();
+        float nextSearch = 0f;
+        while (true)
+        {
+            if (quarry == null || quarry.Dead)
+            {
+                quarry = null;
+                if (Time.time >= nextSearch)
+                {
+                    nextSearch = Time.time + SearchSeconds;
+                    Targeting.Find(caster, ability, TargetQuery.Sphere(transform.position, searchRadius, 1), found);
+                    if (found.Count > 0) quarry = found[0];
+                }
+            }
+            if (quarry != null) transform.position = Vector3.MoveTowards(transform.position, quarry.transform.position, metersPerSecond * Time.deltaTime);
+            yield return null;
+        }
+    }
+
     private IEnumerator SeekTarget(LivingBeing target)
     {
         bool usesRigidbody = TryGetComponent(out Rigidbody rb);

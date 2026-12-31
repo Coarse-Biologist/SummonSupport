@@ -46,6 +46,8 @@ public class CombinedAbility : Ability
     /// <summary>The one part whose cast animation plays; the other part fires without its own.</summary>
     public Ability LeadPart => activationOrder.Count > 0 ? activationOrder[0] : null;
 
+    public override bool FiresFromLink => First.FiresFromLink && Second.FiresFromLink;
+
     /// <summary>Whether one of the parts moves the caster, which is when the order matters.</summary>
     public bool HasReposition => GetPhase(First) == ComboPhase.Reposition || GetPhase(Second) == ComboPhase.Reposition;
 
@@ -130,7 +132,7 @@ public class CombinedAbility : Ability
 
     /// <summary>
     /// The one rule for which abilities can be combined: two different, shareable abilities that are not combos
-    /// themselves, not toggled beams, and not both movement.
+    /// themselves, not toggled beams, not special abilities, and not both movement.
     /// </summary>
     public static bool CanCombine(Ability a, Ability b, out string reason)
     {
@@ -161,6 +163,8 @@ public class CombinedAbility : Ability
             reason = "A combined ability cannot be combined again.";
         else if (ability is BeamAbility)
             reason = $"{ability.Name} is a beam; beams stay on until switched off, so they cannot be combined.";
+        else if (GameCatalog.Current.IsSpecial(ability))
+            reason = $"{ability.Name} is a special ability, which cannot be combined.";
         else if (ability.Id < 0)
             reason = $"{ability.Name} has no catalog id yet (SummonSupport > Refresh Game Catalog), so it cannot be combined.";
         return reason == null;

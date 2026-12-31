@@ -90,7 +90,7 @@ public static class AbilityVfx
 
     /// <summary>
     /// A being used an ability. Players get the full cast (ground ring, motes, hand flash); minions, enemies and
-    /// turrets, which cast far more often, get only the hand flash. Melee abilities add a crescent swipe.
+    /// turrets, which cast far more often, get only the hand flash. Melee abilities add a crescent swipe, unless they wind up first.
     /// </summary>
     public static void Cast(Ability ability, LivingBeing caster, Transform spawnPoint = null)
     {
@@ -108,19 +108,23 @@ public static class AbilityVfx
         if (fx != null && fx.Hand != null)
             fx.Hand.position = spawnPoint != null ? spawnPoint.position : feet + Vector3.up * 1.2f;
 
-        if (ability is MeleeAbility)
+        if (ability is MeleeAbility && !MeleeAbility.WindsUp(caster)) Swing(ability, caster);
+    }
+
+    /// <summary>The crescent swipe of a melee attack, as it hits.</summary>
+    public static void Swing(Ability ability, LivingBeing caster)
+    {
+        if (ability == null || caster == null || !Enabled(s => s.CastEffects)) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null) return;
+        float degrees = caster.transform.eulerAngles.y;
+        VfxInstance slash = runner.Play(VfxKind.Slash, caster.transform.position, Quaternion.Euler(0f, degrees, 0f), PaletteOf(ability), 1f);
+        if (slash == null) return;
+        // Horizontal billboards ignore the transform's rotation; turn the crescent with the particle instead.
+        foreach (ParticleSystem system in slash.Systems)
         {
-            VfxInstance slash = runner.Play(VfxKind.Slash, feet, facing, palette, 1f);
-            if (slash != null)
-            {
-                // Horizontal billboards ignore the transform's rotation; turn the crescent with the particle instead.
-                float yaw = casterTransform.eulerAngles.y * Mathf.Deg2Rad;
-                for (int i = 0; i < slash.Systems.Length; i++)
-                {
-                    var main = slash.Systems[i].main;
-                    main.startRotation = yaw;
-                }
-            }
+            var main = system.main;
+            main.startRotation = degrees * Mathf.Deg2Rad;
         }
     }
 
@@ -194,6 +198,20 @@ public static class AbilityVfx
         PlayHeal(PowerPalette, target);
     }
 
+    /// <summary>A lasting effect on a being the ability strengthens (VfxKind.Absorb: energy in
+    /// the colours of the element's gradient is drawn into it; Burn: it is ablaze).</summary>
+    public static void Boost(Ability ability, VfxKind kind, Transform target, float seconds)
+    {
+        if (target == null || !Enabled(s => s.ImpactEffects)) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner == null) return;
+        VfxInstance boost = runner.Play(kind, target.position, Quaternion.identity, PaletteOf(ability), 1f, follow: target);
+        if (boost == null) return;
+        boost.ExpiresAt = Time.time + seconds;
+        Gradient gradient = kind == VfxKind.Absorb && ability.ElementTypes.Count > 0 ? GradientOf(ability.ElementTypes[0]) : null;
+        if (gradient != null) VfxTemplates.ColourAlong(boost, gradient);
+    }
+
     static void PlayHeal(ElementPalette palette, Transform target)
     {
         AbilityVfxRunner runner = AbilityVfxRunner.Instance;
@@ -264,12 +282,17 @@ public static class AbilityVfx
         Color yellow = Dimmed(s != null ? s.CommandMarkerColor : new Color(1f, 0.82f, 0.2f), glow);
         ElementPalette palette = new(yellow, yellow, yellow, yellow, 0.5f);
         Element element = player != null ? player.GetHighestAffinity(out _, s != null ? s.CommandMarkerAffinity : 20f) : Element.None;
-        GradientLibraryAsset library = SetupManager.Instance != null ? SetupManager.Instance.colorGradientLibrary : null;
-        Gradient gradient = element != Element.None && library != null ? library.GetGradientByElement(element) : null;
+        Gradient gradient = GradientOf(element);
         if (gradient == null) return palette;
         palette.Accent = Dimmed(Bright(gradient.Evaluate(0.25f)), glow);
         palette.Light = Dimmed(Bright(gradient.Evaluate(0.75f)), glow);
         return palette;
+    }
+
+    static Gradient GradientOf(Element element)
+    {
+        GradientLibraryAsset library = SetupManager.Instance != null ? SetupManager.Instance.colorGradientLibrary : null;
+        return element != Element.None && library != null ? library.GetGradientByElement(element) : null;
     }
 
     // Not its alpha, which would dissolve pixels.
@@ -349,7 +372,8 @@ public static class AbilityVfx
         return false;
     }
 
-    static Vector3 CentreOf(LivingBeing being)
+    /// <summary>The middle of a being's body.</summary>
+    public static Vector3 CentreOf(LivingBeing being)
     {
         if (being.TryGetComponent(out Collider collider)) return collider.bounds.center;
         return being.transform.position + Vector3.up;
