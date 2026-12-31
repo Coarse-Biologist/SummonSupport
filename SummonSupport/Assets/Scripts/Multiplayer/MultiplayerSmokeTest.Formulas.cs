@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using SummonSupportEvents;
 using UnityEngine;
@@ -12,8 +13,11 @@ using UnityEngine;
 /// </summary>
 public partial class MultiplayerSmokeTest
 {
-    private static readonly string[] HostFormulas = { "Pack Tactics", "Second Wind", "Investor", "Glass Support", "Last Breath" };
-    private static readonly string[] ClientFormulas = { "Bodyguards", "Spite", "Surplus Yield", "Pack Lightly", "Frugal Brewer", "Adrenal Resurgence", "Shared Dose" };
+    private static readonly string[] HostFormulas = { "Pack Tactics", "Second Wind", "Investor", "Glass Support", "Last Breath", "Carnivore", "Fortified", "Meteorologist", "Steam Engine" };
+    private static readonly string[] ClientFormulas = { "Bodyguards", "Spite", "Surplus Yield", "Pack Lightly", "Frugal Brewer", "Adrenal Resurgence", "Shared Dose", "Carnivore", "Amplified", "Nuclear Physicist", "Mitosis" };
+
+    // The client's minions fight first, for Carnivore, and then only support.
+    private const float RoleReversalAfter = 130f;
 
     private static bool useFormulas;
 
@@ -23,13 +27,18 @@ public partial class MultiplayerSmokeTest
         // Not before the character is built, which replaces what the player has.
         yield return new WaitForSecondsRealtime(5f);
         foreach (string title in role == "client" ? ClientFormulas : HostFormulas)
-            PlayerFormulas.Local.Add(GameCatalog.Current.Formulas.First(formula => formula.Title == title), FormulaRarity.Common);
+            PlayerFormulas.Local.Add(Named(title), FormulaRarity.Common);
+        // The storms of one element the party meets in the first village have more waves.
+        Element crowded = WorldGenerator.Instance.Layout.Villages[0].Paths[0].Element;
+        if (role != "client") PlayerFormulas.Local.Add(GameCatalog.Current.Formulas.First(formula => formula is Overpopulation && formula.Elements.Contains(crowded)), FormulaRarity.Common);
 
         if (role == "client") yield return CastTenTimes();
 
         int answered = 0;
+        float reversal = Time.realtimeSinceStartup + RoleReversalAfter;
         while (true)
         {
+            if (role == "client" && Time.realtimeSinceStartup > reversal && PlayerFormulas.Local.Accepts(Named("Role Reversal"))) PlayerFormulas.Local.Add(Named("Role Reversal"), FormulaRarity.Common);
             FormulaOffers offers = FormulaOffers.Local;
             if (offers != null && offers.Waiting.Count > 0)
             {
@@ -67,7 +76,13 @@ public partial class MultiplayerSmokeTest
     {
         StatKey speed = StatKey.Movement(MovementAttributes.MovementSpeed);
         string works = string.Join(", ", player.Formulas.Active.Select(owned => $"{owned.Formula.Title}/{owned.Rarity}"));
-        Log($"FORMULAS {player.Name}{(player == PlayerStats.Instance ? " (me)" : "")} slots={player.Formulas.FilledSlots} maxHp={player.GetAttribute(AttributeType.MaxHitpoints):F0} speed+{player.Modifiers.Percent(speed):P0} [{works}]");
+        Log($"FORMULAS {player.Name}{(player == PlayerStats.Instance ? " (me)" : "")} slots={player.Formulas.FilledSlots} maxHp={player.GetAttribute(AttributeType.MaxHitpoints):F0} speed+{player.Modifiers.Percent(speed):P0} power={player.GetAttribute(AttributeType.MaxPower):F0} radiation={player.GetAffinityValue(Element.Radiation):F0} air={player.GetAffinityValue(Element.Air):F0} [{works}]");
+        List<MinionStats> minions = new();
+        NetworkCreature.CollectMinionsOf(player, minions);
+        foreach (MinionStats minion in minions)
+            Log($"FORMULAS   {player.Name}'s {minion.Name}{(minion.Dead ? " (down)" : "")} baseMaxHp={minion.GetBaseAttribute(AttributeType.MaxHitpoints):F0} slots=[{Slotted(minion)}]");
+        foreach (SpawnLocationInfo storm in FindObjectsByType<SpawnLocationInfo>(FindObjectsSortMode.None))
+            if (storm.ExtraWaves > 0) Log($"FORMULAS   {storm.name}: {storm.TotalWaves} waves");
     }
 
     private static string NameOf(FormulaRecord card) => $"{GameCatalog.FormulaById(card.id).Title}/{card.rarity}";

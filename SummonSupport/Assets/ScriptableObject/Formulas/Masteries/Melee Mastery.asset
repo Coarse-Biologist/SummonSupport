@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 656112ee8ee584f4c8d8df8e7de9459e, type: 3}
+  m_Name: Melee Mastery
+  m_EditorClassIdentifier: Assembly-CSharp::AbilityMastery
+  <Id>k__BackingField: 38
+  <Title>k__BackingField: Melee Mastery
+  description: Your melee abilities deal and heal {0}% more, cost 30% less power
+    and recharge 30% faster, but you can slot no others.
+  <Scope>k__BackingField: 0
+  amounts:
+  - 60
+  - 90
+  - 130
+  elements: 
+  goesWith: []
+  excludes: []
+  <Weight>k__BackingField: 1.5
+  type: 1
+  costLess: 0.3
+  cooldownLess: 0.3

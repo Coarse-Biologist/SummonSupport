@@ -4,7 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "SummonSupport/Formulas/Pack Tactics")]
 public class PackTactics : Formula_SO
 {
-    public override float DamageDealtBonus(OwnedFormula owned, LivingBeing caster, LivingBeing target)
+    public override float DamageDealtBonus(OwnedFormula owned, LivingBeing caster, LivingBeing target, Ability ability)
     {
         if (caster is not MinionStats) return 0f;
         int others = 0;

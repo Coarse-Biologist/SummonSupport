@@ -124,6 +124,17 @@ public class PlayerAbilityHandler : AbilityHandler
         SlotsChanged?.Invoke();
     }
 
+    /// <summary>Empties a slot, which keeps its entry, here and on the ability bar.</summary>
+    public override bool UnslotAbility(int slot)
+    {
+        int index = SlottedAbilities.FindIndex(entry => entry.slot == slot && entry.ability != null);
+        if (index < 0) return false;
+        SlottedAbilities[index] = new() { slot = slot, ability = null };
+        EventDeclarer.SlotEmptied?.Invoke(slot);
+        SlotsChanged?.Invoke();
+        return true;
+    }
+
     // Every slot gets an entry; a slot nothing was put in starts with the known ability of the same number.
     private void SetAllAbilitySlots()
     {

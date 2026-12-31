@@ -113,19 +113,28 @@ public class StatModifiers
     }
 
     /// <summary>
-    /// Makes <paramref name="share"/> the percentage this source puts on the stat until it is changed or removed,
-    /// whatever it was before; 0 takes it off.
+    /// Makes <paramref name="share"/> the percentage this source puts on the stat until it is changed or removed (or the
+    /// duration, which starts anew, is over), whatever it was before; 0 takes it off.
     /// </summary>
-    public void SetPercent(StatKey key, float share, object source)
+    public void SetPercent(StatKey key, float share, object source, float duration = float.PositiveInfinity) => Set(key, share, true, source, duration);
+
+    /// <summary>As <see cref="SetPercent"/>, for a fixed amount.</summary>
+    public void SetAmount(StatKey key, float value, object source) => Set(key, value, false, source, float.PositiveInfinity);
+
+    private void Set(StatKey key, float value, bool isPercent, object source, float duration)
     {
-        Entry existing = entries.Find(entry => entry.isPercent && ReferenceEquals(entry.source, source) && entry.key.Equals(key));
+        Entry existing = entries.Find(entry => entry.hasStat && entry.isPercent == isPercent && ReferenceEquals(entry.source, source) && entry.key.Equals(key));
         if (existing != null)
         {
-            if (existing.value == share) return;
+            if (existing.value == value)
+            {
+                existing.remaining = duration;
+                return;
+            }
             entries.Remove(existing);
             End(existing);
         }
-        AddPercent(key, share, source);
+        AddEntry(new Entry { hasStat = true, isPercent = isPercent, key = key, value = value, source = source, remaining = duration });
     }
 
     private void AddEntry(Entry entry)

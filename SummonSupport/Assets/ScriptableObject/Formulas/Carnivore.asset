@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e3d2cba514266248b3e5292c5aa11a6, type: 3}
+  m_Name: Carnivore
+  m_EditorClassIdentifier: Assembly-CSharp::Carnivore
+  <Id>k__BackingField: 31
+  <Title>k__BackingField: Carnivore
+  description: A minion that strikes an enemy down gains {0} max health for good.
+    One that falls loses 15.
+  <Scope>k__BackingField: 0
+  amounts:
+  - 2
+  - 3
+  - 4
+  elements: 
+  goesWith: []
+  excludes: []
+  <Weight>k__BackingField: 1
+  lostOnDeath: 15
+  leastHealth: 50

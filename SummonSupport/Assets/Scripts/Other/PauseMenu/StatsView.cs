@@ -35,8 +35,8 @@ public class StatsView
         StringBuilder text = new("Formulas:\n");
         foreach (OwnedFormula owned in PlayerStats.Instance.Formulas.Active)
         {
-            string party = owned.Formula.Scope == FormulaScope.Party ? ", for the party" : "";
-            text.Append($"\n{owned.Formula.Title} ({owned.Rarity}{party})\n{owned.Formula.DescriptionAt(owned.Rarity)}\n");
+            string whom = owned.Formula.Scope switch { FormulaScope.Party => ", for the party", FormulaScope.Village => ", for the village", _ => "" };
+            text.Append($"\n{owned.Formula.Title} ({owned.Rarity}{whom})\n{owned.Formula.DescriptionAt(owned.Rarity)}\n");
         }
         if (PlayerStats.Instance.Formulas.Active.Count == 0) text.Append("\nNone yet. Storms, elemental rooms and bosses bring you offers of them.\n");
         int waiting = FormulaOffers.Local.Waiting.Count;

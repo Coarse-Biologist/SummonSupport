@@ -15,7 +15,8 @@ public struct FormulaRecord : INetworkSerializeByMemcpy, IEquatable<FormulaRecor
 }
 
 /// <summary>
-/// The Formulas a player chose, and those that work for them: their own, and the Party ones of everyone in the party.
+/// The Formulas a player chose, and those that work for them: their own, and the Party ones of everyone in the party. The
+/// Village ones work for the village's people and storms, once, for the player who chose them.
 /// The player's own machine decides what they chose, as it does their level and abilities; every other machine follows,
 /// so each can ask any player's or minion's Formulas (see FormulaHooks).
 /// </summary>
@@ -26,12 +27,14 @@ public class PlayerFormulas : NetworkBehaviour
 
     private static readonly List<PlayerFormulas> players = new();
     private static readonly List<OwnedFormula> none = new();
+    private static readonly List<OwnedFormula> ofVillage = new();
 
     private readonly NetworkList<FormulaRecord> sharedChosen = new(writePerm: NetworkVariableWritePermission.Owner);
     private readonly NetworkVariable<int> sharedFilledSlots = new(writePerm: NetworkVariableWritePermission.Owner);
 
     private readonly List<FormulaRecord> chosen = new();
     private readonly List<OwnedFormula> active = new();
+    private readonly List<MinionStats> minions = new();
     private PlayerStats player;
     private float nextStatUpdate;
 
@@ -48,18 +51,26 @@ public class PlayerFormulas : NetworkBehaviour
     /// <summary>How many of the player's ability slots hold an ability.</summary>
     public int FilledSlots => IsSpawned && !IsOwner ? sharedFilledSlots.Value : CountFilledSlots();
 
-    /// <summary>The Formulas that work for a being: a player's, or for a minion those of the player who crafted it. Everyone else has none.</summary>
+    /// <summary>The Village Formulas of everyone in the party.</summary>
+    public static IReadOnlyList<OwnedFormula> OfVillage => ofVillage;
+
+    /// <summary>
+    /// The Formulas that work for a being: a player's, for a minion or a turret those of the player whose it is, and for
+    /// the village's guards and villagers the Village ones. Everyone else has none.
+    /// </summary>
     public static List<OwnedFormula> Of(LivingBeing being)
     {
+        if (being is GuardStats or VillagerStats) return ofVillage;
+        if (being is TurretStats turret) return Of(turret.Placer);
         PlayerStats owner = being is PlayerStats self ? self : being is MinionStats minion ? NetworkCreature.CrafterOf(minion) : null;
         return owner != null && owner.Formulas != null ? owner.Formulas.active : none;
     }
 
-    /// <summary>Whether a player's Formulas include this one, chosen by them or for the party.</summary>
-    public bool Has(Formula_SO formula) => active.Exists(owned => owned.Formula == formula);
+    /// <summary>Whether a player's Formulas include this one, chosen by them or for the party or the village.</summary>
+    public bool Has(Formula_SO formula) => active.Exists(owned => owned.Formula == formula) || ofVillage.Exists(owned => owned.Formula == formula);
 
     /// <summary>Whether the player could own it as well: they don't have it yet, and it clashes with none they have.</summary>
-    public bool Accepts(Formula_SO formula) => !active.Exists(owned => owned.Formula == formula || owned.Formula.ClashesWith(formula));
+    public bool Accepts(Formula_SO formula) => !Has(formula) && !active.Exists(owned => owned.Formula.ClashesWith(formula));
 
     #region Choosing
     /// <summary>The player's own machine: adds a Formula to what they chose.</summary>
@@ -69,6 +80,8 @@ public class PlayerFormulas : NetworkBehaviour
         chosen.Add(record);
         if (IsSpawned) sharedChosen.Add(record);
         RebuildAll();
+        OwnedFormula added = active.Find(owned => owned.Formula == formula);
+        formula.OnTaken(added);
     }
 
     /// <summary>The player's own machine: replaces what they chose with what their save holds.</summary>
@@ -123,12 +136,12 @@ public class PlayerFormulas : NetworkBehaviour
         if (change.Type == NetworkListEvent<FormulaRecord>.EventType.Add) TellOfPartyFormula(change.Value);
     }
 
-    // Another player chose something for everyone: say so to the local player, whom it affects too.
+    // Another player chose something for everyone or the village: say so to the local player, whom it affects too.
     private void TellOfPartyFormula(FormulaRecord record)
     {
         Formula_SO formula = GameCatalog.FormulaById(record.id);
-        if (formula == null || formula.Scope != FormulaScope.Party || PlayerStats.Instance == null || FloatingInfoHandler.Instance == null) return;
-        FloatingInfoHandler.Instance.DisplayGoldenLetters($"{player.Name} chose {formula.Title} for the party", 3f);
+        if (formula == null || formula.Scope == FormulaScope.Player || PlayerStats.Instance == null || FloatingInfoHandler.Instance == null) return;
+        FloatingInfoHandler.Instance.DisplayGoldenLetters($"{player.Name} chose {formula.Title} for the {(formula.Scope == FormulaScope.Party ? "party" : "village")}", 3f);
     }
 
     private void ReadSharedChosen()
@@ -143,7 +156,12 @@ public class PlayerFormulas : NetworkBehaviour
     // A Party Formula reaches everyone, so any change can concern every player.
     private static void RebuildAll()
     {
-        foreach (PlayerFormulas formulas in players) formulas.Rebuild();
+        ofVillage.Clear();
+        foreach (PlayerFormulas formulas in players)
+        {
+            formulas.Rebuild();
+            ofVillage.AddRange(formulas.active.FindAll(owned => owned.Formula.Scope == FormulaScope.Village));
+        }
         Changed?.Invoke();
     }
 
@@ -195,10 +213,22 @@ public class PlayerFormulas : NetworkBehaviour
         if (Time.time < nextStatUpdate) return;
         nextStatUpdate = Time.time + StatUpdateInterval;
         if (IsSpawned && IsOwner) sharedFilledSlots.Value = CountFilledSlots();
+        if (player == PlayerStats.Instance) UpdateAbilities();
         // The host changes everyone's stats. Minions come and go and abilities are slotted in many places, so this looks
         // at how things are instead of being told by each.
         if (!NetworkSession.IsAuthority) return;
         foreach (OwnedFormula owned in active) owned.Formula.UpdateStats(owned);
+    }
+
+    // The player's own machine decides what they and their minions have slotted. As with stats, this looks at how things
+    // are: a save fills the slots before its Formulas are known, and a new minion comes with abilities of its own.
+    private void UpdateAbilities()
+    {
+        if (active.Count == 0) return;
+        player.abilityHandler.UnslotForbiddenAbilities();
+        NetworkCreature.CollectMinionsOf(player, minions);
+        foreach (MinionStats minion in minions) minion.abilityHandler.UnslotForbiddenAbilities();
+        foreach (OwnedFormula owned in active) owned.Formula.UpdateAbilities(owned);
     }
 
     private int CountFilledSlots()

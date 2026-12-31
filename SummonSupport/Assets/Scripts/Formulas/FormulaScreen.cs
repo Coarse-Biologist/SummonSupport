@@ -132,7 +132,13 @@ public class FormulaScreen : MonoBehaviour
         AddLine(formula.Title, TitleClass);
         AddLine(formula.Elements.Count > 0 ? $"{card.rarity}, {string.Join(" and ", formula.Elements)}" : card.rarity.ToString(), NoteClass);
         AddLine(formula.DescriptionAt(card.rarity), TextClass);
-        AddLine(formula.Scope == FormulaScope.Party ? "Affects the whole party" : "Affects you and your minions", NoteClass);
+        if (formula.CardNote(player, card.rarity) is string note) AddLine(note, TextClass);
+        AddLine(formula.Scope switch
+        {
+            FormulaScope.Party => "Affects the whole party",
+            FormulaScope.Village => "Affects the village",
+            _ => "Affects you and your minions",
+        }, NoteClass);
 
         bool canTake = offers.CanTake(card);
         button.SetEnabled(canTake);

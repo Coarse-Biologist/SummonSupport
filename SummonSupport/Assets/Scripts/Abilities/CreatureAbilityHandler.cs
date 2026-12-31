@@ -275,7 +275,7 @@ public class CreatureAbilityHandler : AbilityHandler
     }
 
     // Whether this kind of creature may use this kind of ability at all, whatever its affinities: dashes are for
-    // players, turrets for players and minions. Every way of slotting an ability checks this.
+    // players, turrets for players and minions, and its player's Formulas may forbid it some. Every way of slotting an ability checks this.
     private bool IsKindItMayUse(Ability ability, out string reason)
     {
         reason = null;
@@ -289,7 +289,7 @@ public class CreatureAbilityHandler : AbilityHandler
             reason = $"{ability.Name} places a turret; only players and minions place turrets.";
             return false;
         }
-        return true;
+        return FormulaHooks.AllowsSlot(Stats, ability, out reason);
     }
 
     private void LearnAndSlot(List<Ability> abilities)
@@ -341,9 +341,9 @@ public class CreatureAbilityHandler : AbilityHandler
     }
 
     /// <summary> Empties the given slot. Returns true if something was removed. </summary>
-    public bool UnslotAbility(int slot)
+    public override bool UnslotAbility(int slot)
     {
-        bool removed = SlottedAbilities.RemoveAll(s => s.slot == slot) > 0;
+        bool removed = base.UnslotAbility(slot);
         if (removed) SetAbilityLists();
         return removed;
     }

@@ -6,5 +6,5 @@ public class FrugalBrewer : Formula_SO
 {
     public override void OnStormEnded(OwnedFormula owned) => owned.Counter = 1;
     public override void OnCrafted(OwnedFormula owned) => owned.Counter = 0;
-    public override float CraftDiscount(OwnedFormula owned) => owned.Counter > 0 ? owned.Share : 0f;
+    public override float CraftDiscount(OwnedFormula owned, CraftKind kind) => owned.Counter > 0 ? owned.Share : 0f;
 }

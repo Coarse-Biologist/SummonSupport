@@ -59,14 +59,14 @@ public class EnemySpawnHandler : MonoBehaviour
         if (spawnInfo.Creatures.Length > 0)
         {
             spawnInfo.BeginSpawning();
-            for (int i = spawnInfo.Waves; i > 0; i--)
+            for (int i = spawnInfo.TotalWaves; i > 0; i--)
             {
                 List<LivingBeing> marching = new();
                 List<LivingBeing> roaming = new();
 
                 List<Vector3> spawnLocs = GetSpawnLocations(spawnInfo, spawnInfo.MinimumCreaturesPerWave + spawnInfo.ExtraPerWave);
                 int roamers = spawnInfo.RoamersIn(spawnLocs.Count);
-                if (i == spawnInfo.Waves) // the vanguard comes last, so none of it is picked to roam
+                if (i == spawnInfo.TotalWaves) // the vanguard comes last, so none of it is picked to roam
                     for (int v = 0; v < spawnInfo.Vanguard; v++) spawnLocs.Add(Spread(spawnInfo.VanguardSpot, spawnInfo.Radius));
                 foreach (Vector3 loc in spawnLocs)
                 {

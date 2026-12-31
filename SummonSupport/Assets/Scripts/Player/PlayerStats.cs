@@ -44,6 +44,8 @@ public class PlayerStats : LivingBeing, I_Downable
         if (NetworkSession.IsOnline && TryGetComponent(out NetworkPlayer networkPlayer)) networkPlayer.RequestRestoreResources();
     }
 
+    protected override float LimitAffinity(Element element, float affinity) => FormulaHooks.LimitAffinity(this, element, affinity);
+
     public void AddControllableMinions(int changeValue)
     {
         SetControllableMinions(TotalControlllableMinions + changeValue);

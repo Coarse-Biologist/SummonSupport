@@ -226,7 +226,8 @@ public class StatusEffectHandler : MonoBehaviour
 
     /// <param name="caster">Who put the effect on the being: where it came from, for effects with a direction such as
     /// knockback, and who a brood's hatchlings fight for.</param>
-    public void AlterStatusEffectList(StatusEffects status, bool Add, LivingBeing caster = null)
+    /// <param name="duration">Seconds an added stack lasts; the effect's own if not given.</param>
+    public void AlterStatusEffectList(StatusEffects status, bool Add, LivingBeing caster = null, float? duration = null)
     {
         Vector3? source = caster != null ? caster.transform.position : null;
         // Online, the host decides the status effects of networked beings and tells every client
@@ -243,10 +244,10 @@ public class StatusEffectHandler : MonoBehaviour
         ChangeStatusEffect(status, Add);
         if (Add)
         {
-            expiries.Add((status, Time.time + status.Duration));
-            TickManager.Schedule(expiryTick, status.Duration);
+            expiries.Add((status, Time.time + (duration ?? status.Duration)));
+            TickManager.Schedule(expiryTick, duration ?? status.Duration);
         }
-        DecideStatusEffect(status, Add, caster); // after the stack's expiry is known, so it may end the stack (broods)
+        DecideStatusEffect(status, Add, caster, duration ?? status.Duration); // after the stack's expiry is known, so it may end the stack (broods)
     }
 
     /// <summary>Applies a status effect change the host sent. The host also says when it ends.</summary>
@@ -281,12 +282,12 @@ public class StatusEffectHandler : MonoBehaviour
     private static bool NeedsSeveralStacks(StatusEffects status) => Balance.StacksToTakeHold(status.EffectType) > 1;
 
     // Host or offline: what only the side that decides status effects keeps track of.
-    private void DecideStatusEffect(StatusEffects status, bool add, LivingBeing caster)
+    private void DecideStatusEffect(StatusEffects status, bool add, LivingBeing caster, float duration)
     {
         // Frozen solid, it stands still for ChillFreezeSeconds, however slowly the stacks came, and is then free of the cold.
         if (add && status.EffectType == StatusEffectType.Chilled && Frozen) EndTogether(status.EffectType, Balance.ChillFreezeSeconds);
         // Each stack renews those before it, so slow abilities get there too, and once it takes hold it lasts its full duration.
-        if (add && NeedsSeveralStacks(status)) EndTogether(status.EffectType, status.Duration);
+        if (add && NeedsSeveralStacks(status)) EndTogether(status.EffectType, duration);
         if (status.EffectType == StatusEffectType.RockArmor)
         {
             if (add) rockArmorBlocks += Balance.RockArmorBlocksPerStack;

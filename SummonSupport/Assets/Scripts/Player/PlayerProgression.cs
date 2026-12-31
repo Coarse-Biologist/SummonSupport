@@ -79,6 +79,7 @@ public class PlayerProgression : MonoBehaviour
         MaxXP *= 2;
         // The skill point of a level up is one of its rewards (see LevelUpHandler.GetLevelRewards).
         GainLevelRewards(LevelUpHandler.GetLevelRewards(CurrentLevel), Element.None);
+        FormulaHooks.LevelledUp(CurrentLevel);
         EventDeclarer.PlayerLevelUp?.Invoke(LevelUpHandler.GetLevelRewardString(CurrentLevel));
     }
     public void SetLevel(int level)

@@ -144,9 +144,12 @@ public static class CombatStatHandler
                 context.Heal *= healingLearned;
                 context.HealOverTime *= healingLearned;
             }
-            float formulas = FormulaHooks.DamageDealtScale(caster, target);
+            float formulas = FormulaHooks.DamageDealtScale(caster, target, ability);
             context.Damage *= formulas;
             context.DamageOverTime *= formulas;
+            float healingFormulas = FormulaHooks.HealingScale(caster, ability);
+            context.Heal *= healingFormulas;
+            context.HealOverTime *= healingFormulas;
         }
         return context;
     }
@@ -170,7 +173,11 @@ public static class CombatStatHandler
     {
         if (context.StatusEffects.Count == 0 || context.Target.SE_Handler == null) return;
         foreach (StatusEffects status in context.StatusEffects)
-            context.Target.SE_Handler.AlterStatusEffectList(status, true, context.Caster);
+        {
+            int stacks = FormulaHooks.StatusStacks(context.Caster, status);
+            float duration = status.Duration * FormulaHooks.StatusDurationScale(context.Caster, status);
+            for (int i = 0; i < stacks; i++) context.Target.SE_Handler.AlterStatusEffectList(status, true, context.Caster, duration);
+        }
     }
 
     #region Damage, heal, temporary attributes and damage over time
@@ -188,9 +195,12 @@ public static class CombatStatHandler
             return harm;
         }
 
-        harm = FormulaHooks.HarmLeft(context.Target, harm);
+        harm = FormulaHooks.HarmLeft(context.Target, context.Ability, harm);
+        bool stood = !context.Target.Dead;
         float dealt = TakeDamage(context.Target, context.Ability.PhysicalType, harm);
         HitDealt?.Invoke(context.Caster, context.Target, dealt);
+        if (stood && context.Target.Dead) FormulaHooks.Defeated(context.Caster, context.Target);
+        if (dealt > 0) FormulaHooks.HitDealt(context.Caster, context.Target);
         FormulaHooks.HitTaken(context.Target, context.Caster);
         // Syphon gives the caster what was actually taken from the target.
         if (specialAbilityAttribute == SpecialAbilityAttribute.Syphon && context.Caster != null && !context.Caster.Dead)

@@ -13,6 +13,9 @@ public enum FormulaSource
 /// Draws the Formulas a player is offered. Those of the room's element and of elements the player is good with come more
 /// often, and with two cards or more one fits what the player has (if any does), so they can build on it, and one does
 /// not, so runs stay different.
+///
+/// Formulas of one class (an exploit for each status effect, a scholar for each element...) are a family: it is drawn as
+/// one, as likely as the likeliest of them, and then one of them is picked. So a large family crowds nothing out.
 /// </summary>
 public static class FormulaDraft
 {
@@ -40,12 +43,16 @@ public static class FormulaDraft
 
         void TakeFrom(IEnumerable<Formula_SO> candidates)
         {
-            Formula_SO formula = Pick(candidates.ToList(), candidate => WeightOf(candidate, player, element), random);
-            if (formula == null) return;
+            List<IGrouping<System.Type, Formula_SO>> families = candidates.GroupBy(candidate => candidate.GetType()).ToList();
+            if (families.Count == 0) return;
+            IGrouping<System.Type, Formula_SO> family = Pick(families, candidate => candidate.Max(Weight), random);
+            Formula_SO formula = Pick(family.ToList(), Weight, random);
             pool.Remove(formula);
             FormulaRarity rarity = Pick(Rarities(formula), candidate => Balance.FormulaRarityWeight(candidate, source, drawsWithoutEpic), random);
             cards.Add(new FormulaRecord { id = formula.Id, rarity = rarity });
         }
+
+        float Weight(Formula_SO formula) => WeightOf(formula, player, element);
     }
 
     private static List<FormulaRarity> Rarities(Formula_SO formula) =>

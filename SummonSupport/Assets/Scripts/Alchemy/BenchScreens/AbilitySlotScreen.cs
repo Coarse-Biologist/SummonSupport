@@ -97,6 +97,11 @@ public class AbilitySlotScreen : BenchScreen
                 Bench.ShowResult(false, "Nothing slotted. Select a slot first.");
                 return;
             }
+            if (!FormulaHooks.AllowsSlot(being, selectedAbility, out string forbidden))
+            {
+                Bench.ShowResult(false, forbidden);
+                return;
+            }
             bool moves = being.abilityHandler.GetSlotOf(selectedAbility) != selectedSlot;
             string placed = PlacedText();
             EventDeclarer.SlotChanged?.Invoke(selectedSlot, selectedAbility);
@@ -214,6 +219,8 @@ public class AbilitySlotScreen : BenchScreen
             Bench.ShowResult(false, reason);
         else if (ability is DashAbility && IsPlayer)
             Bench.SetInstructionsText($"Confirm if you would like {ability.Name} to be used upon dashing.");
+        else if (IsPlayer && !FormulaHooks.AllowsSlot(being, ability, out string forbidden))
+            Bench.ShowResult(false, forbidden);
         else if (selectedSlot >= 0)
             Bench.SetInstructionsText($"Confirm to place {ability.Name} in slot {SlotName(selectedSlot)}.");
         else

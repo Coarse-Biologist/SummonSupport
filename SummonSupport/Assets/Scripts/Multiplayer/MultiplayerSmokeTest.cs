@@ -88,6 +88,7 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
         readNotes = args.Contains("-mpNotes");
         makeTools = args.Contains("-mpTools");
         useFormulas = args.Contains("-mpFormulas");
+        checkFormulaEffects = args.Contains("-mpFormulaEffects");
         ReadPlayArguments(args);
         string travelHoldArg = ArgValue(args, "-mpTravelHold");
         if (!string.IsNullOrEmpty(travelHoldArg)) float.TryParse(travelHoldArg, out travelHold);
@@ -128,7 +129,12 @@ public partial class MultiplayerSmokeTest : MonoBehaviour
             Application.logMessageReceived += MirrorBossLog;
         }
 
-        if (play)
+        if (checkFormulaEffects)
+        {
+            SceneManager.LoadScene(scene);
+            yield return CheckFormulaEffects();
+        }
+        else if (play)
         {
             yield return PlayTheVillage(nm);
             Report(nm);

@@ -24,6 +24,7 @@ namespace SummonSupportEvents
         public static UnityEvent<MinionStats> NewMinionAdded = new();
 
         public static UnityEvent<int, Ability> SlotChanged = new();
+        public static UnityEvent<int> SlotEmptied = new();
         public static UnityEvent<int, Ability> NewAbilityUI = new();
 
         public static UnityEvent<int> AbilityUsed = new(); // int should be the index of the ability

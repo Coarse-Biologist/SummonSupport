@@ -8,7 +8,7 @@ public class HoardMaster : Formula_SO
 
     public override bool CanOffer(PlayerStats player) => player.TotalControlllableMinions > WithoutBonus;
 
-    public override float DamageDealtBonus(OwnedFormula owned, LivingBeing caster, LivingBeing target) => caster is MinionStats ? Bonus(owned) : 0f;
+    public override float DamageDealtBonus(OwnedFormula owned, LivingBeing caster, LivingBeing target, Ability ability) => caster is MinionStats ? Bonus(owned) : 0f;
 
     public override void UpdateStats(OwnedFormula owned) => owned.SetMinionPercent(StatKey.Movement(MovementAttributes.MovementSpeed), Bonus(owned));
 

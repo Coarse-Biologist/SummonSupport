@@ -4,8 +4,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "SummonSupport/Formulas/Surplus Yield")]
 public class SurplusYield : Formula_SO
 {
-    public override float CastDiscount(OwnedFormula owned, Ability ability) =>
-        ability is not BeamAbility && owned.Counter >= Interval(owned) - 1 ? 1f : 0f;
+    public override float CastDiscount(OwnedFormula owned, LivingBeing caster, Ability ability) =>
+        caster is PlayerStats && ability is not BeamAbility && owned.Counter >= Interval(owned) - 1 ? 1f : 0f;
 
     public override void OnCast(OwnedFormula owned, Ability ability)
     {

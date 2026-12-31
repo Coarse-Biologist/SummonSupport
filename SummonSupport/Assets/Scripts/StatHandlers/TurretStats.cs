@@ -13,6 +13,8 @@ public class TurretStats : LivingBeing
 {
     /// <summary>The ability it shoots. Set on the machine that placed it (the host online), which is the one that shoots.</summary>
     public TurretAbility Ability { get; private set; }
+    /// <summary>Who placed it. Set on the machine that did (the host online).</summary>
+    public LivingBeing Placer { get; private set; }
     /// <summary>Seconds between shots, with the caster's speed mod.</summary>
     public float FireInterval { get; private set; } = 1f;
 
@@ -31,6 +33,7 @@ public class TurretStats : LivingBeing
     public void Setup(LivingBeing caster, TurretAbility ability, ResolvedAbility mods)
     {
         Ability = ability;
+        Placer = caster;
         SetName($"{(string.IsNullOrEmpty(ability.Name) ? ability.name : ability.Name)} ({caster.Name})");
 
         foreach (Element element in System.Enum.GetValues(typeof(Element)))

@@ -125,6 +125,7 @@ public class VillageStorms : NetworkBehaviour
             foreach (Storm storm in next)
             {
                 storm.Point.ExtraPerWave = Balance.StormGrowth(stormsBefore, village.Index) - fewer;
+                storm.Point.ExtraWaves = FormulaHooks.ExtraWaves(storm.Point.PreferedElement);
                 storm.Point.Vanguard = Mathf.Max(0, Balance.StormVanguard - fewer);
                 spawner.SpawnEnemies(storm.Point);
             }

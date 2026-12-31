@@ -1,6 +1,6 @@
 # Upgrades: meaningful randomness in each playthrough
 
-**Status (2026-12-30): the first version is built**: the 15 bold Formulas and the 15 exploits, with offers, declining, saves and the pause menu page. See **What is built**, below. It replaces what the later sections proposed wherever the two differ. The rest (scholars, combos, other pacts, Grand Formulas, Militia) is still a proposal. All numbers are starting points for playtests.
+**Status (2026-12-30): 95 Formulas are built**: the 15 bold ones and the 15 exploits, with offers, declining, saves and the pause menu page; then all scholars, and four families of one Formula for each element or ability type. See **What is built**, below. It replaces what the later sections proposed wherever the two differ. The rest (combos, other pacts, Grand Formulas, Militia) is still a proposal. All numbers are starting points for playtests.
 
 ## Summary
 
@@ -22,7 +22,7 @@ The recommendation, in short:
 - "Formula ready" then shows on the HUD. **R** (left on the D-pad) opens it. Nothing opens by itself.
 - An offer has three cards. Take one, decline all of them for core power, or decide later. Each player gets their own offers.
 - Declining pays 20 core power for each Common card, 40 for each Rare and 80 for each Epic.
-- Each card says whether it affects **the player and their minions** or **the whole party**. There is no vote: a party Formula works for everyone as long as the player who chose it is in the party, and the others are told who chose it.
+- Each card says whether it affects **the player and their minions**, **the whole party** or **the village** (its guards, villagers and storms). There is no vote: a party Formula works for everyone as long as the player who chose it is in the party, and the others are told who chose it.
 - The Stats button in the pause menu has a page with the player's Formulas and the number of offers that wait.
 
 | Formula | Common / Rare / Epic | Affects |
@@ -43,6 +43,31 @@ The recommendation, in short:
 | Investor | 10 / 15 / 20% of the core power held | **Party** |
 | Glass Support | 40 / 55 / 70% more minion damage, always 40% less health | Player |
 | Exploits | 25 / 33 / 45%; Groundbreaker 50 / 65 / 85%; Corrosion 15 / 20 / 27% | Player |
+| Steam Engine | A minion hitting an overheated or slipping enemy moves and attacks 20 / 30 / 45% faster for 3 s | Player |
+| Mitosis | Every 4th / 3rd / 2nd level a minion duplicates itself, if there is room. Recycling the copy gives nothing | Player |
+| Carnivore | A minion gains 2 / 3 / 4 maximum health for each enemy it strikes down, and loses 15 when it falls (never below 50) | Player |
+| Fortified | Guards resist your strongest element by 40 / 60 / 80% of your affinity to it, 90 at most | **Village** |
+| Amplified | Guards deal 50 / 75 / 110% more elemental damage for every 100 affinity to your strongest element | **Village** |
+| Sociopath | Guards and villagers have 90% less health; one of your abilities, at random, gets 1 / 2 / 3 random mods | **Village** |
+| Pure Support | You heal 70 / 100 / 140% more; you can slot only abilities for allies | Player |
+| Pure Crafter | Everything you craft costs 40 / 50 / 60% less; you can slot nothing. Excludes Carry Their Burden and Surplus Yield | Player |
+| Role Reversal | You can slot only abilities for enemies, minions only those for allies. Minions heal 20 / 40 / 70% more, and one with a free slot gets a Healing Orb that costs no power | Player |
+
+**Families:** one Formula for each element or ability type.
+
+| Family | Common / Rare / Epic | Affects |
+|---|---|---|
+| Scholars (15, one for each element) | 75 / 100 / 130 affinity and knowledge, once. The prices are in section 5 and are the same in every rarity | Player |
+| Specialist, Generalist | All knowledge arrives as 100 / 115 / 130%. Everything becomes 50 / 60 / 70, and affinities stop 10 above that | Player |
+| Masteries (9, one for each ability type) | 60 / 90 / 130% more damage and healing, always 30% less cost and 30% shorter cooldowns; nothing else can be slotted | Player |
+| Overpopulations (15, one for each element) | 1 / 2 / 3 more waves in the storm on that element's path | **Village** |
+| Status specialists (15, one for each element) | One status effect lands 2 / 3 / 4 times at once and lasts 50% longer; your other harmful ones, and broods, no longer land | Player |
+
+- A player can have **one scholar** (Specialist and Generalist count), **one status specialist**, and **one rule about slots**: a mastery, Pure Support, Pure Crafter or Role Reversal. Such a rule empties the slots it forbids. A dash is not slotted, so it always stays, and there is no dash mastery.
+- **A family counts as one in the draw**, as likely as the likeliest of its cards; then one of its cards is picked. Weights: exploits 2, masteries and status specialists 1.5, overpopulations 0.6, everything else 1.
+- A Village Formula works once, for the player who chose it, and nobody else can take the same one.
+- An overpopulation is offered only while its element's path is still ahead, in a later village. A mastery, Pure Support and Role Reversal are offered only to a player who knows at least two abilities they could still slot.
+- A mastery helps everything the player casts, because they can slot nothing else: what a charge or a teleport sets off is an ability of another type.
 
 **An exploit appears only once someone can inflict its effect.** Nearly all status effects are bought at the bench as ability mods, so for most elements that means after buying one. Only Gravity Well (Void) and Grasping Vines (Tangled) have theirs from the start.
 
@@ -56,6 +81,11 @@ The recommendation, in short:
 | `FormulaHooks` | The only place the game asks Formulas anything. Adds up bonuses and applies limits |
 | `FormulaDraft`, `FormulaOffers` | Draws the cards; keeps, answers and saves the offers |
 | `FormulaScreen` | The HUD line and the cards |
+| `Scholar`, `SlotRule`, `StatusEffectFormula` | Base classes of the families: what excludes what, which abilities may be slotted, who inflicts an effect |
+
+**Hooks added for the second batch:** `OnTaken` (once, when chosen: what is saved with the character), `OnLevelUp`, `OnHitDealt`, `OnMinionDefeatedEnemy`, `HealingBonus`, `HarmTakenBonus`, `CooldownBonus`, `ExtraStatusStacks`, `StatusDurationBonus`, `BlocksStatus`, `AllowsSlot`, `LimitAffinity`, `ExtraWaves` and `UpdateAbilities`. Prices can now also rise.
+
+**To test:** start a build with `-mpRole offline -mpFormulaEffects`. It gives the player each new Formula in turn and logs what it does as PASS or FAIL. `-mpPlay -mpFormulas` compares host and client.
 
 **To add a Formula:** write a class that overrides the hooks it needs, create its asset, and fill in the texts and amounts. `GameCatalogSync` gives it an id, and it is offered from then on. Numbers of the offers are in the balance settings, under "Formulas".
 
@@ -68,11 +98,12 @@ The recommendation, in short:
 
 **Changed elsewhere because of it**
 
+- **A crafted minion had its network component twice**, and so did the Crabito enemy. In a game for two, the host was taken for the owner of everyone's minions as well, so the host's Formulas reached them. The second copy is gone, and `NetworkCreature` no longer allows one.
 - **Recycling now returns a share of what was paid.** Before, it was estimated from the minion's stats, which better tools had already raised, so the tools counted twice and a full return would have been endless profit. Minions from older saves still use the estimate.
 - **Attack speed now works.** Every creature had the stat, but nothing read it.
 - `StatModifiers` has percentages, and `VillageStorms` tells every machine when a storm starts and ends.
 
-**Are the elements even?** What is built: exactly one Formula for each element, its exploit. They become uneven with the proposed pairs, not counting Elemental Infatuation, which gives every element one more:
+**Are the elements even?** What is built: four Formulas for each element (exploit, scholar, overpopulation, status specialist), and Steam Engine for Heat and Water. They become uneven with the proposed pairs, not counting Elemental Infatuation, which gives every element one more:
 
 | Element | Pairs |
 |---|---|
@@ -149,10 +180,12 @@ Test every idea against these. If it fails two, drop it.
 
 ### 5. Scholars: they decide what your run is about
 
+**Built**, with rarities: see **What is built**.
+
 Offer them early, and at most one for each player: each excludes the others.
 
 - Specialist: all your knowledge moves to your highest element. It cannot be undone, so the card shows the result before you choose.
-- Generalist: all knowledge and affinities become 60, and can never exceed 70. It opens every elemental door at once, because a door needs only 10 affinity now.
+- Generalist: all knowledge and affinities become 60, and affinities can never exceed 70 (knowledge is not limited). It opens every elemental door at once, because a door needs only 10 affinity now.
 - One for each element. Each **adds 100** affinity and 100 knowledge in its element, at a price:
 
 | Scholar | Element | Price | How much it hurts |
@@ -267,7 +300,7 @@ They ask for affinity, not for "an upgrade of each element" as in Hades: you can
 ### 7. Village
 
 - Militia: while villagers hide in a cottage, it throws flasks at enemies near it, until its door breaks. See below.
-- Fortified: guards share the resistance of your strongest element.
+- Fortified: guards share the resistance of your strongest element. **Built.**
 
 **Militia: what it takes** (small to medium, roughly 4 or 5 scripts):
 

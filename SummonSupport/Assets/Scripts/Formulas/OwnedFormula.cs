@@ -82,5 +82,7 @@ public class OwnedFormula
         if (Player != null) Player.Modifiers.RemoveSource(this);
         NetworkCreature.CollectMinionsOf(Player, minions);
         foreach (MinionStats minion in minions) minion.Modifiers.RemoveSource(this);
+        foreach (GuardStats guard in GuardStats.All) guard.Modifiers.RemoveSource(this);
+        foreach (VillagerStats villager in VillagerStats.All) villager.Modifiers.RemoveSource(this);
     }
 }

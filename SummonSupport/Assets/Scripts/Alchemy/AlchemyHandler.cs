@@ -93,7 +93,7 @@ public class AlchemyHandler : NetworkBehaviour
             result = $"No minion crafted. It needs at least {PotentialStep} organ mass and {PotentialStep} core power.";
             return false;
         }
-        float priceShare = FormulaHooks.CraftPriceShare();
+        float priceShare = FormulaHooks.CraftPriceShare(CraftKind.Minion);
         if (!AlchemyInventory.Local.CanAfford(PriceOf(combinedPotential, priceShare)))
         {
             result = "No minion crafted. You do not have enough crafting potential for that combination.";
@@ -346,7 +346,7 @@ public class AlchemyHandler : NetworkBehaviour
                 : $"{name} was not upgraded. Add ingredients first.";
             return false;
         }
-        float priceShare = FormulaHooks.CraftPriceShare();
+        float priceShare = FormulaHooks.CraftPriceShare(CraftKind.Minion);
         if (!AlchemyInventory.Local.CanAfford(PriceOf(potential, priceShare)))
         {
             result = $"{name} was not upgraded. You do not have enough crafting potential for that combination.";
@@ -408,9 +408,9 @@ public class AlchemyHandler : NetworkBehaviour
     }
     #region Concocting and combining abilities
     /// <summary>The core power the local player pays to learn the ability now.</summary>
-    public static int LearnPrice(Ability ability) => PriceOf(Ability.GetCoreCraftingCost(ability), FormulaHooks.CraftPriceShare());
+    public static int LearnPrice(Ability ability) => PriceOf(Ability.GetCoreCraftingCost(ability), FormulaHooks.CraftPriceShare(CraftKind.Ability));
     /// <summary>The core power the local player pays to combine the two abilities now.</summary>
-    public static int CombinePrice(Ability first, Ability second) => PriceOf(CombinedAbility.GetConcoctPrice(first, second), FormulaHooks.CraftPriceShare());
+    public static int CombinePrice(Ability first, Ability second) => PriceOf(CombinedAbility.GetConcoctPrice(first, second), FormulaHooks.CraftPriceShare(CraftKind.Ability));
 
     /// <summary>Teaches the local player an ability for its core power crafting cost. Returns whether it did, and what happened.</summary>
     public static bool ConcoctAbility(Ability ability, out string result)
@@ -548,6 +548,18 @@ public class AlchemyHandler : NetworkBehaviour
 
         GameObject minion = SpawnMinion(minionData.location, minionData.rotation);
         if (minion.TryGetComponent(out MinionStats minionStats)) StartCoroutine(BuildSavedMinionWhenReady(minionStats, minionData.profile));
+    }
+
+    /// <summary>
+    /// Makes a copy of one of the local player's minions, beside them. Nothing was paid for the copy, so recycling it
+    /// gives nothing back.
+    /// </summary>
+    public void DuplicateMinion(MinionStats original)
+    {
+        MinionProfileData profile = MinionProfileData.Read(original);
+        profile.potentialPaid = new int[Enum.GetValues(typeof(CraftingPotential)).Length];
+        Transform player = PlayerStats.Instance.transform;
+        RestoreSavedMinion(new MinionData { profile = profile, location = SpotBeside(player, 2f, activeMinions.Count), rotation = player.rotation });
     }
 
     private IEnumerator BuildSavedMinionWhenReady(MinionStats minionStats, MinionProfileData profile)

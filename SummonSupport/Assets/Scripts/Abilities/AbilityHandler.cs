@@ -291,7 +291,7 @@ public class AbilityHandler : MonoBehaviour
             beamInstance = beamAbility.ToggleBeam(statsHandler, abilitySpawn.transform);
             toggledAbilitiesDict.TryAdd(beamAbility, beamInstance);
             // The drain belongs to this beam, so stopping it removes exactly what was added.
-            statsHandler.Modifiers.Add(StatKey.Regeneration(beamAbility.CostType), -GetModifiedCost(beamAbility), beamInstance);
+            statsHandler.Modifiers.Add(StatKey.Regeneration(beamAbility.CostType), -GetModifiedCost(beamAbility) * FormulaHooks.CastPriceShare(statsHandler, beamAbility), beamInstance);
             return true;
         }
     }
@@ -348,7 +348,8 @@ public class AbilityHandler : MonoBehaviour
         return statusEffects != null ? cost * statusEffects.AbilityCostFactor : cost;
     }
 
-    public void HandleNoMana()
+    /// <summary>Ends the beams of this being, on every machine: it has no power left for them, or may no longer use one.</summary>
+    public void SwitchOffBeams()
     {
         // Copies of a being on other machines wait for its owner to say the beams have stopped.
         if (!HasCastAuthority || toggledAbilitiesDict.Count == 0) return;
@@ -417,6 +418,21 @@ public class AbilityHandler : MonoBehaviour
         return slotted;
     }
 
+    /// <summary>Empties the given slot. Returns whether something was in it.</summary>
+    public virtual bool UnslotAbility(int slot) => SlottedAbilities.RemoveAll(slotted => slotted.slot == slot) > 0;
+
+    /// <summary>On the machine that decides what this being has slotted: empties the slots whose abilities its Formulas don't allow.</summary>
+    public void UnslotForbiddenAbilities()
+    {
+        for (int i = SlottedAbilities.Count - 1; i >= 0; i--)
+        {
+            SlottedAbilities slotted = SlottedAbilities[i];
+            if (slotted.ability == null || FormulaHooks.AllowsSlot(statsHandler, slotted.ability, out _)) continue;
+            if (slotted.ability is BeamAbility beam && IsToggledOn(beam)) SwitchOffBeams();
+            UnslotAbility(slotted.slot);
+        }
+    }
+
     public IEnumerator SetOnCooldown(Ability ability)
     {
         try
@@ -433,13 +449,13 @@ public class AbilityHandler : MonoBehaviour
         }
     }
 
-    /// <summary>The ability's cooldown, plus its mods and the caster's lethargy.</summary>
+    /// <summary>The ability's cooldown with its mods and the caster's Formulas, plus the caster's lethargy.</summary>
     public float GetCooldownDuration(Ability ability)
     {
         float lethargy = statsHandler != null && statsHandler.SE_Handler != null
             ? statsHandler.SE_Handler.GetStatusEffectValue(StatusEffectType.Lethargic) * BalanceSettings_SO.Current.LethargySecondsPerStack
             : 0f;
-        return GetBaseCooldown(ability) + lethargy;
+        return GetBaseCooldown(ability) * FormulaHooks.CooldownScale(statsHandler, ability) + lethargy;
     }
 
     // The cooldown with mods; a combo's is the longer of its parts' (with their mods).

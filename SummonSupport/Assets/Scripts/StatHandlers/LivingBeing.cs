@@ -185,8 +185,11 @@ public abstract class LivingBeing : MonoBehaviour
     public float GetAffinityValue(Element element)
     {
         if (element == Element.None) return 0;
-        return Mathf.Min(Modifiers.Apply(StatKey.Affinity(element), BaseValue(affinities, (int)element)), MaxAffinity);
+        return Mathf.Min(LimitAffinity(element, Modifiers.Apply(StatKey.Affinity(element), BaseValue(affinities, (int)element))), MaxAffinity);
     }
+
+    /// <summary>What an affinity counts for right now, where something holds it down (a player's Formulas).</summary>
+    protected virtual float LimitAffinity(Element element, float affinity) => affinity;
 
     /// <summary>Above this affinity a being thrives on the element: hits of it heal the being, and so do pools of it.</summary>
     public const int ThrivingAffinity = 100;
@@ -362,7 +365,7 @@ public abstract class LivingBeing : MonoBehaviour
         if (!Dead && GetAttribute(AttributeType.CurrentHitpoints) <= 0)
             Die();
         else if (attributeType == AttributeType.CurrentPower && value <= 0 && abilityHandler != null)
-            abilityHandler.HandleNoMana();
+            abilityHandler.SwitchOffBeams();
     }
 
     /// <summary>Changes an attribute's base value by <paramref name="value"/> and returns the attribute as it is now.</summary>
@@ -415,7 +418,7 @@ public abstract class LivingBeing : MonoBehaviour
         current = Math.Max(0, current);
         if (ResourceAttributesDict.TryGetValue(AttributeType.CurrentPower, out (Func<float> Get, Action<float> Set) currentAttr)) currentAttr.Set(current);
         ResourceChanged?.Invoke(this, AttributeType.CurrentPower);
-        if (current <= 0 && abilityHandler != null) abilityHandler.HandleNoMana();
+        if (current <= 0 && abilityHandler != null) abilityHandler.SwitchOffBeams();
     }
 
     /// <summary>

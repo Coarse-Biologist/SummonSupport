@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4240d3b46ee5fe4ab5a512139e9b1e1, type: 3}
+  m_Name: Sociopath
+  m_EditorClassIdentifier: Assembly-CSharp::Sociopath
+  <Id>k__BackingField: 78
+  <Title>k__BackingField: Sociopath
+  description: 'The village''s guards and villagers have 90% less health. Random
+    mods that one of your abilities, picked at random, gets for free: {0}.'
+  <Scope>k__BackingField: 2
+  amounts:
+  - 1
+  - 2
+  - 3
+  elements: 
+  goesWith: []
+  excludes: []
+  <Weight>k__BackingField: 1
+  healthLost: 0.9

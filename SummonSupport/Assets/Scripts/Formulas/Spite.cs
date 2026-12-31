@@ -13,5 +13,5 @@ public class Spite : Formula_SO
     }
 
     public override float TargetWeightBonus(OwnedFormula owned, LivingBeing target) => owned.IsMarked(target) ? preference : 0f;
-    public override float DamageDealtBonus(OwnedFormula owned, LivingBeing caster, LivingBeing target) => owned.IsMarked(target) ? owned.Share : 0f;
+    public override float DamageDealtBonus(OwnedFormula owned, LivingBeing caster, LivingBeing target, Ability ability) => owned.IsMarked(target) ? owned.Share : 0f;
 }

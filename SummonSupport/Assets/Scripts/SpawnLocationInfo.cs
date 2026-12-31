@@ -37,6 +37,9 @@ public class SpawnLocationInfo : MonoBehaviour
 
     /// <summary>Creatures each wave has besides MinimumCreaturesPerWave (negative: fewer; never under one); a storm's grow from one to the next.</summary>
     public int ExtraPerWave { get; set; }
+    /// <summary>Waves that come besides Waves (the party's Formulas).</summary>
+    public int ExtraWaves { get; set; }
+    public int TotalWaves => Waves + ExtraWaves;
     /// <summary>Creatures that come with the first wave but start at <see cref="VanguardSpot"/>, nearer the target; all of them march.</summary>
     public int Vanguard { get; set; }
     public Vector3 VanguardSpot { get; private set; }
@@ -47,7 +50,7 @@ public class SpawnLocationInfo : MonoBehaviour
     private int wavesSpawned;
 
     /// <summary>Host: every wave has come and every creature from them that marched is defeated (or gone).</summary>
-    public bool Cleared => wavesSpawned >= Waves && !spawned.Exists(creature => creature != null && !roaming.Contains(creature));
+    public bool Cleared => wavesSpawned >= TotalWaves && !spawned.Exists(creature => creature != null && !roaming.Contains(creature));
 
     void OnEnable() => EventDeclarer.EnemyDefeated.AddListener(OnEnemyDefeated);
     void OnDisable() => EventDeclarer.EnemyDefeated.RemoveListener(OnEnemyDefeated);
@@ -131,7 +134,7 @@ public class SpawnLocationInfo : MonoBehaviour
         }
         spawned.Clear();
         roaming.Clear();
-        wavesSpawned = Waves;
+        wavesSpawned = TotalWaves;
     }
 
     private void OnEnemyDefeated(EnemyStats enemy)

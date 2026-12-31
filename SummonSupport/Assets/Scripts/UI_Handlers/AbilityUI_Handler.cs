@@ -63,6 +63,7 @@ public class AbilityUI_Handler : MonoBehaviour
     void OnEnable()
     {
         EventDeclarer.SlotChanged?.AddListener(SetAbilitySlot);
+        EventDeclarer.SlotEmptied?.AddListener(EmptyAbilitySlot);
         EventDeclarer.AbilityUsed?.AddListener(AbilityUsed);
 
         EventDeclarer.NewAbilityUI?.AddListener(SetAbilitySlot);
@@ -73,6 +74,7 @@ public class AbilityUI_Handler : MonoBehaviour
     void OnDisable()
     {
         EventDeclarer.SlotChanged?.RemoveListener(SetAbilitySlot);
+        EventDeclarer.SlotEmptied?.RemoveListener(EmptyAbilitySlot);
         EventDeclarer.AbilityUsed?.RemoveListener(AbilityUsed);
 
         EventDeclarer.NewAbilityUI?.RemoveListener(SetAbilitySlot);
@@ -133,6 +135,13 @@ public class AbilityUI_Handler : MonoBehaviour
         for (int slot = 0; slot < PlayerAbilityHandler.SlotCount; slot++)
             if (abilityIntProgressBarDict[slot] == ability) abilityIntProgressBarDict[slot] = null;
         abilityIntProgressBarDict[slotIndex] = ability;
+        ShowSlots();
+    }
+
+    private void EmptyAbilitySlot(int slotIndex)
+    {
+        if (!EnsureSetUp() || !abilityIntProgressBarDict.ContainsKey(slotIndex)) return;
+        abilityIntProgressBarDict[slotIndex] = null;
         ShowSlots();
     }
 

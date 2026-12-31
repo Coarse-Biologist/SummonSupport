@@ -21,6 +21,7 @@ using UnityEngine.AI;
 /// Bosses (BossStats): the host shares where the fight stands (its stage), so every player sees the boss bar and the
 /// stage announcements.
 /// </summary>
+[DisallowMultipleComponent]
 public class NetworkCreature : NetworkCombatant
 {
     private const float ProfilePushInterval = 0.5f;
@@ -442,6 +443,15 @@ public class NetworkCreature : NetworkCombatant
         if (rpcParams.Receive.SenderClientId != CrafterClientId) return;
         minionStats.TrueDeath();
     }
+
+    /// <summary>
+    /// Host: this minion struck an enemy down. Its crafter's machine hears of it, as that one decides what the minion
+    /// becomes (see MinionProfileData).
+    /// </summary>
+    public void ShareDefeat() => DefeatRpc(RpcTarget.Single(CrafterClientId, RpcTargetUse.Temp));
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void DefeatRpc(RpcParams rpcParams) => FormulaHooks.MinionDefeatedEnemy(minionStats);
 
     /// <summary>Any player can resurrect a downed minion or guard; the host does it, and everyone sees it.</summary>
     public void RequestResurrect()
