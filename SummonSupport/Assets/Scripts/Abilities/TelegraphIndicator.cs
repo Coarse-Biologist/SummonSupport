@@ -163,6 +163,7 @@ public class TelegraphIndicator : MonoBehaviour
         landing = land;
         windUp = Mathf.Max(0.05f, seconds);
         startTime = Time.time;
+        if (caster != null && caster.abilityHandler != null) caster.abilityHandler.WarnedAt = startTime;
 
         Transform t = transform;
         t.SetPositionAndRotation(area.Origin + Vector3.up * GroundLift, Quaternion.LookRotation(area.Direction));

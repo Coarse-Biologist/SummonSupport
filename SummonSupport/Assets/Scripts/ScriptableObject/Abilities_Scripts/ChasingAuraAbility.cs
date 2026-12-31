@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Lets auras loose at beings within Range: each goes after one of them (several share if there are fewer), and after
-/// the next one near when that one dies, until the auras run out (see Aura.Chase). The Number mod adds auras.
+/// the next one near when that one dies, until the auras run out (see Aura.Chase). The Number mod adds auras; those that
+/// split off one that caught someone (the MaxSplit mod) hunt too.
 /// </summary>
 [CreateAssetMenu(menuName = "Abilities/Chasing Aura Ability")]
 public class ChasingAuraAbility : AuraAbility
@@ -34,10 +35,13 @@ public class ChasingAuraAbility : AuraAbility
             if (!auraObject.TryGetComponent(out Aura aura)) continue;
             LivingBeing target = targets[i % targets.Count];
             aura.HandleInstantiation(caster, target, this, applySelfEffects: i == 0);
-            aura.Chase(target, ChaseSpeed + mods.SpeedBonus * .5f, SplitSearchRadius);
+            SendAfter(aura, target, mods);
         }
         return true;
     }
+
+    /// <summary>Has one of its auras hunt, the target first (or, with none, whoever comes near).</summary>
+    public void SendAfter(Aura aura, LivingBeing target, ResolvedAbility mods) => aura.Chase(target, ChaseSpeed + mods.SpeedBonus * .5f, SplitSearchRadius);
 
     public override string DisplayAbilityInfo() => base.DisplayAbilityInfo() + $"\n{Count} auras chase enemies for {Duration} seconds";
 }

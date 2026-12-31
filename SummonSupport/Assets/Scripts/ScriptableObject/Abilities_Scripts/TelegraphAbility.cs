@@ -145,7 +145,7 @@ public class TelegraphAbility : Ability
         foreach (LivingBeing target in hits)
         {
             if (!area.Covers(target.transform.position, BodyRadius(target))) continue; // the query is a little wider than a cone
-            CombatStatHandler.HandleEffectPackage(this, caster, target, TargetEffects);
+            NetworkCombatant.WhenJudged(target, () => CombatStatHandler.HandleEffectPackage(this, caster, target, TargetEffects));
             AbilityVfx.PlayPrefab(OnHitEffect, target.transform.position, Quaternion.identity, target.transform, 3f);
             AbilityVfx.HitBeing(this, target, caster);
         }

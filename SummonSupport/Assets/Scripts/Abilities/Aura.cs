@@ -27,9 +27,6 @@ public class Aura : MonoBehaviour, IEffectHolder
     private float radius = 0;
     private float speed = 1;
     private float duration;
-    private int pierceMod = 0;
-    private int effectiveMaxPierce = int.MaxValue;
-    private int piercedAlready = 0;
     private int maxSplit = 0;
     private int splitAlready = 0;
 
@@ -82,8 +79,6 @@ public class Aura : MonoBehaviour, IEffectHolder
         AddMods();
 
         StartSplitSeek();
-
-        effectiveMaxPierce = pierceMod > 0 ? pierceMod : int.MaxValue;
 
         AlterApparentRadius();
 
@@ -143,17 +138,18 @@ public class Aura : MonoBehaviour, IEffectHolder
     private void AddMods()
     {
         ResolvedAbility mods = ResolvedAbility.For(ability, caster);
-        duration += mods.Duration;
+        duration = mods.DurationOf(duration);
         radius += mods.Size;
         speed += mods.Speed;
-        pierceMod = Mathf.Max(0, mods.MaxPierce);
         maxSplit = Mathf.Max(0, mods.MaxSplit);
     }
 
     private void StartSplitSeek()
     {
-        // Splits with no valid target stay where they spawned.
-        if (splitAlready > 0 && target != null) StartCoroutine(SeekTarget(target));
+        if (splitAlready <= 0) return;
+        if (ability is ChasingAuraAbility hunter) hunter.SendAfter(this, target, ResolvedAbility.For(ability, caster));
+        // Other splits with no valid target stay where they spawned.
+        else if (target != null) StartCoroutine(SeekTarget(target));
     }
 
     private void Activate()
@@ -202,16 +198,10 @@ public class Aura : MonoBehaviour, IEffectHolder
         AbilityVfx.HitBeing(ability, otherLivingBeing, caster, ticking: true);
         heldTargets.Add(otherLivingBeing);
         CombatStatHandler.HandleEffectPackage(ability, caster, otherLivingBeing, ability.TargetEffects, this);
-        piercedAlready += 1;
 
         if (splitAlready < maxSplit)
         {
             SplitAura(otherLivingBeing);
-        }
-        if (piercedAlready >= effectiveMaxPierce)
-        {
-            Active = false;
-            Destroy(gameObject, .2f);
         }
     }
     private LivingBeing FindSplitTarget(LivingBeing justHit, int splitIndex)
@@ -278,8 +268,8 @@ public class Aura : MonoBehaviour, IEffectHolder
                 if (Time.time >= nextSearch)
                 {
                     nextSearch = Time.time + SearchSeconds;
-                    Targeting.Find(caster, ability, TargetQuery.Sphere(transform.position, searchRadius, 1), found);
-                    if (found.Count > 0) quarry = found[0];
+                    Targeting.Find(caster, ability, TargetQuery.Sphere(transform.position, searchRadius), found);
+                    quarry = found.Find(being => !ignoreTargets.Contains(being)); // a split does nothing to whom it split off from
                 }
             }
             if (quarry != null) transform.position = Vector3.MoveTowards(transform.position, quarry.transform.position, metersPerSecond * Time.deltaTime);

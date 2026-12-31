@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
@@ -27,6 +28,8 @@ public abstract class NetworkCombatant : NetworkBehaviour
     [SerializeField] private float cooldownTolerance = 0.25f;
     [Tooltip("How much power a client may be short of an ability's cost on the host. Covers rounding and regeneration timing.")]
     [SerializeField] private float powerTolerance = 1f;
+
+    private const float MaxOwnerDelay = 0.25f; // a worse connection than this is not made up for
 
     private AbilityHandler abilityHandler;
 
@@ -88,6 +91,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
         };
         if (targets != null) cast.SetTargets(targets);
         cast.SetSource(source);
+        if (ability is ParryAbility) cast.SetWarning(GetComponent<LivingBeing>());
 
         if (IsServer)
         {
@@ -109,6 +113,29 @@ public abstract class NetworkCombatant : NetworkBehaviour
         float total = 0f;
         foreach (var entry in pendingCasts) total += entry.cost;
         return total;
+    }
+
+    /// <summary>On the host: seconds from showing something to a player on another machine until their answer to it is here; 0 for everyone else.</summary>
+    public static float OwnerDelay(LivingBeing being)
+    {
+        if (!NetworkSession.IsHost || being is not PlayerStats || !being.TryGetComponent(out NetworkObject networkObject) || !networkObject.IsSpawned || networkObject.IsOwner) return 0f;
+        NetworkManager manager = NetworkManager.Singleton;
+        float roundTrip = manager.NetworkConfig.NetworkTransport.GetCurrentRtt(networkObject.OwnerClientId) / 1000f;
+        return Mathf.Min(roundTrip + 2f / manager.NetworkConfig.TickRate, MaxOwnerDelay); // both ways wait for the next tick
+    }
+
+    /// <summary>Runs a hit that was warned of, once a parry its target pressed in time has had time to get here: at once, but for players on other machines.</summary>
+    public static void WhenJudged(LivingBeing target, System.Action hit)
+    {
+        float delay = OwnerDelay(target);
+        if (delay <= 0f) hit();
+        else target.StartCoroutine(HitAfter(delay, target, hit));
+    }
+
+    private static IEnumerator HitAfter(float delay, LivingBeing target, System.Action hit)
+    {
+        yield return new WaitForSeconds(delay);
+        if (!target.Dead) hit();
     }
 
     /// <summary>Ends this being's toggled abilities (beams) on every machine.</summary>

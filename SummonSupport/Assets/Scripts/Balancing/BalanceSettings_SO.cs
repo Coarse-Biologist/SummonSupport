@@ -590,6 +590,9 @@ public class BalanceSettings_SO : ScriptableObject
     [Tooltip("A beam adds the status effects of its ability to the same being at most once per this many seconds, however fast it hits and however many beams it has.")]
     [SerializeField, Min(0)] private float beamStatusEffectSeconds = 1.5f;
 
+    [Tooltip("Seconds the lasting effects (damage or healing over time...) of an ability without a duration of its own stay on whom it hits.")]
+    [SerializeField, Min(0)] private float effectSecondsWithoutDuration = 3f;
+
     [Header("Status effects: debuffs")]
     [Tooltip("Chilled: each stack slows movement and animation by this share.")]
     [SerializeField, Range(0, 1)] private float chillSlowPerStack = 0.2f;
@@ -991,6 +994,7 @@ public class BalanceSettings_SO : ScriptableObject
     public float KnockBackSeconds => knockBackSeconds;
     public float BossKnockBackMeters => bossKnockBackMeters;
     public float BeamStatusEffectSeconds => beamStatusEffectSeconds;
+    public float EffectSecondsWithoutDuration => effectSecondsWithoutDuration;
     public float DissolvingArmorPerStack => dissolvingArmorPerStack;
     public float SlippingSlideChancePerStack => slippingSlideChancePerStack;
     public float BlindedStrayDistance => blindedStrayDistance;

@@ -15,6 +15,8 @@ public class ConjureAbility : Ability
     [field: SerializeField] public Vector3 SpawnOffset { get; protected set; }
     [field: SerializeField] public float RotationOffset { get; protected set; } = 0;
     [field: SerializeField] public float Radius = 1f;
+    [field: SerializeField, Min(0), Tooltip("Metres from one to the next when it places several (the Number mod); they grow apart with the Size mod.")]
+    public float Spacing { get; protected set; } = 1f;
     [field: SerializeField, Tooltip("An aura that comes with each object and stays round it for the aura's own duration, or none.")]
     public AuraAbility AuraAround { get; protected set; }
 
@@ -63,9 +65,9 @@ public class ConjureAbility : Ability
             return targets.Count > 0;
         }
 
-        for (int i = targetNum; i > 0; i--)
+        for (int i = 0; i < targetNum; i++)
         {
-            SpawnConjuredObject(casterStats, rotation, i, mods);
+            SpawnConjuredObject(casterStats, rotation, (i - (targetNum - 1) / 2f) * GetSpacing(mods), mods);
         }
         return true;
     }
@@ -107,7 +109,15 @@ public class ConjureAbility : Ability
         return Mathf.Min(maxDistance, toPoint.magnitude);
     }
 
-    protected void SpawnConjuredObject(LivingBeing casterStats, Quaternion rotation, int iterator, ResolvedAbility mods)
+    // An object grows with the Size mod as its aura does (Aura.AlterApparentRadius).
+    private float GetSpacing(ResolvedAbility mods)
+    {
+        Aura aura = ObjectToSpawn.GetComponentInChildren<Aura>();
+        return aura == null ? Spacing : Spacing * (1f + (Radius + mods.SizeBonus) * aura.SizeScalar) / (1f + Radius * aura.SizeScalar);
+    }
+
+    /// <param name="beside">Metres to the right of the spot it is cast at.</param>
+    protected void SpawnConjuredObject(LivingBeing casterStats, Quaternion rotation, float beside, ResolvedAbility mods)
     {
         Quaternion newRotation = Quaternion.identity;
         if (!LeaveRotation)
@@ -115,9 +125,9 @@ public class ConjureAbility : Ability
 
         Aim aim = casterStats.abilityHandler.GetAim();
         Vector3 SpawnLoc = casterStats.abilityHandler.CastSource.transform.position + aim.Direction * GetSpawnDistance(casterStats, aim, mods);
-        // The offset is relative to the way of the cast; each extra object goes one unit further to its right.
+        // The offset is relative to the way of the cast; several objects stand in a row across it.
         Quaternion facing = Quaternion.LookRotation(aim.Direction);
-        Vector3 newSpawnOffset = facing * (SpawnOffset + Vector3.right * (iterator - 1));
+        Vector3 newSpawnOffset = facing * (SpawnOffset + Vector3.right * beside);
         Transform auraParent = GetAuraGroup(casterStats);
         Vector3 onGround = Targeting.GroundAt(SpawnLoc + Vector3.ProjectOnPlane(newSpawnOffset, Vector3.up)) + Vector3.up * newSpawnOffset.y;
         GameObject spawnedObject = Instantiate(ObjectToSpawn, onGround, newRotation, auraParent);

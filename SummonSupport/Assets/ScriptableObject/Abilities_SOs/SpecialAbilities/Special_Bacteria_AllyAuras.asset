@@ -69,5 +69,5 @@ MonoBehaviour:
   <CastAnimation>k__BackingField: 2
   <MaxAllies>k__BackingField: 3
   <AimRadius>k__BackingField: 6
-  <AllyAura>k__BackingField: {fileID: 11400000, guid: 27cff032dc29baf42b1942c7e912bf05,
+  <AllyAura>k__BackingField: {fileID: 11400000, guid: 993208a08f7544548e01e8b506cec249,
     type: 2}

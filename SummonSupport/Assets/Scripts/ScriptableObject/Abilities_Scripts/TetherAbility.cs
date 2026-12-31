@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Ties a being in front of the caster down for a while (see Tether). An ally is tied to the caster, who takes a share of
-/// every hit it takes. An enemy is tied to where it was caught, and gets no farther from there than the leash is long.
+/// Ties a being in front of the caster down for a while (see Tether); the Number mod ties more of the same side. An ally
+/// is tied to the caster, who takes a share of every hit it takes. An enemy is tied to where it was caught, and gets no farther from there than the leash is long.
 /// </summary>
 [CreateAssetMenu(menuName = "Abilities/Tether Ability")]
 public class TetherAbility : Ability
@@ -26,18 +26,29 @@ public class TetherAbility : Ability
     public override bool Activate(CastContext cast)
     {
         LivingBeing caster = cast.Caster;
-        TargetQuery query = TargetQuery.Line(caster.abilityHandler.GetAim(), Range, AimRadius, 1);
+        TargetQuery query = TargetQuery.Line(caster.abilityHandler.GetAim(), Range, AimRadius, 0);
         query.RequireLineOfSight = true;
         query.SeesPastBeings = true;
-        query.Shared = true;
         List<LivingBeing> targets = new();
         Targeting.Find(caster, this, query, targets);
-        if (targets.Count == 0) return false;
+        ResolvedAbility mods = ResolvedAbility.For(this, caster);
+        // Friend or foe is decided by whom the caster aims at: more tethers must not tie the others to it by accident.
+        if (targets.Count > 0)
+        {
+            Relation side = Relationships.Between(caster, targets[0]);
+            targets.RemoveAll(target => Relationships.Between(caster, target) != side);
+            int most = 1 + mods.ExtraCount;
+            if (targets.Count > most) targets.RemoveRange(most, targets.Count - most);
+        }
+        Targeting.Share(caster, this, targets);
 
-        Tether.Tie(caster, targets[0], this, Duration + ResolvedAbility.For(this, caster).Duration);
-        CombatStatHandler.HandleEffectPackage(this, caster, targets[0], TargetEffects);
-        AbilityVfx.HitBeing(this, targets[0], caster);
-        return true;
+        foreach (LivingBeing target in targets)
+        {
+            Tether.Tie(caster, target, this, mods.DurationOf(Duration));
+            CombatStatHandler.HandleEffectPackage(this, caster, target, TargetEffects);
+            AbilityVfx.HitBeing(this, target, caster);
+        }
+        return targets.Count > 0;
     }
 
     public override string DisplayAbilityInfo() => base.DisplayAbilityInfo()

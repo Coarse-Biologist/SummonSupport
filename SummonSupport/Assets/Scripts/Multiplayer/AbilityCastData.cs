@@ -37,6 +37,14 @@ public struct AbilityCastData : INetworkSerializeByMemcpy
     public ulong sourceId;
 
     /// <summary>
+    /// For a parry: the enemy whose warning it answers (its NetworkObjectId), and how long that warning had been showing on
+    /// the owner's machine. From it the host knows when it was pressed, whatever the connection or a freeze did since.
+    /// </summary>
+    public bool answersWarning;
+    public ulong warnedById;
+    public float warnedFor;
+
+    /// <summary>
     /// Whether the caster's owner picked particular targets (a point-and-click, teleport, conjure-on-target or extra
     /// aura cast; see TargetQuery.Shared). Then the other machines use those targets instead of looking for their own,
     /// whose positions lag behind.
@@ -73,6 +81,30 @@ public struct AbilityCastData : INetworkSerializeByMemcpy
                 && networkObject.TryGetComponent(out LivingBeing being))
                 results.Add(being);
         }
+    }
+
+    /// <summary>Owner side: stores the newest warning of an enemy of this being, if one shows.</summary>
+    public void SetWarning(LivingBeing parrying)
+    {
+        foreach (TelegraphIndicator warning in TelegraphIndicator.Active)
+        {
+            LivingBeing enemy = warning.Caster;
+            if (enemy == null || Relationships.Between(enemy, parrying) != Relation.Hostile) continue;
+            float shownFor = Time.time - enemy.abilityHandler.WarnedAt;
+            if ((answersWarning && shownFor >= warnedFor) || !enemy.TryGetComponent(out NetworkObject networkObject) || !networkObject.IsSpawned) continue;
+            answersWarning = true;
+            warnedById = networkObject.NetworkObjectId;
+            warnedFor = shownFor;
+        }
+    }
+
+    /// <summary>Host side: how much later than the usual delay of its owner this cast came in (below 0: sooner); 0 if it can't be told.</summary>
+    public float SecondsLate(float usualDelay)
+    {
+        if (!answersWarning || !NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(warnedById, out NetworkObject enemy)
+            || !enemy.TryGetComponent(out AbilityHandler handler)) return 0f;
+        float behind = Time.time - handler.WarnedAt - warnedFor;
+        return behind < 0f ? 0f : behind - usualDelay; // below 0 the enemy has begun another since
     }
 
     public void SetSource(LivingBeing being)

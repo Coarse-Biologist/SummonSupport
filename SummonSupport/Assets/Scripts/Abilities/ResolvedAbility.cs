@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 /// <summary>
 /// An ability's mod values for one caster, read once per cast. Mods are the players' (AbilityModHandler), so they
@@ -56,6 +57,23 @@ public readonly struct ResolvedAbility
     {
         if (ability == null || !AppliesTo(caster)) return new List<StatusEffects>();
         return AbilityModHandler.Instance.GetModStatusEffects(ability);
+    }
+
+    /// <summary>The ability's cost, cooldown or duration with these mods. Each further upgrade does less than the one before
+    /// (logarithmically; the first does about its full amount), so costs and cooldowns never reach 0 and durations don't run away.</summary>
+    public float CostOf(float listed) => Lowered(listed, -Cost);
+    public float CooldownOf(float listed) => Lowered(listed, -Cooldown);
+    /// <param name="secondsPerPoint">For what lasts so short that a second a point would be too much.</param>
+    public float DurationOf(float listed, float secondsPerPoint = 1f) => Raised(listed, Duration * secondsPerPoint);
+
+    private static float Lowered(float listed, float by) =>
+        by <= 0f || listed <= 0f ? Mathf.Max(0f, listed - by) : listed / (1f + Mathf.Log(1f + by / listed));
+
+    private static float Raised(float listed, float by)
+    {
+        if (by <= 0f) return Mathf.Max(0f, listed + by);
+        float scale = listed > 0f ? listed : 1f;
+        return listed + scale * Mathf.Log(1f + by / scale);
     }
 
     /// <summary>Extra copies (projectiles, swings, targets...), never negative.</summary>

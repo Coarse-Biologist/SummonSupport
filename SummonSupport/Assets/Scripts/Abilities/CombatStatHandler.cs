@@ -108,7 +108,7 @@ public static class CombatStatHandler
             HealOverTime = effectPackage.HealOverTime.Value,
             HealResource = effectPackage.Heal.Resource,
             HealOverTimeResource = effectPackage.HealOverTime.Resource,
-            Duration = ability.Duration
+            Duration = ability.EffectSeconds
         };
 
         // Mods are the players' (see ResolvedAbility), so enemies' abilities don't get them.
@@ -124,9 +124,13 @@ public static class CombatStatHandler
                 context.Damage += mods.Damage;
                 context.DamageOverTime += mods.DamageOverTime;
             }
-            context.Heal += mods.Heal;
-            context.HealOverTime += mods.HealOverTime;
-            context.Duration += mods.Duration;
+            // And the healing bought for an attack is for its caster, not for those it hits.
+            if (onCaster || ability.AbilityTypeTag != AbilityTypeTag.DebuffsTarget)
+            {
+                context.Heal += mods.Heal;
+                context.HealOverTime += mods.HealOverTime;
+            }
+            context.Duration = mods.DurationOf(context.Duration);
         }
         if (caster != null)
         {

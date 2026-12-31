@@ -14,7 +14,8 @@ using UnityEngine.SceneManagement;
 /// and parries. EFFECT lines say PASS or FAIL as this machine sees it. The host sets the scene and does what only it can (the
 /// caster asks it through a file next to its log, so both need -mpLog in the same folder), checks what only it knows, and
 /// stops when the client has left. The last line of each counts the failures.
-/// -mpPart 1, 2 or 3 does a third of it, so that three runs side by side (each pair with its own -mpPort) take a third of the time.
+/// -mpPart 1 to 5 does a part of it, so that runs side by side (each pair with its own -mpPort) take a fraction of the time. Parts
+/// 4 and 5 are the upgrades (MultiplayerSmokeTest.SpecialUpgrades).
 /// -mpCreature gives (part of) the name of the enemy to use, if that prefab is loaded; wide ones crowd each other.
 /// -mpPhotos (offline) takes the houses away and the pictures from a raised camera beside the scene.
 /// </summary>
@@ -31,10 +32,10 @@ public partial class MultiplayerSmokeTest
     // Whose abilities are tested: offline the player, else the client.
     private static PlayerStats Caster => role == "offline" ? Me : FindObjectsByType<PlayerStats>(FindObjectsSortMode.None).FirstOrDefault(player => role == "client" ? player == Me : player != Me);
 
-    // The nearest first.
+    // In the order they were placed: the middle one first. (Offline they have no network ids, and instance ids count down.)
     private static List<EnemyStats> Dummies => FindObjectsByType<EnemyStats>(FindObjectsSortMode.None)
         .Where(enemy => !enemy.Dead && enemy.GetAttribute(AttributeType.MaxHitpoints) >= DummyHealth - 1f)
-        .OrderBy(enemy => enemy.GetComponent<NetworkObject>().NetworkObjectId).ThenBy(enemy => enemy.GetInstanceID()).ToList();
+        .OrderBy(enemy => enemy.GetComponent<NetworkObject>().NetworkObjectId).ThenByDescending(enemy => enemy.GetInstanceID()).ToList();
 
     private static MinionStats CastersMinion
     {
@@ -143,6 +144,15 @@ public partial class MultiplayerSmokeTest
             case "minion by the dummies":
                 CastersMinion.GetComponent<AIStateHandler>().Teleport(dummyPlace + Flat(caster.transform.position - dummyPlace).normalized * 4f);
                 break;
+            case "minion beside the aim": // nearer to the line of the aim than the second enemy
+                Vector3 towards = Flat(caster.transform.position - dummyPlace).normalized;
+                CastersMinion.GetComponent<AIStateHandler>().Teleport(dummyPlace + towards * 1.5f + Vector3.Cross(Vector3.up, towards) * 0.8f);
+                break;
+            case "check tethers":
+                int tethers = FindObjectsByType<Tether>(FindObjectsSortMode.None).Length;
+                Check("as many tethers here too", tethers == 2 && Tether.SharerOf(CastersMinion, out _) == null, $"{tethers} tethers");
+                break;
+            case "check still parrying": Check("a longer parry", caster.Modifiers.Sum(StatKey.Combat(CombatStat.DamageReflected)) > 0f, ""); break;
             case "hurt minion":
                 MinionStats hurt = CastersMinion;
                 foreach (LivingBeing being in new LivingBeing[] { hurt, caster }) being.SetAttribute(AttributeType.Overshield, 0f);
@@ -153,6 +163,7 @@ public partial class MultiplayerSmokeTest
                 Check("tether shares an ally's hit", minionTook > 0 && casterTook > 0, $"minion took {minionTook:0.#}, caster {casterTook:0.#}");
                 break;
             case "strike":
+                dummies[0].SetAttribute(AttributeType.CurrentPower, dummies[0].GetAttribute(AttributeType.MaxPower)); // however often it is asked to
                 dummies[0].GetComponent<CreatureAbilityHandler>().UseAbility(caster, SlashOf(dummies[0]));
                 break;
             case "check overcharge":
@@ -379,6 +390,8 @@ public partial class MultiplayerSmokeTest
         }
         if (Tests(2)) yield return TetherPlagueAndMinions(first, dummies, minion);
         if (Tests(3)) yield return WallLinkAndMushrooms(first, dummies, minion);
+        if (Tests(4)) yield return UpgradeTheAimed(first, dummies, minion);
+        if (Tests(5)) yield return UpgradeTheRest(first, dummies, minion);
     }
 
     private static bool Tests(int part) => string.IsNullOrEmpty(specialsPart) || specialsPart == part.ToString();
@@ -472,7 +485,8 @@ public partial class MultiplayerSmokeTest
             dealt[i] = losses[0];
             if (i == 0) yield return Seconds(culture.Cooldown - 4f);
         }
-        Check("the caster's affinity makes it stronger", dealt[0] > 1f && dealt[1] > dealt[0] * 1.8f, $"{dealt[0]:0.#} at 100, {dealt[1]:0.#} at 200");
+        Check("the caster's affinity makes it stronger", dealt[0] > 1f && dealt[1] > dealt[0] * 1.4f, // twice as strong, but 4 s hold 3 or 4 ticks
+             $"{dealt[0]:0.#} at 100, {dealt[1]:0.#} at 200");
         yield return PhoenixSurvives(first, minion);
     }
 
@@ -621,18 +635,23 @@ public partial class MultiplayerSmokeTest
     {
         ParryAbility parry = Special<ParryAbility>(Element.Plant);
         PlayerMovement movement = Me.GetComponent<PlayerMovement>();
-        foreach (string how in new[] { "standing in it", "parrying too early", "dodging", "parrying" })
+        Queue<string> rounds = new(new[] { "standing in it", "parrying too early", "dodging", "parrying" });
+        int repeats = 0;
+        float parryReady = 0f;
+        while (rounds.TryDequeue(out string how))
         {
-            yield return StandFrom(enemy, 1.5f);
+            while (how.StartsWith("parrying") && Time.realtimeSinceStartup < parryReady) yield return null;
+            yield return StandFrom(enemy, Mathf.Max(1.5f, enemy.GetComponent<Collider>().bounds.extents.z + 0.4f)); // beside it, not in it
             Ask("heal");
             yield return Seconds(0.8f);
             float health = Health(Me), enemyHealth = Health(enemy);
             Vector3 place = Me.transform.position;
             Ask("strike");
             float seen = 0f, hurtAfter = -1f, shownAt = -1f;
-            bool answered = false;
+            bool answered = false, froze = false;
             for (float until = Time.realtimeSinceStartup + 1.6f; Time.realtimeSinceStartup < until;)
             {
+                froze |= Time.unscaledDeltaTime > 0.15f;
                 foreach (TelegraphIndicator warning in TelegraphIndicator.Active)
                     if (warning.Caster == enemy)
                     {
@@ -645,11 +664,21 @@ public partial class MultiplayerSmokeTest
                     answered = true;
                     if (how == "standing in it") yield return Photo("windup", enemy);
                     if (how == "dodging") movement.Teleport(place + Flat(place - enemy.transform.position).normalized * 4f, Me.transform.rotation);
-                    if (how.StartsWith("parrying")) CastAt(parry, enemy.transform.position);
+                    if (how.StartsWith("parrying"))
+                    {
+                        CastAt(parry, enemy.transform.position);
+                        parryReady = Time.realtimeSinceStartup + parry.Cooldown;
+                    }
                     if (how == "parrying") Me.StartCoroutine(ParryPhotos("parry", enemy)); // beside the loop, which goes on timing the warning
                 }
                 if (hurtAfter < 0f && Health(Me) < health - 1f) hurtAfter = Time.realtimeSinceStartup - shownAt;
                 yield return null;
+            }
+            if (froze && repeats++ < 6) // the picture stood still: that times nothing, so once more
+            {
+                Log($"SPECIALS froze while {how}: again");
+                rounds.Enqueue(how);
+                continue;
             }
             float took = health - Health(Me), dealt = enemyHealth - Health(enemy);
             string detail = $"warned for {seen:0.00} s, took {took:0.#}{(hurtAfter >= 0f ? $" after {hurtAfter:0.00} s" : "")}, enemy took {dealt:0.#}";

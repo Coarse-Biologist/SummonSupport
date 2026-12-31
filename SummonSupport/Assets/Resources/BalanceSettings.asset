@@ -335,6 +335,7 @@ MonoBehaviour:
   - 10
   statusEffectModCosts: 00000000640000006400000064000000
   beamStatusEffectSeconds: 1.5
+  effectSecondsWithoutDuration: 3
   chillSlowPerStack: 0.2
   chillFreezeAboveStacks: 4
   chillFreezeSeconds: 3

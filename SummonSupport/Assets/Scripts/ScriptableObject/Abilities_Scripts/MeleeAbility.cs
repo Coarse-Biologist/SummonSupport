@@ -58,7 +58,8 @@ public class MeleeAbility : Ability
             AbilityVfx.Swing(this, caster);
             List<LivingBeing> targets = new();
             Targeting.Find(caster, this, area, targets);
-            Strike(caster, aim, mods, targets);
+            foreach (LivingBeing target in targets)
+                NetworkCombatant.WhenJudged(target, () => Strike(caster, aim, mods, new List<LivingBeing> { target }));
         });
     }
 

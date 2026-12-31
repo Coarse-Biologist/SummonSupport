@@ -61,6 +61,7 @@ MonoBehaviour:
     <AttributeDown>k__BackingField: []
     <StatusEffects>k__BackingField: []
     <SpecialAbilityAttribute>k__BackingField: 0
+  <UpgradesNotOffered>k__BackingField: 0c000000
   <ElementTypes>k__BackingField: 01000000
   <PhysicalType>k__BackingField: 0
   <OnHitEffect>k__BackingField: {fileID: 0}
@@ -71,6 +72,7 @@ MonoBehaviour:
   <SpawnOffset>k__BackingField: {x: 0, y: 0, z: 0}
   <RotationOffset>k__BackingField: 90
   Radius: 1
+  <Spacing>k__BackingField: 6
   <AuraAround>k__BackingField: {fileID: 11400000, guid: c2db331152456fb48beac91c3abd3c13,
     type: 2}
   <IsDecaying>k__BackingField: 1

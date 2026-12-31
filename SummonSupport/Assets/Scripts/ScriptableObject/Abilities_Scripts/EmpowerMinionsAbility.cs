@@ -27,7 +27,7 @@ public class EmpowerMinionsAbility : Ability
         minions.RemoveAll(minion => minion == null || minion.Dead || Vector3.Distance(minion.transform.position, caster.transform.position) > Range);
         if (minions.Count == 0) return false;
 
-        float seconds = Duration + ResolvedAbility.For(this, caster).Duration;
+        float seconds = ResolvedAbility.For(this, caster).DurationOf(Duration);
         foreach (MinionStats minion in minions)
         {
             Empower(caster, minion, seconds);

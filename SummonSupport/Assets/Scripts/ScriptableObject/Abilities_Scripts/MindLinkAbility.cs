@@ -29,7 +29,7 @@ public class MindLinkAbility : Ability
         if (targets.Count == 0) return false;
 
         LivingBeing ally = targets[0];
-        float seconds = Duration + ResolvedAbility.For(this, caster).Duration;
+        float seconds = ResolvedAbility.For(this, caster).DurationOf(Duration);
         caster.abilityHandler.LinkTo(ally, seconds);
         AbilityVfx.PlayPrefab(LinkEffect, AbilityVfx.CentreOf(ally), Quaternion.identity, ally.transform, seconds);
         AbilityVfx.HitBeing(this, ally, caster);

@@ -13,6 +13,11 @@ public class SwapAbility : Ability
 
     public override bool FiresFromLink => false;
 
+    private const float BodyRadius = 0.6f; // a player's
+    private const float SearchDistance = 6f;
+    private const int SearchWays = 12;
+    private static readonly Collider[] bodies = new Collider[16];
+
     [field: Header("Swap settings")]
     [field: SerializeField, Tooltip("Plays where each of the two arrives.")] public GameObject ArrivalEffect { get; private set; }
     [field: SerializeField, Min(0), Tooltip("Metres beside the aim the target may stand.")]
@@ -35,6 +40,8 @@ public class SwapAbility : Ability
 
         LivingBeing target = targets[0];
         Vector3 casterPlace = caster.transform.position, targetPlace = target.transform.position;
+        targetPlace = FreePlace(targetPlace, caster, target);
+        casterPlace = FreePlace(casterPlace, caster, target);
         Move(caster, targetPlace);
         Move(target, casterPlace);
         ShowArrival(targetPlace);
@@ -43,6 +50,30 @@ public class SwapAbility : Ability
         CombatStatHandler.HandleEffectPackage(this, caster, caster, SelfEffects);
         AbilityVfx.Heal(this, target.transform);
         AbilityVfx.Heal(this, caster.transform);
+        return true;
+    }
+
+    // The place itself, or the nearest one around it where no other being stands, who would push an arriving one away.
+    private static Vector3 FreePlace(Vector3 place, LivingBeing caster, LivingBeing target)
+    {
+        if (IsFree(place, caster, target)) return place;
+        for (float distance = 0.5f; distance <= SearchDistance; distance += 0.5f)
+            for (int way = 0; way < SearchWays; way++)
+            {
+                Vector3 beside = place + Quaternion.Euler(0f, way * 360f / SearchWays, 0f) * Vector3.forward * distance;
+                if (NavMesh.SamplePosition(beside, out NavMeshHit hit, 0.5f, NavMesh.AllAreas) && IsFree(hit.position, caster, target)) return hit.position;
+            }
+        return place;
+    }
+
+    private static bool IsFree(Vector3 place, LivingBeing caster, LivingBeing target)
+    {
+        int count = Physics.OverlapCapsuleNonAlloc(place + Vector3.up * 0.7f, place + Vector3.up * 1.6f, BodyRadius, bodies, Targeting.LivingBeingMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            LivingBeing being = bodies[i].GetComponentInParent<LivingBeing>();
+            if (being != null && being != caster && being != target) return false;
+        }
         return true;
     }
 

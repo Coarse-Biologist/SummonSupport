@@ -70,6 +70,7 @@ MonoBehaviour:
   <SpawnOffset>k__BackingField: {x: 0, y: 0, z: 0}
   <RotationOffset>k__BackingField: 90
   Radius: 1
+  <Spacing>k__BackingField: 6
   <IsDecaying>k__BackingField: 1
   <LeaveRotation>k__BackingField: 0
   <SpawnsOnTarget>k__BackingField: 0

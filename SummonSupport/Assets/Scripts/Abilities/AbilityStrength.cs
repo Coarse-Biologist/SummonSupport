@@ -105,7 +105,7 @@ public static class AbilityStrength
     {
         if (ability == null || !seen.Add(ability)) return;
         float tick = Balance.OverTimeTickSeconds;
-        float duration = Mathf.Max(0f, ability.Duration);
+        float duration = ability.EffectSeconds;
         float targetDuration = TargetOverTimeSeconds(ability);
 
         // A charge's own target effects are never applied: what it runs into gets its on-hit ability (ChargeAbilityMono).
@@ -143,7 +143,7 @@ public static class AbilityStrength
     public static float TargetOverTimeSeconds(Ability ability)
     {
         if (ability == null) return 0f;
-        float duration = Mathf.Max(0f, ability.Duration);
+        float duration = ability.EffectSeconds;
         return AppliedByArea(ability) ? Mathf.Min(duration, Balance.SecondsInsideArea) : duration;
     }
 

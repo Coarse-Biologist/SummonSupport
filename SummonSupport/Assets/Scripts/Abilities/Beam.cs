@@ -58,6 +58,9 @@ public class Beam : MonoBehaviour
 
         var collision = ParticleSystem.collision;
         collision.mode = ParticleSystemCollisionMode.Collision3D; // Use 3D collisions
+        // An attack goes past the caster's own side to whoever stands behind; one that helps allies has to reach them.
+        if ((Ability.TargetFilter & TargetFilter.Allies) == 0)
+            collision.collidesWith &= ~(Relationships.IsPlayerSide(Caster.CharacterTag) ? LayerMask.GetMask("Player", "Minion") : LayerMask.GetMask("Enemy"));
         InvokeRepeating("UpdateRotation", 0f, .1f);
 
     }

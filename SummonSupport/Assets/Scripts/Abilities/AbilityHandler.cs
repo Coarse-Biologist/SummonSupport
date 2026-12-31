@@ -40,6 +40,10 @@ public class AbilityHandler : MonoBehaviour
 
     /// <summary>True while this machine replays a cast that was decided on another one.</summary>
     public bool Replaying { get; private set; }
+    /// <summary>When this being's latest warning on the ground (TelegraphIndicator) appeared on this machine.</summary>
+    public float WarnedAt { get; set; } = float.NegativeInfinity;
+    /// <summary>On the host while replaying a parry: how many seconds later (or below 0, sooner) than usual it came in (see AbilityCastData.SecondsLate).</summary>
+    public float ReplayLateness { get; private set; }
 
     /// <summary>Where this being's abilities leave its body.</summary>
     public Transform SpawnPoint => abilitySpawn != null ? abilitySpawn.transform : transform;
@@ -162,6 +166,7 @@ public class AbilityHandler : MonoBehaviour
     public bool ReplayCast(Ability ability, AbilityCastData cast)
     {
         Replaying = true;
+        ReplayLateness = cast.SecondsLate(NetworkCombatant.OwnerDelay(statsHandler));
         try
         {
             return RunReplay(ability, cast);
@@ -169,6 +174,7 @@ public class AbilityHandler : MonoBehaviour
         finally
         {
             Replaying = false;
+            ReplayLateness = 0f;
         }
     }
 
@@ -419,7 +425,7 @@ public class AbilityHandler : MonoBehaviour
         // A combo costs both parts' costs (after their mods) times the combined cast scalar.
         if (ability is CombinedAbility combo)
             return (GetModifiedCost(combo.First) + GetModifiedCost(combo.Second)) * BalanceSettings_SO.Current.CombinedCastScalar;
-        float cost = Mathf.Max(0f, ability.Cost + ResolvedAbility.For(ability, statsHandler).Cost);
+        float cost = ResolvedAbility.For(ability, statsHandler).CostOf(ability.Cost);
         // Super-cooled (cold buff) makes abilities cheaper.
         StatusEffectHandler statusEffects = statsHandler != null ? statsHandler.SE_Handler : null;
         return statusEffects != null ? cost * statusEffects.AbilityCostFactor : cost;
@@ -541,7 +547,7 @@ public class AbilityHandler : MonoBehaviour
     {
         if (ability is CombinedAbility combo)
             return Mathf.Max(GetBaseCooldown(combo.First), GetBaseCooldown(combo.Second));
-        return ability.Cooldown + ResolvedAbility.For(ability, statsHandler).Cooldown;
+        return ResolvedAbility.For(ability, statsHandler).CooldownOf(ability.Cooldown);
     }
 
     protected virtual bool IsOnCoolDown(Ability ability)

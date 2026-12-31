@@ -37,7 +37,7 @@ public class ProjectileAbility : Ability
         ResolvedAbility mods = ResolvedAbility.For(this, casterStats);
         int shots = 1 + mods.ExtraCount;
         float sizeScale = 1f + mods.SizeBonus / 2f;
-        float lifetime = Mathf.Max(.1f, Lifetime + mods.Duration);
+        float lifetime = Mathf.Max(.1f, mods.DurationOf(Lifetime));
 
         for (int i = 0; i < shots; i += 1)
         {

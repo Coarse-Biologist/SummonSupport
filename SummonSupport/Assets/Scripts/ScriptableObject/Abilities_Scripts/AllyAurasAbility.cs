@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Puts an aura on allies in front of the caster, from afar. The auras are the caster's, so the caster's affinity decides
-/// how strong they are. The Number mod adds allies.
+/// how strong they are. The Number mod adds allies; the other mods are the aura's (AbilityModHandler.GetModTarget), so the
+/// aura should be this ability's own.
 /// </summary>
 [CreateAssetMenu(menuName = "Abilities/Ally Auras Ability")]
 public class AllyAurasAbility : Ability

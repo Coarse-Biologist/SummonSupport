@@ -69,21 +69,21 @@ public class AbilityModHandler : NetworkBehaviour
         {
             {typeof(ProjectileAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.MaxPierce, AbilityModTypes.MaxSplit, AbilityModTypes.MaxRicochet, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Duration, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime } },
             {typeof(TargetMouseAbility),new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Duration, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime } },
-            {typeof(ConjureAbility), new List<AbilityModTypes>() { AbilityModTypes.MaxPierce, AbilityModTypes.MaxSplit, AbilityModTypes.Number, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Duration} },
+            {typeof(ConjureAbility), new List<AbilityModTypes>() { AbilityModTypes.MaxSplit, AbilityModTypes.Number, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Duration} },
             {typeof(TelegraphAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Duration} },
-            {typeof(AuraAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.MaxPierce, AbilityModTypes.MaxSplit, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Duration, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime } },
+            {typeof(AuraAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.MaxSplit, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Duration, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime } },
             {typeof(TeleportAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime, AbilityModTypes.Duration, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Number } },
             {typeof(MeleeAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Duration, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime } },
             {typeof(BeamAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime, AbilityModTypes.Duration, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Number } },
             {typeof(ChargeAbility), new List<AbilityModTypes>() { AbilityModTypes.MaxPierce, AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Duration, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Heal, AbilityModTypes.HealOverTime }},
             // Special abilities; the others take the mods of the kind they build on.
-            {typeof(SwapAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Heal, AbilityModTypes.Duration } },
-            {typeof(TetherAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
+            {typeof(SwapAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Heal, AbilityModTypes.HealOverTime, AbilityModTypes.Duration } },
+            {typeof(TetherAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
             {typeof(MindLinkAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
-            {typeof(EmpowerMinionsAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
-            {typeof(PhoenixAbility), new List<AbilityModTypes>() { AbilityModTypes.Size, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
-            {typeof(AllyAurasAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Cost, AbilityModTypes.Cooldown } },
-            {typeof(ParryAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown } },
+            {typeof(EmpowerMinionsAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Heal, AbilityModTypes.HealOverTime, AbilityModTypes.Duration } },
+            {typeof(PhoenixAbility), new List<AbilityModTypes>() { AbilityModTypes.Size, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Duration } },
+            {typeof(AllyAurasAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Size, AbilityModTypes.Duration, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime } },
+            {typeof(ParryAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
         };
     void Awake()
     {
@@ -221,6 +221,11 @@ public class AbilityModHandler : NetworkBehaviour
         // Not ActivateOnUse: what a teleport leaves behind (a trap for enemies) is not for whom the teleport is for (an ally).
         if (ability is TeleportAbility teleportAbility && teleportAbility.ActivateOnArrive != null)
             return teleportAbility.ActivateOnArrive;
+        // An aura that comes with something shares its mods, so that they reach both.
+        if (ability is ConjureAbility conjureAbility && conjureAbility.AuraAround != null)
+            return conjureAbility.AuraAround;
+        if (ability is AllyAurasAbility allyAuras && allyAuras.AllyAura != null)
+            return allyAuras.AllyAura;
         return ability;
     }
 
@@ -291,7 +296,10 @@ public class AbilityModHandler : NetworkBehaviour
         int price = GetModCost(modType);
         if (!TryPay(price, out result)) return false;
         RequestModAttribute(ability, modType, GetModIncrementValue(modType));
-        result = $"You have modified the {GeneralFunctions.GetCleanEnumString(modType)} of {ability.Name} by {GetModIncrementValue(modType)} at the cost of {price} core power.";
+        string name = GeneralFunctions.GetCleanEnumString(modType);
+        result = modType is AbilityModTypes.Cost or AbilityModTypes.Cooldown or AbilityModTypes.Duration
+            ? $"You have improved the {name} of {ability.Name} at the cost of {price} core power. Each further time does a little less."
+            : $"You have modified the {name} of {ability.Name} by {GetModIncrementValue(modType)} at the cost of {price} core power.";
         return true;
     }
 
@@ -333,7 +341,7 @@ public class AbilityModHandler : NetworkBehaviour
 
 
 
-    /// <summary>The attributes mods can improve on the ability, by its type. Support abilities never take damage: it would hurt the allies they help.</summary>
+    /// <summary>The attributes mods can improve on the ability, by its type. Support abilities that affect allies never take damage: it would hurt them. Attacks take healing only if they heal their caster: it would heal the enemies.</summary>
     public List<AbilityModTypes> GetModableAttributes(Ability ability)
     {
         if (ability == null) return new List<AbilityModTypes>();
@@ -345,8 +353,12 @@ public class AbilityModHandler : NetworkBehaviour
             if (ModOptions.TryGetValue(abilityType, out List<AbilityModTypes> modOptions))
             {
                 List<AbilityModTypes> options = new(modOptions);
-                if (GetModTarget(ability).AbilityTypeTag == AbilityTypeTag.BuffsTarget)
+                options.RemoveAll(ability.UpgradesNotOffered.Contains);
+                Ability modTarget = GetModTarget(ability);
+                if (modTarget.AbilityTypeTag == AbilityTypeTag.BuffsTarget && (modTarget.TargetFilter & TargetFilter.Allies) != 0)
                     options.RemoveAll(modType => modType is AbilityModTypes.Damage or AbilityModTypes.DamageOverTime);
+                if (modTarget.AbilityTypeTag == AbilityTypeTag.DebuffsTarget && modTarget.SelfEffects.Heal.Value <= 0 && modTarget.SelfEffects.HealOverTime.Value <= 0)
+                    options.RemoveAll(modType => modType is AbilityModTypes.Heal or AbilityModTypes.HealOverTime);
                 return options;
             }
             abilityType = abilityType.BaseType;

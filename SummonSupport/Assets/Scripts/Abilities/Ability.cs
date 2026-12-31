@@ -23,12 +23,17 @@ public abstract class Ability : ScriptableObject
     [field: SerializeField] public List<RelationshipType> ListUsableOn { get; protected set; }
     [field: SerializeField] public EffectPackage TargetEffects { get; protected set; } = new();
     [field: SerializeField] public EffectPackage SelfEffects { get; protected set; } = new();
+    [field: SerializeField, Tooltip("Upgrades its kind of ability takes that would do nothing or harm for this one: never offered.")]
+    public List<AbilityModTypes> UpgradesNotOffered { get; protected set; } = new();
     [field: SerializeField] public List<Element> ElementTypes { get; protected set; } = new();
     [field: SerializeField] public PhysicalType PhysicalType { get; protected set; } = new();
     [field: SerializeField] public GameObject OnHitEffect { get; protected set; }
     [field: SerializeField] public AbilitySoundPackage Sounds { get; protected set; }
     [field: SerializeField, Tooltip("What the caster plays when it casts this. Each ability type sets its usual one.")]
     public CastAnimation CastAnimation { get; protected set; }
+
+    /// <summary>Seconds its lasting effects (damage or healing over time...) stay on whom it affects: its Duration, or the balance settings' if it has none (most instant hits).</summary>
+    public float EffectSeconds => Duration > 0f ? Duration : BalanceSettings_SO.Current.EffectSecondsWithoutDuration;
 
     /// <summary>The kind of ability it is: players can only craft the kinds their party has learned to (PartyLessons.CanCraft).</summary>
     public virtual AbilityCategory Category => AbilityCategory.None;

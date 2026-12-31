@@ -45,7 +45,10 @@ public class TurretAbility : ProjectileAbility
     public float GetFireInterval(ResolvedAbility mods) => FireInterval / (1f + mods.SpeedBonus * FireRatePerSpeedMod);
 
     /// <summary>Seconds a turret stands, with the duration mod.</summary>
-    public float GetTurretDuration(ResolvedAbility mods) => Mathf.Max(1f, TurretDuration + mods.Duration);
+    public float GetTurretDuration(ResolvedAbility mods) => Mathf.Max(1f, mods.DurationOf(TurretDuration));
+
+    /// <summary>Metres within which a turret finds whom to attack.</summary>
+    public virtual float GetReach(ResolvedAbility mods) => Range;
 
     // The turret turns its head to where the shot goes (on every machine, since every machine replays the shot), then
     // shoots from its ability spawn point (the muzzle, which turns with the head), not from its feet.
