@@ -27,10 +27,10 @@ public class AlchemyHandler : NetworkBehaviour
     public static int ManaToAbilityRatio => Mathf.Max(Balance.MinPowerPerAbilitySlot, Mathf.RoundToInt(Balance.PowerPerAbilitySlot / ToolBonus));
     public static float RecycleExchangeRate => Balance.RecycleReturnShare * ToolBonus;
     public static float KnowledgeGainRate => Balance.CraftingKnowledgeRate * ToolBonus;
-    /// <summary>Max hitpoints a crafted minion gains per point of organ mass.</summary>
-    public static float HealthScalar => Balance.HealthPerOrganMass * ToolBonus * PartyLessons.Multiplier(PartyImprovement.OrganEfficiency);
-    /// <summary>Max power a crafted minion gains per point of core power.</summary>
-    public static float PowerScalar => PartyLessons.Multiplier(PartyImprovement.CoreEfficiency);
+    /// <summary>Max hitpoints a minion of the local player gains per point of organ mass.</summary>
+    public static float HealthScalar => Balance.HealthPerOrganMass * ToolBonus * PartyLessons.Multiplier(PartyImprovement.OrganEfficiency) * FormulaHooks.CraftYieldScale(CraftingPotential.OrganMass);
+    /// <summary>Max power a minion of the local player gains per point of core power.</summary>
+    public static float PowerScalar => PartyLessons.Multiplier(PartyImprovement.CoreEfficiency) * FormulaHooks.CraftYieldScale(CraftingPotential.CorePower);
     public static int ElementThreshhold => Balance.ElementalMinionAffinity;
 
 
@@ -288,11 +288,11 @@ public class AlchemyHandler : NetworkBehaviour
     }
     /// <summary>
     /// Affinity a crafted minion gains in one of the craft's elements: the ether used, scaled by the crafter's knowledge
-    /// of that element (100 knowledge = full value) and by the party's ether efficiency.
+    /// of that element (100 knowledge = full value), the party's ether efficiency and the local player's Formulas.
     /// </summary>
     public static int EtherAffinityGain(int etherUsed, int knowledge)
     {
-        return (int)(etherUsed * (knowledge * Balance.KnowledgeToAffinity) * PartyLessons.Multiplier(PartyImprovement.EtherEfficiency) + 1);
+        return (int)(etherUsed * (knowledge * Balance.KnowledgeToAffinity) * PartyLessons.Multiplier(PartyImprovement.EtherEfficiency) * FormulaHooks.CraftYieldScale(CraftingPotential.EtherDensity) + 1);
     }
 
     // How much of the ether a minion can use: none without an element, and no more than fills its affinity in it.
@@ -412,10 +412,6 @@ public class AlchemyHandler : NetworkBehaviour
     /// <summary>The core power the local player pays to combine the two abilities now.</summary>
     public static int CombinePrice(Ability first, Ability second) => PriceOf(CombinedAbility.GetConcoctPrice(first, second), FormulaHooks.CraftPriceShare(CraftKind.Ability));
 
-    /// <summary>Whether the local player knows enough about the element to learn its special ability, which needs nothing else.</summary>
-    public static bool KnowsEnoughForSpecial(Element element) =>
-        AlchemyInventory.Local.GetElementalKnowledge(element) >= BalanceSettings_SO.Current.SpecialAbilityKnowledge;
-
     /// <summary>Teaches the local player an ability for its core power crafting cost. Returns whether it did, and what happened.</summary>
     public static bool ConcoctAbility(Ability ability, out string result)
     {
@@ -426,13 +422,10 @@ public class AlchemyHandler : NetworkBehaviour
         }
         if (GameCatalog.Current.IsSpecial(ability, out Element element))
         {
-            if (!KnowsEnoughForSpecial(element))
-            {
-                result = $"{ability.Name} not learned. It needs {BalanceSettings_SO.Current.SpecialAbilityKnowledge} {element} knowledge; you have {AlchemyInventory.Local.GetElementalKnowledge(element)}. Nothing was spent.";
-                return false;
-            }
+            result = $"{ability.Name} not learned. It is the special ability of {element}, which the bench cannot teach. Nothing was spent.";
+            return false;
         }
-        else if (!PartyLessons.CanCraft(ability.Category))
+        if (!PartyLessons.CanCraft(ability.Category))
         {
             result = $"{ability.Name} not learned. You cannot craft {ability.Category} abilities yet: look for a handwritten note that teaches it. Nothing was spent.";
             return false;

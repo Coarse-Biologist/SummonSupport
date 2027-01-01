@@ -116,6 +116,8 @@ public abstract class Formula_SO : ScriptableObject
     /// <summary>How much less the player's next craft at the bench costs, as a share (negative: more).</summary>
     public virtual float CraftDiscount(OwnedFormula owned, CraftKind kind) => 0f;
     public virtual void OnCrafted(OwnedFormula owned) { }
+    /// <summary>How much more a crafting potential does for the player's minions, as a share (negative: less).</summary>
+    public virtual float CraftYieldBonus(OwnedFormula owned, CraftingPotential potential) => 0f;
     /// <summary>How much more of its cost recycling a minion gives back, as a share of the cost.</summary>
     public virtual float RecycleBonus(OwnedFormula owned) => 0f;
     /// <summary>How many more waves the storm on an element's path has.</summary>

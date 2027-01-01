@@ -16,6 +16,9 @@ public class PlayerProgression : MonoBehaviour
     [field: SerializeField] public int SkillPoints { private set; get; } = 1;
     /// <summary>How many of the party's skill point lessons (PartyImprovement.SkillPoints) this player has had their points for.</summary>
     public int SkillPointLessonsReceived { private set; get; }
+    /// <summary>The element the player chose when they made their character, whose special ability they learn at FirstSpecialLevel. None in saves from before it was kept.</summary>
+    public Element OwnElement { private set; get; }
+    private const int FirstSpecialLevel = 2;
     /// <summary>Current or maximum XP changed.</summary>
     public event Action XpChanged;
 
@@ -80,7 +83,26 @@ public class PlayerProgression : MonoBehaviour
         // The skill point of a level up is one of its rewards (see LevelUpHandler.GetLevelRewards).
         GainLevelRewards(LevelUpHandler.GetLevelRewards(CurrentLevel), Element.None);
         FormulaHooks.LevelledUp(CurrentLevel);
+        LearnOwnSpecial();
         EventDeclarer.PlayerLevelUp?.Invoke(LevelUpHandler.GetLevelRewardString(CurrentLevel));
+    }
+
+    /// <summary>
+    /// Local player: teaches them the special ability of their own element once they have reached the level for it, and says so.
+    /// Runs at each level up and when the character is loaded, for those who passed that level before there was one.
+    /// </summary>
+    public void LearnOwnSpecial()
+    {
+        if (CurrentLevel < FirstSpecialLevel) return;
+        // Settled once: what they are best with later must not teach them another.
+        if (OwnElement == Element.None) OwnElement = stats.GetHighestAffinity(out _);
+        Ability special = GameCatalog.Current.SpecialOf(OwnElement);
+        if (!stats.abilityHandler.TryLearnAbility(special) || UI_DocHandler.Instance == null) return;
+        UI_DocHandler.Instance.Dialogue?.Say(special, "A special ability", $"You learned {special.Name}, the special ability of {OwnElement}! Place it in a slot at the alchemy bench.");
+    }
+    public void SetOwnElement(Element element)
+    {
+        OwnElement = element;
     }
     public void SetLevel(int level)
     {

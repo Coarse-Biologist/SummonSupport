@@ -244,15 +244,16 @@ public partial class MultiplayerSmokeTest
             yield return Seconds(0.5f);
             Aura worn = minion.GetComponentInChildren<Aura>();
             sizes[i] = worn == null ? 0f : worn.transform.localScale.x;
-            yield return Losses(dummies, 2f, i == 0 ? before : after);
-            yield return Seconds(pollution.AllyAura.Duration - 1.5f); // a second longer than it lasts by itself
+            yield return Losses(dummies, 4f, i == 0 ? before : after);
+            yield return Seconds(pollution.AllyAura.Duration - 3.5f); // a second longer than it lasts by itself
             if (i == 0) ended = minion.GetComponentInChildren<Aura>() == null;
             else lasted = minion.GetComponentInChildren<Aura>() != null;
         }
         AuraAbility aura = pollution.AllyAura;
         CheckNear("pollution size", sizes[1] / sizes[0], (1f + (aura.Radius + 2f) * 0.1f) / (1f + aura.Radius * 0.1f));
         Check("pollution duration", ended && lasted, $"over in time without: {ended}, still there with: {lasted}");
-        Check("pollution damage", before[0] > 1f && after[0] > before[0] * 1.6f, $"{Listed(before)} before, {Listed(after)} after");
+        Check("pollution damage", before[0] > 1f && after[0] > before[0] * 1.4f, // twice as strong, but 4 s hold 3 or 4 ticks
+            $"{Listed(before)} before, {Listed(after)} after");
         Ability ordinary = GameCatalog.Current.Abilities.First(ability => ability.name == "Aura_Poison");
         Check("the ordinary poison aura is left alone", AbilityModHandler.Instance.GetModAttributeByType(ordinary, AbilityModTypes.Damage) == 0, "");
         yield return Seconds(2f);
@@ -283,9 +284,9 @@ public partial class MultiplayerSmokeTest
         }
         float radius = bulwark.AuraAround.Radius;
         CheckNear("bulwark size: its cold", sizes[1] / sizes[0], (1f + (radius + 2f) * 0.1f) / (1f + radius * 0.1f));
-        // 100 more from the wall and 100 more from the cold.
+        // 100 more from the wall and 100 more from the cold; the wall may push it out and hit it again when it touches it again.
         float more = (took[1] - took[0]) / CombatStatHandler.CasterAffinityDamageScale(Me.GetAffinity(Element.Cold));
-        Check("bulwark damage: the wall and its cold", more > 150f && more < 260f, $"{took[0]:0.#} before, {took[1]:0.#} after, {more:0} more at full affinity");
+        Check("bulwark damage: the wall and its cold", more > 150f && more < 360f, $"{took[0]:0.#} before, {took[1]:0.#} after, {more:0} more at full affinity");
 
         // They have grown to twice the length by now, so they stand twice as far apart: in one line without overlapping.
         yield return Upgrade(bulwark, (AbilityModTypes.Number, 1));

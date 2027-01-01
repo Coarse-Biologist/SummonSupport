@@ -104,6 +104,33 @@ public class Aura : MonoBehaviour, IEffectHolder
         {
             collider.radius *= 1 + radius * .5f;
         }
+        LivingBeing wearer = GetComponentInParent<LivingBeing>();
+        if (wearer != null) FitTo(wearer);
+    }
+
+    // The ring of an aura a being wears runs around its body, and the aura's reach always goes farther than the ring.
+    private void FitTo(LivingBeing wearer)
+    {
+        const float ReachBeyondBody = 1f; // metres, at least
+        if (!wearer.TryGetComponent(out Collider body) || !TryGetComponent(out ParticleSystem particles)) return;
+        // A box's own sides: its bounds change as it turns.
+        Vector3 size = body is BoxCollider box ? Vector3.Scale(box.size, box.transform.lossyScale) : body.bounds.size;
+        float bodyRadius = Mathf.Max(Mathf.Abs(size.x), Mathf.Abs(size.z)) * .5f;
+
+        ParticleSystem.ShapeModule ring = particles.shape;
+        float larger = bodyRadius / (ring.radius * ring.scale.x * transform.localScale.x); // these auras' particles don't scale with the wearer
+        // A longer ring needs more to fill it: partly more particles, partly larger ones.
+        float fuller = Mathf.Sqrt(Mathf.Max(1f, larger));
+        ring.radius *= larger;
+        ring.donutRadius *= fuller;
+        ParticleSystem.MainModule main = particles.main;
+        main.startSizeMultiplier *= fuller;
+        main.maxParticles = Mathf.CeilToInt(main.maxParticles * fuller);
+        ParticleSystem.EmissionModule emission = particles.emission;
+        emission.rateOverTimeMultiplier *= fuller;
+
+        if (TryGetComponent(out CapsuleCollider reach))
+            reach.radius = Mathf.Max(reach.radius, (bodyRadius + ReachBeyondBody) / Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.z)));
     }
     private void HandleConjureAbilitySpecifics()
     {

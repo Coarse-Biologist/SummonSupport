@@ -198,6 +198,7 @@ public static class SaveHandler
         saveData.player.levelData.maxXp = (int)stats.Progression.MaxXP;
         saveData.player.levelData.skillPoints = stats.Progression.SkillPoints;
         saveData.player.levelData.skillPointLessonsReceived = stats.Progression.SkillPointLessonsReceived;
+        saveData.player.levelData.ownElement = stats.Progression.OwnElement;
         saveData.player.levelData.controllableMinions = stats.TotalControlllableMinions;
     }
 
@@ -261,6 +262,8 @@ public static class SaveHandler
 
         foreach (int index in data.abilityData.knownAbilities)
             if (GameCatalog.AbilityById(index) is Ability ability) stats.abilityHandler.LearnAbility(ability);
+        stats.Progression.SetOwnElement(data.levelData.ownElement);
+        stats.Progression.LearnOwnSpecial();
         foreach (SavedAbilitySlot slot in data.abilityData.SlottedAbilities)
             if (GameCatalog.AbilityById(slot.ability) is Ability ability) EventDeclarer.SlotChanged?.Invoke(slot.slot, ability);
 

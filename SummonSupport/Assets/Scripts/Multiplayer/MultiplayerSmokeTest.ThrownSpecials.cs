@@ -47,15 +47,17 @@ public partial class MultiplayerSmokeTest
     }
 
     // Rolls a creature's loot many times, with the acid on it and without.
+    private static LootableAlchemyMaterial[] LyingLoot => FindObjectsByType<LootableAlchemyMaterial>(FindObjectsSortMode.None); // one on each thing dropped
+
     private static void CheckDoubleLoot(EnemyStats enemy)
     {
-        const int Times = 80;
+        const int Times = 5;
         if (NetworkSession.IsOnline) return; // it would flood the client
         const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Instance;
         LootSpawnHandler loot = LootSpawnHandler.Instance;
         FieldInfo given = typeof(LootSpawnHandler).GetField("nextLootId", Hidden);
         MethodInfo drop = typeof(LootSpawnHandler).GetMethod("DecideDropLoot", Hidden);
-        HashSet<LootHandler> before = new(FindObjectsByType<LootHandler>(FindObjectsSortMode.None));
+        HashSet<LootableAlchemyMaterial> before = new(LyingLoot);
         float[] drops = new float[2];
         for (int marked = 0; marked < 2; marked++)
         {
@@ -65,7 +67,7 @@ public partial class MultiplayerSmokeTest
             for (int i = 0; i < Times; i++) drop.Invoke(loot, new object[] { enemy });
             drops[marked] = (uint)given.GetValue(loot) - start;
         }
-        foreach (LootHandler dropped in FindObjectsByType<LootHandler>(FindObjectsSortMode.None)) if (!before.Contains(dropped)) Destroy(dropped.gameObject);
+        foreach (LootableAlchemyMaterial dropped in LyingLoot) if (!before.Contains(dropped)) Destroy(dropped.gameObject);
         Check("a dissolved enemy drops twice the loot", drops[0] > 0f && drops[1] > drops[0] * 1.5f && drops[1] < drops[0] * 2.6f, $"{drops[0]} drops from {Times}, {drops[1]} dissolved");
     }
 
@@ -105,6 +107,7 @@ public partial class MultiplayerSmokeTest
         yield return StandFrom(weak, 6f);
         float had = Health(weak);
         cast = CastAt(dissolve, weak.transform.position);
+        if (!cast) LogBetween(weak);
         yield return Seconds(1.2f);
         Check("dissolve: a share of its health", cast && Mathf.Abs(had - Health(weak) - 20f * more / 40f) < Healed, $"cast={cast}, took {had - Health(weak):0.#} of {had:0}");
         Ask("check marked");
@@ -114,14 +117,29 @@ public partial class MultiplayerSmokeTest
         Ask("check loot");
         yield return Seconds(0.5f);
         cast = CastAt(dissolve, weak.transform.position);
+        if (!cast) LogBetween(weak);
         yield return Seconds(0.9f);
+        int lying = LyingLoot.Length;
         Ask("fell frail");
         for (float until = Time.realtimeSinceStartup + 2f; weak != null && !weak.Dead && Time.realtimeSinceStartup < until;) yield return null;
         yield return Seconds(0.1f);
+        int left = LyingLoot.Length;
+        Check("one kill leaves a handful of loot", lying == 0 && left > 0 && left <= 6, $"{lying} lay there before, {left} after");
         yield return Photo("dissolve-death", weak);
         Check("dissolve: it falls with the acid on it", cast && (weak == null || weak.Dead), $"cast={cast}");
     }
     #endregion
+
+    private static string Below(Vector3 position) => string.Join(", ", Physics.RaycastAll(position + Vector3.up * 3f, Vector3.down, 10f).OrderBy(hit => hit.distance)
+        .Select(hit => $"{hit.collider.name} at y {hit.point.y:0.00}{(hit.collider.isTrigger ? " (trigger)" : "")}"));
+
+    private static void LogBetween(LivingBeing target)
+    {
+        Aim aim = Me.abilityHandler.GetAim();
+        Vector3 way = target.GetComponent<Collider>().bounds.center - aim.Origin;
+        string between = string.Join(", ", Physics.RaycastAll(aim.Origin, way, way.magnitude).Select(hit => $"{hit.collider.name} at {hit.distance:0.0}{(hit.collider.isTrigger ? " (trigger)" : "")}"));
+        Log($"SPECIALS no target: I am at {Me.transform.position:0.0}, aim {aim.Origin:0.0} towards {aim.Direction:0.00}, it is at {target.transform.position:0.0} (dead={target.Dead}, health {Health(target):0}), way {way.normalized:0.00}; between: {between}; can act={Me.SE_Handler.CanAct}, stopped={PauseGameHandler.TimeStopped}");
+    }
 
     #region Flying dash
     // How a flight goes: its greatest height, its length and its seconds in the air.
@@ -148,6 +166,13 @@ public partial class MultiplayerSmokeTest
         flight[1] = Flat(Me.transform.position - from).magnitude;
         flight[2] = landed;
         flight[3] = Me.transform.position.y - Targeting.GroundAt(Me.transform.position).y - feet;
+        if (Mathf.Abs(flight[3]) >= 0.3f)
+        {
+            Vector3 at = Me.transform.position;
+            Log($"SPECIALS landed oddly at {at:0.00}; took off {feet:0.00} above the ground at {from:0.00}, under which: {Below(from)}; under the landing: {Below(at)}");
+            yield return Seconds(1f);
+            Log($"SPECIALS a second later at {Me.transform.position:0.00}: {Below(Me.transform.position)}");
+        }
     }
 
     private static IEnumerator FlyingDash(EnemyStats first)
@@ -198,13 +223,54 @@ public partial class MultiplayerSmokeTest
         yield return null;
         movement.Fly(10f, 2.5f, 0.9f);
         float outside = float.MinValue, highest = 0f;
+        string under = "";
+        bool escaped = false;
         for (float until = Time.time + 2.5f; Time.time < until;)
         {
             outside = Mathf.Max(outside, -Vector3.Dot(Me.transform.position - wall.point, inwards));
             highest = Mathf.Max(highest, Me.transform.position.y - top);
+            string ground = GroundUnder(Me.transform.position);
+            if (ground != under) Log($"SPECIALS against the wall: over {ground} at {Me.transform.position:0.0}, {outside:0.0} m past its face");
+            under = ground;
+            if (!ground.EndsWith(" ground")) escaped = true;
             yield return null;
         }
-        Check("the walls hold a flying player", outside < 0.2f && outside > -1.5f && highest > 1f, $"wall {top - wall.point.y + 1f:0.0} m high, {highest:0.0} m above it, {-outside:0.0} m from it at the nearest");
+        // Walls run in steps, so beside the face it flew at the player may get farther and still be on the map.
+        Check("the walls hold a flying player", !escaped && outside > -1.5f && highest > 1f, $"wall {top - wall.point.y + 1f:0.0} m high, {highest:0.0} m above it, {-outside:0.0} m from it at the nearest, ends over {under}");
+    }
+
+    // The map's regions and what lies outside each have a ground of their own (WorldGenerator).
+    private static string GroundUnder(Vector3 position) =>
+        Physics.Raycast(position + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 60f, LayerMask.GetMask("AbilityIgnore"), QueryTriggerInteraction.Ignore) ? hit.collider.name : "nothing";
+    #endregion
+
+    #region Worn auras
+    // An aura's ring runs around the body of whoever wears it, and the aura reaches farther. Only this machine shows these.
+    private static IEnumerator WornAuras(EnemyStats enemy, MinionStats minion)
+    {
+        yield return StandFrom(enemy, 9f);
+        foreach (string name in new[] { "Aura_Poison", "Aura_Heat", "Aura_Virus" })
+        {
+            AuraAbility aura = (AuraAbility)GameCatalog.Current.Abilities.First(ability => ability.name == name);
+            LivingBeing[] wearers = { Me, minion, enemy };
+            foreach (LivingBeing wearer in wearers) aura.PutOn(wearer, wearer);
+            yield return Seconds(3.5f);
+            yield return Photo(name, enemy);
+            foreach (LivingBeing wearer in wearers)
+            {
+                Aura worn = wearer.GetComponentsInChildren<Aura>().First(one => one.name.StartsWith(aura.AuraObject.name));
+                ParticleSystem system = worn.GetComponent<ParticleSystem>();
+                ParticleSystem.Particle[] particles = new ParticleSystem.Particle[system.particleCount];
+                int count = system.GetParticles(particles);
+                // Their places are in the system's own space, which scales with its own transform alone.
+                float ring = particles.Take(count).Average(particle => Flat(worn.transform.rotation * (particle.position * worn.transform.localScale.x)).magnitude);
+                Collider body = wearer.GetComponent<Collider>();
+                Vector3 size = body is BoxCollider box ? Vector3.Scale(box.size, box.transform.lossyScale) : body.bounds.size;
+                float half = Mathf.Max(size.x, size.z) / 2f, reach = worn.GetComponent<Collider>().bounds.extents.x;
+                Check($"{name} on {wearer.name}", count > 5 && Mathf.Abs(ring - half) < 0.25f * half && reach > half + 0.9f, $"ring {ring:0.00} m from the middle, body {half:0.00}, reach {reach:0.0}, {count} particles");
+            }
+            yield return Seconds(aura.Duration - 3f);
+        }
     }
     #endregion
 

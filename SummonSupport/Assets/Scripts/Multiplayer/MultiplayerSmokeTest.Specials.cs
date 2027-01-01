@@ -9,13 +9,14 @@ using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// -mpSpecials (with a generated world): the offline player or the client learns every special ability at 100 knowledge, then
+/// -mpSpecials (with a generated world): the offline player or the client learns every special ability from its Formula, then
 /// uses each on three enemies that stand still and a minion, and is struck at by an enemy, whose wind-up it sits out, dodges
 /// and parries. EFFECT lines say PASS or FAIL as this machine sees it. The host sets the scene and does what only it can (the
 /// caster asks it through a file next to its log, so both need -mpLog in the same folder), checks what only it knows, and
 /// stops when the client has left. The last line of each counts the failures.
-/// -mpPart 1 to 7 does a part of it, so that runs side by side (each pair with its own -mpPort) take a fraction of the time. Parts
-/// 4 and 5 are the upgrades (MultiplayerSmokeTest.SpecialUpgrades), 6 and 7 what is thrown and flies (MultiplayerSmokeTest.ThrownSpecials).
+/// -mpPart 1 to 9 does a part of it, so that runs side by side (each pair with its own -mpPort) take a fraction of the time. Parts
+/// 4 and 5 are the upgrades (MultiplayerSmokeTest.SpecialUpgrades), 6 and 7 what is thrown and flies (MultiplayerSmokeTest.ThrownSpecials), 8 how auras fit who wears them,
+/// 9 how players come by special abilities, and the Formulas for crafting with one ingredient.
 /// -mpCreature gives (part of) the name of the enemy to use, if that prefab is loaded; wide ones crowd each other.
 /// -mpPhotos (offline) takes the houses away and the pictures from a raised camera beside the scene.
 /// </summary>
@@ -262,22 +263,24 @@ public partial class MultiplayerSmokeTest
     #region The caster
     private static IEnumerator Seconds(float seconds) { yield return new WaitForSeconds(seconds); }
 
-    // Open ground with nobody near, so that every ability can only find those it is meant for.
+    // Open ground on the map with nobody near, so that every ability can only find those it is meant for.
     private static IEnumerator GoSomewhereQuiet()
     {
         LivingBeing[] others = FindObjectsByType<LivingBeing>(FindObjectsSortMode.None).Where(being => being != Me && being != CastersMinion).ToArray();
         Vector3 start = Me.transform.position;
-        for (float away = 15f; away <= 90f; away += 5f)
+        foreach (float gap in new[] { 25f, 15f }) // crowded worlds have less room
+        for (float away = 15f; away <= 110f; away += 5f)
             for (int angle = 0; angle < 360; angle += 15)
             {
                 Vector3 place = start + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * away;
                 if (!NavMesh.SamplePosition(place, out NavMeshHit hit, 3f, NavMesh.AllAreas)) continue;
-                if (others.Any(being => being != null && Flat(being.transform.position - hit.position).magnitude < 25f)) continue;
+                if (!GroundUnder(hit.position).EndsWith(" ground")) continue; // outside the walls
+                if (others.Any(being => being != null && Flat(being.transform.position - hit.position).magnitude < gap)) continue;
                 if (Physics.CheckSphere(hit.position + Vector3.up * 9f, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
                 NavMesh.FindClosestEdge(hit.position, out NavMeshHit edge, NavMesh.AllAreas);
                 if (edge.distance < 9f) continue;
                 Me.GetComponent<PlayerMovement>().Teleport(hit.position, Me.transform.rotation);
-                Log($"SPECIALS went {away} m to {hit.position:0.0}");
+                Log($"SPECIALS went {away} m to {hit.position:0.0}, {GroundUnder(hit.position)}");
                 yield return Seconds(1f);
                 yield break;
             }
@@ -335,29 +338,125 @@ public partial class MultiplayerSmokeTest
 
     private static string Listed(IEnumerable<float> values) => string.Join(", ", values.Select(value => value.ToString("0.#")));
 
+    // Each element's card, which comes only to those with all the affinity there is, and only as long as they don't know its ability.
     private static void LearnThem()
     {
-        AlchemyInventory inventory = AlchemyInventory.Local;
         GameCatalog catalog = GameCatalog.Current;
         CreatureAbilityHandler minion = CastersMinion.GetComponent<CreatureAbilityHandler>();
-        int asked = 0, early = 0, learned = 0, paid = 0, slotted = 0, combined = 0;
-        foreach (GameCatalog.SpecialEntry entry in catalog.SpecialEntries)
+        int early = 0, offered = 0, benched = 0, learned = 0, again = 0, slotted = 0, combined = 0;
+        foreach (SecretOfElement card in catalog.Formulas.OfType<SecretOfElement>())
         {
-            asked++;
-            inventory.SetCraftingPotential(CraftingPotential.CorePower, 1000);
-            inventory.SetElementalKnowledge(entry.Element, 99);
-            if (AlchemyHandler.ConcoctAbility(entry.Ability, out string result)) early++;
-            inventory.SetElementalKnowledge(entry.Element, 100);
-            if (AlchemyHandler.ConcoctAbility(entry.Ability, out result) && Me.abilityHandler.Abilities.Contains(entry.Ability)) learned++;
-            else Log($"SPECIALS {result}");
-            paid += 1000 - inventory.GetCraftingPotential(CraftingPotential.CorePower);
-            if (minion.CanSlot(entry.Ability, out _)) slotted++;
-            if (CombinedAbility.IsCombinable(entry.Ability, out _)) combined++;
+            Element element = card.Elements[0];
+            Ability special = catalog.SpecialOf(element);
+            int affinity = Me.GetBaseAffinity(element);
+            Me.SetAffinity(element, LivingBeing.MaxAffinity - 1);
+            if (card.CanOffer(Me)) early++;
+            Me.SetAffinity(element, LivingBeing.MaxAffinity);
+            if (card.CanOffer(Me))
+            {
+                offered++;
+                AlchemyInventory.Local.SetCraftingPotential(CraftingPotential.CorePower, 1000);
+                AlchemyInventory.Local.SetElementalKnowledge(element, 100);
+                if (AlchemyHandler.ConcoctAbility(special, out _)) benched++;
+                PlayerFormulas.Local.Add(card, FormulaRarity.Epic);
+                if (Me.abilityHandler.Abilities.Contains(special)) learned++;
+                if (card.CanOffer(Me)) again++;
+                if (minion.CanSlot(special, out _)) slotted++;
+                if (CombinedAbility.IsCombinable(special, out _)) combined++;
+                Log($"SPECIALS {card.Title}: {card.DescriptionAt(FormulaRarity.Epic)} {card.CardNote(Me, FormulaRarity.Epic)}");
+            }
+            else Log($"SPECIALS {card.Title} is not offered: its special is {special}");
+            Me.SetAffinity(element, affinity);
         }
-        Check("learned at 100 knowledge", asked == 14 && learned == asked && early == 0, $"{learned} of {asked}, {early} already at 99");
-        CheckNear("core power paid", paid, 100f * asked);
+        Check("cards teach them at full affinity", offered == 14 && learned == offered && early == 0 && again == 0, $"{learned} of {offered}, {early} already at 199, {again} offered again");
+        Check("the bench does not", benched == 0, $"{benched} learned there");
         Check("only players use them", slotted == 0 && combined == 0, $"minion could slot {slotted}, {combined} combinable");
         Check("none in the random tables", !catalog.CraftableAbilities().Any(catalog.IsSpecial), "");
+    }
+
+    private static string KnownSpecials => string.Join(", ", Me.abilityHandler.Abilities.Where(GameCatalog.Current.IsSpecial).Select(ability => ability.Name));
+
+    // The first level up teaches the own element's special ability, once, and the save keeps whose it is.
+    private static IEnumerator FirstLevelUp()
+    {
+        string phoenix = GameCatalog.Current.SpecialOf(Element.Heat).Name, bulwark = GameCatalog.Current.SpecialOf(Element.Cold).Name;
+        Me.Progression.SetOwnElement(Element.Heat);
+        Check("nothing special at level 1", Me.Progression.CurrentLevel == 1 && KnownSpecials == "", $"level {Me.Progression.CurrentLevel}: {KnownSpecials}");
+        Me.Progression.GainXP((int)Me.Progression.MaxXP);
+        Check("level 2 teaches the own special", Me.Progression.CurrentLevel == 2 && KnownSpecials == phoenix, KnownSpecials);
+        yield return new WaitForSecondsRealtime(1f);
+        PauseGameHandler.RequestPauseMenu(false);
+        yield return Told(Element.Heat, "level-up");
+        Me.Progression.GainXP((int)Me.Progression.MaxXP);
+        Check("level 3 teaches none", Me.Progression.CurrentLevel == 3 && KnownSpecials == phoenix, KnownSpecials);
+        yield return new WaitForSecondsRealtime(1f);
+        PauseGameHandler.RequestPauseMenu(false);
+
+        // A save, then one from before the element was kept, of someone best with Cold who never had a special.
+        int cold = Me.GetBaseAffinity(Element.Cold);
+        Me.SetAffinity(Element.Cold, 150);
+        string json = JsonUtility.ToJson(SaveHandler.BuildCharacter());
+        SaveData saved = JsonUtility.FromJson<SaveData>(json);
+        saved.minions.Clear();
+        Me.Progression.SetOwnElement(Element.None);
+        SaveHandler.ApplyCharacter(saved);
+        Check("a loaded character", Me.Progression.OwnElement == Element.Heat && KnownSpecials == phoenix, $"{Me.Progression.OwnElement}: {KnownSpecials}");
+        Me.abilityHandler.Abilities.RemoveAll(GameCatalog.Current.IsSpecial);
+        saved = JsonUtility.FromJson<SaveData>(json.Replace($"\"ownElement\":{(int)Element.Heat}", "\"unknown\":0"));
+        saved.minions.Clear();
+        saved.player.abilityData.knownAbilities.RemoveAll(id => GameCatalog.Current.IsSpecial(GameCatalog.AbilityById(id)));
+        SaveHandler.ApplyCharacter(saved);
+        Check("an older character", Me.Progression.OwnElement == Element.Cold && KnownSpecials == bulwark, $"{Me.Progression.OwnElement}: {KnownSpecials}");
+        yield return Told(Element.Cold, "older-character");
+        Me.abilityHandler.Abilities.RemoveAll(GameCatalog.Current.IsSpecial); // for the cards to teach
+        Me.SetAffinity(Element.Cold, cold);
+    }
+
+    // The dialogue box says what the player learned, once it is free.
+    private static IEnumerator Told(Element element, string photo)
+    {
+        Ability special = GameCatalog.Current.SpecialOf(element);
+        float until = Time.realtimeSinceStartup + 30f;
+        while (UI_DocHandler.Instance.Dialogue.Speaker as Ability != special && Time.realtimeSinceStartup < until) yield return null;
+        Check($"told of {special.Name}", UI_DocHandler.Instance.Dialogue.Speaker as Ability == special, $"{UI_DocHandler.Instance.Dialogue.Speaker}");
+        yield return new WaitForSecondsRealtime(4f);
+        ScreenShot(photo);
+        yield return null;
+    }
+
+    // What the same ingredients do for a minion with each card that favours one of them.
+    private static IEnumerator CraftFocuses(MinionStats minion)
+    {
+        float[] plain = new float[3], gain = new float[3];
+        yield return Only();
+        Upgrade(plain);
+        Check("a plain upgrade", plain.All(value => value > 1f), Listed(plain));
+        CraftFocus[] cards = GameCatalog.Current.Formulas.OfType<CraftFocus>().OrderBy(card => card.Id).ToArray();
+        Check("craft cards", cards.Length == 3, $"{cards.Length}");
+        string[] favour = { "Organ Grafting", "Core Fusion", "Ether Distillation" };
+        for (int i = 0; i < 3; i++)
+        {
+            yield return Only(Named(favour[i]));
+            Upgrade(gain);
+            bool right = true;
+            for (int part = 0; part < 3; part++) right &= Mathf.Abs(gain[part] - plain[part] * (part == i ? 3f : 0.5f)) <= 1.5f; // each is rounded, and ether adds 1
+            Check(favour[i], right && !cards.Any(PlayerFormulas.Local.Accepts), $"health, power, affinity {Listed(gain)} instead of {Listed(plain)}");
+            Log($"SPECIALS {favour[i]}: {Named(favour[i]).DescriptionAt(Tested)}");
+        }
+        yield return Only();
+
+        void Upgrade(float[] gained)
+        {
+            foreach (CraftingPotential potential in Enum.GetValues(typeof(CraftingPotential))) AlchemyInventory.Local.SetCraftingPotential(potential, 1000);
+            AlchemyInventory.Local.SetElementalKnowledge(Element.Cold, 100);
+            minion.SetAffinity(Element.Cold, 0);
+            float health = minion.GetBaseAttribute(AttributeType.MaxHitpoints), power = minion.GetBaseAttribute(AttributeType.MaxPower);
+            Dictionary<CraftingPotential, int> used = new() { { CraftingPotential.OrganMass, 10 }, { CraftingPotential.CorePower, 40 }, { CraftingPotential.EtherDensity, 40 } };
+            AlchemyHandler.Instance.HandleUpgradeResults(minion, used, Element.Cold, out _);
+            gained[0] = minion.GetBaseAttribute(AttributeType.MaxHitpoints) - health;
+            gained[1] = minion.GetBaseAttribute(AttributeType.MaxPower) - power;
+            gained[2] = minion.GetBaseAffinity(Element.Cold);
+        }
     }
 
     private static IEnumerator UseEverySpecial()
@@ -374,6 +473,11 @@ public partial class MultiplayerSmokeTest
             AlchemyHandler.Instance.RestoreSavedMinion(new MinionData { profile = profile, location = AlchemyHandler.SpotBeside(Me.transform, 2f, 0), rotation = Quaternion.identity });
         }
         yield return Seconds(2f);
+        if (Tests(9))
+        {
+            yield return FirstLevelUp();
+            yield return CraftFocuses(CastersMinion);
+        }
         LearnThem();
         yield return Seconds(1.5f); // the host has to know of it
         Ask("dummies");
@@ -403,6 +507,7 @@ public partial class MultiplayerSmokeTest
             yield return Dissolve(first, dummies);
         }
         if (Tests(7)) yield return Bacterium(first, dummies);
+        if (Tests(8)) yield return WornAuras(first, minion);
     }
 
     private static bool Tests(int part) => string.IsNullOrEmpty(specialsPart) || specialsPart == part.ToString();

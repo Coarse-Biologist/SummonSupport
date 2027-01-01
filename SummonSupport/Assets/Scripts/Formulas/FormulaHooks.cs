@@ -180,6 +180,14 @@ public static class FormulaHooks
         return Mathf.Max(0f, 1f - discount);
     }
 
+    /// <summary>What to multiply by what a crafting potential does for a minion of the local player.</summary>
+    public static float CraftYieldScale(CraftingPotential potential)
+    {
+        float bonus = 0f;
+        foreach (OwnedFormula owned in PlayerFormulas.Of(PlayerStats.Instance)) bonus += owned.Formula.CraftYieldBonus(owned, potential);
+        return Mathf.Max(0f, 1f + bonus);
+    }
+
     public static void Crafted()
     {
         foreach (OwnedFormula owned in PlayerFormulas.Of(PlayerStats.Instance)) owned.Formula.OnCrafted(owned);

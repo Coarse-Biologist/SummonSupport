@@ -3,8 +3,8 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// Learning a new ability for core power (AlchemyHandler.ConcoctAbility). It offers the kinds of ability the party can
-/// craft (PartyLessons.CanCraft), and says which kinds they still have to find a handwritten note for. It also offers the
-/// special abilities of the elements the player knows enough about, which need neither note nor level.
+/// craft (PartyLessons.CanCraft), and says which kinds they still have to find a handwritten note for. It offers no special
+/// abilities, but says where they come from.
 /// </summary>
 public class AbilityConcoctScreen : BenchScreen
 {
@@ -41,15 +41,7 @@ public class AbilityConcoctScreen : BenchScreen
         }
         offered.RemoveWhere(ability => !PartyLessons.CanCraft(ability.Category));
 
-        int lockedSpecials = 0;
-        foreach (GameCatalog.SpecialEntry special in GameCatalog.Current.SpecialEntries)
-        {
-            if (special.Ability == null || known.Contains(special.Ability)) continue;
-            if (AlchemyHandler.KnowsEnoughForSpecial(special.Element)) offered.Add(special.Ability);
-            else lockedSpecials++;
-        }
-        string specialsHint = lockedSpecials == 0 ? ""
-            : $"\n{lockedSpecials} element{(lockedSpecials == 1 ? "" : "s")} will teach you a special ability once you have {BalanceSettings_SO.Current.SpecialAbilityKnowledge} knowledge of {(lockedSpecials == 1 ? "it" : "them")}.";
+        string specialsHint = $"\nYour first level up teaches you the special ability of your own element. Formulas can teach you that of any other you have {LivingBeing.MaxAffinity} affinity in.";
 
         if (offered.Count == 0)
         {

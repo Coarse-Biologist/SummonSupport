@@ -229,10 +229,6 @@ public class BalanceSettings_SO : ScriptableObject
     [SerializeField, Min(1)] private int benchCorePerPlayerLevel = 100;
     [Tooltip("An ability's Core Power cost to learn is (cooldown + 1) x (cost + 1), times this for beams.")]
     [SerializeField, Min(1)] private int beamLearnCostMultiplier = 4;
-    [Tooltip("Core Power every element's special ability costs to learn (the game catalog's Special Entries).")]
-    [SerializeField, Min(0)] private int specialAbilityCost = 100;
-    [Tooltip("Knowledge of its element a player needs to learn a special ability. It needs no level and no note.")]
-    [SerializeField, Min(0)] private int specialAbilityKnowledge = 100;
     [Tooltip("Suggestion only (ability_strength.csv, SuggestedLearnCost), not yet what the bench charges: Core Power to learn " +
              "an ability per point of its strength (times the beam multiplier above for beams). 2 puts Slash (strength 50) at 100, level 1.")]
     [SerializeField, Min(0)] private float learnCorePerStrength = 2f;
@@ -778,8 +774,6 @@ public class BalanceSettings_SO : ScriptableObject
 
     public int BenchCorePerPlayerLevel => benchCorePerPlayerLevel;
     public int BeamLearnCostMultiplier => beamLearnCostMultiplier;
-    public int SpecialAbilityCost => specialAbilityCost;
-    public int SpecialAbilityKnowledge => specialAbilityKnowledge;
     /// <summary>Skill points the bench charges for a player upgrade; 0 if it is not sold there.</summary>
     public int PlayerUpgradeCost(LevelRewards reward) =>
         playerUpgradeCosts != null && (int)reward < playerUpgradeCosts.Length

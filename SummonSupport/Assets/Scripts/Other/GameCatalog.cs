@@ -65,8 +65,9 @@ public class GameCatalog : ScriptableObject
 
     [Header("Players only")]
     /// <summary>
-    /// The one special ability an element can have. A player learns it with enough knowledge of the element (balance
-    /// settings), whatever their level or notes. No other table holds them, so nothing random ever picks one.
+    /// The one special ability an element can have. A player learns that of their own element as they level up
+    /// (PlayerProgression.LearnOwnSpecial), and others only from a Formula (SecretOfElement). No other table holds them,
+    /// so nothing random ever picks one.
     /// </summary>
     public SpecialEntry[] SpecialEntries;
 
@@ -178,6 +179,14 @@ public class GameCatalog : ScriptableObject
         }
         element = Element.None;
         return ability != null && specialElements.TryGetValue(ability, out element);
+    }
+
+    /// <summary>The element's special ability; null if it has none.</summary>
+    public Ability SpecialOf(Element element)
+    {
+        foreach (SpecialEntry entry in SpecialEntries)
+            if (entry.Element == element) return entry.Ability;
+        return null;
     }
 
     #endregion

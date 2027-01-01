@@ -79,6 +79,8 @@ public class PlayerLevelData
     public int level;
     public int skillPoints;
     public int skillPointLessonsReceived;
+    /// <summary>The element chosen for the character. None in saves made before it was saved.</summary>
+    public Element ownElement;
     /// <summary>How many minions the player may control. -1 in saves made before it was saved: then the prefab's value stays.</summary>
     public int controllableMinions = -1;
 }

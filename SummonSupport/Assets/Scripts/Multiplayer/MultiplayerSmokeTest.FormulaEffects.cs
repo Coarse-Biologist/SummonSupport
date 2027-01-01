@@ -298,6 +298,8 @@ public partial class MultiplayerSmokeTest
 
         yield return Only();
         CheckDraft(me);
+        me.SetAffinity(Element.Virus, LivingBeing.MaxAffinity);
+        CheckDraft(me);
         Log($"EFFECT done, {effectFailures} failed");
     }
 
