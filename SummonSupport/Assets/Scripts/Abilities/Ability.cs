@@ -118,6 +118,14 @@ public abstract class Ability : ScriptableObject
         return relation == Relation.Ally ? (filter & TargetFilter.Allies) != 0 : (filter & TargetFilter.Enemies) != 0;
     }
 
+    /// <summary>Whether its damage grows and shrinks with the caster's affinity for its element.</summary>
+    public virtual bool ScalesWithAffinity => true;
+
+    /// <summary>What its hit does to this target, before the caster's strength and the target's resistances.</summary>
+    /// <param name="listed">The damage in the effect package.</param>
+    /// <param name="bought">What the Damage mod adds.</param>
+    public virtual float DamageTo(LivingBeing target, float listed, float bought) => listed + bought;
+
     /// <summary>Whether the target's affinity for one of the ability's elements is so high that the ability helps it.</summary>
     public static bool HasElementalSynergy(Ability ability, LivingBeing potentialTarget)
     {

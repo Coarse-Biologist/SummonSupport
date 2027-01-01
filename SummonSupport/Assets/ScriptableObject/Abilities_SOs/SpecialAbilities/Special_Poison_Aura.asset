@@ -9,36 +9,34 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 06ffada811bd47a42a8e011a3f3578b6, type: 3}
-  m_Name: Special_Bacteria_AllyAuras
-  m_EditorClassIdentifier: Assembly-CSharp::AllyAurasAbility
-  <Id>k__BackingField: 297
-  <Name>k__BackingField: Living Culture
-  <Description>k__BackingField: Allies in front of you, however far, are wrapped
-    in an aura of bacteria. Your affinity for Bacteria makes it stronger.
+  m_Script: {fileID: 11500000, guid: a284ac289eac5874ca5ee64e83ba096e, type: 3}
+  m_Name: Special_Poison_Aura
+  m_EditorClassIdentifier: 
+  <Id>k__BackingField: 309
+  <Name>k__BackingField: Pollution Cloud
+  <Description>k__BackingField: The poison that wraps whoever carries Pollution.
   <Icon>k__BackingField: {fileID: -8172051240425876022, guid: d46d43f87ef93d3448c986a15737f67a,
     type: 3}
-  <Cooldown>k__BackingField: 15
+  <Cooldown>k__BackingField: 10
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 50
-  <Range>k__BackingField: 25
+  <Cost>k__BackingField: 56
+  <Range>k__BackingField: 3
   <Duration>k__BackingField: 8
-  <AbilityTypeTag>k__BackingField: 0
-  <ListUsableOn>k__BackingField: 00000000
+  <AbilityTypeTag>k__BackingField: 1
+  <ListUsableOn>k__BackingField: 01000000
   <TargetEffects>k__BackingField:
-    <EffectDescription>k__BackingField: 
+    <EffectDescription>k__BackingField: Causes continuous damage to all enemies in
+      the aura's range.
     <Heal>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
-      <Resource>k__BackingField: 1
     <HealOverTime>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
-      <Resource>k__BackingField: 1
     <Damage>k__BackingField:
-      <Value>k__BackingField: 0
+      <Value>k__BackingField: 10
     <DamageOverTime>k__BackingField:
-      <Value>k__BackingField: 0
+      <Value>k__BackingField: 30
     <AttributeUp>k__BackingField: []
     <AttributeDown>k__BackingField: []
     <StatusEffects>k__BackingField: []
@@ -48,11 +46,9 @@ MonoBehaviour:
     <Heal>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
-      <Resource>k__BackingField: 1
     <HealOverTime>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
-      <Resource>k__BackingField: 1
     <Damage>k__BackingField:
       <Value>k__BackingField: 0
     <DamageOverTime>k__BackingField:
@@ -61,13 +57,13 @@ MonoBehaviour:
     <AttributeDown>k__BackingField: []
     <StatusEffects>k__BackingField: []
     <SpecialAbilityAttribute>k__BackingField: 0
-  <ElementTypes>k__BackingField: 09000000
+  <ElementTypes>k__BackingField: 07000000
   <PhysicalType>k__BackingField: 0
-  <OnHitEffect>k__BackingField: {fileID: 9018438208592869522, guid: 53aa11c4626a52e45b54ea1689ad41de,
+  <OnHitEffect>k__BackingField: {fileID: 1847413739128325886, guid: 1f5b696009be5754e91bc3e1b94af7b7,
     type: 3}
   <Sounds>k__BackingField: {fileID: 0}
-  <CastAnimation>k__BackingField: 2
-  <MaxAllies>k__BackingField: 3
-  <AimRadius>k__BackingField: 6
-  <AllyAura>k__BackingField: {fileID: 11400000, guid: 993208a08f7544548e01e8b506cec249,
-    type: 2}
+  <Radius>k__BackingField: 3
+  <AuraObject>k__BackingField: {fileID: 1699087696372334086, guid: 370893d9129e72343aaa0ab849d8063e,
+    type: 3}
+  <LeaveRotation>k__BackingField: 1
+  <SplitSearchRadius>k__BackingField: 10

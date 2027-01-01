@@ -100,7 +100,7 @@ public class PlayerMovement : MovementScript
     private void OnUseDash(InputAction.CallbackContext context)
     {
         // A / Cross also presses menu buttons; it only dashes when no menu has the controller.
-        if (playerStats.Dead || paused || MenuNavigation.HasMenuFocus()) return;
+        if (playerStats.Dead || paused || Flying || MenuNavigation.HasMenuFocus()) return;
         if (Math.Abs(moveInput.x) <= .2 && Math.Abs(moveInput.y) <= .2) return;
         if (canDash)
         {
@@ -141,6 +141,7 @@ public class PlayerMovement : MovementScript
         if (rb == null) rb = GetComponent<Rigidbody>();
         rb.position = position;
         rb.linearVelocity = Vector3.zero;
+        EndFlight();
         // The camera follows from where the player now is, instead of sweeping across the distance.
         CinemachineCore.OnTargetObjectWarped(transform, moved);
     }
@@ -152,6 +153,51 @@ public class PlayerMovement : MovementScript
         Destroy(Instantiate(DashDust, position, rotation), DashDuration);
     }
 
+
+    #region Flying (FlyingDashAbility)
+    private Vector3 flightVelocity; // along the ground
+    private float flightHeight, flightSeconds, flightTime;
+
+    /// <summary>Whether a flying dash carries the player right now.</summary>
+    public bool Flying { get; private set; }
+
+    /// <summary>
+    /// Own player only: throws the player through the air in an arc, the way it is walking or else ahead, over the beings in
+    /// between. It rises and falls faster than gravity would have it, which is only for the flight.
+    /// </summary>
+    public void Fly(float distance, float height, float seconds)
+    {
+        Vector3 way = moveInput.magnitude > .2f ? new Vector3(moveInput.x, 0f, moveInput.y).normalized : Vector3.forward;
+        flightVelocity = transform.TransformDirection(way) * (distance / seconds);
+        flightHeight = height;
+        flightSeconds = seconds;
+        flightTime = 0f;
+        Flying = true;
+        playerCollider.excludeLayers = Targeting.LivingBeingMask;
+        if (CameraShakeManager.Instance != null) CameraShakeManager.Instance.PunchFieldOfView(DashFieldOfViewKick, seconds);
+        anim.HoldLayer("DashStart", AnimationControllerScript.MovementLayer);
+    }
+
+    private void HandleFlight()
+    {
+        if (flightTime >= flightSeconds)
+        {
+            EndFlight();
+            return;
+        }
+        float climb = 4f * flightHeight / flightSeconds * (1f - 2f * flightTime / flightSeconds);
+        rb.linearVelocity = flightVelocity + Vector3.up * climb;
+        flightTime += Time.fixedDeltaTime;
+    }
+
+    private void EndFlight()
+    {
+        if (!Flying) return;
+        Flying = false;
+        playerCollider.excludeLayers = 0;
+        EndDashAnimation();
+    }
+    #endregion
 
     private void EndDashAnimation() => anim.ClearLayer(AnimationControllerScript.MovementLayer);
 
@@ -287,13 +333,15 @@ public class PlayerMovement : MovementScript
     {
         if (playerStats.Dead)
         {
+            EndFlight();
             anim.ChangeAnimation("Death", 1f);
             return;
         }
 
         if (!paused)
         {
-            HandleMove();
+            if (Flying) HandleFlight();
+            else HandleMove();
 
             HandleLook();
         }

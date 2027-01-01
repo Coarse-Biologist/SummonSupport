@@ -236,6 +236,14 @@ public static class AbilityVfx
         runner.Play(VfxKind.Area, ground, Quaternion.identity, PaletteOf(ability), Mathf.Clamp(radius, 0.5f, 12f));
     }
 
+    /// <summary>A burst of wind on the ground, this many metres wide each way.</summary>
+    public static void Gust(Ability ability, Vector3 position, float radius)
+    {
+        if (ability == null || !Enabled(s => s.AreaEffects)) return;
+        AbilityVfxRunner runner = AbilityVfxRunner.Instance;
+        if (runner != null) runner.Play(VfxKind.Gust, position, Quaternion.identity, PaletteOf(ability), radius);
+    }
+
     static readonly Dictionary<Ability, float> lastArea = new();
 
     /// <summary>

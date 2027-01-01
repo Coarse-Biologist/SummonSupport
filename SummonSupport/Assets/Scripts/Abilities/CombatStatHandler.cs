@@ -111,6 +111,7 @@ public static class CombatStatHandler
             Duration = ability.EffectSeconds
         };
 
+        int boughtDamage = 0;
         // Mods are the players' (see ResolvedAbility), so enemies' abilities don't get them.
         if (applyMods)
         {
@@ -121,7 +122,7 @@ public static class CombatStatHandler
                 if (!onCaster || bought.Category != StatusEffectCategory.Debuff) context.StatusEffects.Add(bought);
             if (!onCaster)
             {
-                context.Damage += mods.Damage;
+                boughtDamage = mods.Damage;
                 context.DamageOverTime += mods.DamageOverTime;
             }
             // And the healing bought for an attack is for its caster, not for those it hits.
@@ -132,6 +133,7 @@ public static class CombatStatHandler
             }
             context.Duration = mods.DurationOf(context.Duration);
         }
+        context.Damage = ability.DamageTo(target, context.Damage, boughtDamage);
         if (caster != null)
         {
             float scale = caster.DamageScale * Mathf.Max(0f, caster.Modifiers.Apply(StatKey.Combat(CombatStat.DamageDealt), 1f));
@@ -405,7 +407,7 @@ public static class CombatStatHandler
 
     private static float ModifyDamageValueByCasterAffinity(EffectContext context, float changeValue)
     {
-        if (context.Caster == null || context.Ability.ElementTypes.Count == 0) return changeValue;
+        if (context.Caster == null || context.Ability.ElementTypes.Count == 0 || !context.Ability.ScalesWithAffinity) return changeValue;
         return changeValue * CasterAffinityDamageScale(context.Caster.GetAffinity(context.Ability.ElementTypes[0]));
     }
 

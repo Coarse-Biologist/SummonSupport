@@ -386,6 +386,7 @@ public class WorldGenerator : NetworkBehaviour
         }
         MeshBuilder outside = new(textureTileMetres);
         MeshBuilder[] hills = new MeshBuilder[village.Paths.Count];
+        MeshBuilder barrier = new();
 
         int width = terrain.Width, depth = terrain.Depth;
         for (int z = 0; z < depth; z++)
@@ -415,12 +416,19 @@ public class WorldGenerator : NetworkBehaviour
             {
                 int region = terrain.Cell(x, z);
                 if (region == WorldTerrain.EmptyCell) continue;
-                if (x == 0 || terrain.Cell(x - 1, z) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], region, x, z, x, z + 1);
-                if (x == width - 1 || terrain.Cell(x + 1, z) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], region, x + 1, z, x + 1, z + 1);
-                if (z == 0 || terrain.Cell(x, z - 1) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], region, x, z, x + 1, z);
-                if (z == depth - 1 || terrain.Cell(x, z + 1) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], region, x, z + 1, x + 1, z + 1);
+                if (x == 0 || terrain.Cell(x - 1, z) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], barrier, region, x, z, x, z + 1);
+                if (x == width - 1 || terrain.Cell(x + 1, z) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], barrier, region, x + 1, z, x + 1, z + 1);
+                if (z == 0 || terrain.Cell(x, z - 1) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], barrier, region, x, z, x + 1, z);
+                if (z == depth - 1 || terrain.Cell(x, z + 1) == WorldTerrain.EmptyCell) AddWall(terrain, walls[region], barrier, region, x, z + 1, x + 1, z + 1);
             }
         }
+
+        foreach (PathLayout path in village.Paths) AddBarrierAboveDoor(world, barrier, terrain.DoorCenter(path.DoorPosition, path.DoorFacing), path.DoorFacing);
+        void AboveGate(Vector3 edge, int direction) => AddBarrierAboveDoor(world, barrier, terrain.GateDoorCenter(edge, direction), WorldLayout.DirectionVector(direction));
+        AboveGate(village.GatePosition, village.GateDirection);
+        if (village.HasWayBack) AboveGate(village.EntryPosition, village.EntryDirection);
+        if (village.HasArenaExit) AboveGate(village.ArenaExitPosition, village.GateDirection);
+        AddBarrier(world, barrier);
 
         int groundLayer = LayerMask.NameToLayer(GroundLayer);
         AddRegionObject(world, "Outside", outside, groundMaterial, Color.white, groundLayer, OutsideGroundRamp);
@@ -472,8 +480,8 @@ public class WorldGenerator : NetworkBehaviour
         AddRegionObject(world, "Village ground", ground, groundMaterial, Color.white, LayerMask.NameToLayer(GroundLayer), VillageGroundRamp);
         if (flatPlaneWallHeight <= 0f) return;
 
-        MeshBuilder walls = new(textureTileMetres);
-        Vector3 up = Vector3.up * flatPlaneWallHeight;
+        MeshBuilder walls = new(textureTileMetres), barrier = new();
+        Vector3 up = Vector3.up * flatPlaneWallHeight, above = up + Vector3.up * BarrierHeight;
         Vector3[] corners =
         {
             new(center.x - half, center.y, center.z - half), new(center.x - half, center.y, center.z + half),
@@ -483,7 +491,9 @@ public class WorldGenerator : NetworkBehaviour
         {
             Vector3 from = corners[i], to = corners[(i + 1) % corners.Length];
             walls.AddWall(from, from + up, to + up, to);
+            barrier.AddWall(from + up, from + above, to + above, to + up);
         }
+        AddBarrier(world, barrier);
         AddRegionObject(world, "Plane walls", walls, wallMaterial, Tint(villageWallColor, wallTintStrength), 0);
     }
 
@@ -507,16 +517,40 @@ public class WorldGenerator : NetworkBehaviour
 
     // A wall along one cell edge, from corner a to corner b. It reaches from the lower of the region's ground and the
     // outside up to its own height above the ground, or to the outside ground where a mountain stands higher.
-    private void AddWall(WorldTerrain terrain, MeshBuilder walls, int region, int ax, int az, int bx, int bz)
+    private void AddWall(WorldTerrain terrain, MeshBuilder walls, MeshBuilder barrier, int region, int ax, int az, int bx, int bz)
     {
         Vector3 a = terrain.Corner(ax, az, false), b = terrain.Corner(bx, bz, false);
         float aOutside = terrain.OutsideHeight(ax, az) + terrain.Origin.y, bOutside = terrain.OutsideHeight(bx, bz) + terrain.Origin.y;
         float multiplier = region == WorldTerrain.VillageCell ? 1f
             : region == terrain.ArenaRegion ? ArenaBiome(terrain)?.WallHeightMultiplier ?? 1f
             : BiomeFor(terrain.Village.Paths[terrain.PathOf(region)].Element).WallHeightMultiplier;
-        walls.AddWall(
-            new Vector3(a.x, Mathf.Min(a.y, aOutside), a.z), new Vector3(a.x, Mathf.Max(a.y + WallHeightAt(terrain, a, multiplier), aOutside), a.z),
-            new Vector3(b.x, Mathf.Max(b.y + WallHeightAt(terrain, b, multiplier), bOutside), b.z), new Vector3(b.x, Mathf.Min(b.y, bOutside), b.z));
+        Vector3 aTop = new(a.x, Mathf.Max(a.y + WallHeightAt(terrain, a, multiplier), aOutside), a.z), bTop = new(b.x, Mathf.Max(b.y + WallHeightAt(terrain, b, multiplier), bOutside), b.z);
+        walls.AddWall(new Vector3(a.x, Mathf.Min(a.y, aOutside), a.z), aTop, bTop, new Vector3(b.x, Mathf.Min(b.y, bOutside), b.z));
+        barrier.AddWall(aTop, aTop + Vector3.up * BarrierHeight, bTop + Vector3.up * BarrierHeight, bTop);
+    }
+
+    private const float BarrierHeight = 12f; // above the walls: more than any player can jump
+    private const float DoorHeight = 3f; // the door prefab's
+
+    // The gap above a door, which a player could jump through while it is locked.
+    private void AddBarrierAboveDoor(VillageWorld world, MeshBuilder barrier, Vector3 doorCenter, Vector3 through)
+    {
+        Vector3 top = OnGround(world, doorCenter) + Vector3.up * DoorHeight;
+        Vector3 side = new Vector3(through.z, 0f, -through.x) * (shape.DoorWidth * 0.5f);
+        barrier.AddWall(top - side, top - side + Vector3.up * BarrierHeight, top + side + Vector3.up * BarrierHeight, top + side);
+    }
+
+    // Keeps players who jump higher than the walls (FlyingDashAbility) on the map. Nothing else touches it or sees it.
+    private static void AddBarrier(VillageWorld world, MeshBuilder builder)
+    {
+        GameObject barrier = new("Barrier above the walls") { layer = LayerMask.NameToLayer("Ignore Raycast") };
+        barrier.transform.SetParent(world.Root, false);
+        Mesh mesh = builder.ToMesh(barrier.name);
+        world.Meshes.Add(mesh);
+        MeshCollider collider = barrier.AddComponent<MeshCollider>();
+        collider.excludeLayers = ~LayerMask.GetMask("Player");
+        collider.sharedMesh = mesh;
+        barrier.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
     }
 
     private float WallHeightAt(WorldTerrain terrain, Vector3 corner, float multiplier) =>
@@ -1143,7 +1177,7 @@ public class WorldGenerator : NetworkBehaviour
     #region Cottages and villagers
     // Physics layers a cottage must keep clear of: anything standing in the village (the start cabin, the alchemy bench),
     // but neither the ground nor the beings walking about.
-    private static int HouseObstacleMask => ~(LayerMask.GetMask(GroundLayer) | Targeting.LivingBeingMask);
+    private static int HouseObstacleMask => ~(LayerMask.GetMask(GroundLayer, "Ignore Raycast") | Targeting.LivingBeingMask);
     private static readonly Collider[] houseObstacleBuffer = new Collider[1];
 
     /// <summary>

@@ -323,6 +323,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 616e7e3215883534c80f6204ae96000d, type: 2}
   - {fileID: 11400000, guid: 66a56f077d0368c40ba01dbbc3021d88, type: 2}
   - {fileID: 11400000, guid: 993208a08f7544548e01e8b506cec249, type: 2}
+  - {fileID: 11400000, guid: 17d31274cb174f6183870e22c20d64a7, type: 2}
+  - {fileID: 11400000, guid: 9dbdb545e6e4412caa6cdeb2d495cc3a, type: 2}
+  - {fileID: 11400000, guid: 4216d299ce034fc68046cc8861fb1100, type: 2}
+  - {fileID: 11400000, guid: c61a7c4823ae4622b083ac00b2c73d3f, type: 2}
   statusEffects:
   - {fileID: 11400000, guid: 6ef243f4fc8d3fc49a992694220d85ee, type: 2}
   - {fileID: 11400000, guid: a1c4f82da9337b549af8c79d41093bdf, type: 2}
@@ -456,7 +460,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 39c44215794caf14688b4e19d21e7d27, type: 2}
   - {fileID: 11400000, guid: 9d23eae711ba86a45ab4dd24cf13b66f, type: 2}
   - {fileID: 11400000, guid: 08b26236136d7aa4caeca192aabfecf2, type: 2}
-  nextAbilityId: 310
+  nextAbilityId: 314
   nextStatusEffectId: 36
   nextFormulaId: 95
   defaultAttack: {fileID: 11400000, guid: 946e5f54d23bbc24e9bf9696f3cf93c2, type: 2}
@@ -798,10 +802,16 @@ MonoBehaviour:
     Ability: {fileID: 11400000, guid: 6de4391d33d988649a26e9327bf846f4, type: 2}
   - Element: 4
     Ability: {fileID: 11400000, guid: 1b5fdeb7a30dca14283376ca6102feff, type: 2}
+  - Element: 5
+    Ability: {fileID: 11400000, guid: 9dbdb545e6e4412caa6cdeb2d495cc3a, type: 2}
   - Element: 6
     Ability: {fileID: 11400000, guid: 3cf4161f10f27e04aac18c15bd5a2384, type: 2}
-  - Element: 9
+  - Element: 7
     Ability: {fileID: 11400000, guid: f30acf0c3328cd342be8e8af9747a656, type: 2}
+  - Element: 8
+    Ability: {fileID: 11400000, guid: 17d31274cb174f6183870e22c20d64a7, type: 2}
+  - Element: 9
+    Ability: {fileID: 11400000, guid: 4216d299ce034fc68046cc8861fb1100, type: 2}
   - Element: 10
     Ability: {fileID: 11400000, guid: cf0a05463716fdc4e9c7b14276635d46, type: 2}
   - Element: 11

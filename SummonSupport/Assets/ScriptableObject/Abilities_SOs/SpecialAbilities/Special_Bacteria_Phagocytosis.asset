@@ -9,34 +9,35 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a284ac289eac5874ca5ee64e83ba096e, type: 3}
-  m_Name: Special_Bacteria_Aura
-  m_EditorClassIdentifier: 
-  <Id>k__BackingField: 309
-  <Name>k__BackingField: Culture's Cloud
-  <Description>k__BackingField: The bacteria that wrap whoever carries a Living Culture.
+  m_Script: {fileID: 11500000, guid: d7d1854101543804bb043f80b060a821, type: 3}
+  m_Name: Special_Bacteria_Phagocytosis
+  m_EditorClassIdentifier: Assembly-CSharp::MeleeAbility
+  <Id>k__BackingField: 313
+  <Name>k__BackingField: Phagocytosis
+  <Description>k__BackingField: The bite of a Giant Bacterium.
   <Icon>k__BackingField: {fileID: -8172051240425876022, guid: d46d43f87ef93d3448c986a15737f67a,
     type: 3}
-  <Cooldown>k__BackingField: 10
+  <Cooldown>k__BackingField: 3
   <CostType>k__BackingField: 4
-  <Cost>k__BackingField: 56
+  <Cost>k__BackingField: 0
   <Range>k__BackingField: 3
-  <Duration>k__BackingField: 8
+  <Duration>k__BackingField: 0
   <AbilityTypeTag>k__BackingField: 1
   <ListUsableOn>k__BackingField: 01000000
   <TargetEffects>k__BackingField:
-    <EffectDescription>k__BackingField: Causes continuous damage to all enemies in
-      the aura's range.
+    <EffectDescription>k__BackingField: 
     <Heal>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
     <HealOverTime>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
     <Damage>k__BackingField:
       <Value>k__BackingField: 10
     <DamageOverTime>k__BackingField:
-      <Value>k__BackingField: 30
+      <Value>k__BackingField: 0
     <AttributeUp>k__BackingField: []
     <AttributeDown>k__BackingField: []
     <StatusEffects>k__BackingField: []
@@ -46,9 +47,11 @@ MonoBehaviour:
     <Heal>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
     <HealOverTime>k__BackingField:
       <Value>k__BackingField: 0
       <ValueType>k__BackingField: 0
+      <Resource>k__BackingField: 1
     <Damage>k__BackingField:
       <Value>k__BackingField: 0
     <DamageOverTime>k__BackingField:
@@ -57,13 +60,15 @@ MonoBehaviour:
     <AttributeDown>k__BackingField: []
     <StatusEffects>k__BackingField: []
     <SpecialAbilityAttribute>k__BackingField: 0
+  <UpgradesNotOffered>k__BackingField: 
   <ElementTypes>k__BackingField: 09000000
   <PhysicalType>k__BackingField: 0
   <OnHitEffect>k__BackingField: {fileID: 9018438208592869522, guid: 53aa11c4626a52e45b54ea1689ad41de,
     type: 3}
   <Sounds>k__BackingField: {fileID: 0}
-  <Radius>k__BackingField: 3
-  <AuraObject>k__BackingField: {fileID: 1699087696372334086, guid: 4e3ed8cafc46d0948af6193c20f22a87,
-    type: 3}
-  <LeaveRotation>k__BackingField: 1
-  <SplitSearchRadius>k__BackingField: 10
+  <CastAnimation>k__BackingField: 4
+  <Angle>k__BackingField: 0
+  <Width>k__BackingField: 2
+  <SpawnLocEnum>k__BackingField: 1
+  <Shape>k__BackingField: 1
+  <MeleeParticleSystem>k__BackingField: {fileID: 0}

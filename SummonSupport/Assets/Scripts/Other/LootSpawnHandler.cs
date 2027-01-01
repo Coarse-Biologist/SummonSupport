@@ -149,8 +149,8 @@ public class LootSpawnHandler : MonoBehaviour
         if (!NetworkSession.IsAuthority) return;
 
         Element strongestElement = enemyStats.GetHighestAffinity(out float value);
-        // A boss leaves a hoard (balance settings: Bosses); other enemies one drop.
-        int rolls = enemyStats is BossStats ? BalanceSettings_SO.Current.BossLootDrops : 1;
+        // A boss leaves a hoard (balance settings: Bosses); other enemies one drop, or two when dissolved (DissolveAbility).
+        int rolls = enemyStats is BossStats ? BalanceSettings_SO.Current.BossLootDrops : DissolveMark.IsOn(enemyStats) ? 2 : 1;
         LootDropData[] drops = DropLoot(enemyStats.transform.position, strongestElement, value, enemyStats.MaxHP, enemyStats.MaxPower, rolls);
 
         if (NetworkSession.IsOnline && enemyStats.TryGetComponent(out NetworkCreature networkCreature))

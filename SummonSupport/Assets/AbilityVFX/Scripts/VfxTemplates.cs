@@ -15,6 +15,7 @@ public enum VfxKind
     Absorb,         // streaks, sparks and rings of energy drawn into a being, until it is stopped
     CommandMarker,  // rings closing in on what a minion was sent to; moves with its root, facing along its forward
     Burn,           // flames rising from a being, until it is stopped
+    Gust,           // a burst of wind along the ground and up in a whirl; scaled to the radius
 }
 
 /// <summary>Which palette colour a particle system takes when an instance is played.</summary>
@@ -251,6 +252,7 @@ public static class VfxTemplates
             case VfxKind.Slash: return BuildSlash(b);
             case VfxKind.Absorb: return BuildAbsorb(b);
             case VfxKind.Burn: return BuildBurn(b);
+            case VfxKind.Gust: return BuildGust(b);
             case VfxKind.CommandMarker: return BuildCommandMarker(b);
         }
         return null;
@@ -539,6 +541,66 @@ public static class VfxTemplates
         shape.radius = 0.55f;
         shape.rotation = new Vector3(-90f, 0f, 0f); // up
         return b.Build(0.9f);
+    }
+
+    static VfxInstance BuildGust(Builder b)
+    {
+        // Built for radius 1, like the area.
+        for (int i = 0; i < 2; i++)
+        {
+            ParticleSystem ring = b.Add($"Ring{i + 1}", GetMaterial(Ring, 48, true, 0.1f), i == 0 ? VfxTone.Light : VfxTone.Mid, true,
+                mode: ParticleSystemRenderMode.HorizontalBillboard);
+            ring.transform.localPosition = new Vector3(0f, 0.05f + 0.1f * i, 0f);
+            var ringMain = ring.main;
+            ringMain.startDelay = 0.08f * i;
+            Life(ring, 0.35f, 0.35f, 2f, maxParticles: 1);
+            Burst(ring, 1);
+            Size(ring, Curve(0f, 0.15f, 0.4f, 0.85f, 1f, 1f));
+        }
+
+        ParticleSystem blast = b.Add("Blast", GetMaterial(Spark, 8, true), VfxTone.Light, true, mode: ParticleSystemRenderMode.Stretch);
+        ParticleSystemRenderer blastRenderer = blast.GetComponent<ParticleSystemRenderer>();
+        blastRenderer.velocityScale = 0.08f;
+        blastRenderer.lengthScale = 2f;
+        var blastMain = blast.main;
+        blastMain.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 3.2f);
+        Life(blast, 0.25f, 0.4f, 0.04f, 0.07f, maxParticles: 40);
+        Burst(blast, b.Count(32));
+        AlongGround(blast, 0.1f);
+
+        ParticleSystem whirl = b.Add("Whirl", GetMaterial(Spark, 8, true), VfxTone.MidAccent, true, mode: ParticleSystemRenderMode.Stretch);
+        ParticleSystemRenderer whirlRenderer = whirl.GetComponent<ParticleSystemRenderer>();
+        whirlRenderer.velocityScale = 0.06f;
+        whirlRenderer.lengthScale = 2f;
+        Life(whirl, 0.45f, 0.7f, 0.03f, 0.06f, maxParticles: 40);
+        Burst(whirl, b.Count(28));
+        AlongGround(whirl, 0.3f);
+        var velocity = whirl.velocityOverLifetime;
+        velocity.enabled = true;
+        velocity.space = ParticleSystemSimulationSpace.World;
+        velocity.y = new ParticleSystem.MinMaxCurve(0.8f, 2.4f);
+        velocity.x = velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+        velocity.orbitalY = new ParticleSystem.MinMaxCurve(7f, 7f);
+        velocity.orbitalX = velocity.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
+
+        ParticleSystem dust = b.Add("Dust", GetMaterial(Square, 3, false), VfxTone.Mid, false);
+        var dustMain = dust.main;
+        dustMain.startSpeed = new ParticleSystem.MinMaxCurve(1f, 2.4f);
+        Life(dust, 0.4f, 0.7f, 0.03f, 0.06f, maxParticles: 24);
+        Burst(dust, b.Count(20));
+        AlongGround(dust, 0.2f);
+        return b.Build(0.8f);
+    }
+
+    // Its particles start on a circle on the ground and go outwards.
+    static void AlongGround(ParticleSystem system, float radius)
+    {
+        system.transform.localPosition = new Vector3(0f, 0.1f, 0f);
+        var shape = system.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = radius;
+        shape.rotation = new Vector3(-90f, 0f, 0f);
     }
 
     /// <summary>The material for lines drawn in the kit's look (ArcLine), at the glow of a palette.</summary>

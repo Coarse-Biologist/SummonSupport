@@ -197,7 +197,7 @@ public partial class MultiplayerSmokeTest
         yield return Photo("upgrade-plague", dummies[1]);
         yield return Seconds(6f);
 
-        yield return UpgradedCulture(dummies, minion);
+        yield return UpgradedPollution(dummies, minion);
         yield return UpgradedBulwark(first);
     }
 
@@ -229,32 +229,32 @@ public partial class MultiplayerSmokeTest
         yield return Seconds(9f); // the enemies burn on
     }
 
-    private static IEnumerator UpgradedCulture(List<EnemyStats> dummies, MinionStats minion)
+    private static IEnumerator UpgradedPollution(List<EnemyStats> dummies, MinionStats minion)
     {
-        AllyAurasAbility culture = Special<AllyAurasAbility>(Element.Bacteria);
-        yield return Upgrade(culture, (AbilityModTypes.Cooldown, -1000f * culture.Cooldown));
+        AllyAurasAbility pollution = Special<AllyAurasAbility>(Element.Poison);
+        yield return Upgrade(pollution, (AbilityModTypes.Cooldown, -1000f * pollution.Cooldown));
         Ask("minion among the dummies");
         float[] before = new float[3], after = new float[3], sizes = new float[2];
         bool lasted = false, ended = false;
         for (int i = 0; i < 2; i++)
         {
-            if (i == 1) yield return Upgrade(culture, (AbilityModTypes.Size, 2), (AbilityModTypes.Duration, 2), (AbilityModTypes.Damage, 20), (AbilityModTypes.DamageOverTime, 30));
+            if (i == 1) yield return Upgrade(pollution, (AbilityModTypes.Size, 2), (AbilityModTypes.Duration, 2), (AbilityModTypes.Damage, 20), (AbilityModTypes.DamageOverTime, 30));
             yield return Seconds(1f);
-            CastAt(culture, minion.transform.position);
+            CastAt(pollution, minion.transform.position);
             yield return Seconds(0.5f);
             Aura worn = minion.GetComponentInChildren<Aura>();
             sizes[i] = worn == null ? 0f : worn.transform.localScale.x;
             yield return Losses(dummies, 2f, i == 0 ? before : after);
-            yield return Seconds(culture.AllyAura.Duration - 1.5f); // a second longer than it lasts by itself
+            yield return Seconds(pollution.AllyAura.Duration - 1.5f); // a second longer than it lasts by itself
             if (i == 0) ended = minion.GetComponentInChildren<Aura>() == null;
             else lasted = minion.GetComponentInChildren<Aura>() != null;
         }
-        AuraAbility aura = culture.AllyAura;
-        CheckNear("culture size", sizes[1] / sizes[0], (1f + (aura.Radius + 2f) * 0.1f) / (1f + aura.Radius * 0.1f));
-        Check("culture duration", ended && lasted, $"over in time without: {ended}, still there with: {lasted}");
-        Check("culture damage", before[0] > 1f && after[0] > before[0] * 1.6f, $"{Listed(before)} before, {Listed(after)} after");
-        Ability ordinary = GameCatalog.Current.Abilities.First(ability => ability.name == "Aura_Bacteria");
-        Check("the ordinary bacteria aura is left alone", AbilityModHandler.Instance.GetModAttributeByType(ordinary, AbilityModTypes.Damage) == 0, "");
+        AuraAbility aura = pollution.AllyAura;
+        CheckNear("pollution size", sizes[1] / sizes[0], (1f + (aura.Radius + 2f) * 0.1f) / (1f + aura.Radius * 0.1f));
+        Check("pollution duration", ended && lasted, $"over in time without: {ended}, still there with: {lasted}");
+        Check("pollution damage", before[0] > 1f && after[0] > before[0] * 1.6f, $"{Listed(before)} before, {Listed(after)} after");
+        Ability ordinary = GameCatalog.Current.Abilities.First(ability => ability.name == "Aura_Poison");
+        Check("the ordinary poison aura is left alone", AbilityModHandler.Instance.GetModAttributeByType(ordinary, AbilityModTypes.Damage) == 0, "");
         yield return Seconds(2f);
     }
 

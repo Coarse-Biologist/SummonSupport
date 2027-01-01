@@ -1,3 +1,4 @@
+using System;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -15,12 +16,13 @@ using UnityEngine;
 public class HatchlingStats : LivingBeing
 {
     /// <summary>Host or offline: the being it hatched for, which it follows and protects.</summary>
-    public LivingBeing Leader { get; private set; }
+    public LivingBeing Leader { get; protected set; }
 
     [SerializeField, Tooltip("Where the element gradients come from (the minion library).")]
     private ElementalVisualLibrary library;
 
-    private float expiresAt = float.MaxValue;
+    /// <summary>Host or offline: the game time at which it dies by itself.</summary>
+    protected float ExpiresAt { get; set; } = float.MaxValue;
 
     private static BalanceSettings_SO Balance => BalanceSettings_SO.Current;
 
@@ -32,25 +34,29 @@ public class HatchlingStats : LivingBeing
     /// Host or offline: hatches <paramref name="prefab"/> at <paramref name="position"/> for <paramref name="leader"/>,
     /// as a hatchling of <paramref name="element"/>; online, spawns it on every machine. Null if the prefab can't hatch.
     /// </summary>
-    public static HatchlingStats Hatch(GameObject prefab, Vector3 position, LivingBeing leader, Element element)
+    public static HatchlingStats Hatch(GameObject prefab, Vector3 position, LivingBeing leader, Element element) =>
+        Bring<HatchlingStats>(prefab, position, hatchling => hatchling.Setup(leader, element));
+
+    /// <summary>Host or offline: makes one and sets it up; online, spawns it on every machine then. Null if the prefab isn't fit for it.</summary>
+    protected static T Bring<T>(GameObject prefab, Vector3 position, Action<T> setUp) where T : HatchlingStats
     {
         if (!NetworkSession.IsAuthority || prefab == null) return null;
-        Quaternion facing = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+        Quaternion facing = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
         GameObject hatched = Instantiate(prefab, position, facing);
-        if (!hatched.TryGetComponent(out HatchlingStats hatchling))
+        if (!hatched.TryGetComponent(out T hatchling))
         {
             Destroy(hatched);
-            Debug.LogError($"{prefab.name} needs a HatchlingStats to hatch from an egg.", prefab);
+            Debug.LogError($"{prefab.name} needs a {typeof(T).Name}.", prefab);
             return null;
         }
-        hatchling.Setup(leader, element);
+        setUp(hatchling);
 
         if (NetworkSession.IsOnline)
         {
             if (!hatched.TryGetComponent(out NetworkObject networkObject))
             {
                 Destroy(hatched);
-                Debug.LogError($"{prefab.name} needs a NetworkObject to hatch online.", prefab);
+                Debug.LogError($"{prefab.name} needs a NetworkObject to be spawned online.", prefab);
                 return null;
             }
             networkObject.Spawn(destroyWithScene: true);
@@ -64,7 +70,7 @@ public class HatchlingStats : LivingBeing
         Leader = leader;
         SetName($"{element} hatchling");
 
-        foreach (Element other in System.Enum.GetValues(typeof(Element)))
+        foreach (Element other in Enum.GetValues(typeof(Element)))
             SetAffinity(other, other == element ? Balance.HatchlingAffinity : 0f);
 
         float hitpoints = Balance.HatchlingHitpoints;
@@ -77,7 +83,7 @@ public class HatchlingStats : LivingBeing
         if (abilityHandler is CreatureAbilityHandler creatureAbilities && melee != null)
             creatureAbilities.ReplaceAbilities(new() { melee }, new() { (0, melee) });
 
-        expiresAt = Time.time + Balance.HatchlingLifetime;
+        ExpiresAt = Time.time + Balance.HatchlingLifetime;
     }
 
     // Every machine: by now the host has set its element (Setup) and a client has it from NetworkCreature.
@@ -92,7 +98,7 @@ public class HatchlingStats : LivingBeing
     protected override void Update()
     {
         base.Update();
-        if (!Dead && NetworkSession.IsAuthority && Time.time >= expiresAt) Die();
+        if (!Dead && NetworkSession.IsAuthority && Time.time >= ExpiresAt) Die();
     }
 
     /// <summary>Ends the hatchling, on the host (or single player); online, its despawn removes it everywhere.</summary>

@@ -83,6 +83,9 @@ public class AbilityModHandler : NetworkBehaviour
             {typeof(EmpowerMinionsAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Heal, AbilityModTypes.HealOverTime, AbilityModTypes.Duration } },
             {typeof(PhoenixAbility), new List<AbilityModTypes>() { AbilityModTypes.Size, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime, AbilityModTypes.Duration } },
             {typeof(AllyAurasAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Size, AbilityModTypes.Duration, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage, AbilityModTypes.DamageOverTime } },
+            {typeof(DissolveAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage } },
+            {typeof(FlyingDashAbility), new List<AbilityModTypes>() { AbilityModTypes.Size, AbilityModTypes.Speed, AbilityModTypes.Cost, AbilityModTypes.Cooldown } },
+            {typeof(BacteriumAbility), new List<AbilityModTypes>() { AbilityModTypes.Number, AbilityModTypes.Duration, AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Damage } },
             {typeof(ParryAbility), new List<AbilityModTypes>() { AbilityModTypes.Cost, AbilityModTypes.Cooldown, AbilityModTypes.Duration } },
         };
     void Awake()

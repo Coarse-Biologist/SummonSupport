@@ -14,8 +14,8 @@ using UnityEngine.SceneManagement;
 /// and parries. EFFECT lines say PASS or FAIL as this machine sees it. The host sets the scene and does what only it can (the
 /// caster asks it through a file next to its log, so both need -mpLog in the same folder), checks what only it knows, and
 /// stops when the client has left. The last line of each counts the failures.
-/// -mpPart 1 to 5 does a part of it, so that runs side by side (each pair with its own -mpPort) take a fraction of the time. Parts
-/// 4 and 5 are the upgrades (MultiplayerSmokeTest.SpecialUpgrades).
+/// -mpPart 1 to 7 does a part of it, so that runs side by side (each pair with its own -mpPort) take a fraction of the time. Parts
+/// 4 and 5 are the upgrades (MultiplayerSmokeTest.SpecialUpgrades), 6 and 7 what is thrown and flies (MultiplayerSmokeTest.ThrownSpecials).
 /// -mpCreature gives (part of) the name of the enemy to use, if that prefab is loaded; wide ones crowd each other.
 /// -mpPhotos (offline) takes the houses away and the pictures from a raised camera beside the scene.
 /// </summary>
@@ -111,6 +111,11 @@ public partial class MultiplayerSmokeTest
     {
         PlayerStats caster = Caster;
         List<EnemyStats> dummies = Dummies;
+        if (ServeThrown(request, caster, dummies))
+        {
+            Log($"SPECIALS served {request}");
+            return;
+        }
         switch (request)
         {
             case "dummies": PlaceDummies(caster); break;
@@ -131,14 +136,14 @@ public partial class MultiplayerSmokeTest
                 dummies[0].GetComponent<NavMeshAgent>().ResetPath();
                 dummies[0].GetComponent<AIStateHandler>().Teleport(dummyPlace);
                 break;
-            case "check culture":
+            case "check pollution":
                 string[] wearers = FindObjectsByType<Aura>(FindObjectsSortMode.None).Select(aura => aura.GetComponentInParent<LivingBeing>()).Where(being => being != null).Select(being => being.name + being.GetInstanceID()).ToArray();
                 Check("one aura for each ally", wearers.Length > 0 && wearers.Distinct().Count() == wearers.Length, string.Join(", ", wearers));
                 break;
-            case "bacteria 100": caster.SetAffinity(Element.Bacteria, 100); break;
-            case "bacteria 200": caster.SetAffinity(Element.Bacteria, 200); break;
+            case "poison 100": caster.SetAffinity(Element.Poison, 100); break;
+            case "poison 200": caster.SetAffinity(Element.Poison, 200); break;
             case "minion among the dummies":
-                CastersMinion.SetAffinity(Element.Bacteria, 0);
+                CastersMinion.SetAffinity(Element.Poison, 0);
                 CastersMinion.GetComponent<AIStateHandler>().Teleport(dummyPlace + Flat(caster.transform.position - dummyPlace).normalized * 2f);
                 break;
             case "minion by the dummies":
@@ -349,7 +354,7 @@ public partial class MultiplayerSmokeTest
             if (minion.CanSlot(entry.Ability, out _)) slotted++;
             if (CombinedAbility.IsCombinable(entry.Ability, out _)) combined++;
         }
-        Check("learned at 100 knowledge", asked == 11 && learned == asked && early == 0, $"{learned} of {asked}, {early} already at 99");
+        Check("learned at 100 knowledge", asked == 14 && learned == asked && early == 0, $"{learned} of {asked}, {early} already at 99");
         CheckNear("core power paid", paid, 100f * asked);
         Check("only players use them", slotted == 0 && combined == 0, $"minion could slot {slotted}, {combined} combinable");
         Check("none in the random tables", !catalog.CraftableAbilities().Any(catalog.IsSpecial), "");
@@ -392,6 +397,12 @@ public partial class MultiplayerSmokeTest
         if (Tests(3)) yield return WallLinkAndMushrooms(first, dummies, minion);
         if (Tests(4)) yield return UpgradeTheAimed(first, dummies, minion);
         if (Tests(5)) yield return UpgradeTheRest(first, dummies, minion);
+        if (Tests(6))
+        {
+            yield return FlyingDash(first);
+            yield return Dissolve(first, dummies);
+        }
+        if (Tests(7)) yield return Bacterium(first, dummies);
     }
 
     private static bool Tests(int part) => string.IsNullOrEmpty(specialsPart) || specialsPart == part.ToString();
@@ -465,25 +476,25 @@ public partial class MultiplayerSmokeTest
         if (takePhotos) yield return Seconds(overcharge.Duration); // each on its own
         yield return PhoenixFalls(dummies, minion);
 
-        // The minion knows nothing of Bacteria, so only the caster's affinity can make a difference.
-        AllyAurasAbility culture = Special<AllyAurasAbility>(Element.Bacteria);
+        // The minion knows nothing of Poison, so only the caster's affinity can make a difference.
+        AllyAurasAbility pollution = Special<AllyAurasAbility>(Element.Poison);
         Ask("minion among the dummies");
         float[] dealt = new float[2];
         for (int i = 0; i < 2; i++)
         {
             int affinity = i == 0 ? 100 : 200;
-            Me.SetAffinity(Element.Bacteria, affinity);
-            Ask($"bacteria {affinity}");
+            Me.SetAffinity(Element.Poison, affinity);
+            Ask($"poison {affinity}");
             yield return Seconds(1f);
-            cast = CastAt(culture, minion.transform.position);
+            cast = CastAt(pollution, minion.transform.position);
             yield return Seconds(0.5f);
-            yield return Photo($"culture{affinity}", minion);
-            Ask("check culture");
+            yield return Photo($"pollution{affinity}", minion);
+            Ask("check pollution");
             Aura worn = minion.GetComponentInChildren<Aura>();
-            Check("ally aura", cast && worn != null && worn.name.StartsWith(culture.AllyAura.AuraObject.name), $"cast={cast}, minion wears {(worn == null ? "none" : worn.name)}");
+            Check("ally aura", cast && worn != null && worn.name.StartsWith(pollution.AllyAura.AuraObject.name), $"cast={cast}, minion wears {(worn == null ? "none" : worn.name)}");
             yield return Losses(dummies, 4f, losses);
             dealt[i] = losses[0];
-            if (i == 0) yield return Seconds(culture.Cooldown - 4f);
+            if (i == 0) yield return Seconds(pollution.Cooldown - 4f);
         }
         Check("the caster's affinity makes it stronger", dealt[0] > 1f && dealt[1] > dealt[0] * 1.4f, // twice as strong, but 4 s hold 3 or 4 ticks
              $"{dealt[0]:0.#} at 100, {dealt[1]:0.#} at 200");
