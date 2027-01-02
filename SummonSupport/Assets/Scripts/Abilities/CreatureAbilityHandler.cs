@@ -68,6 +68,7 @@ public class CreatureAbilityHandler : AbilityHandler
 
     public void SetAbilityLists()
     {
+        SwitchOffUnslottedBeams();
         attackAbilities.Clear();
         supportAbilities.Clear();
 

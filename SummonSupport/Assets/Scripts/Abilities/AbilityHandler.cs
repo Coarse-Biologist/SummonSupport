@@ -441,6 +441,17 @@ public class AbilityHandler : MonoBehaviour
         if (networkCombatant != null) networkCombatant.ShareToggledAbilitiesCleared();
     }
 
+    /// <summary>After a change of slots: a beam that is on but in no slot any more could never be switched off by its key, so it ends now.</summary>
+    protected void SwitchOffUnslottedBeams()
+    {
+        foreach (BeamAbility beam in toggledAbilitiesDict.Keys)
+        {
+            if (GetSlotOf(beam) >= 0) continue;
+            SwitchOffBeams();
+            return;
+        }
+    }
+
     // Charges, beams and dashes play their own animations (ChargeAbilityMono, ToggleBeam, PlayerMovement), so their
     // CastAnimation is None.
     private void PlayCastAnimation(CastAnimation castAnimation)
@@ -511,7 +522,6 @@ public class AbilityHandler : MonoBehaviour
         {
             SlottedAbilities slotted = SlottedAbilities[i];
             if (slotted.ability == null || FormulaHooks.AllowsSlot(statsHandler, slotted.ability, out _)) continue;
-            if (slotted.ability is BeamAbility beam && IsToggledOn(beam)) SwitchOffBeams();
             UnslotAbility(slotted.slot);
         }
     }

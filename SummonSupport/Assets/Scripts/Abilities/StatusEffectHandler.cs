@@ -207,8 +207,12 @@ public class StatusEffectHandler : MonoBehaviour
     private void RefreshLastingEffects()
     {
         RefreshVisibility();
-        // Freezing or a stun breaks off the beams it holds.
-        if (!CanAct && livingBeing != null && livingBeing.abilityHandler != null) livingBeing.abilityHandler.StopAllToggledAbilities();
+        // Freezing or a stun breaks off the beams it holds. Its owner tells the others, who may have seen a beam start after the stun.
+        if (!CanAct && livingBeing != null && livingBeing.abilityHandler is AbilityHandler handler && handler != null)
+        {
+            handler.SwitchOffBeams();
+            handler.StopAllToggledAbilities();
+        }
         if (stateHandler == null) return;
         stateHandler.RefreshMoveSpeed();
         if (stateHandler.anim != null && stateHandler.anim.anim != null) stateHandler.anim.anim.speed = AnimationFactor;

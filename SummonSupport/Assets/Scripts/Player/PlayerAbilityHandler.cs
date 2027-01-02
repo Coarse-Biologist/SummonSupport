@@ -121,6 +121,7 @@ public class PlayerAbilityHandler : AbilityHandler
         if (!abilitySlotReplaced) SlottedAbilities.Add(new() { slot = slot, ability = ability });
 
         abilitiesOnCooldown.TryAdd(ability, false);
+        SwitchOffUnslottedBeams();
         SlotsChanged?.Invoke();
     }
 
@@ -130,6 +131,7 @@ public class PlayerAbilityHandler : AbilityHandler
         int index = SlottedAbilities.FindIndex(entry => entry.slot == slot && entry.ability != null);
         if (index < 0) return false;
         SlottedAbilities[index] = new() { slot = slot, ability = null };
+        SwitchOffUnslottedBeams();
         EventDeclarer.SlotEmptied?.Invoke(slot);
         SlotsChanged?.Invoke();
         return true;

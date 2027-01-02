@@ -55,7 +55,7 @@ public partial class MultiplayerSmokeTest
     {
         Application.logMessageReceived += (text, trace, type) =>
         {
-            if (type == LogType.Exception || text.StartsWith("Rejected ")) Check("no errors", false, $"{text} {trace}");
+            if (type == LogType.Exception || (text.StartsWith("Rejected ") && specialsPart != "10")) Check("no errors", false, $"{text} {trace}");
         };
         if (role == "offline") SceneManager.LoadScene(scene);
         else if (role == "host")
@@ -112,7 +112,7 @@ public partial class MultiplayerSmokeTest
     {
         PlayerStats caster = Caster;
         List<EnemyStats> dummies = Dummies;
-        if (ServeThrown(request, caster, dummies))
+        if (ServeThrown(request, caster, dummies) || ServeBeams(request, caster))
         {
             Log($"SPECIALS served {request}");
             return;
@@ -508,6 +508,7 @@ public partial class MultiplayerSmokeTest
         }
         if (Tests(7)) yield return Bacterium(first, dummies);
         if (Tests(8)) yield return WornAuras(first, minion);
+        if (Tests(10)) yield return SwitchBeams();
     }
 
     private static bool Tests(int part) => string.IsNullOrEmpty(specialsPart) || specialsPart == part.ToString();

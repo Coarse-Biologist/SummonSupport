@@ -201,6 +201,7 @@ public abstract class NetworkCombatant : NetworkBehaviour
         {
             // The owner already showed this cast; it gets its power back when it sees this cast handled.
             Debug.LogWarning($"Rejected {name}'s cast of {ability.name}: {reason}.");
+            if (ability is BeamAbility) BeamRejectedRpc();
             return;
         }
 
@@ -212,6 +213,13 @@ public abstract class NetworkCombatant : NetworkBehaviour
         }
 
         CastRpc(cast);
+    }
+
+    // Only the host drains power and deals damage, so a beam it didn't accept would stay on at its owner's for nothing.
+    [Rpc(SendTo.Owner)]
+    private void BeamRejectedRpc()
+    {
+        if (Handler != null) Handler.SwitchOffBeams();
     }
 
     // The host already ran this cast.
